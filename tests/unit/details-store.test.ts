@@ -85,7 +85,6 @@ const album = makeItem({
 	MediaType: 'Audio',
 	RunTimeTicks: 0,
 	AlbumArtists: [{ Name: 'Daft Punk', Id: 'artist-1' }],
-	AlbumArtistItems: [{ Name: 'Daft Punk', Id: 'artist-1' }],
 	ImageTags: { Primary: 'album-cover' }
 });
 
@@ -111,6 +110,16 @@ function client(traces: ApiTraceEntry[] = []) {
 	});
 }
 
+function withUserData(
+	item: BaseItemDto,
+	patch: Partial<NonNullable<BaseItemDto['UserData']>>
+): BaseItemDto {
+	return {
+		...item,
+		UserData: { ...(item.UserData as NonNullable<BaseItemDto['UserData']>), ...patch }
+	};
+}
+
 function serveItem(item: BaseItemDto): void {
 	server.use(http.get(`${JELLYFIN_ORIGIN}/Items/${item.Id}`, () => HttpResponse.json(item)));
 }
@@ -134,24 +143,35 @@ describe('modèle détails', () => {
 
 	it('construit un lien lecteur correct, avec reprise si position', () => {
 		expect(playbackHref(movie)).toBe('#/video?id=movie-1');
-		expect(
-			playbackHref({
-				...movie,
-				UserData: { ...movie.UserData, PlaybackPositionTicks: 4200000000 }
-			})
-		).toBe('#/video?id=movie-1&startPositionTicks=4200000000');
+		expect(playbackHref(withUserData(movie, { PlaybackPositionTicks: 4200000000 }))).toBe(
+			'#/video?id=movie-1&startPositionTicks=4200000000'
+		);
 	});
 
 	it('lit les pistes audio et sous-titres de la première source', () => {
+		const source = movie.MediaSources?.[0];
+		const withSubtitle = {
+			...movie,
+			MediaSources: [
+				{
+					...source,
+					MediaStreams: [
+						...(source?.MediaStreams ?? []),
+						{ Codec: 'subrip', Type: 'Subtitle' as const, Language: 'fre', Index: 2 }
+					]
+				}
+			]
+		};
+
 		expect(audioStreams(movie).map((stream) => stream.Codec)).toEqual(['eac3']);
-		expect(subtitleStreams(movie).map((stream) => stream.Language)).toEqual(['fre']);
+		expect(subtitleStreams(withSubtitle).map((stream) => stream.Language)).toEqual(['fre']);
 	});
 
 	it('affiche un code épisode et la reprise seulement au-delà de zéro', () => {
 		expect(episodeCode(episode)).toBe('S1:E1');
 		expect(isResumable(movie)).toBe(false);
 		expect(
-			isResumable({ ...movie, UserData: { ...movie.UserData, PlaybackPositionTicks: 1 } })
+			isResumable(withUserData(movie, { PlaybackPositionTicks: 1 }))
 		).toBe(true);
 	});
 });
@@ -309,7 +329,7 @@ describe('store détails', () => {
 	});
 
 	it('bascule le favori de façon optimiste et revient en arrière sur 500', async () => {
-		serveItem({ ...movie, UserData: { ...movie.UserData, IsFavorite: false } });
+		serveItem(withUserData(movie, { IsFavorite: false }));
 		server.use(
 			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
 			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/Similar`, () => HttpResponse.json(empty())),
@@ -329,7 +349,7 @@ describe('store détails', () => {
 	});
 
 	it('bascule vu/non vu, avec date au marquage, et revient en arrière sur 500', async () => {
-		serveItem({ ...movie, UserData: { ...movie.UserData, Played: false } });
+		serveItem(withUserData(movie, { Played: false }));
 		let requestedUrl = '';
 		server.use(
 			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),

@@ -10,9 +10,7 @@ const BASE = 'http://config.test/app/';
 describe('fetchLocalJson — assets locaux', () => {
 	it('résout un chemin relatif contre la base fournie', async () => {
 		server.use(
-			http.get(`${BASE}config.json`, () =>
-				HttpResponse.json({ servers: ['http://alpha.test'] })
-			)
+			http.get(`${BASE}config.json`, () => HttpResponse.json({ servers: ['http://alpha.test'] }))
 		);
 
 		await expect(fetchLocalJson('config.json', { baseUrl: BASE })).resolves.toEqual({
@@ -50,9 +48,7 @@ describe('fetchLocalJson — assets locaux', () => {
 	});
 
 	it('retourne null quand le fichier est absent', async () => {
-		server.use(
-			http.get(`${BASE}config.json`, () => new HttpResponse(null, { status: 404 }))
-		);
+		server.use(http.get(`${BASE}config.json`, () => new HttpResponse(null, { status: 404 })));
 
 		await expect(fetchLocalJson('config.json', { baseUrl: BASE })).resolves.toBeNull();
 	});

@@ -25,3 +25,25 @@ export {
  * importer `@jellyfin/sdk` : les autres couches la lisent par `$lib/api`.
  */
 export { MINIMUM_VERSION } from '@jellyfin/sdk/lib/versions';
+
+/**
+ * Types des modèles et des requêtes du SDK, re-exportés pour les écrans.
+ * `src/lib/api/` reste le seul module autorisé à importer `@jellyfin/sdk`.
+ */
+export type {
+	BaseItemDto,
+	BaseItemDtoQueryResult,
+	CollectionType,
+	ImageType,
+	ItemFields,
+	MediaType,
+	UserDto
+} from '@jellyfin/sdk/lib/generated-client/models';
+export type {
+	LibraryApiGetItemRequest,
+	LibraryApiGetItemsRequest,
+	LibraryApiGetLatestMediaRequest,
+	LibraryApiGetResumeItemsRequest
+} from '@jellyfin/sdk/lib/generated-client/api/library-api';
+export type { ShowApiGetNextUpRequest } from '@jellyfin/sdk/lib/generated-client/api/show-api';
+export type { UserViewApiGetUserViewsRequest } from '@jellyfin/sdk/lib/generated-client/api/user-view-api';

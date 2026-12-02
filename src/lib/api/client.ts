@@ -20,14 +20,18 @@ import type {
 } from '@jellyfin/sdk/lib/generated-client/models';
 import type {
 	LibraryApiGetItemRequest,
-	LibraryApiGetItemsRequest
+	LibraryApiGetItemsRequest,
+	LibraryApiGetLatestMediaRequest,
+	LibraryApiGetResumeItemsRequest
 } from '@jellyfin/sdk/lib/generated-client/api/library-api';
 import type { MediaInfoApiGetPlaybackInfoRequest } from '@jellyfin/sdk/lib/generated-client/api/media-info-api';
+import type { ShowApiGetNextUpRequest } from '@jellyfin/sdk/lib/generated-client/api/show-api';
 import type { UserViewApiGetUserViewsRequest } from '@jellyfin/sdk/lib/generated-client/api/user-view-api';
 import {
 	getAuthenticationApi,
 	getLibraryApi,
 	getMediaInfoApi,
+	getShowApi,
 	getSystemApi,
 	getUserApi,
 	getUserViewApi,
@@ -99,6 +103,21 @@ export interface JellyfinApiClient {
 		params?: UserViewApiGetUserViewsRequest,
 		options?: ApiRequestOptions
 	): Promise<BaseItemDtoQueryResult>;
+	/** `GET /UserItems/Resume` — reprise de lecture (vidéo, audio, livres). */
+	getResumeItems(
+		params?: LibraryApiGetResumeItemsRequest,
+		options?: ApiRequestOptions
+	): Promise<BaseItemDtoQueryResult>;
+	/** `GET /Shows/NextUp` — épisodes à suivre. */
+	getNextUp(
+		params?: ShowApiGetNextUpRequest,
+		options?: ApiRequestOptions
+	): Promise<BaseItemDtoQueryResult>;
+	/** `GET /Items/Latest` — derniers ajouts d'une vue (tableau nu). */
+	getLatestMedia(
+		params?: LibraryApiGetLatestMediaRequest,
+		options?: ApiRequestOptions
+	): Promise<BaseItemDto[]>;
 	getPlaybackInfo(
 		itemId: string,
 		params?: Omit<MediaInfoApiGetPlaybackInfoRequest, 'itemId'>,
@@ -338,6 +357,42 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 					path: '/UserViews',
 					query: params,
 					send: (signal) => getUserViewApi(api).getUserViews(params, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getResumeItems(params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/UserItems/Resume',
+					query: params,
+					send: (signal) => getLibraryApi(api).getResumeItems(params, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getNextUp(params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/Shows/NextUp',
+					query: params,
+					send: (signal) => getShowApi(api).getNextUp(params, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getLatestMedia(params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/Items/Latest',
+					query: params,
+					send: (signal) => getLibraryApi(api).getLatestMedia(params, { signal })
 				},
 				requestOptions
 			);

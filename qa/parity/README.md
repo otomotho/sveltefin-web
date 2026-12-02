@@ -1,0 +1,236 @@
+# Parité dual-run — même scénario, deux clients, un serveur
+
+Preuve de parité de l'ADR-0003 : un scénario est joué **deux fois** — d'abord sur
+`jellyfin-web` (référence figée), puis sur notre build Sveltefin — contre **le même**
+serveur Jellyfin jetable. Le harnais compare la séquence d'appels API et un état DOM
+stable, et écrit un rapport avec les captures.
+
+```text
+                ┌──────────────────────────────┐
+                │ jellyfin 12.4 (un conteneur) │  ← même base, mêmes comptes
+                └──────────────┬───────────────┘
+                     proxy API │ (réseau Compose, aucune requête externe)
+          ┌───────────────────┴───────────────────┐
+   ┌──────┴───────┐                       ┌───────┴───────┐
+   │ :80 reference│  /web/ = jellyfin-web │ :80 sveltefin │  /web/ = notre build
+   └──────────────┘                       └───────────────┘
+                     Playwright (harnais, local)
+```
+
+Chaque client est servi par **son propre nginx statique** sous `/web/` ; ce nginx
+proxifie tout le reste vers `jellyfin:8096`. Les deux clients parlent donc à la même
+origine que leur API (pas de CORS) et au même serveur applicatif.
+
+## Commandes
+
+Prérequis :
+
+- Node ≥ 22 et dépendances installées (`bun install` ou `npm install`) ;
+- Playwright Chromium (`npx playwright install chromium`) ;
+- Docker : local (runner GitHub, poste de travail) **ou** sur l'hôte QA via SSH.
+
+Depuis le Mac, sans Docker (hôte `thomo@10.50.20.12`) :
+
+```sh
+node qa/parity/run.mjs --scenario login --host thomo@10.50.20.12
+```
+
+Docker local (CI, ou poste avec Docker) :
+
+```sh
+node qa/parity/run.mjs --scenario login
+```
+
+Options utiles :
+
+| Option                | Effet                                                                            |
+| --------------------- | -------------------------------------------------------------------------------- |
+| `--list`              | liste les scénarios et leur statut (`active` / `pending`)                        |
+| `--scenario <id>`     | scénario à jouer (défaut : `login`) ; un `pending` sort en code 2 avec la raison |
+| `--host <user@hôte>`  | Docker via SSH (défaut : `$PARITY_HOST`/`$DROPIN_HOST`, sinon local)             |
+| `--skip-build`        | réutilise `build/` au lieu de relancer `npm run build`                           |
+| `--skip-fixtures`     | ne régénère pas la médiathèque (cache présent)                                   |
+| `--media-cache <dir>` | cache des fixtures sur l'hôte (défaut : `~/.cache/sveltefin-parity/media`)       |
+| `--ids <chemin>`      | fichier `ids.json` écrit par le provisioning (défaut : `qa/ids.json`)            |
+| `--keep-work`         | conserve stack et fichiers de travail (debug ; le contrôle zéro résidu échouera) |
+
+Ce que fait un run :
+
+1. `npm run build` (sauf `--skip-build`) ;
+2. construit l'image de la référence **si elle manque** (`sveltefin-parity-reference:6d967b1`) ;
+3. démarre `jellyfin` + les deux statiques (`docker compose up -d --wait`), ports éphémères en loopback ;
+4. provisionne le serveur à froid avec `qa/provision.mjs` et écrit `qa/ids.json` ;
+5. joue le scénario sur la référence puis sur Sveltefin, dans deux viewports (1440×900, 390×844) ;
+6. compare, écrit `qa/parity/artifacts/<run>/report.md` et `report.json` ;
+7. `docker compose down -v --remove-orphans`, supprime le répertoire de travail et vérifie
+   qu'il ne reste **aucun** conteneur, volume, réseau ni répertoire.
+
+Le harnais sort en **code ≠ 0** au premier écart de comparaison, si `qa/ids.json` est absent
+ou invalide après le provisioning, si le serveur ne devient pas `Healthy`, ou s'il reste un
+résidu. Les erreurs sont écrites dans `report.md` (section `Erreur`) et dans les logs du run.
+
+Le workflow `.github/workflows/parity.yml` est **`workflow_dispatch` uniquement** : GitHub
+exige le fichier sur la branche par défaut pour exposer le bouton « Run workflow ». Il devient
+donc déclenchable depuis l'onglet Actions après le merge sur `main` ; les PR l'activeront quand
+M2 aura un écran d'accueil comparable.
+
+## Durées mesurées (2026-12-02, hôte `docker-hosts`)
+
+| Étape                                                                              | Mesure                                                             |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Build de la référence (`jellyfin-web@6d967b1`, `npm ci` + webpack)                 | **204 s** — une seule fois, image en cache ensuite                 |
+| Génération des fixtures ffmpeg                                                     | **77 s** — une seule fois, cache `~/.cache/sveltefin-parity/media` |
+| Build Sveltefin                                                                    | 3–4 s                                                              |
+| Démarrage serveur (Jellyfin `Healthy` + statiques)                                 | **24 s**                                                           |
+| Provisionnement à froid (wizard, 5 bibliothèques, scan 17 items, 3 comptes, états) | **37–42 s**                                                        |
+| Playwright (2 clients × 2 viewports, captures incluses)                            | **24–25 s**                                                        |
+| Arrêt + nettoyage + contrôle zéro résidu                                           | **5 s**                                                            |
+| **Run complet à chaud**                                                            | **~1 min 35 s à 1 min 45 s** (94 à 106 s selon l’hôte)             |
+
+La cible « smoke < 3 min » est tenue même au premier run qui génère les fixtures
+(94 s + 77 s ≈ 2 min 51 s). Seule la construction de l'image de la référence (~204 s)
+est hors cible, comme prévu par l'issue.
+
+## Ce qui est comparé
+
+### Trace API
+
+Chaque requête HTTP sortante du navigateur vers son origine est enregistrée :
+méthode, chemin, query assainie, statut. **Ni corps, ni en-têtes, ni jeton** ne sont
+conservés. Les assets (`/web/**`, `.js`, `.css`, images, médias) sont ignorés : ce ne sont
+pas des appels API.
+
+Le scénario déclare la séquence comparable dans `api.sequence` :
+
+```js
+sequence: [
+  { label: 'AuthenticateByName', method: 'POST', path: '/Users/AuthenticateByName' },
+  { label: 'current user', method: 'GET', path: /^\/Users\/(?:Me|[0-9a-fA-F-]{32,36})$/ }
+],
+ordered: true,   // ordre strict
+dedupe: true,    // doublons fusionnés (tolérance explicite)
+query: 'ignore', // 'ignore' | 'keys' | 'exact'
+status: true     // le statut HTTP fait partie de la clé
+```
+
+Pourquoi ces tolérances pour `login` :
+
+- **alias** : la référence restaure la session via `GET /Users/{id}` (apiclient
+  historique), Sveltefin via `GET /Users/Me` — même appel sémantique. Les chemins réels
+  restent visibles dans `report.json` ;
+- **doublons fusionnés** : l'accueil de la référence interroge l'utilisateur courant
+  plusieurs fois. Le scénario `login` prouve « authentifier une fois, restaurer une fois » ;
+  l'accueil complet sera comparé par le scénario `home` (M2). Un appel **absent** échoue.
+- **query ignorée** : les deux appels comparés n'en portent pas ; les query de l'accueil
+  seront comparées par `home`.
+
+Un écart est rendu lisible ainsi (sortie réelle d'un test négatif) :
+
+```text
+[parity] desktop-1440x900 DOM {"phase":"before","id":"username-label",
+  "expected":"Utilisateur","actual":"Utilisateurs"}
+```
+
+### État DOM stable
+
+Seules les sondes déclarées sont extraites : titre du formulaire, libellés associés aux
+champs, texte du bouton, hash après connexion. Le markup brut et les valeurs saisies ne
+sont jamais enregistrés. Les zones dynamiques seraient masquées par `masks` (regex →
+`<masked>`), appliquées aux textes DOM et aux chemins/query de la trace.
+
+Les captures `before`/`after` (1440×900, 390×844) sont des **artefacts de preuve** : elles
+ne sont pas comparées pixel par pixel tant que les écrans Sveltefin n'ont pas le rendu de
+la référence (M1/M2). Le comparateur porte sur la trace API et le DOM stable.
+
+### Réseau externe
+
+Le harnais **interdit** toute sortie réseau : un routeur Playwright annule toute requête
+qui ne vise pas l'origine du client, et Chromium est lancé avec
+`--host-resolver-rules=MAP * 0.0.0.0, EXCLUDE 127.0.0.1`. La référence demande le SDK
+Google Cast (`https://www.gstatic.com/...`) : la requête est bloquée et listée dans le
+rapport. Aucune requête externe ne quitte la machine.
+
+## Scénarios
+
+`qa/parity/scenarios/index.mjs` est le registre :
+
+| Scénario | Statut      | Rôle                                                                                             |
+| -------- | ----------- | ------------------------------------------------------------------------------------------------ |
+| `login`  | **active**  | formulaire (mêmes champs/labels), connexion admin, accueil, session persistée après rechargement |
+| `home`   | **pending** | accueil + bibliothèques, activé en M2 avec le premier écran réel                                 |
+
+Un scénario `pending` est déclaré pour ne pas être silencieusement absent : `--list` l'affiche,
+le lancer explicitement sort en **code 2** avec sa raison, et un futur `--all` devra le sauter
+explicitement (pas d'échec muet).
+
+Pour ajouter un scénario :
+
+1. créez `qa/parity/scenarios/<id>.mjs` avec la forme de `login.mjs` :
+   `id`, `title`, `status`, `api`, `masks`, `dom` (sondes par phase), `probes` (ce qui est
+   comparé), `drivers.reference` / `drivers.sveltefin` (`homeReady`, `locators` sémantiques,
+   `reachLogin`) ;
+2. déclarez les sondes DOM avec un sélecteur **par client** ;
+3. enregistrez l'import dans `scenarios/index.mjs` ;
+4. vérifiez d'abord le test négatif (un libellé changé doit faire échouer le comparateur).
+
+Les seules divergences par client sont confinées au `driver` : aujourd'hui la référence
+affiche d'abord le sélecteur d'utilisateurs publics, Sveltefin démarre sur sa garde
+« connexion requise ». La saisie, la soumission et l'attente de l'accueil sont communes.
+
+## Artefacts
+
+```text
+qa/parity/artifacts/<run>/
+  report.md              # verdict, séquences, diff, DOM, captures, durées, nettoyage
+  report.json            # mêmes données + traces complètes (assainies)
+  screenshots/           # <client>-<viewport>-{before,after,failure}.png
+  logs/                  # compose up/down, provision, build référence, fixtures
+```
+
+`qa/ids.json` contient les identifiants de test et des UUID réels : il est **gitignoré**,
+n'est jamais copié dans les artefacts, et le rapport ne contient ni mot de passe ni jeton.
+Le provisioning écrase `qa/ids.json` à chaque run (le serveur est neuf à chaque fois).
+
+## Tests du comparateur
+
+Le comparateur a ses propres tests (zéro dépendance) :
+
+```sh
+node --test qa/parity/lib/compare.selftest.mjs
+```
+
+Ils couvrent l'alias `/Users/Me` vs `/Users/{id}`, l'appel manquant, le statut différent,
+la tolérance d'ordre, les masques de timestamps et la sonde absente.
+
+## Preuve que le comparateur discrimine
+
+Test négatif documenté (à refaire pour toute évolution du comparateur) :
+
+```sh
+cp src/strings/fr.json /tmp/fr.json.orig
+# renommer le libellé « Utilisateur » en « Utilisateurs »
+node qa/parity/run.mjs --scenario login --host thomo@10.50.20.12 --skip-fixtures
+# → ÉCHEC, diff username-label attendu « Utilisateur » / obtenu « Utilisateurs »
+cp /tmp/fr.json.orig src/strings/fr.json
+node qa/parity/run.mjs --scenario login --host thomo@10.50.20.12 --skip-fixtures
+# → PASS
+```
+
+Le même mécanisme couvre l'API : si un client cesse d'appeler `AuthenticateByName` ou de
+restaurer l'utilisateur, la longueur de séquence diffère et le diff affiche `null` côté
+manquant.
+
+## Limites connues
+
+- **Écrans** : l'accueil Sveltefin est un placeholder ; les captures after diffèrent donc
+  visuellement. `home` restera `pending` jusqu'au premier écran réel.
+- **Comparaison DOM volontairement étroite** : uniquement les sondes déclarées. Un
+  sélecteur cassé donne `missing: true` et échoue, jamais un silence.
+- **Alias et doublons** : déclarés dans le scénario et affichés dans les tolérances du
+  rapport. Ils ne masquent pas un appel manquant, seulement la forme exacte du chemin et
+  les répétitions de l'accueil.
+- **Référence construite depuis GitHub** : le premier build nécessite le réseau. L'image
+  est ensuite réutilisée telle quelle (tag = commit). Pour forcer une reconstruction :
+  `docker image rm sveltefin-parity-reference:6d967b1`.
+- **Live TV non couverte** (pas de tuner factice) et médias synthétiques : voir
+  `qa/README.md`.

@@ -1,0 +1,38 @@
+# Dual-run overlay on top of qa/docker-compose.qa.yml.
+#
+# Two static servers serve one client each under `/web/`, and proxy the whole
+# Jellyfin API to the single `jellyfin` service — same origin, no CORS, one
+# server, one database. The Jellyfin host port becomes ephemeral so parallel
+# runs never collide; the harness reads it with `docker compose port`.
+#
+# Usage (the harness sets every variable):
+#   docker compose -p <project> --env-file <run>.env \
+#     -f qa/docker-compose.qa.yml -f qa/parity/docker/docker-compose.parity.yml up -d
+
+services:
+  jellyfin:
+    ports: !override
+      - '127.0.0.1::8096'
+
+  # jellyfin-web built from the pinned commit; the image is cached by tag.
+  reference:
+    image: ${PARITY_REFERENCE_IMAGE:?PARITY_REFERENCE_IMAGE requis}
+    depends_on:
+      jellyfin:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1::80'
+    restart: 'no'
+
+  # Our static build, mounted read-only, served by the pinned nginx.
+  sveltefin:
+    image: ${PARITY_NGINX_IMAGE:?PARITY_NGINX_IMAGE requis}
+    depends_on:
+      jellyfin:
+        condition: service_healthy
+    volumes:
+      - ${PARITY_NGINX_CONF:?PARITY_NGINX_CONF requis}:/etc/nginx/conf.d/default.conf:ro
+      - ${PARITY_BUILD_DIR:?PARITY_BUILD_DIR requis}:/usr/share/nginx/html/web:ro
+    ports:
+      - '127.0.0.1::80'
+    restart: 'no'

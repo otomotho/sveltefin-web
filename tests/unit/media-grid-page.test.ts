@@ -49,7 +49,7 @@ function serve(pageItems: BaseItemDto[], requests: URL[]): void {
 }
 
 function renderPage(
-	routeId: 'movies' | 'mixed' | 'homevideos' | 'tv',
+	routeId: 'movies' | 'mixed' | 'homevideos' | 'tv' | 'boxsets',
 	storage = memoryStorage()
 ) {
 	return renderWithProviders(MediaGridPage, {
@@ -77,6 +77,39 @@ describe('page de grille', () => {
 		expect(requests[0]!.searchParams.getAll('includeItemTypes').join(',')).toBe('Movie');
 		expect(requests[0]!.searchParams.get('recursive')).toBe('true');
 		expect(requests[0]!.searchParams.get('limit')).toBe('100');
+	});
+
+	it('Coffrets : titre, cartes vers #/details et paramètres BoxSet de la référence', async () => {
+		const requests: URL[] = [];
+		serve(
+			[
+				{
+					Id: 'boxset-1',
+					Name: 'The Matrix Collection',
+					Type: 'BoxSet',
+					IsFolder: true,
+					ImageTags: { Primary: 'boxset-tag' }
+				}
+			],
+			requests
+		);
+		const view = await renderPage('boxsets');
+
+		expect(await view.findByRole('heading', { level: 1, name: 'Collections' })).toBeInTheDocument();
+		const cards = await view.findAllByTestId('home-card');
+		expect(cards).toHaveLength(1);
+		expect(cards[0]).toHaveAttribute('href', '#/details?id=boxset-1');
+
+		const request = requests[0]!;
+		expect(request.searchParams.getAll('includeItemTypes').join(',')).toBe('BoxSet');
+		expect(request.searchParams.get('recursive')).toBe('true');
+		expect(request.searchParams.getAll('fields').join(',')).toBe(
+			'MediaSourceCount,PrimaryImageAspectRatio'
+		);
+		expect(request.searchParams.getAll('enableImageTypes').join(',')).toBe('Primary,Backdrop');
+		expect(request.searchParams.getAll('sortBy').join(',')).toBe('SortName');
+		expect(request.searchParams.getAll('sortOrder').join(',')).toBe('Ascending');
+		expect(request.searchParams.get('limit')).toBe('100');
 	});
 
 	it('Mixte et Vidéos personnelles utilisent les types de leur onglet', async () => {

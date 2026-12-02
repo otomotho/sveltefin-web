@@ -15,6 +15,7 @@ import type {
 	BaseItemDto,
 	BaseItemDtoQueryResult,
 	BaseItemKind,
+	ItemSortBy,
 	PlaybackInfoResponse,
 	PublicSystemInfo,
 	UserDto,
@@ -42,6 +43,7 @@ import type { StudioApiGetStudiosRequest } from '@jellyfin/sdk/lib/generated-cli
 import type { UserViewApiGetUserViewsRequest } from '@jellyfin/sdk/lib/generated-client/api/user-view-api';
 import {
 	getAuthenticationApi,
+	getCollectionApi,
 	getGenreApi,
 	getInstantMixApi,
 	getLibraryApi,
@@ -126,6 +128,26 @@ export interface JellyfinApiClient {
 		params?: LibraryApiGetItemsRequest,
 		options?: ApiRequestOptions
 	): Promise<BaseItemDtoQueryResult>;
+	/**
+	 * `GET /Items` limité aux collections (`BoxSet`), mêmes défauts que
+	 * `populateCollections` de la référence : récursif, tri par nom, sans total.
+	 */
+	getCollections(
+		params?: LibraryApiGetItemsRequest,
+		options?: ApiRequestOptions
+	): Promise<BaseItemDtoQueryResult>;
+	/** `POST /Collections/{id}/Items?ids=…` — ajout d'items à une collection. */
+	addToCollection(
+		collectionId: string,
+		ids: readonly string[],
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/** `DELETE /Collections/{id}/Items?ids=…` — retrait d'items d'une collection. */
+	removeFromCollection(
+		collectionId: string,
+		ids: readonly string[],
+		options?: ApiRequestOptions
+	): Promise<void>;
 	/** `GET /Items` limité aux playlists (`Playlist`), récursif, même pipeline. */
 	getPlaylists(
 		params?: LibraryApiGetItemsRequest,
@@ -482,6 +504,26 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 			);
 		},
 
+		getCollections(params = {}, requestOptions) {
+			const request: LibraryApiGetItemsRequest = {
+				enableTotalRecordCount: false,
+				includeItemTypes: ['BoxSet'] as BaseItemKind[],
+				recursive: true,
+				sortBy: ['SortName'] as ItemSortBy[],
+				...params
+			};
+
+			return run(
+				{
+					method: 'GET',
+					path: '/Items',
+					query: request,
+					send: (signal) => getLibraryApi(api).getItems(request, { signal })
+				},
+				requestOptions
+			);
+		},
+
 		getPlaylists(params = {}, requestOptions) {
 			const request: LibraryApiGetItemsRequest = {
 				includeItemTypes: ['Playlist'] as BaseItemKind[],
@@ -495,6 +537,36 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 					path: '/Items',
 					query: request,
 					send: (signal) => getLibraryApi(api).getItems(request, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		addToCollection(collectionId, ids, requestOptions) {
+			const query = { ids: [...ids] };
+
+			return run(
+				{
+					method: 'POST',
+					path: `/Collections/${encodeSegment(collectionId)}/Items`,
+					query,
+					send: (signal) =>
+						getCollectionApi(api).addToCollection({ collectionId, ids: [...ids] }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		removeFromCollection(collectionId, ids, requestOptions) {
+			const query = { ids: [...ids] };
+
+			return run(
+				{
+					method: 'DELETE',
+					path: `/Collections/${encodeSegment(collectionId)}/Items`,
+					query,
+					send: (signal) =>
+						getCollectionApi(api).removeFromCollection({ collectionId, ids: [...ids] }, { signal })
 				},
 				requestOptions
 			);

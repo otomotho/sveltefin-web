@@ -97,6 +97,15 @@ const person = makeItem({
 	ImageTags: { Primary: 'person-tag' }
 });
 
+const boxset = makeItem({
+	Name: 'The Matrix Collection',
+	Id: 'boxset-1',
+	Type: 'BoxSet',
+	IsFolder: true,
+	RunTimeTicks: 0,
+	ImageTags: { Primary: 'boxset-poster' }
+});
+
 function empty(): { Items: BaseItemDto[]; TotalRecordCount: number; StartIndex: number } {
 	return { Items: [], TotalRecordCount: 0, StartIndex: 0 };
 }
@@ -394,6 +403,183 @@ describe('store détails', () => {
 
 		expect(new URL(requestedUrl).searchParams.get('datePlayed')).not.toBeNull();
 		expect(store.played).toBe(false);
+		expect(store.actionError).not.toBeNull();
+	});
+});
+
+describe('store détails — collections', () => {
+	it('charge les enfants d’une collection dans l’ordre du serveur, sans tri imposé', async () => {
+		serveItem(boxset);
+		let itemsUrl = '';
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/Items`, ({ request }) => {
+				itemsUrl = request.url;
+				return HttpResponse.json({
+					Items: [movie, series],
+					TotalRecordCount: 2,
+					StartIndex: 0
+				});
+			})
+		);
+		const store = createDetailsStore({ client: client(), userId: USER_ID, itemId: 'boxset-1' });
+
+		await store.load();
+
+		const url = new URL(itemsUrl);
+		expect(url.searchParams.get('parentId')).toBe('boxset-1');
+		expect(url.searchParams.get('sortBy')).toBeNull();
+		expect(url.searchParams.getAll('fields').join(',')).toBe(
+			'ItemCounts,PrimaryImageAspectRatio,CanDelete,MediaSourceCount'
+		);
+		expect(store.sections[0].spec.kind).toBe('children');
+		expect(store.sections[0].items.map((item) => item.Id)).toEqual(['movie-1', 'series-1']);
+	});
+
+	it('charge les collections du menu d’ajout avec les paramètres de la référence', async () => {
+		serveItem(movie);
+		let itemsUrl = '';
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
+			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/Similar`, () => HttpResponse.json(empty())),
+			http.get(`${JELLYFIN_ORIGIN}/Items`, ({ request }) => {
+				itemsUrl = request.url;
+				return HttpResponse.json({
+					Items: [boxset],
+					TotalRecordCount: 1,
+					StartIndex: 0
+				});
+			})
+		);
+		const store = createDetailsStore({ client: client(), userId: USER_ID, itemId: 'movie-1' });
+		await store.load();
+
+		await store.loadCollections();
+
+		const url = new URL(itemsUrl);
+		expect(url.searchParams.getAll('includeItemTypes').join(',')).toBe('BoxSet');
+		expect(url.searchParams.get('recursive')).toBe('true');
+		expect(url.searchParams.getAll('sortBy').join(',')).toBe('SortName');
+		expect(url.searchParams.get('enableTotalRecordCount')).toBe('false');
+		expect(url.searchParams.get('userId')).toBeNull();
+		expect(store.collectionsStatus).toBe('ready');
+		expect(store.collections.map((collection) => collection.Id)).toEqual(['boxset-1']);
+	});
+
+	it('une liste de collections vide ne laisse pas de menu inutile', async () => {
+		serveItem(movie);
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
+			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/Similar`, () => HttpResponse.json(empty())),
+			http.get(`${JELLYFIN_ORIGIN}/Items`, () => HttpResponse.json(empty()))
+		);
+		const store = createDetailsStore({ client: client(), userId: USER_ID, itemId: 'movie-1' });
+		await store.load();
+
+		await store.loadCollections();
+
+		expect(store.collectionsStatus).toBe('empty');
+		expect(store.collections).toEqual([]);
+	});
+
+	it('ajoute un item de façon optimiste puis confirme la requête exacte', async () => {
+		serveItem(movie);
+		let requestedUrl = '';
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
+			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/Similar`, () => HttpResponse.json(empty())),
+			http.get(`${JELLYFIN_ORIGIN}/Items`, () =>
+				HttpResponse.json({ Items: [boxset], TotalRecordCount: 1, StartIndex: 0 })
+			),
+			http.post(`${JELLYFIN_ORIGIN}/Collections/boxset-1/Items`, ({ request }) => {
+				requestedUrl = request.url;
+				return new HttpResponse(null, { status: 204 });
+			})
+		);
+		const store = createDetailsStore({ client: client(), userId: USER_ID, itemId: 'movie-1' });
+		await store.load();
+		await store.loadCollections();
+
+		const pending = store.addToCollection('boxset-1');
+		expect(store.isCollectionAdded('boxset-1')).toBe(true);
+		expect(store.addPending).toBe(true);
+		await pending;
+
+		const url = new URL(requestedUrl);
+		expect(url.pathname).toBe('/Collections/boxset-1/Items');
+		expect(url.searchParams.getAll('ids').join(',')).toBe('movie-1');
+		expect(store.isCollectionAdded('boxset-1')).toBe(true);
+		expect(store.addPending).toBe(false);
+		expect(store.actionError).toBeNull();
+	});
+
+	it('annule l’ajout optimiste et alerte si le serveur refuse', async () => {
+		serveItem(movie);
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
+			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/Similar`, () => HttpResponse.json(empty())),
+			http.get(`${JELLYFIN_ORIGIN}/Items`, () =>
+				HttpResponse.json({ Items: [boxset], TotalRecordCount: 1, StartIndex: 0 })
+			),
+			http.post(`${JELLYFIN_ORIGIN}/Collections/boxset-1/Items`, () =>
+				HttpResponse.json({ message: 'boom' }, { status: 500 })
+			)
+		);
+		const store = createDetailsStore({ client: client(), userId: USER_ID, itemId: 'movie-1' });
+		await store.load();
+		await store.loadCollections();
+
+		const pending = store.addToCollection('boxset-1');
+		expect(store.isCollectionAdded('boxset-1')).toBe(true);
+		await pending;
+
+		expect(store.isCollectionAdded('boxset-1')).toBe(false);
+		expect(store.actionError).not.toBeNull();
+	});
+
+	it('retire un item de la collection de façon optimiste puis confirme la requête exacte', async () => {
+		serveItem(boxset);
+		let requestedUrl = '';
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/Items`, () =>
+				HttpResponse.json({ Items: [movie, series], TotalRecordCount: 2, StartIndex: 0 })
+			),
+			http.delete(`${JELLYFIN_ORIGIN}/Collections/boxset-1/Items`, ({ request }) => {
+				requestedUrl = request.url;
+				return new HttpResponse(null, { status: 204 });
+			})
+		);
+		const store = createDetailsStore({ client: client(), userId: USER_ID, itemId: 'boxset-1' });
+		await store.load();
+
+		const pending = store.removeFromCollection('movie-1');
+		expect(store.sections[0].items.map((item) => item.Id)).toEqual(['series-1']);
+		await pending;
+
+		const url = new URL(requestedUrl);
+		expect(url.pathname).toBe('/Collections/boxset-1/Items');
+		expect(url.searchParams.getAll('ids').join(',')).toBe('movie-1');
+		expect(store.sections[0].items.map((item) => item.Id)).toEqual(['series-1']);
+		expect(store.actionError).toBeNull();
+	});
+
+	it('restaure l’item à sa place et alerte quand le retrait échoue', async () => {
+		serveItem(boxset);
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/Items`, () =>
+				HttpResponse.json({ Items: [movie, series], TotalRecordCount: 2, StartIndex: 0 })
+			),
+			http.delete(`${JELLYFIN_ORIGIN}/Collections/boxset-1/Items`, () =>
+				HttpResponse.json({ message: 'boom' }, { status: 500 })
+			)
+		);
+		const store = createDetailsStore({ client: client(), userId: USER_ID, itemId: 'boxset-1' });
+		await store.load();
+
+		const pending = store.removeFromCollection('movie-1');
+		expect(store.sections[0].items.map((item) => item.Id)).toEqual(['series-1']);
+		await pending;
+
+		expect(store.sections[0].items.map((item) => item.Id)).toEqual(['movie-1', 'series-1']);
 		expect(store.actionError).not.toBeNull();
 	});
 });

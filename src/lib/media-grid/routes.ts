@@ -27,6 +27,7 @@ export type MediaGridRouteId =
 	| 'movies'
 	| 'mixed'
 	| 'homevideos'
+	| 'boxsets'
 	| 'musicvideos'
 	| 'playlists';
 
@@ -47,7 +48,14 @@ export interface MediaGridRoute {
 	/** Clé de titre du catalogue Jellyfin. */
 	readonly titleKey: string;
 	/** Type d'onglet de la référence, base de la clé de préférence. */
-	readonly viewType: 'series' | 'movies' | 'mixed' | 'videos' | 'musicvideos' | 'playlists';
+	readonly viewType:
+		| 'series'
+		| 'movies'
+		| 'mixed'
+		| 'videos'
+		| 'collections'
+		| 'musicvideos'
+		| 'playlists';
 	readonly includeItemTypes: readonly BaseItemKind[];
 	readonly recursive: boolean;
 	readonly defaultSortBy: readonly ItemSortBy[];
@@ -130,6 +138,19 @@ export const MEDIA_GRID_ROUTES = {
 		recursive: true,
 		defaultSortBy: ['SortName'],
 		shape: 'square'
+	},
+	/**
+	 * `boxSetsViews[0]` (`LibraryTab.Collections`) : `boxsets` sans `topParentId`
+	 * couvre toutes les collections du serveur.
+	 */
+	boxsets: {
+		id: 'boxsets',
+		titleKey: 'Collections',
+		viewType: 'collections',
+		includeItemTypes: ['BoxSet'],
+		recursive: true,
+		defaultSortBy: ['SortName'],
+		shape: 'portrait'
 	},
 	musicvideos: {
 		id: 'musicvideos',

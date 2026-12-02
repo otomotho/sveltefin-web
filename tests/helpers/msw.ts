@@ -58,6 +58,21 @@ export const jellyfinHandlers = {
 		return http.get(`${JELLYFIN_ORIGIN}/Users/:userId/Items`, () => HttpResponse.json(response));
 	},
 
+	/**
+	 * `GET /Items?includeItemTypes=BoxSet` — liste des collections du menu
+	 * « Ajouter à une collection ». Par défaut vide : les écrans qui n'ont pas
+	 * besoin du menu n'ont donc aucune requête non déclarée.
+	 */
+	collections(
+		response: BaseItemDtoQueryResult = { Items: [], TotalRecordCount: 0, StartIndex: 0 }
+	): RequestHandler {
+		return http.get(`${JELLYFIN_ORIGIN}/Items`, ({ request }) => {
+			const types = new URL(request.url).searchParams.getAll('includeItemTypes').join(',');
+			if (!types.includes('BoxSet')) return undefined;
+			return HttpResponse.json(response);
+		});
+	},
+
 	/** `GET /Users/{userId}/Views` (alias historique servi par le serveur). */
 	libraries(response: BaseItemDtoQueryResult = librariesResponse): RequestHandler {
 		return http.get(`${JELLYFIN_ORIGIN}/Users/:userId/Views`, () => HttpResponse.json(response));
@@ -139,6 +154,7 @@ export const jellyfinHandlers = {
 export const defaultHandlers: RequestHandler[] = [
 	jellyfinHandlers.currentUser(),
 	jellyfinHandlers.items(),
+	jellyfinHandlers.collections(),
 	jellyfinHandlers.libraries(),
 	jellyfinHandlers.userViews(),
 	jellyfinHandlers.resume(),

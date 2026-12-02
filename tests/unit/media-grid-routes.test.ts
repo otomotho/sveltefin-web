@@ -107,6 +107,40 @@ describe('routes de grille — paramètres de la référence', () => {
 		expect(request).not.toHaveProperty('parentId');
 	});
 
+	it('les coffrets demandent exactement les BoxSet récursifs de la référence', () => {
+		expect(MEDIA_GRID_ROUTES.boxsets).toMatchObject({
+			id: 'boxsets',
+			titleKey: 'Collections',
+			viewType: 'collections',
+			includeItemTypes: ['BoxSet'],
+			recursive: true,
+			defaultSortBy: ['SortName'],
+			shape: 'portrait'
+		});
+		expect(getMediaGridRoute('boxsets')).toBe(MEDIA_GRID_ROUTES.boxsets);
+
+		const request = buildMediaGridRequest(
+			MEDIA_GRID_ROUTES.boxsets,
+			USER_ID,
+			{ sortBy: ['SortName'], sortOrder: 'Ascending' },
+			0
+		);
+
+		expect(request).toMatchObject({
+			userId: USER_ID,
+			recursive: true,
+			includeItemTypes: ['BoxSet'],
+			fields: ['MediaSourceCount', 'PrimaryImageAspectRatio'],
+			imageTypeLimit: 1,
+			enableImageTypes: ['Primary', 'Backdrop'],
+			sortBy: ['SortName'],
+			sortOrder: ['Ascending'],
+			limit: GRID_PAGE_SIZE,
+			startIndex: 0
+		});
+		expect(request).not.toHaveProperty('parentId');
+	});
+
 	it('refuse une route inconnue', () => {
 		expect(getMediaGridRoute('music')).toBeNull();
 	});

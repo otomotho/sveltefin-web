@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { fireEvent } from '@testing-library/svelte';
+import { fireEvent, waitFor } from '@testing-library/svelte';
 import { http, HttpResponse } from 'msw';
 
 import type { BaseItemDto } from '../../src/lib/api/index.js';
@@ -133,6 +133,15 @@ const person = makeItem({
 	PremiereDate: '1967-10-03T00:00:00.0000000Z',
 	ProductionLocations: ['Canada'],
 	ImageTags: { Primary: 'person-tag' }
+});
+
+const boxset = makeItem({
+	Name: 'The Matrix Collection',
+	Id: 'boxset-1',
+	Type: 'BoxSet',
+	IsFolder: true,
+	RunTimeTicks: 0,
+	ImageTags: { Primary: 'boxset-poster' }
 });
 
 function empty() {
@@ -371,5 +380,125 @@ describe('page détails — actions', () => {
 			'href',
 			'#/video?id=movie-1&startPositionTicks=4200000000'
 		);
+	});
+});
+
+describe('page détails — collections', () => {
+	function serveMovie(): void {
+		serveItem(movie);
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
+			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/Similar`, () => HttpResponse.json(empty()))
+		);
+	}
+
+	it('ajoute un film à une collection existante depuis un menu', async () => {
+		serveMovie();
+		server.use(http.get(`${JELLYFIN_ORIGIN}/Items`, () => HttpResponse.json(query([boxset]))));
+		const requests: URL[] = [];
+		server.use(
+			http.post(`${JELLYFIN_ORIGIN}/Collections/boxset-1/Items`, ({ request }) => {
+				requests.push(new URL(request.url));
+				return new HttpResponse(null, { status: 204 });
+			})
+		);
+
+		const view = await renderDetails('movie-1');
+		const trigger = await view.findByRole('button', { name: 'Ajouter à la collection' });
+		expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+		await fireEvent.click(trigger);
+		expect(trigger).toHaveAttribute('aria-expanded', 'true');
+		const option = await view.findByRole('menuitemcheckbox', { name: /The Matrix Collection/ });
+		await fireEvent.click(option);
+
+		await waitFor(() => expect(requests).toHaveLength(1));
+		expect(requests[0]!.pathname).toBe('/Collections/boxset-1/Items');
+		expect(requests[0]!.searchParams.getAll('ids').join(',')).toBe('movie-1');
+		await waitFor(() => expect(option).toHaveAttribute('aria-checked', 'true'));
+	});
+
+	it('n’affiche aucun menu quand aucune collection n’existe', async () => {
+		serveMovie();
+		let collectionsLoaded = false;
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/Items`, () => {
+				collectionsLoaded = true;
+				return HttpResponse.json(empty());
+			})
+		);
+
+		const view = await renderDetails('movie-1');
+		await view.findByRole('heading', { level: 1, name: 'Dune: Part Two' });
+		await waitFor(() => expect(collectionsLoaded).toBe(true));
+
+		expect(view.queryByRole('button', { name: 'Ajouter à la collection' })).toBeNull();
+	});
+
+	it('retire un item d’une collection de façon optimiste', async () => {
+		serveItem(boxset);
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/Items`, () =>
+				HttpResponse.json(query([movie, series]))
+			)
+		);
+		const requests: URL[] = [];
+		server.use(
+			http.delete(`${JELLYFIN_ORIGIN}/Collections/boxset-1/Items`, ({ request }) => {
+				requests.push(new URL(request.url));
+				return new HttpResponse(null, { status: 204 });
+			})
+		);
+
+		const view = await renderDetails('boxset-1');
+		expect(
+			await view.findByRole('heading', { level: 1, name: 'The Matrix Collection' })
+		).toBeInTheDocument();
+		const buttons = await view.findAllByRole('button', {
+			name: 'Supprimer de la collection'
+		});
+		expect(buttons).toHaveLength(2);
+
+		await fireEvent.click(buttons[0]!);
+
+		await waitFor(() => expect(view.queryByText('Dune: Part Two')).toBeNull());
+		expect(requests[0]!.pathname).toBe('/Collections/boxset-1/Items');
+		expect(requests[0]!.searchParams.getAll('ids').join(',')).toBe('movie-1');
+	});
+
+	it('restaure l’item et alerte si le retrait échoue', async () => {
+		serveItem(boxset);
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/Items`, () =>
+				HttpResponse.json(query([movie, series]))
+			),
+			http.delete(`${JELLYFIN_ORIGIN}/Collections/boxset-1/Items`, () =>
+				HttpResponse.json({ message: 'boom' }, { status: 500 })
+			)
+		);
+
+		const view = await renderDetails('boxset-1');
+		const buttons = await view.findAllByRole('button', {
+			name: 'Supprimer de la collection'
+		});
+		await fireEvent.click(buttons[0]!);
+
+		expect(await view.findByText('Dune: Part Two')).toBeInTheDocument();
+		const alert = await view.findByRole('alert');
+		expect(alert.textContent).toContain('L’action n’a pas pu être enregistrée.');
+	});
+
+	it('gère une collection vide sans menu inutile', async () => {
+		serveItem(boxset);
+		server.use(http.get(`${JELLYFIN_ORIGIN}/Items`, () => HttpResponse.json(empty())));
+
+		const view = await renderDetails('boxset-1');
+
+		expect(
+			await view.findByText('Cette collection ne contient aucun élément.')
+		).toBeInTheDocument();
+		expect(
+			view.queryByRole('button', { name: 'Supprimer de la collection' })
+		).toBeNull();
 	});
 });

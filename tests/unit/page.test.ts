@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
 import Page from '../../src/routes/+page.svelte';
-import { THEME_STORAGE_KEY } from '#lib/theme';
+import { THEME_STORAGE_KEY } from '#lib/theme.js';
 
 describe('page d’accueil placeholder', () => {
 	it('rend un titre principal et un contenu réel, sans lorem ipsum', () => {

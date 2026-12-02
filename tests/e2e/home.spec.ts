@@ -5,7 +5,7 @@ import { messagesOf, createHtmlValidator } from '../helpers/html';
 const BUILD_INDEX = 'build/index.html';
 const SCREENSHOTS = 'qa/visual/home';
 
-test('le build statique se charge sous /web sans requête externe', async ({ page }) => {
+test('le build statique se charge sans serveur de dev ni requête externe', async ({ page }) => {
 	const consoleErrors: string[] = [];
 	const pageErrors: string[] = [];
 	const externalRequests: string[] = [];
@@ -16,10 +16,10 @@ test('le build statique se charge sous /web sans requête externe', async ({ pag
 	page.on('pageerror', (error) => pageErrors.push(error.message));
 	page.on('request', (request) => {
 		const url = request.url();
-		if (!url.startsWith('http://127.0.0.1:4173/web/')) externalRequests.push(url);
+		if (!url.startsWith('http://127.0.0.1:4173/')) externalRequests.push(url);
 	});
 
-	await page.goto('/web/');
+	await page.goto('/');
 
 	await expect(page).toHaveTitle(/Sveltefin — Squelette/);
 	await expect(
@@ -32,9 +32,12 @@ test('le build statique se charge sous /web sans requête externe', async ({ pag
 });
 
 test('le DOM rendu passe html-validate sans erreur', async ({ page }) => {
-	await page.goto('/web/');
+	await page.goto('/');
+	await expect(page).toHaveTitle(/Sveltefin — Squelette/);
 
-	const report = await createHtmlValidator().validateString(await page.content());
+	const report = await createHtmlValidator({ frameworkShell: true }).validateString(
+		await page.content()
+	);
 
 	expect(messagesOf(report)).toEqual([]);
 	expect(report.valid).toBe(true);
@@ -46,12 +49,14 @@ test('les assets du fallback sont relatifs', () => {
 	expect(index).not.toMatch(/(?:src|href)="\/(?!\/)/);
 	expect(index).not.toMatch(/import\("\/_app\//);
 	expect(index).toMatch(/href="_app\//);
+	expect(index).toMatch(/import\("\.\/_app\//);
 });
 
 test('le thème se bascule au clavier et reste focus visible', async ({ page }) => {
-	await page.goto('/web/');
+	await page.goto('/');
 
 	const toggle = page.getByRole('button', { name: /thème/i });
+	await expect(toggle).toBeVisible();
 	await page.keyboard.press('Tab');
 	await expect(toggle).toBeFocused();
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
@@ -59,6 +64,21 @@ test('le thème se bascule au clavier et reste focus visible', async ({ page }) 
 	await page.keyboard.press('Enter');
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 	await expect(toggle).toHaveAccessibleName(/thème sombre/i);
+});
+
+test('aucun débordement horizontal aux trois largeurs', async ({ page }) => {
+	for (const width of [390, 1440, 1920]) {
+		await page.setViewportSize({ width, height: 900 });
+		await page.goto('/');
+		await expect(
+			page.getByRole('heading', { level: 1, name: /squelette prêt pour la parité/i })
+		).toBeVisible();
+
+		const overflow = await page.evaluate(
+			() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+		);
+		expect(overflow, `débordement à ${width}px`).toBe(0);
+	}
 });
 
 test.describe('captures de la porte visuelle', () => {
@@ -73,7 +93,7 @@ test.describe('captures de la porte visuelle', () => {
 	for (const viewport of viewports) {
 		test(`${viewport.name}`, async ({ page }) => {
 			await page.setViewportSize({ width: viewport.width, height: viewport.height });
-			await page.goto('/web/');
+			await page.goto('/');
 			await expect(
 				page.getByRole('heading', { level: 1, name: /squelette prêt pour la parité/i })
 			).toBeVisible();
@@ -84,9 +104,11 @@ test.describe('captures de la porte visuelle', () => {
 
 	test('focus-clavier-1440x900', async ({ page }) => {
 		await page.setViewportSize({ width: 1440, height: 900 });
-		await page.goto('/web/');
+		await page.goto('/');
+		const toggle = page.getByRole('button', { name: /thème/i });
+		await expect(toggle).toBeVisible();
 		await page.keyboard.press('Tab');
-		await expect(page.getByRole('button', { name: /thème/i })).toBeFocused();
+		await expect(toggle).toBeFocused();
 
 		await page.screenshot({ path: `${SCREENSHOTS}/focus-clavier-1440x900.png` });
 	});

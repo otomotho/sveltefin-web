@@ -1,21 +1,26 @@
 import { HtmlValidate, type Report } from 'html-validate';
 
-export function createHtmlValidator(): HtmlValidate {
+export function createHtmlValidator(options: { frameworkShell?: boolean } = {}): HtmlValidate {
 	return new HtmlValidate({
 		extends: ['html-validate:recommended'],
 		rules: {
 			// SvelteKit injecte un <div style="display: contents"> dans la coquille du build.
-			'no-inline-style': 'off'
+			'no-inline-style': 'off',
+			// La coquille SvelteKit ajoute crossorigin="" et des lignes blanches générées ;
+			// ces règles ne jugent pas le markup de l'application.
+			...(options.frameworkShell
+				? { 'attribute-empty-style': 'off', 'no-trailing-whitespace': 'off' }
+				: {})
 		}
 	});
 }
 
 export async function validateRenderedDocument(body: string): Promise<Report> {
 	const validator = createHtmlValidator();
-	const document = `<!doctype html>
+	const document = `<!DOCTYPE html>
 <html lang="fr">
 	<head>
-		<meta charset="utf-8" />
+		<meta charset="utf-8">
 		<title>Sveltefin — Squelette</title>
 	</head>
 	<body>${body}</body>

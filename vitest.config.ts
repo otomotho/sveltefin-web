@@ -3,7 +3,7 @@ import { svelteTesting } from '@testing-library/svelte/vite';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-	plugins: [svelte({ compilerOptions: { runes: true } }), svelteTesting()],
+	plugins: [svelte({ configFile: false, compilerOptions: { runes: true } }), svelteTesting()],
 	test: {
 		environment: 'jsdom',
 		include: ['tests/unit/**/*.test.ts'],

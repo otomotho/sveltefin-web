@@ -8,7 +8,7 @@ import {
 	THEME_STORAGE_KEY,
 	toggleTheme,
 	type Theme
-} from '#lib/theme';
+} from '#lib/theme.js';
 
 describe('resolveInitialTheme', () => {
 	it('préfère un choix explicite stocké', () => {

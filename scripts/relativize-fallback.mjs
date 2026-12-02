@@ -10,7 +10,8 @@ const source = readFileSync(file, 'utf8');
 
 const relative = source
 	.replace(/(\s(?:href|src)=")\/(?!\/)/g, '$1')
-	.replace(/import\("\/_app\//g, 'import("_app/');
+	// Un import dynamique doit commencer par ./ (sinon c'est un spécificateur nu).
+	.replace(/import\("\/_app\//g, 'import("./_app/');
 
 if (relative === source) {
 	console.log('build/index.html: déjà relatif, rien à faire');

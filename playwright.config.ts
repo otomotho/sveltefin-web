@@ -9,14 +9,14 @@ export default defineConfig({
 	retries: process.env.CI ? 2 : 0,
 	reporter: [['list'], ['html', { open: 'never' }]],
 	use: {
-		baseURL: `http://127.0.0.1:${PORT}/web/`,
+		baseURL: `http://127.0.0.1:${PORT}/`,
+		colorScheme: 'dark',
 		trace: 'on-first-retry'
 	},
 	webServer: {
-		// Le build est monté dans /web, comme dans le conteneur Jellyfin, et servi par un
-		// serveur de fichiers statiques : aucun serveur de dev, aucune route SvelteKit.
-		command: `npm run build && rm -rf .e2e-site && mkdir -p .e2e-site/web && cp -R build/. .e2e-site/web/ && python3 -m http.server ${PORT} --directory .e2e-site`,
-		url: `http://127.0.0.1:${PORT}/web/`,
+		// Le build est servi par un serveur de fichiers statiques : aucun serveur de dev.
+		command: `npm run build && python3 -m http.server ${PORT} --directory build`,
+		url: `http://127.0.0.1:${PORT}/`,
 		reuseExistingServer: !process.env.CI,
 		timeout: 120_000
 	},

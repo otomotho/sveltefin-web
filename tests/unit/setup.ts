@@ -4,7 +4,7 @@ import { afterEach, beforeEach } from 'vitest';
 // jsdom n'implémente pas matchMedia : on simule un système en thème sombre par défaut.
 beforeEach(() => {
 	window.matchMedia = (query: string): MediaQueryList => {
-		const matches = query.includes('prefers-color-scheme: light') ? false : false;
+		const matches = false;
 		return {
 			matches,
 			media: query,

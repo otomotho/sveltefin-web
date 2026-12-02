@@ -15,6 +15,7 @@ import type {
 	BaseItemDto,
 	BaseItemDtoQueryResult,
 	PlaybackInfoResponse,
+	PublicSystemInfo,
 	UserDto
 } from '@jellyfin/sdk/lib/generated-client/models';
 import type {
@@ -27,6 +28,7 @@ import {
 	getAuthenticationApi,
 	getLibraryApi,
 	getMediaInfoApi,
+	getSystemApi,
 	getUserApi,
 	getUserViewApi
 } from '@jellyfin/sdk/lib/utils/api/index.js';
@@ -71,6 +73,8 @@ export interface JellyfinApiClient {
 	readonly accessToken: string | undefined;
 	setAccessToken(token: string | null | undefined): void;
 	getCurrentUser(options?: ApiRequestOptions): Promise<UserDto>;
+	/** `GET /System/Info/Public` — découverte d'un serveur, sans authentification. */
+	getPublicSystemInfo(options?: ApiRequestOptions): Promise<PublicSystemInfo>;
 	authenticate(
 		username: string,
 		password: string,
@@ -252,6 +256,17 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 					method: 'GET',
 					path: '/Users/Me',
 					send: (signal) => getUserApi(api).getCurrentUser({ signal })
+				},
+				requestOptions
+			);
+		},
+
+		getPublicSystemInfo(requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/System/Info/Public',
+					send: (signal) => getSystemApi(api).getPublicSystemInfo({ signal })
 				},
 				requestOptions
 			);

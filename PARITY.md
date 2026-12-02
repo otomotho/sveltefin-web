@@ -149,7 +149,7 @@
 | `getCurrentUserId` | method | 55 fichiers | #12 | non couvert | `src/apps/legacy/controllers/favorites.js` |
 | `getDirectoryContents` | method | 1 fichier | #10 | non couvert | `src/components/mediaLibraryCreator/mediaLibraryCreator.js` |
 | `getEndpointInfo` | method | 2 fichiers | #10 | non couvert | `src/components/playback/playbackmanager.js` |
-| `getEpisodes` | method | 4 fichiers | #10 | non couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
+| `getEpisodes` | method | 4 fichiers | #10 | couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
 | `getFilters` | method | 1 fichier | #10 | non couvert | `src/components/filtermenu/filtermenu.js` |
 | `getGenre` | method | 1 fichier | #10 | non couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
 | `getGenres` | method | 3 fichiers | #10 | non couvert | `src/apps/legacy/controllers/movies/moviegenres.js` |
@@ -169,7 +169,7 @@
 | `getLiveTvSeriesTimer` | method | 3 fichiers | #39 | non couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
 | `getLiveTvTimer` | method | 2 fichiers | #39 | non couvert | `src/components/recordingcreator/recordingeditor.js` |
 | `getLiveTvTimers` | method | 2 fichiers | #39 | non couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
-| `getLocalTrailers` | method | 2 fichiers | #10 | non couvert | `src/components/playback/playbackmanager.js` |
+| `getLocalTrailers` | method | 2 fichiers | #10 | couvert | `src/components/playback/playbackmanager.js` |
 | `getMaxBandwidth` | property | 1 fichier | #10 | non couvert | `src/lib/jellyfin-apiclient/ServerConnections.js` |
 | `getMusicGenre` | method | 1 fichier | #10 | non couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
 | `getNamedConfiguration` | method | 1 fichier | #10 | non couvert | `src/plugins/htmlVideoPlayer/plugin.js` |
@@ -182,10 +182,10 @@
 | `getRemoteImageProviders` | method | 1 fichier | #10 | non couvert | `src/components/imageeditor/imageeditor.js` |
 | `getSavedEndpointInfo` | method | 1 fichier | #10 | non couvert | `src/components/playback/playbackmanager.js` |
 | `getScaledImageUrl` | method | 15 fichiers | #10 | non couvert | `src/apps/dashboard/features/sessions/utils/getNowPlayingImageUrl.ts` |
-| `getSeasons` | method | 2 fichiers | #10 | non couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
+| `getSeasons` | method | 2 fichiers | #10 | couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
 | `getServerTime` | method | 1 fichier | #10 | non couvert | `src/plugins/syncPlay/core/timeSync/TimeSyncServer.js` |
 | `getSessions` | method | 3 fichiers | #10 | non couvert | `src/components/playerstats/playerstats.js` |
-| `getSimilarItems` | method | 1 fichier | #10 | non couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
+| `getSimilarItems` | method | 1 fichier | #10 | couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
 | `getStudios` | method | 1 fichier | #10 | non couvert | `src/apps/legacy/controllers/shows/tvstudios.js` |
 | `getSyncPlayGroups` | method | 1 fichier | #41 | non couvert | `src/plugins/syncPlay/ui/groupSelectionMenu.js` |
 | `getSystemInfo` | method | 1 fichier | #10 | non couvert | `src/components/playbackSettings/playbackSettings.js` |

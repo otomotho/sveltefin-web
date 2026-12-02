@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 
+	import RouteBoundary from '#lib/ui/states/RouteBoundary.svelte';
+
 	import FallbackPlaceholder from './FallbackPlaceholder.svelte';
 	import HomePlaceholder from './HomePlaceholder.svelte';
 	import RoutePlaceholder from './RoutePlaceholder.svelte';
@@ -57,14 +59,23 @@
 	});
 </script>
 
-{#if resolution.kind === 'route'}
-	{#if resolution.route.id === 'home'}
-		<HomePlaceholder />
-	{:else if resolution.route.id === 'login'}
-		<LoginPage query={Object.fromEntries(resolution.rawQuery.entries())} />
-	{:else}
-		<RoutePlaceholder {resolution} />
-	{/if}
-{:else}
-	<FallbackPlaceholder path={resolution.path} hash={resolution.normalizedHash} />
-{/if}
+{#key resolution.canonicalHash}
+	<RouteBoundary>
+		{#if resolution.kind === 'fallback' && resolution.path === '_states'}
+			<!-- Page interne de démonstration des états (M1) : _states n'est pas une route Jellyfin. -->
+			{#await import('#lib/ui/states/StatesPreview.svelte') then { default: StatesPreview }}
+				<StatesPreview scenario={resolution.rawQuery.get('scenario')} />
+			{/await}
+		{:else if resolution.kind === 'route'}
+			{#if resolution.route.id === 'home'}
+				<HomePlaceholder />
+			{:else if resolution.route.id === 'login'}
+				<LoginPage query={Object.fromEntries(resolution.rawQuery.entries())} />
+			{:else}
+				<RoutePlaceholder {resolution} />
+			{/if}
+		{:else}
+			<FallbackPlaceholder path={resolution.path} hash={resolution.normalizedHash} />
+		{/if}
+	</RouteBoundary>
+{/key}

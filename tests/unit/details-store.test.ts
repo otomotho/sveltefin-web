@@ -431,6 +431,7 @@ describe('store détails — collections', () => {
 		expect(url.searchParams.getAll('fields').join(',')).toBe(
 			'ItemCounts,PrimaryImageAspectRatio,CanDelete,MediaSourceCount'
 		);
+		expect(store.sections[0].spec.kind).toBe('children');
 		expect(store.sections[0].items.map((item) => item.Id)).toEqual(['movie-1', 'series-1']);
 	});
 

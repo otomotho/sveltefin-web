@@ -108,6 +108,62 @@ test('le retrait échoué restaure l’item (rollback)', async ({ page }) => {
 	await expect(children.nth(0)).toHaveAttribute('href', `#/details?id=${BOXSET_MATRIX_ID}`);
 });
 
+test('le bouton de retrait est visible sans survol, au tactile', async ({ page }) => {
+	await openBoxsets(page);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto(`/web/#/details?id=${BOXSET_ID}`);
+	await expect(
+		page.getByRole('heading', { level: 1, name: 'The Matrix Collection' })
+	).toBeVisible();
+
+	// Aucun survol n'a eu lieu : le bouton doit rester visible et cliquable.
+	const buttons = page.getByRole('button', { name: 'Supprimer de la collection' });
+	await expect(buttons).toHaveCount(2);
+	await expect(buttons.first()).toBeVisible();
+
+	const style = await buttons.first().evaluate((element) => {
+		const computed = getComputedStyle(element);
+		return {
+			opacity: computed.opacity,
+			pointerEvents: computed.pointerEvents,
+			visibility: computed.visibility
+		};
+	});
+	expect(style).toEqual({ opacity: '1', pointerEvents: 'auto', visibility: 'visible' });
+
+	await buttons.first().scrollIntoViewIfNeeded();
+	await expect(buttons.first()).toBeInViewport();
+});
+
+test('le menu pousse le synopsis sans le recouvrir', async ({ page }) => {
+	await openBoxsets(page);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto(`/web/#/details?id=${BOXSET_MATRIX_ID}`);
+
+	const trigger = page.getByRole('button', { name: 'Ajouter à la collection' });
+	await trigger.click();
+
+	const menu = page.getByRole('menu');
+	const synopsis = page.getByRole('heading', { level: 2, name: 'Synopsis' });
+	await expect(menu).toBeVisible();
+
+	await expect
+		.poll(async () => {
+			const [triggerBox, menuBox, synopsisBox] = await Promise.all([
+				trigger.boundingBox(),
+				menu.boundingBox(),
+				synopsis.boundingBox()
+			]);
+			if (!triggerBox || !menuBox || !synopsisBox) return Number.POSITIVE_INFINITY;
+			// 8 px sous le bouton, et le panneau reste au-dessus du bloc synopsis.
+			return Math.max(
+				triggerBox.y + triggerBox.height + 8 - menuBox.y,
+				menuBox.y + menuBox.height - synopsisBox.y
+			);
+		})
+		.toBeLessThanOrEqual(0);
+});
+
 test('le DOM rendu de la grille, du détail et du menu passe html-validate', async ({ page }) => {
 	await openBoxsets(page);
 	const validator = createHtmlValidator({ frameworkShell: true });
@@ -203,7 +259,12 @@ test.describe('porte visuelle', () => {
 			await page.waitForLoadState('networkidle');
 			await page.waitForTimeout(200);
 
-			await page.screenshot({ path: `${SCREENSHOTS}/detail-${viewport.name}.png` });
+			// Vue entière : les boutons de retrait sont sous la grille, hors du
+			// premier écran de 900 px, et doivent rester visibles dans la capture.
+			await page.screenshot({
+				path: `${SCREENSHOTS}/detail-${viewport.name}.png`,
+				fullPage: true
+			});
 		});
 
 		test(`menu ajout ${viewport.name}`, async ({ page }) => {

@@ -24,7 +24,7 @@
 </script>
 
 {#if collections.length > 0}
-	<div class="collection-menu">
+	<div class="collection-menu" class:open>
 		<button
 			class="menu-trigger"
 			type="button"
@@ -67,10 +67,15 @@
 
 <style>
 	.collection-menu {
-		position: relative;
-		display: inline-flex;
+		display: flex;
 		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--space-8);
 		max-width: 100%;
+	}
+
+	.collection-menu.open {
+		width: min(320px, 100%);
 	}
 
 	.menu-trigger {
@@ -100,14 +105,14 @@
 		outline-offset: 2px;
 	}
 
+	/*
+	 * Panneau dans le flux : il pousse le synopsis au lieu de le recouvrir.
+	 * Un popover absolu finissait toujours par trancher une ligne de texte.
+	 */
 	.menu {
-		position: absolute;
-		top: calc(100% + var(--space-4));
-		left: 0;
-		z-index: 30;
 		display: flex;
 		flex-direction: column;
-		min-width: 100%;
+		width: min(320px, 100%);
 		max-width: min(320px, 80vw);
 		max-height: 320px;
 		margin: 0;

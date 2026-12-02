@@ -53,9 +53,7 @@ describe('mapping clavier — portée globale', () => {
 		expect(resolveInputAction(key({ code: '', key: 'MediaPlayPause' }), 'global')).toBe(
 			'playpause'
 		);
-		expect(resolveInputAction(key({ code: '', key: 'AudioVolumeUp' }), 'global')).toBe(
-			'volumeup'
-		);
+		expect(resolveInputAction(key({ code: '', key: 'AudioVolumeUp' }), 'global')).toBe('volumeup');
 	});
 
 	it('ignore les touches modifiées et les touches inconnues', () => {

@@ -1,10 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 
-import {
-	createInputService,
-	type InputActionEvent,
-	type InputService
-} from '#lib/input/index.js';
+import { createInputService, type InputActionEvent, type InputService } from '#lib/input/index.js';
 
 let service: InputService;
 let stop: (() => void) | null = null;
@@ -36,9 +32,17 @@ function field(tag: 'input' | 'textarea' | 'select' | 'div'): HTMLElement {
 	return element;
 }
 
+/** Handler typé : consomme (ou rend la main) une action. */
+function handlerMock(result?: boolean) {
+	return mock((event: InputActionEvent) => {
+		void event;
+		return result;
+	});
+}
+
 describe('InputService — distribution des actions', () => {
 	it('livre une touche mappée à la portée route et consomme l’événement', () => {
-		const handler = mock((_event: InputActionEvent) => {});
+		const handler = handlerMock();
 		service.register('route', handler);
 
 		const event = press({ code: 'ArrowDown', key: 'ArrowDown' });
@@ -85,7 +89,7 @@ describe('InputService — distribution des actions', () => {
 	});
 
 	it('laisse Échap fermer même quand le focus est dans un champ', () => {
-		const handler = mock((_event: InputActionEvent) => {});
+		const handler = handlerMock();
 		service.register('route', handler);
 		const input = field('input');
 
@@ -98,8 +102,8 @@ describe('InputService — distribution des actions', () => {
 	});
 
 	it('priorise la portée lecteur sur la portée route', () => {
-		const player = mock(() => true);
-		const route = mock(() => {});
+		const player = handlerMock(true);
+		const route = handlerMock();
 		service.register('route', route);
 		service.register('player', player);
 
@@ -111,8 +115,8 @@ describe('InputService — distribution des actions', () => {
 	});
 
 	it('retombe sur la portée route quand le lecteur rend la main', () => {
-		const player = mock(() => false);
-		const route = mock(() => {});
+		const player = handlerMock(false);
+		const route = handlerMock();
 		service.register('route', route);
 		service.register('player', player);
 
@@ -125,7 +129,7 @@ describe('InputService — distribution des actions', () => {
 	});
 
 	it('accepte un dispatch externe (télécommande, gamepad)', () => {
-		const handler = mock(() => {});
+		const handler = handlerMock();
 		service.register('route', handler);
 
 		expect(service.dispatch('playpause')).toBe(true);

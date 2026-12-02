@@ -5,6 +5,7 @@
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 	import AppShell from '#lib/layout/AppShell.svelte';
 	import ConnectionRequired from '#lib/layout/ConnectionRequired.svelte';
+	import { getInputService } from '#lib/input/index.js';
 	import { guardAccessForHash } from '#lib/session/access.js';
 	import { setConnectionStore } from '#lib/session/connection.svelte.js';
 	import { getSessionStore } from '#lib/session/session.svelte.js';
@@ -18,6 +19,11 @@
 	// portent sur l'état réel restauré depuis le stockage de credentials.
 	const session = getSessionStore();
 	setConnectionStore(session.connection);
+
+	// Point de montage unique du service d'entrées : un seul écouteur clavier
+	// pour toute l'application. Les écrans et le lecteur s'y abonnent par portée
+	// et se désabonnent au démontage.
+	const input = getInputService();
 
 	const i18n = getI18nStore();
 
@@ -44,8 +50,12 @@
 
 		window.addEventListener('hashchange', onHashChange);
 		void session.restore();
+		const stopInput = input.start();
 
-		return () => window.removeEventListener('hashchange', onHashChange);
+		return () => {
+			stopInput();
+			window.removeEventListener('hashchange', onHashChange);
+		};
 	});
 </script>
 

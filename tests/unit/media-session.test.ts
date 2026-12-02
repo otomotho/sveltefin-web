@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
+import { afterEach, describe, expect, it, mock } from 'bun:test';
 
 import {
 	bindMediaSession,
@@ -11,7 +11,10 @@ import {
 interface FakeSession {
 	metadata: MediaMetadata | null;
 	handlers: Map<string, (details?: MediaSessionActionDetails) => void>;
-	setActionHandler: (action: string, handler: ((details?: MediaSessionActionDetails) => void) | null) => void;
+	setActionHandler: (
+		action: string,
+		handler: ((details?: MediaSessionActionDetails) => void) | null
+	) => void;
 	failOn: Set<string>;
 }
 
@@ -33,8 +36,8 @@ function fakeCommands(): PlaybackCommands & Record<string, ReturnType<typeof moc
 	return {
 		play: mock(() => {}),
 		pause: mock(() => {}),
-		seekBackward: mock((_seconds?: number) => {}),
-		seekForward: mock((_seconds?: number) => {}),
+		seekBackward: mock(() => {}),
+		seekForward: mock(() => {}),
 		previousTrack: mock(() => {}),
 		nextTrack: mock(() => {})
 	};

@@ -14,7 +14,8 @@
 		skeleton = false,
 		compact = false,
 		library = false,
-		collectionType = null
+		collectionType = null,
+		link = undefined
 	}: {
 		item?: BaseItemDto;
 		shape?: CardShape;
@@ -26,6 +27,8 @@
 		/** Vue de bibliothèque : repli sur l'icône de type, comme la référence. */
 		library?: boolean;
 		collectionType?: string | null;
+		/** Destination explicite (bande-annonce, lecteur) ; détails par défaut. */
+		link?: string;
 	} = $props();
 
 	const i18n = getI18nStore();
@@ -57,7 +60,7 @@
 	// au monogramme (média) ou à l'icône de type (bibliothèque).
 	let failedSource = $state<string | null>(null);
 	const showImage = $derived(source !== null && source !== failedSource);
-	const href = $derived(`#/details?id=${encodeURIComponent(item?.Id ?? '')}`);
+	const href = $derived(link ?? `#/details?id=${encodeURIComponent(item?.Id ?? '')}`);
 </script>
 
 {#if skeleton}

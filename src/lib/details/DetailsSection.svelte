@@ -1,0 +1,401 @@
+<script lang="ts">
+	/* eslint-disable svelte/no-navigation-without-resolve -- routes hash de la référence (#28) */
+	import type { BaseItemDto, JellyfinApiClient } from '#lib/api/index.js';
+	import { getI18nStore } from '#lib/i18n/runtime.js';
+	import MediaCard from '#lib/ui/media-card/MediaCard.svelte';
+	import type { CardShape } from '#lib/ui/media-card/image.js';
+	import ErrorState from '#lib/ui/states/ErrorState.svelte';
+
+	import { episodeCode, playbackHref, trailerHref } from './model.js';
+	import type { DetailsSectionState } from './store.svelte.js';
+
+	let {
+		section,
+		client,
+		currentItemId,
+		onRetry
+	}: {
+		section: DetailsSectionState;
+		client: JellyfinApiClient | null;
+		currentItemId?: string;
+		onRetry: (key: string) => void;
+	} = $props();
+
+	const i18n = getI18nStore();
+
+	const visible = $derived(section.status !== 'ready' || section.items.length > 0);
+	const skeletonIndexes = $derived(Array.from({ length: 6 }, (_, index) => index));
+
+	function isList(): boolean {
+		return section.spec.kind === 'episodes' || section.spec.kind === 'tracks';
+	}
+
+	function cardShape(item: BaseItemDto): CardShape {
+		if (item.Type === 'Audio' || item.Type === 'MusicAlbum' || item.Type === 'MusicArtist') {
+			return 'square';
+		}
+		if (item.Type === 'Episode') return 'backdrop';
+		if (item.Type === 'Movie' || item.Type === 'Series' || item.Type === 'Season' || item.Type === 'Person') {
+			return 'portrait';
+		}
+		return 'backdrop';
+	}
+
+	function duration(item: BaseItemDto): string {
+		if (!item.RunTimeTicks) return '';
+		return i18n.formatDuration(Math.round(item.RunTimeTicks / 10_000_000));
+	}
+
+	function trackLabel(item: BaseItemDto): string {
+		const disc = item.ParentIndexNumber;
+		const number = item.IndexNumber;
+		if (disc && disc > 1 && number) return `${disc}.${number}`;
+		return number ? String(number) : '';
+	}
+</script>
+
+{#if visible}
+	<section
+		class="details-section"
+		data-testid="details-section"
+		data-section-id={section.spec.id}
+		data-section-status={section.status}
+		aria-labelledby={`details-section-${section.key.replace(/[^a-zA-Z0-9_-]/g, '-')}`}
+	>
+		<h2
+			id={`details-section-${section.key.replace(/[^a-zA-Z0-9_-]/g, '-')}`}
+			class="section-title"
+		>
+			{i18n.t(section.spec.titleKey)}
+		</h2>
+
+		{#if section.status === 'idle' || section.status === 'loading'}
+			{#if isList()}
+				<div class="skeleton-list" aria-hidden="true">
+					{#each [0, 1, 2] as index (index)}
+						<span class="skeleton-line"></span>
+					{/each}
+				</div>
+			{:else}
+				<div class="card-grid" aria-hidden="true">
+					{#each skeletonIndexes as index (index)}
+						<MediaCard skeleton shape="portrait" />
+					{/each}
+				</div>
+			{/if}
+		{:else if section.status === 'error'}
+			<ErrorState
+				error={section.error}
+				headingLevel={3}
+				onRetry={() => onRetry(section.key)}
+			/>
+		{:else if section.spec.kind === 'tracks'}
+			<ol class="track-list">
+				{#each section.items as item, index (item.Id ?? index)}
+					<li class="track-row">
+						<span class="track-number">{trackLabel(item)}</span>
+						<a class="track-title" href={playbackHref(item)}>{item.Name}</a>
+						<span class="track-duration">{duration(item)}</span>
+					</li>
+				{/each}
+			</ol>
+		{:else if section.spec.kind === 'episodes'}
+			<ul class="episode-list">
+				{#each section.items as item, index (item.Id ?? index)}
+					<li class="episode-row" class:current={item.Id === currentItemId}>
+						<span class="episode-code">{episodeCode(item) ?? item.IndexNumber ?? index + 1}</span>
+						<div class="episode-body">
+							<a class="episode-title" href={`#/details?id=${encodeURIComponent(item.Id ?? '')}`}>
+								{item.Name}
+							</a>
+							{#if item.UserData?.Played}
+								<span class="played-mark">{i18n.t('Played')}</span>
+							{/if}
+							{#if item.Overview}
+								<p class="episode-overview">{item.Overview}</p>
+							{/if}
+						</div>
+						<span class="episode-duration">{duration(item)}</span>
+						<a
+							class="episode-play"
+							href={playbackHref(item)}
+							aria-label={`${i18n.t('Play')} : ${item.Name ?? ''}`}
+						>
+							▶
+						</a>
+					</li>
+				{/each}
+			</ul>
+		{:else if section.spec.kind === 'trailers'}
+			<ul class="trailer-list">
+				{#each section.items as item, index (item.Id ?? index)}
+					<li class="trailer-row">
+						<a
+							class="trailer-title"
+							href={trailerHref(item.Id ?? '')}
+							aria-label={`${i18n.t('Play')} : ${item.Name ?? ''}`}
+						>
+							{item.Name}
+						</a>
+						<span class="trailer-duration">{duration(item)}</span>
+					</li>
+				{/each}
+			</ul>
+		{:else}
+			<ul class="card-grid">
+				{#each section.items as item, index (item.Id ?? index)}
+					<li class="card-cell">
+						<MediaCard
+							{item}
+							shape={cardShape(item)}
+							baseUrl={client?.baseUrl ?? ''}
+							accessToken={client?.accessToken}
+						/>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</section>
+{/if}
+
+<style>
+	.details-section {
+		width: 100%;
+		max-width: var(--content-max);
+		margin: 0 auto;
+		padding: var(--space-24) var(--space-16) 0;
+	}
+
+	.section-title {
+		margin: 0 0 var(--space-12);
+		font-size: var(--font-size-20);
+		font-weight: var(--font-weight-bold);
+		line-height: var(--line-height-tight);
+		letter-spacing: -0.01em;
+		text-wrap: balance;
+	}
+
+	.card-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+		gap: var(--space-16);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.card-cell {
+		min-width: 0;
+	}
+
+	.skeleton-list {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-8);
+	}
+
+	.skeleton-line {
+		display: block;
+		width: 100%;
+		height: var(--space-48);
+		border-radius: var(--radius-sm);
+		background: var(--color-border);
+		animation: pulse 1.2s ease-in-out infinite alternate;
+	}
+
+	.track-list,
+	.episode-list,
+	.trailer-list {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.track-row,
+	.trailer-row {
+		display: grid;
+		grid-template-columns: var(--space-32) 1fr auto;
+		gap: var(--space-12);
+		align-items: center;
+		min-height: var(--control-min);
+		padding: var(--space-4) var(--space-12);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-sm);
+		background: var(--color-surface);
+	}
+
+	.trailer-row {
+		grid-template-columns: 1fr auto;
+	}
+
+	.track-number,
+	.track-duration,
+	.trailer-duration {
+		color: var(--color-text-muted);
+		font-size: var(--font-size-14);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.track-title,
+	.trailer-title {
+		min-width: 0;
+		color: var(--color-text);
+		font-size: var(--font-size-14);
+		text-decoration: none;
+		overflow-wrap: anywhere;
+	}
+
+	.track-title:hover,
+	.trailer-title:hover {
+		color: var(--color-accent-text);
+		text-decoration: underline;
+	}
+
+	.episode-row {
+		display: grid;
+		grid-template-columns: auto 1fr auto auto;
+		gap: var(--space-12);
+		align-items: start;
+		padding: var(--space-12);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-sm);
+		background: var(--color-surface);
+	}
+
+	.episode-row.current {
+		border-color: var(--color-accent);
+		background: var(--color-surface-raised);
+	}
+
+	.episode-code {
+		color: var(--color-accent-text);
+		font-size: var(--font-size-14);
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+
+	.episode-body {
+		min-width: 0;
+	}
+
+	.episode-title {
+		color: var(--color-text);
+		font-size: var(--font-size-16);
+		font-weight: var(--font-weight-medium);
+		text-decoration: none;
+		overflow-wrap: anywhere;
+	}
+
+	.episode-title:hover {
+		color: var(--color-accent-text);
+		text-decoration: underline;
+	}
+
+	.played-mark {
+		margin-left: var(--space-8);
+		color: var(--color-text-muted);
+		font-size: var(--font-size-12);
+	}
+
+	.episode-overview {
+		display: -webkit-box;
+		max-width: 75ch;
+		margin: var(--space-4) 0 0;
+		overflow: hidden;
+		color: var(--color-text-muted);
+		font-size: var(--font-size-14);
+		line-height: var(--line-height-body);
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+	}
+
+	.episode-duration {
+		color: var(--color-text-muted);
+		font-size: var(--font-size-14);
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+
+	.episode-play {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: var(--control-min);
+		height: var(--control-min);
+		border: 1px solid var(--color-border);
+		border-radius: 50%;
+		color: var(--color-text);
+		font-size: var(--font-size-12);
+		text-decoration: none;
+	}
+
+	.episode-play:hover {
+		border-color: var(--color-accent);
+		background: var(--color-surface-raised);
+	}
+
+	@keyframes pulse {
+		from {
+			opacity: 0.55;
+		}
+
+		to {
+			opacity: 1;
+		}
+	}
+
+	@media (min-width: 640px) {
+		.details-section {
+			padding-right: var(--space-24);
+			padding-left: var(--space-24);
+		}
+
+		.section-title {
+			font-size: var(--font-size-24);
+		}
+
+		.card-grid {
+			grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+		}
+	}
+
+	@media (min-width: 1024px) {
+		.details-section {
+			padding-right: var(--space-32);
+			padding-left: var(--space-32);
+		}
+	}
+
+	@media (max-width: 639px) {
+		.episode-row {
+			grid-template-columns: auto 1fr auto;
+		}
+
+		.episode-play {
+			grid-column: 3;
+			grid-row: 1 / span 2;
+			align-self: center;
+		}
+
+		.episode-duration {
+			grid-column: 2;
+			grid-row: 2;
+		}
+	}
+
+	@media (min-width: 1920px) {
+		.section-title {
+			font-size: var(--font-size-32);
+		}
+
+		.track-title,
+		.trailer-title,
+		.episode-title {
+			font-size: var(--font-size-16);
+		}
+	}
+</style>

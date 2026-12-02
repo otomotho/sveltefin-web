@@ -1,0 +1,88 @@
+/*
+ * Tokens de design — docs/DESIGN.md.
+ * Aucune couleur en dur dans les composants : tout passe par ces variables.
+ * Échelle d'espacement 4 px, typographie 12 → 40, interlignage 1.4 / 1.2.
+ */
+:root {
+	color-scheme: dark;
+
+	--font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+	--font-size-12: 12px;
+	--font-size-14: 14px;
+	--font-size-16: 16px;
+	--font-size-20: 20px;
+	--font-size-24: 24px;
+	--font-size-32: 32px;
+	--font-size-40: 40px;
+	--font-weight-regular: 400;
+	--font-weight-medium: 500;
+	--font-weight-bold: 700;
+	--line-height-body: 1.4;
+	--line-height-tight: 1.2;
+
+	--space-4: 4px;
+	--space-8: 8px;
+	--space-12: 12px;
+	--space-16: 16px;
+	--space-24: 24px;
+	--space-32: 32px;
+	--space-48: 48px;
+	--space-64: 64px;
+
+	--radius-sm: 8px;
+	--radius-md: 12px;
+	--control-min: 44px;
+	--content-max: 1120px;
+	--transition-fast: 160ms ease;
+
+	/* Thème sombre par défaut. */
+	--color-bg: #0b0f16;
+	--color-surface: #121926;
+	--color-surface-raised: #182233;
+	--color-border: #26334a;
+	--color-text: #edf2fa;
+	--color-text-muted: #a4b1c6;
+	--color-accent: #6cb6ff;
+	--color-accent-soft: #16324f;
+	--color-on-accent: #06101f;
+	--color-focus: #ffd166;
+	--shadow-card: 0 18px 40px rgb(0 0 0 / 35%);
+}
+
+:root[data-theme='dark'] {
+	color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+	:root:not([data-theme='dark']) {
+		color-scheme: light;
+
+		--color-bg: #f4f6fb;
+		--color-surface: #ffffff;
+		--color-surface-raised: #eef2f9;
+		--color-border: #d3dae8;
+		--color-text: #101828;
+		--color-text-muted: #475467;
+		--color-accent: #0b5fc6;
+		--color-accent-soft: #e5efff;
+		--color-on-accent: #ffffff;
+		--color-focus: #b45309;
+		--shadow-card: 0 18px 40px rgb(16 24 40 / 12%);
+	}
+}
+
+:root[data-theme='light'] {
+	color-scheme: light;
+
+	--color-bg: #f4f6fb;
+	--color-surface: #ffffff;
+	--color-surface-raised: #eef2f9;
+	--color-border: #d3dae8;
+	--color-text: #101828;
+	--color-text-muted: #475467;
+	--color-accent: #0b5fc6;
+	--color-accent-soft: #e5efff;
+	--color-on-accent: #ffffff;
+	--color-focus: #b45309;
+	--shadow-card: 0 18px 40px rgb(16 24 40 / 12%);
+}

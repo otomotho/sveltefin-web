@@ -2,7 +2,14 @@
 	let boom = $state(false);
 
 	function explode(): never {
-		throw new Error('render failed: token=SECRET-TOKEN');
+		const error = new Error('render failed');
+		// Propriétés sensibles qui ne doivent jamais atteindre l'UI ni la console :
+		// seul { name, message, stack } est journalisé en DEV.
+		Object.assign(error, {
+			token: 'SECRET-TOKEN',
+			request: { headers: { Authorization: 'Bearer SECRET-TOKEN' }, body: 'SECRET-BODY' }
+		});
+		throw error;
 	}
 </script>
 

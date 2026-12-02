@@ -49,7 +49,7 @@ test('Albums → album → piste, zéro erreur console', async ({ page }) => {
 
 	await page.goto('/web/#/music');
 	await expect(page.getByRole('heading', { level: 1, name: 'Musiques' })).toBeVisible();
-	await expect(page.getByRole('tab', { name: 'Albums' })).toHaveAttribute(
+	await expect(page.getByRole('tab', { name: 'Albums', exact: true })).toHaveAttribute(
 		'aria-selected',
 		'true'
 	);
@@ -78,7 +78,7 @@ test('Artistes → artiste → album → piste', async ({ page }) => {
 
 	await page.goto('/web/#/music');
 	await expect(page.getByTestId('media-grid-item').first()).toBeVisible();
-	await page.getByRole('tab', { name: "Artistes d'albums" }).click();
+	await page.getByRole('tab', { name: "Artistes d'albums", exact: true }).click();
 
 	const artistCard = page.getByTestId('media-grid-item').first().getByRole('link');
 	await expect(artistCard).toHaveAttribute('href', `#/details?id=${MUSIC_ARTIST_ID}`);
@@ -112,7 +112,7 @@ test('les quatre onglets rendent leurs données et passent html-validate', async
 
 	for (const tab of tabs) {
 		await page.goto('/web/#/music');
-		await page.getByRole('tab', { name: tab.name }).click();
+		await page.getByRole('tab', { name: tab.name, exact: true }).click();
 		await expect(page.getByTestId(tab.marker).first()).toBeVisible();
 
 		const report = await createHtmlValidator({ frameworkShell: true }).validateString(
@@ -130,7 +130,7 @@ test('les actions de file préparent les IDs sans erreur console', async ({ page
 	await page.getByRole('button', { name: 'Tout lire' }).click();
 	await expect(page.getByText(/File de lecture prête/)).toBeVisible();
 
-	await page.getByRole('tab', { name: 'Chansons' }).click();
+	await page.getByRole('tab', { name: 'Chansons', exact: true }).click();
 	await expect(page.getByTestId('music-song').first()).toBeVisible();
 	await page.getByRole('button', { name: 'Lecture aléatoire' }).click();
 	await expect(page.getByText(/File de lecture prête/)).toBeVisible();
@@ -169,8 +169,8 @@ test('aucun débordement horizontal à 390, 1440 et 1920', async ({ page }) => {
 		await page.setViewportSize({ width, height: 900 });
 		for (const tab of tabs) {
 			await page.goto('/web/#/music');
-			await page.getByRole('tab', { name: tab }).click();
-			await expect(page.getByRole('tab', { name: tab })).toHaveAttribute(
+			await page.getByRole('tab', { name: tab, exact: true }).click();
+			await expect(page.getByRole('tab', { name: tab, exact: true })).toHaveAttribute(
 				'aria-selected',
 				'true'
 			);
@@ -203,7 +203,7 @@ test.describe('porte visuelle', () => {
 			test(`chargé ${tab.name} ${viewport.name}`, async ({ page }) => {
 				await page.setViewportSize({ width: viewport.width, height: viewport.height });
 				await page.goto('/web/#/music');
-				await page.getByRole('tab', { name: tab.label }).click();
+				await page.getByRole('tab', { name: tab.label, exact: true }).click();
 				await expect(page.getByTestId(tab.marker).first()).toBeVisible();
 				await page.waitForLoadState('networkidle');
 				await page.waitForTimeout(200);

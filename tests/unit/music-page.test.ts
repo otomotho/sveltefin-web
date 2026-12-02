@@ -90,9 +90,14 @@ function harness(overrides: {
 			const genreIds = url.searchParams.getAll('genreIds');
 
 			if (includeTypes === 'Audio') {
+				const all = overrides.songs ?? [song(0)];
 				const startIndex = Number(url.searchParams.get('startIndex') ?? '0');
 				const limit = Number(url.searchParams.get('limit') ?? '100');
-				return HttpResponse.json(query((overrides.songs ?? [song(0)]).slice(startIndex, startIndex + limit)));
+				return HttpResponse.json({
+					Items: all.slice(startIndex, startIndex + limit),
+					TotalRecordCount: all.length,
+					StartIndex: startIndex
+				});
 			}
 
 			if (genreIds.length > 0) {
@@ -242,11 +247,15 @@ describe('page musique — onglets et paramètres API', () => {
 		expect(genresRequest.searchParams.get('limit')).toBe('10');
 		expect(genresRequest.searchParams.get('startIndex')).toBe('0');
 
-		const genreAlbums = requests.filter((url) => url.searchParams.getAll('genreIds').length > 0);
-		expect(genreAlbums).toHaveLength(2);
-		const rock = genreAlbums.find(
-			(url) => url.searchParams.get('genreIds') === 'genre-0'
-		)!;
+		await waitFor(() =>
+			expect(requests.filter((url) => url.searchParams.getAll('genreIds').length > 0)).toHaveLength(
+				2
+			)
+		);
+		const genreRequests = requests.filter(
+			(url) => url.searchParams.getAll('genreIds').length > 0
+		);
+		const rock = genreRequests.find((url) => url.searchParams.get('genreIds') === 'genre-0')!;
 		expect(rock.searchParams.getAll('sortBy')).toEqual(['Random']);
 		expect(rock.searchParams.get('recursive')).toBe('true');
 		expect(rock.searchParams.get('limit')).toBe('25');
@@ -284,6 +293,43 @@ describe('page musique — onglets et paramètres API', () => {
 		harness({ albumsError: true });
 		const failed = await renderMusic();
 		expect(await failed.findByRole('alert')).toBeInTheDocument();
+	});
+
+	it('Artistes et Genres ont aussi leurs états vides et d’erreur', async () => {
+		harness({ artists: [], genres: [] });
+		const view = await renderMusic();
+		await view.findAllByTestId('home-card');
+
+		await fireEvent.click(view.getByRole('tab', { name: /Artistes d.albums/ }));
+		expect(
+			await view.findByRole('heading', {
+				level: 2,
+				name: "Aucun article n'est actuellement disponible."
+			})
+		).toBeInTheDocument();
+
+		await fireEvent.click(view.getByRole('tab', { name: 'Genres' }));
+		expect(
+			await view.findByRole('heading', {
+				level: 2,
+				name: /fournisseurs de métadonnées/i
+			})
+		).toBeInTheDocument();
+	});
+
+	it('une erreur de genres propose de réessayer', async () => {
+		harness({});
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/Genres`, () =>
+				HttpResponse.json({ message: 'boom' }, { status: 500 })
+			)
+		);
+		const view = await renderMusic();
+		await view.findAllByTestId('home-card');
+
+		await fireEvent.click(view.getByRole('tab', { name: 'Genres' }));
+
+		expect(await view.findByRole('alert')).toBeInTheDocument();
 	});
 });
 

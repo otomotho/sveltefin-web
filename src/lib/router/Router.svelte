@@ -7,6 +7,7 @@
 	import DetailsPage from '#lib/details/DetailsPage.svelte';
 	import HomePage from '#lib/home/HomePage.svelte';
 	import MediaGridPage from '#lib/media-grid/MediaGridPage.svelte';
+	import MusicPage from '#lib/music/MusicPage.svelte';
 	import RoutePlaceholder from './RoutePlaceholder.svelte';
 	import LoginPage from '#lib/login/LoginPage.svelte';
 	import { resolveLocation, type Resolution } from './match.js';
@@ -83,6 +84,8 @@
 				<MediaGridPage routeId="mixed" />
 			{:else if resolution.route.id === 'homevideos'}
 				<MediaGridPage routeId="homevideos" />
+			{:else if resolution.route.id === 'music'}
+				<MusicPage />
 			{:else}
 				<RoutePlaceholder {resolution} />
 			{/if}

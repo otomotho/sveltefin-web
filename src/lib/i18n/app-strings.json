@@ -113,7 +113,8 @@
 		"App.DetailsEpisode": "Episode {0}",
 		"App.DetailsSeason": "Season {0}",
 		"App.DetailsAge": "{0} years old",
-		"App.DetailsActions": "Actions"
+		"App.DetailsActions": "Actions",
+		"App.MusicQueueReady": "Playback queue ready ({0} items)."
 	},
 	"fr": {
 		"App.SkipToContent": "Aller au contenu",
@@ -229,6 +230,7 @@
 		"App.DetailsEpisode": "Épisode {0}",
 		"App.DetailsSeason": "Saison {0}",
 		"App.DetailsAge": "{0} ans",
-		"App.DetailsActions": "Actions"
+		"App.DetailsActions": "Actions",
+		"App.MusicQueueReady": "File de lecture prête ({0} éléments)."
 	}
 }

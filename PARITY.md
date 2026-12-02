@@ -152,8 +152,8 @@
 | `getEpisodes` | method | 4 fichiers | #10 | couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
 | `getFilters` | method | 1 fichier | #10 | non couvert | `src/components/filtermenu/filtermenu.js` |
 | `getGenre` | method | 1 fichier | #10 | non couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
-| `getGenres` | method | 3 fichiers | #10 | non couvert | `src/apps/legacy/controllers/movies/moviegenres.js` |
-| `getInstantMixFromItem` | method | 1 fichier | #10 | non couvert | `src/components/playback/playbackmanager.js` |
+| `getGenres` | method | 3 fichiers | #10 | couvert | `src/apps/legacy/controllers/movies/moviegenres.js` |
+| `getInstantMixFromItem` | method | 1 fichier | #10 | couvert | `src/components/playback/playbackmanager.js` |
 | `getIntros` | method | 1 fichier | #10 | non couvert | `src/components/playback/playbackmanager.js` |
 | `getItem` | method | 20 fichiers | #10 | couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
 | `getItemImageInfos` | method | 1 fichier | #10 | non couvert | `src/components/imageeditor/imageeditor.js` |

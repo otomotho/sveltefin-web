@@ -13,9 +13,9 @@
  */
 import type {
 	BaseItemDto,
+	BaseItemDtoQueryResult,
 	ItemSortBy,
-	JellyfinApiClient,
-	LibraryApiGetItemsRequest
+	JellyfinApiClient
 } from '../api/index.js';
 import {
 	GRID_PAGE_SIZE,
@@ -27,10 +27,22 @@ import {
 export type MediaGridApi = Pick<JellyfinApiClient, 'getItems'>;
 export type MediaGridStatus = 'idle' | 'loading' | 'ready' | 'empty' | 'error';
 
+/**
+ * Source d'une page, quel que soit l'endpoint (`/Items`, `/Persons`, `/Genres`…).
+ * Le store ne connaît que cette fonction : la grille, la pagination et les états
+ * restent communs à toutes les bibliothèques.
+ */
+export type MediaGridPageFetcher = (
+	startIndex: number,
+	sort: MediaGridSort
+) => Promise<BaseItemDtoQueryResult>;
+
 export interface CreateMediaGridStoreOptions {
-	readonly client: MediaGridApi | null;
-	readonly userId: string | null;
-	readonly query: MediaGridQuery;
+	readonly client?: MediaGridApi | null;
+	readonly userId?: string | null;
+	readonly query?: MediaGridQuery;
+	/** Source explicite ; prioritaire sur `client`/`userId`/`query`. */
+	readonly fetchPage?: MediaGridPageFetcher;
 	readonly initialSort?: MediaGridSort;
 	readonly onSortChange?: (sort: MediaGridSort) => void;
 }
@@ -46,9 +58,7 @@ function sameSort(left: MediaGridSort, right: MediaGridSort): boolean {
 }
 
 export class MediaGridStore {
-	readonly #client: MediaGridApi | null;
-	readonly #userId: string | null;
-	readonly #query: MediaGridQuery;
+	readonly #fetchPage: MediaGridPageFetcher | null;
 	readonly #onSortChange: ((sort: MediaGridSort) => void) | undefined;
 
 	#status = $state.raw<MediaGridStatus>('idle');
@@ -62,9 +72,16 @@ export class MediaGridStore {
 	#generation = 0;
 
 	constructor(options: CreateMediaGridStoreOptions) {
-		this.#client = options.client;
-		this.#userId = options.userId;
-		this.#query = options.query;
+		const client = options.client ?? null;
+		const userId = options.userId ?? null;
+		const query = options.query;
+
+		this.#fetchPage =
+			options.fetchPage ??
+			(client && userId && query
+				? (startIndex, sort) =>
+						client.getItems(buildMediaGridRequest(query, userId, sort, startIndex))
+				: null);
 		this.#sort = options.initialSort ?? DEFAULT_SORT;
 		this.#onSortChange = options.onSortChange;
 	}
@@ -134,16 +151,15 @@ export class MediaGridStore {
 			return;
 		}
 
-		const client = this.#client;
-		const userId = this.#userId;
-		if (!client || !userId) return;
+		const fetcher = this.#fetchPage;
+		if (!fetcher) return;
 
 		const generation = this.#generation;
 		const startIndex = this.#items.length;
 		this.#loadingMore = true;
 
 		try {
-			const result = await client.getItems(this.#request(userId, startIndex));
+			const result = await fetcher(startIndex, this.#sort);
 			if (generation !== this.#generation) return;
 			this.#append(result.Items ?? []);
 			this.#total = result.TotalRecordCount ?? this.#total;
@@ -187,10 +203,9 @@ export class MediaGridStore {
 	}
 
 	async #loadFirst(generation: number): Promise<void> {
-		const client = this.#client;
-		const userId = this.#userId;
+		const fetcher = this.#fetchPage;
 
-		if (!client || !userId) {
+		if (!fetcher) {
 			if (generation === this.#generation) {
 				this.#status = 'error';
 				this.#error = null;
@@ -199,7 +214,7 @@ export class MediaGridStore {
 		}
 
 		try {
-			const result = await client.getItems(this.#request(userId, 0));
+			const result = await fetcher(0, this.#sort);
 			if (generation !== this.#generation) return;
 
 			const items = result.Items ?? [];
@@ -212,10 +227,6 @@ export class MediaGridStore {
 			this.#status = 'error';
 			this.#error = caught;
 		}
-	}
-
-	#request(userId: string, startIndex: number): LibraryApiGetItemsRequest {
-		return buildMediaGridRequest(this.#query, userId, this.#sort, startIndex);
 	}
 
 	#append(items: readonly BaseItemDto[]): void {

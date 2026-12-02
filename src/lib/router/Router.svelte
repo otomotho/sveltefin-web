@@ -11,6 +11,8 @@
 	import { ScrollMemory } from './scroll.js';
 
 	const scrollMemory = new ScrollMemory();
+	// Démonstration interne des états : jamais disponible dans un build de production.
+	const statesPreviewEnabled = import.meta.env.DEV;
 
 	function readHash(): string {
 		return typeof window === 'undefined' ? '' : window.location.hash;
@@ -61,7 +63,7 @@
 
 {#key resolution.canonicalHash}
 	<RouteBoundary>
-		{#if resolution.kind === 'fallback' && resolution.path === '_states'}
+		{#if statesPreviewEnabled && resolution.kind === 'fallback' && resolution.path === '_states'}
 			<!-- Page interne de démonstration des états (M1) : _states n'est pas une route Jellyfin. -->
 			{#await import('#lib/ui/states/StatesPreview.svelte') then { default: StatesPreview }}
 				<StatesPreview scenario={resolution.rawQuery.get('scenario')} />

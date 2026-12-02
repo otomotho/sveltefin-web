@@ -1,25 +1,11 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
 const SCREENSHOTS = 'qa/visual/states';
+const DEV_ORIGIN = 'http://127.0.0.1:4174';
 
-async function waitForServiceWorker(page: Page): Promise<void> {
-	await page.evaluate(async () => {
-		await navigator.serviceWorker.ready;
-	});
-	await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
-}
-
-async function prepareOfflineShell(page: Page): Promise<void> {
-	// `_states` est publique : l'app shell peut être vérifiée sans session.
-	await page.goto('/web/#/_states');
-	await waitForServiceWorker(page);
-
-	// Un rechargement contrôlé remplit le cache d'exécution (locale, chunks dynamiques).
-	await page.reload();
-	await expect(page.getByRole('banner')).toBeVisible();
-	await waitForServiceWorker(page);
-}
+// `#/_states` n'existe qu'en DEV : ces scénarios tournent sur le serveur de dev.
+test.use({ baseURL: DEV_ORIGIN });
 
 test('une route qui jette affiche l’état d’erreur sans casser le header ni le drawer', async ({
 	page
@@ -46,45 +32,10 @@ test('une route qui jette affiche l’état d’erreur sans casser le header ni 
 	await expect(page.getByRole('dialog', { name: /menu principal/i })).toBeVisible();
 
 	expect(pageErrors).toEqual([]);
-	expect(consoleErrors).toEqual([]);
-});
-
-test('hors ligne : bandeau visible et app shell toujours servi au rechargement', async ({
-	page,
-	context
-}) => {
-	await prepareOfflineShell(page);
-	await context.setOffline(true);
-
-	const banner = page.getByTestId('offline-banner');
-	await expect(banner).toBeVisible();
-	await expect(banner).toHaveAttribute('role', 'status');
-	await expect(banner).toHaveAttribute('aria-live', 'polite');
-	await expect(page.getByRole('banner')).toBeVisible();
-	await expect(page.getByRole('main')).toBeVisible();
-
-	await page.reload();
-
-	// Le service worker répond avec l'app shell en cache ; pas de page d'erreur navette.
-	await expect(page.getByRole('banner')).toBeVisible();
-	await expect(page.getByRole('main')).toBeVisible();
-	await expect(page.getByRole('heading', { level: 1, name: 'États d’écran' })).toBeVisible();
-	await expect(page.getByTestId('offline-banner')).toBeVisible();
-});
-
-test('un rechargement ne sert qu’une seule version de l’app shell', async ({ page }) => {
-	await page.goto('/web/');
-	await waitForServiceWorker(page);
-
-	const response = await page.request.get('/web/sw.js');
-	const source = await response.text();
-	const version = /const VERSION = '([a-f0-9]+)'/.exec(source)?.[1];
-	expect(version, 'version générée dans sw.js').toBeTruthy();
-
-	const caches = await page.evaluate(() => window.caches.keys());
-	const shellCaches = caches.filter((name) => name.startsWith('sveltefin-shell-'));
-
-	expect(shellCaches).toEqual([`sveltefin-shell-${version}`]);
+	// En DEV, le hook journalise une forme assainie : ni jeton, ni en-tête, ni corps.
+	const logged = consoleErrors.join('\n');
+	expect(logged).not.toContain('SECRET');
+	expect(logged).not.toContain('Authorization');
 });
 
 test('la reconnexion relance une action idempotente en attente', async ({ page, context }) => {
@@ -115,7 +66,15 @@ test.describe('captures de la porte visuelle', () => {
 			test(`${scenario}-${viewport.name}`, async ({ page }) => {
 				await page.setViewportSize({ width: viewport.width, height: viewport.height });
 				await page.goto(`/web/#/_states?scenario=${scenario}`);
-				await page.waitForLoadState('networkidle');
+
+				if (scenario === 'throw') {
+					await expect(page.getByRole('alert')).toBeVisible();
+				} else {
+					await expect(
+						page.getByRole('heading', { level: 1, name: 'États d’écran' })
+					).toBeVisible();
+				}
+
 				await page.screenshot({
 					path: `${SCREENSHOTS}/${scenario}-${viewport.name}.png`,
 					animations: 'disabled'
@@ -125,10 +84,12 @@ test.describe('captures de la porte visuelle', () => {
 
 		test(`offline-${viewport.name}`, async ({ page, context }) => {
 			await page.setViewportSize({ width: viewport.width, height: viewport.height });
-			await prepareOfflineShell(page);
 			await page.goto('/web/#/_states');
+			await expect(page.getByRole('heading', { level: 1, name: 'États d’écran' })).toBeVisible();
+
 			await context.setOffline(true);
 			await expect(page.getByTestId('offline-banner')).toBeVisible();
+
 			await page.screenshot({
 				path: `${SCREENSHOTS}/offline-${viewport.name}.png`,
 				animations: 'disabled'

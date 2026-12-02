@@ -221,7 +221,7 @@ async function main() {
 			// /work/qa/visual/container even if the package manager nested it.
 			stagedModules = join(remoteRoot, 'node_modules');
 			for (const pkg of PLAYWRIGHT_PACKAGES) {
-				cpSync(pkg.dir, join(stagedModules, pkg.name), { recursive: true });
+				cpSync(pkg.dir, join(stagedModules, pkg.name), { recursive: true, dereference: true });
 			}
 		} else {
 			host.run(`rm -rf ${q(remoteRoot)} && mkdir -p ${q(remoteRoot)}`);

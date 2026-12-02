@@ -200,7 +200,7 @@ function existingIssues() {
 	return new Map(list.map((i) => [i.title, i]));
 }
 
-function createIssue(issue, milestoneNumber) {
+function createIssue(issue, milestoneTitle) {
 	if (DRY) {
 		console.log(`[dry] issue create ${issue.title}`);
 		return -1;
@@ -215,7 +215,7 @@ function createIssue(issue, milestoneNumber) {
 		'--body-file',
 		bodyFile,
 		'--milestone',
-		String(milestoneNumber),
+		milestoneTitle,
 		...issue.labels.flatMap((l) => ['--label', l])
 	]);
 	const number = Number(out.match(/\/issues\/(\d+)/)[1]);
@@ -289,14 +289,14 @@ const existing = existingIssues();
 const map = new Map();
 
 for (const { milestone, issues } of parsed) {
-	const msNumber = ensureMilestone(milestone);
+	ensureMilestone(milestone);
 	for (const issue of issues) {
 		const found = existing.get(issue.title);
 		if (found) {
 			map.set(issue.key, found.number);
 			continue;
 		}
-		map.set(issue.key, createIssue(issue, msNumber));
+		map.set(issue.key, createIssue(issue, milestone.title));
 	}
 }
 

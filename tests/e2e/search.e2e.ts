@@ -6,7 +6,7 @@ import { mockDetailsRoutes } from './details';
 import { mockSearchRoutes, SEARCH_MOVIE_ID, SEARCH_PERSON_ID } from './search';
 import { signInWithFixture } from './session';
 
-const SCREENSHOTS = 'qa/visual/search';
+const SCREENSHOTS = 'tests/e2e/visual/search';
 
 function watchConsole(page: import('@playwright/test').Page): {
 	consoleErrors: string[];

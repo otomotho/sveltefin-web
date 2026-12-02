@@ -1,0 +1,67 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+
+	import FallbackPlaceholder from './FallbackPlaceholder.svelte';
+	import HomePlaceholder from './HomePlaceholder.svelte';
+	import RoutePlaceholder from './RoutePlaceholder.svelte';
+	import { resolveLocation, type Resolution } from './match.js';
+	import { ScrollMemory } from './scroll.js';
+
+	const scrollMemory = new ScrollMemory();
+
+	function readHash(): string {
+		return typeof window === 'undefined' ? '' : window.location.hash;
+	}
+
+	function canonicalize(next: Resolution): void {
+		if (typeof window === 'undefined') return;
+		if (next.canonicalHash === window.location.hash) return;
+		window.history.replaceState(window.history.state, '', next.canonicalHash);
+	}
+
+	let resolution = $state<Resolution>(resolveLocation(readHash()));
+
+	onMount(() => {
+		const { history } = window;
+		if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+		canonicalize(resolution);
+		let activeKey = resolution.canonicalHash;
+
+		function apply(hash: string): void {
+			const next = resolveLocation(hash);
+			scrollMemory.save(activeKey, window.scrollY);
+			resolution = next;
+			activeKey = next.canonicalHash;
+			canonicalize(next);
+
+			const target = scrollMemory.restore(next.canonicalHash) ?? 0;
+			const restore = (): void => {
+				if (typeof window.scrollTo === 'function') window.scrollTo(0, target);
+			};
+
+			if (typeof window.requestAnimationFrame === 'function') {
+				window.requestAnimationFrame(restore);
+			} else {
+				restore();
+			}
+		}
+
+		function onHashChange(): void {
+			apply(window.location.hash);
+		}
+
+		window.addEventListener('hashchange', onHashChange);
+		return () => window.removeEventListener('hashchange', onHashChange);
+	});
+</script>
+
+{#if resolution.kind === 'route'}
+	{#if resolution.route.id === 'home'}
+		<HomePlaceholder />
+	{:else}
+		<RoutePlaceholder {resolution} />
+	{/if}
+{:else}
+	<FallbackPlaceholder path={resolution.path} hash={resolution.normalizedHash} />
+{/if}

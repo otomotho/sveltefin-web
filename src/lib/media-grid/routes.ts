@@ -5,11 +5,14 @@
  * - `tv` → `tvShowsViews[0]` (`LibraryTab.Series`, onglet « Séries ») ;
  * - `movies` → `moviesViews[0]` (`LibraryTab.Movies`) ;
  * - `mixed` → `mixedViews[2]` (`LibraryTab.Mixed`) ;
- * - `homevideos` → `homeVideosViews[3]` (`LibraryTab.Videos`).
+ * - `homevideos` → `homeVideosViews[3]` (`LibraryTab.Videos`) ;
+ * - `musicvideos` → `musicVideosViews[2]` (`LibraryTab.MusicVideos`) ;
+ * - `playlists` → `playlistsViews[0]` (`LibraryTab.Playlists`).
  *
- * Les routes nues `#/tv`, `#/movies`, `#/mixed`, `#/homevideos` n'ont pas de
- * `topParentId` : le périmètre est donc l'ensemble des médias du type demandé.
- * L'état d'URL et la bibliothèque parente sont traités par #29.
+ * Les routes nues `#/tv`, `#/movies`, `#/mixed`, `#/homevideos`, `#/musicvideos`,
+ * `#/playlists` n'ont pas de `topParentId` : le périmètre est donc l'ensemble des
+ * médias du type demandé. L'état d'URL et la bibliothèque parente sont traités
+ * par #29.
  */
 import type {
 	BaseItemKind,
@@ -19,11 +22,24 @@ import type {
 } from '../api/index.js';
 import type { CardShape } from '../ui/media-card/image.js';
 
-export type MediaGridRouteId = 'tv' | 'movies' | 'mixed' | 'homevideos' | 'playlists';
+export type MediaGridRouteId =
+	| 'tv'
+	| 'movies'
+	| 'mixed'
+	| 'homevideos'
+	| 'musicvideos'
+	| 'playlists';
 
 export interface MediaGridSort {
 	readonly sortBy: readonly ItemSortBy[];
 	readonly sortOrder: SortOrder;
+}
+
+export interface MediaGridSortOption {
+	readonly id: string;
+	/** Libellé du catalogue Jellyfin (mêmes options que `SortButton`). */
+	readonly labelKey: string;
+	readonly sortBy: readonly ItemSortBy[];
 }
 
 export interface MediaGridRoute {
@@ -31,11 +47,17 @@ export interface MediaGridRoute {
 	/** Clé de titre du catalogue Jellyfin. */
 	readonly titleKey: string;
 	/** Type d'onglet de la référence, base de la clé de préférence. */
-	readonly viewType: 'series' | 'movies' | 'mixed' | 'videos' | 'playlists';
+	readonly viewType: 'series' | 'movies' | 'mixed' | 'videos' | 'musicvideos' | 'playlists';
 	readonly includeItemTypes: readonly BaseItemKind[];
 	readonly recursive: boolean;
 	readonly defaultSortBy: readonly ItemSortBy[];
 	readonly shape: CardShape;
+	/** Tris de la référence propres à l'onglet ; défaut : les quatre tris de base. */
+	readonly sortOptions?: readonly MediaGridSortOption[];
+	/** `CardShape.Auto` : la forme suit la médiane des ratios d'image des items. */
+	readonly autoShape?: boolean;
+	/** `isBtnPlayAllEnabled` / `isBtnShuffleEnabled` de l'onglet de la référence. */
+	readonly playable?: boolean;
 }
 
 /** Taille de page de `userSettings.libraryPageSize()` (défaut 100). */
@@ -46,6 +68,31 @@ export const MEDIA_GRID_FIELDS = ['MediaSourceCount', 'PrimaryImageAspectRatio']
 
 /** `enableImageTypes: [libraryViewSettings.ImageType, ImageType.Backdrop]`. */
 export const MEDIA_GRID_IMAGE_TYPES = ['Primary', 'Backdrop'] as const;
+
+/** `SortButton.tsx` → `sortOptionsMapping[LibraryTab.MusicVideos]`. */
+export const MUSIC_VIDEO_SORT_OPTIONS: readonly MediaGridSortOption[] = [
+	{ id: 'name', labelKey: 'Name', sortBy: ['SortName'] },
+	{ id: 'random', labelKey: 'OptionRandom', sortBy: ['Random'] },
+	{
+		id: 'communityRating',
+		labelKey: 'OptionCommunityRating',
+		sortBy: ['CommunityRating', 'SortName']
+	},
+	{ id: 'dateAdded', labelKey: 'OptionDateAdded', sortBy: ['DateCreated', 'SortName'] },
+	{ id: 'datePlayed', labelKey: 'OptionDatePlayed', sortBy: ['DatePlayed', 'SortName'] },
+	{
+		id: 'parentalRating',
+		labelKey: 'OptionParentalRating',
+		sortBy: ['OfficialRating', 'SortName']
+	},
+	{ id: 'playCount', labelKey: 'OptionPlayCount', sortBy: ['PlayCount', 'SortName'] },
+	{
+		id: 'releaseDate',
+		labelKey: 'OptionReleaseDate',
+		sortBy: ['ProductionYear', 'PremiereDate', 'SortName']
+	},
+	{ id: 'runtime', labelKey: 'Runtime', sortBy: ['Runtime', 'SortName'] }
+];
 
 export const MEDIA_GRID_ROUTES = {
 	tv: {
@@ -84,6 +131,20 @@ export const MEDIA_GRID_ROUTES = {
 		defaultSortBy: ['SortName'],
 		shape: 'square'
 	},
+	musicvideos: {
+		id: 'musicvideos',
+		titleKey: 'MusicVideos',
+		viewType: 'musicvideos',
+		includeItemTypes: ['MusicVideo'],
+		recursive: true,
+		defaultSortBy: ['SortName'],
+		// `CardShape.Auto` de la référence : carré sans ratio, 16:9 dès que la
+		// médiane des images est panoramique (voir `autoCardShape`).
+		shape: 'square',
+		autoShape: true,
+		playable: true,
+		sortOptions: MUSIC_VIDEO_SORT_OPTIONS
+	},
 	playlists: {
 		id: 'playlists',
 		titleKey: 'Playlists',
@@ -103,13 +164,6 @@ export function getMediaGridRoute(id: string | null | undefined): MediaGridRoute
 	return null;
 }
 
-export interface MediaGridSortOption {
-	readonly id: string;
-	/** Libellé du catalogue Jellyfin (mêmes options que `SortButton`). */
-	readonly labelKey: string;
-	readonly sortBy: readonly ItemSortBy[];
-}
-
 /** Les quatre tris de base demandés : nom, année, date d'ajout, note. */
 export const MEDIA_GRID_SORT_OPTIONS: readonly MediaGridSortOption[] = [
 	{ id: 'name', labelKey: 'Name', sortBy: ['SortName'] },
@@ -126,8 +180,16 @@ export const MEDIA_GRID_SORT_OPTIONS: readonly MediaGridSortOption[] = [
 	}
 ];
 
-export function sortOptionId(sortBy: readonly string[]): string | null {
-	const option = MEDIA_GRID_SORT_OPTIONS.find(
+/** Tris de la route ; les quatre tris de base quand l'onglet n'en déclare pas. */
+export function getMediaGridSortOptions(route: MediaGridRoute): readonly MediaGridSortOption[] {
+	return route.sortOptions ?? MEDIA_GRID_SORT_OPTIONS;
+}
+
+export function sortOptionId(
+	sortBy: readonly string[],
+	options: readonly MediaGridSortOption[] = MEDIA_GRID_SORT_OPTIONS
+): string | null {
+	const option = options.find(
 		(candidate) =>
 			candidate.sortBy.length === sortBy.length &&
 			candidate.sortBy.every((value, index) => value === sortBy[index])

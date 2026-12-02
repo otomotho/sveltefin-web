@@ -48,7 +48,10 @@ function serve(pageItems: BaseItemDto[], requests: URL[]): void {
 	);
 }
 
-function renderPage(routeId: 'movies' | 'mixed' | 'homevideos', storage = memoryStorage()) {
+function renderPage(
+	routeId: 'movies' | 'mixed' | 'homevideos' | 'tv',
+	storage = memoryStorage()
+) {
 	return renderWithProviders(MediaGridPage, {
 		props: {
 			routeId,
@@ -94,6 +97,53 @@ describe('page de grille', () => {
 		expect(await videos.findByRole('heading', { level: 1, name: 'Vidéos' })).toBeInTheDocument();
 		await videos.findAllByTestId('home-card');
 		expect(videoRequests[0]!.searchParams.getAll('includeItemTypes').join(',')).toBe('Video');
+	});
+
+	it('Séries : titre, cartes vers #/details et paramètres getItems de la référence', async () => {
+		const requests: URL[] = [];
+		serve(
+			[
+				{
+					Id: 'series-1',
+					Name: 'Severance',
+					Type: 'Series',
+					MediaType: 'Video',
+					ProductionYear: 2022,
+					ImageTags: { Primary: 'series-tag' }
+				}
+			],
+			requests
+		);
+		const view = await renderPage('tv');
+
+		expect(await view.findByRole('heading', { level: 1, name: 'Séries' })).toBeInTheDocument();
+		const cards = await view.findAllByTestId('home-card');
+		expect(cards).toHaveLength(1);
+		expect(cards[0]).toHaveAttribute('href', '#/details?id=series-1');
+
+		const request = requests[0]!;
+		expect(request.searchParams.getAll('includeItemTypes').join(',')).toBe('Series');
+		expect(request.searchParams.get('recursive')).toBe('true');
+		expect(request.searchParams.getAll('fields').join(',')).toBe(
+			'MediaSourceCount,PrimaryImageAspectRatio'
+		);
+		expect(request.searchParams.getAll('enableImageTypes').join(',')).toBe('Primary,Backdrop');
+		expect(request.searchParams.getAll('sortBy').join(',')).toBe('SortName');
+		expect(request.searchParams.getAll('sortOrder').join(',')).toBe('Ascending');
+		expect(request.searchParams.get('limit')).toBe('100');
+	});
+
+	it('bibliothèque sans série : état vide explicite', async () => {
+		const requests: URL[] = [];
+		serve([], requests);
+		const view = await renderPage('tv');
+
+		expect(
+			await view.findByRole('heading', {
+				level: 2,
+				name: "Aucun article n'est actuellement disponible."
+			})
+		).toBeInTheDocument();
 	});
 
 	it('change le tri, recharge à StartIndex 0 et persiste la préférence', async () => {

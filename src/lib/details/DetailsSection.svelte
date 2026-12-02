@@ -6,7 +6,7 @@
 	import type { CardShape } from '#lib/ui/media-card/image.js';
 	import ErrorState from '#lib/ui/states/ErrorState.svelte';
 
-	import { episodeCode, playbackHref, trailerHref } from './model.js';
+	import { episodeCode, isUnaired, playbackHref, trailerHref } from './model.js';
 	import type { DetailsSectionState } from './store.svelte.js';
 
 	let {
@@ -108,7 +108,9 @@
 							<a class="episode-title" href={`#/details?id=${encodeURIComponent(item.Id ?? '')}`}>
 								{item.Name}
 							</a>
-							{#if item.UserData?.Played}
+							{#if isUnaired(item)}
+								<span class="unaired-mark">{i18n.t('TabUpcoming')}</span>
+							{:else if item.UserData?.Played}
 								<span class="played-mark">{i18n.t('Played')}</span>
 							{/if}
 							{#if item.Overview}
@@ -299,6 +301,18 @@
 		margin-left: var(--space-8);
 		color: var(--color-text-muted);
 		font-size: var(--font-size-12);
+	}
+
+	.unaired-mark {
+		display: inline-block;
+		margin-left: var(--space-8);
+		padding: 0 var(--space-8);
+		border: 1px solid var(--color-accent);
+		border-radius: var(--radius-sm);
+		color: var(--color-accent-text);
+		font-size: var(--font-size-12);
+		line-height: var(--space-24);
+		white-space: nowrap;
 	}
 
 	.episode-overview {

@@ -156,6 +156,18 @@ export function isResumable(item: BaseItemDto | null | undefined): boolean {
 	return (item?.UserData?.PlaybackPositionTicks ?? 0) > 0;
 }
 
+/**
+ * Épisode dont la première diffusion est encore à venir. La référence affiche
+ * ces épisodes avec leur date de diffusion ; un film ou une date illisible
+ * n'est jamais « non diffusé ».
+ */
+export function isUnaired(item: BaseItemDto | null | undefined, now = Date.now()): boolean {
+	if (detailsKind(item) !== 'episode' || !item?.PremiereDate) return false;
+
+	const premiere = Date.parse(item.PremiereDate);
+	return Number.isFinite(premiere) && premiere > now;
+}
+
 /** Lien lecteur de M3 ; la position de reprise est passée en ticks. */
 export function playbackHref(item: BaseItemDto, startPositionTicks?: number): string {
 	const params = new URLSearchParams({ id: item.Id ?? '' });

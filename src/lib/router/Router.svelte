@@ -77,6 +77,8 @@
 				<LoginPage query={Object.fromEntries(resolution.rawQuery.entries())} />
 			{:else if resolution.route.id === 'details'}
 				<DetailsPage itemId={String(resolution.query.id ?? '')} />
+			{:else if resolution.route.id === 'tv'}
+				<MediaGridPage routeId="tv" />
 			{:else if resolution.route.id === 'movies'}
 				<MediaGridPage routeId="movies" />
 			{:else if resolution.route.id === 'mixed'}

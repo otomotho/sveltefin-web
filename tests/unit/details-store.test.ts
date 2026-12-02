@@ -8,6 +8,7 @@ import {
 	detailsSections,
 	episodeCode,
 	isResumable,
+	isUnaired,
 	playbackHref,
 	subtitleStreams
 } from '../../src/lib/details/model.js';
@@ -174,6 +175,22 @@ describe('modèle détails', () => {
 			isResumable(withUserData(movie, { PlaybackPositionTicks: 1 }))
 		).toBe(true);
 	});
+
+	it('distingue un épisode non diffusé d’un épisode déjà diffusé', () => {
+		const now = new Date('2026-06-01T12:00:00Z').getTime();
+		const future = makeItem({
+			Type: 'Episode',
+			PremiereDate: '2026-07-01T00:00:00.0000000Z'
+		});
+		const past = makeItem({
+			Type: 'Episode',
+			PremiereDate: '2026-05-01T00:00:00.0000000Z'
+		});
+
+		expect(isUnaired(future, now)).toBe(true);
+		expect(isUnaired(past, now)).toBe(false);
+		expect(isUnaired(movie, now)).toBe(false);
+	});
 });
 
 describe('store détails', () => {
@@ -205,10 +222,12 @@ describe('store détails', () => {
 
 	it('charge une série avec saisons, à suivre et similaires', async () => {
 		serveItem(series);
+		let seasonsUrl = '';
 		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/Shows/series-1/Seasons`, () =>
-				HttpResponse.json({ Items: [season], TotalRecordCount: 1, StartIndex: 0 })
-			),
+			http.get(`${JELLYFIN_ORIGIN}/Shows/series-1/Seasons`, ({ request }) => {
+				seasonsUrl = request.url;
+				return HttpResponse.json({ Items: [season], TotalRecordCount: 1, StartIndex: 0 });
+			}),
 			http.get(`${JELLYFIN_ORIGIN}/Shows/NextUp`, () =>
 				HttpResponse.json({ Items: [episode], TotalRecordCount: 1, StartIndex: 0 })
 			),
@@ -227,6 +246,9 @@ describe('store détails', () => {
 		]);
 		expect(store.sections[0].items[0].Id).toBe('season-1');
 		expect(store.sections[1].items[0].Id).toBe('episode-1');
+		expect(new URL(seasonsUrl).searchParams.getAll('fields').join(',')).toBe(
+			'ItemCounts,PrimaryImageAspectRatio,CanDelete,MediaSourceCount'
+		);
 	});
 
 	it('demande les épisodes d’une saison avec le bon seasonId', async () => {
@@ -242,7 +264,11 @@ describe('store détails', () => {
 
 		await store.load();
 
-		expect(new URL(requestedUrl).searchParams.get('seasonId')).toBe('season-1');
+		const url = new URL(requestedUrl);
+		expect(url.searchParams.get('seasonId')).toBe('season-1');
+		expect(url.searchParams.getAll('fields').join(',')).toBe(
+			'ItemCounts,PrimaryImageAspectRatio,CanDelete,MediaSourceCount,Overview'
+		);
 		expect(store.sections[0].items[0].Id).toBe('episode-1');
 	});
 

@@ -1,3 +1,3 @@
 VERSION	node	1	node v24.23.0
-RESULT	node	1	playwright	4.570	169600	0
-  1 passed (2.8s)
+RESULT	node	1	playwright	3.732	173440	0
+  1 passed (1.9s)

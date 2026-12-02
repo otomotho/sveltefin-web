@@ -1,10 +1,10 @@
 VERSION	node	1	node v24.23.0 / npm 11.21.3
-RESULT	node	1	install	6.714	277108	0
+RESULT	node	1	install	7.950	308024	0
 PKGS	{"svelte":"5.59.2","@sveltejs/kit":"3.4.1","@sveltejs/adapter-static":"4.0.1","@sveltejs/vite-plugin-svelte":"7.3.2","vite":"8.4.1","vitest":"5.1.2","typescript":"6.0.3","bun-plugin-svelte":"0.0.6","@testing-library/svelte":"5.4.2","jsdom":"31.0.1","happy-dom":"21.0.4"}
-RESULT	node	1	build	6.034	476968	0
-RESULT	node	1	logic	1.447	134056	0
+RESULT	node	1	build	7.420	467288	0
+RESULT	node	1	logic	1.370	140320	0
 SUMMARY	node	1	logic	      Tests  200 passed (200) 
-RESULT	node	1	components	6.352	468100	0
+RESULT	node	1	components	6.681	469532	0
 SUMMARY	node	1	components	      Tests  3 passed (3) 
-RESULT	node	1	dev	3.120	563524	0
-TOTAL	node	1	23.667
+RESULT	node	1	dev	3.772	541532	0
+TOTAL	node	1	27.193

@@ -11,4 +11,5 @@ bench images:
   sveltefin-bench-bun:local  sha256:ad52caa4c3b5e3684c774cbe564c53099a77c7a1470304b4ac8ad37ec4d4b043
 
 playwright: @playwright/test 1.65.2 (Chromium headless shell 159.0.8154.6, baked in both images)
+msw: 2.15.0 (v2 line)
 bun image: /usr/local/bun-node-fallback-bin/node -> /usr/local/bin/bun (process.versions.bun = 1.4.5)

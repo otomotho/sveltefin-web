@@ -1,10 +1,10 @@
 VERSION	bun	3	bun 1.4.5
-RESULT	bun	3	install	0.831	90224	0
+RESULT	bun	3	install	0.911	111608	0
 PKGS	{"svelte":"5.59.2","@sveltejs/kit":"3.4.1","@sveltejs/adapter-static":"4.0.1","@sveltejs/vite-plugin-svelte":"7.3.2","vite":"8.4.1","vitest":"5.1.2","typescript":"6.0.3","bun-plugin-svelte":"0.0.6","@testing-library/svelte":"5.4.2","jsdom":"31.0.1","happy-dom":"21.0.4"}
-RESULT	bun	3	build	7.686	482548	0
-RESULT	bun	3	logic	0.569	92056	0
+RESULT	bun	3	build	7.842	427124	0
+RESULT	bun	3	logic	0.528	90204	0
 SUMMARY	bun	3	logic	 200 pass  0 fail 
-RESULT	bun	3	components	0.908	107608	0
+RESULT	bun	3	components	0.799	107524	0
 SUMMARY	bun	3	components	 3 pass  0 fail 
-RESULT	bun	3	dev	4.042	571552	0
-TOTAL	bun	3	14.036
+RESULT	bun	3	dev	3.264	574516	0
+TOTAL	bun	3	13.344

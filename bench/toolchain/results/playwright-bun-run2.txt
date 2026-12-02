@@ -1,3 +1,3 @@
 VERSION	bun	2	bun 1.4.5
-RESULT	bun	2	playwright	5.256	153356	0
-  1 passed (3.8s)
+RESULT	bun	2	playwright	6.382	152788	0
+  1 passed (5.0s)

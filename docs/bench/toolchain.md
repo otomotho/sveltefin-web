@@ -1,9 +1,9 @@
 # Toolchain benchmark — Vite/Vitest (Node) vs Bun 1.4.5
 
 - **Issue** : #1 (M0), measured 2026-12-02
-- **Headline** : Bun is 40.7 % faster end-to-end and runs Playwright reliably; it is
-  adopted as package manager + test runner, while Vite/Node keeps build and dev server.
-  Full decision and fallback: [ADR-0002](../adr/0002-toolchain-vite-vitest-vs-bun.md).
+- **Headline** : Bun is 45.3 % faster end-to-end, runs Playwright reliably and intercepts MSW
+  v2 under `bun test`; it is adopted as package manager + **sole test runner**, while
+  Vite/Node keeps build and dev server. Decision: [ADR-0002](../adr/0002-toolchain-vite-vitest-vs-bun.md).
 
 ## Environment
 
@@ -15,6 +15,7 @@
 | Bun image | `oven/bun@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18` (`oven/bun:1.4.5`) → bun 1.4.5 |
 | Bench images | `sveltefin-bench-node:local` `sha256:26809075…`, `sveltefin-bench-bun:local` `sha256:ad52caa4…` |
 | Playwright | `@playwright/test@1.65.2`, Chromium headless shell baked in both images |
+| MSW | `msw@2.15.0` (v2 line, as required by issue #6) |
 
 The “Bun” image also ships `/usr/local/bun-node-fallback-bin/node`, which is a **symlink to
 Bun** (`process.versions.bun === "1.4.5"`, compatibility `v26.3.0`). Every `node`-shebang
@@ -31,6 +32,8 @@ binary launched there, including Playwright, therefore runs on Bun.
   implementation;
 - `test/components/MediaGrid.test.ts` — **3 component tests** (render, filter, sort) with
   Testing Library;
+- `test/msw/MediaFetcher.test.ts` — **2 MSW tests**: a mocked Jellyfin JSON is rendered by
+  `MediaFetcher.svelte`, and an undeclared request fails instead of reaching the network;
 - Node side: `vitest run` + jsdom; Bun side: `bun test` + `happy-dom` + `bun-plugin-svelte`
   0.0.6 registered through `Bun.plugin()` in a preload file.
 
@@ -46,13 +49,15 @@ Pinned versions (all resolve identically on both sides):
 | `vitest` | 5.1.2 |
 | `typescript` | 6.0.3 |
 | `@testing-library/svelte` | 5.4.2 |
+| `msw` | 2.15.0 |
 | `jsdom` | 31.0.1 |
 | `happy-dom` | 21.0.4 |
 | `bun-plugin-svelte` | 0.0.6 |
 
 > The issue was opened with SvelteKit 2.70.4; the human revised it mid-run to **latest
 > stable 3.4.1**. Kit 3 rejects `svelte.config.js` — see “Kit 3 migration” below. All
-> numbers in this file are for Kit 3.4.1.
+> numbers in this file are for Kit 3.4.1. `vitest` is retained in the bench only as the
+> Node measurement arm; the product uses one test runner (Bun).
 
 ## Protocol
 
@@ -73,47 +78,59 @@ Wall time comes from `date +%s%N` around each stage; peak RSS comes from GNU `ti
 (the maximum resident set of the largest process in the stage, not the sum of workers).
 Every run starts from an empty dependency tree inside a fresh container.
 
-A **separate** Playwright measurement (`bench.sh playwright`, 3 runs per variant) installs
-and builds the same project, then runs:
+Two **separate** measurements run on the same sources, 3 runs per variant each:
 
-- Node: `cd /opt/pw && npx playwright test --config bench-e2e/playwright.config.ts`
-- Bun: `cd /opt/pw && bunx playwright test --config bench-e2e/playwright.config.ts`
-
-against `build/` served by a tiny `node:http` static server (Node runtime vs Bun runtime).
-Chromium is baked into the images, so there is no browser download during a run.
+- **MSW** (`bench.sh msw`): `vitest run --config vitest.msw.config.ts` vs
+  `bun test --conditions browser test/msw`, in fresh containers, to decide whether Bun can
+  carry the MSW-based API/screen harness required by issue #6.
+- **Playwright** (`bench.sh playwright`): `npx playwright test` vs `bunx playwright test`
+  from `/opt/pw`, against `build/` served by a tiny `node:http` static server (Node runtime
+  vs Bun runtime). Chromium is baked into the images, so there is no browser download.
 
 ## Results — medians of 3 cold runs
 
 | Stage | Node 24 + Vite/Vitest | Bun 1.4.5 | Bun vs Node |
 |---|---|---|---|
-| install | **6.714 s** (6.033–7.681) | **0.831 s** (0.750–0.946) | **−87.6 %** |
-| build (`vite build`) | **6.034 s** (5.836–6.624) | **8.028 s** (7.686–8.822) | +33.0 % (slower) |
-| logic tests (200) | **1.447 s** (1.284–1.475) | **0.569 s** (0.486–0.635) | **−60.7 %** |
-| component tests (3) | **6.352 s** (6.029–6.414) | **0.908 s** (0.902–0.927) | **−85.7 %** |
-| dev server cold start | **3.496 s** (3.120–3.749) | **3.981 s** (3.746–4.042) | +13.9 % (slower) |
-| **total (5 stages)** | **23.667 s** (23.254–25.367) | **14.036 s** (13.937–15.286) | **−40.7 %** |
+| install | **7.950 s** (7.619–9.151) | **0.911 s** (0.907–1.019) | **−88.5 %** |
+| build (`vite build`) | **6.214 s** (6.043–7.420) | **8.310 s** (7.842–9.050) | +33.7 % (slower) |
+| logic tests (200) | **1.411 s** (1.370–1.518) | **0.531 s** (0.528–0.658) | **−62.4 %** |
+| component tests (3) | **6.681 s** (6.327–6.748) | **0.799 s** (0.771–0.834) | **−88.0 %** |
+| dev server cold start | **3.684 s** (3.336–3.772) | **3.748 s** (3.264–4.107) | +1.7 % (slower) |
+| **total (5 stages)** | **26.723 s** (25.328–27.193) | **14.626 s** (13.344–15.309) | **−45.3 %** |
 
 Peak RSS (MB), same runs:
 
 | Stage | Node | Bun |
 |---|---|---|
-| install | 276.5 | 94.1 |
-| build | 475.6 | 459.9 |
-| logic tests | 136.6 | 90.1 |
-| component tests | 468.1 | 107.4 |
-| dev server | 563.5 | 571.6 |
-| **observed peak** | **563.5** | **571.6** |
+| install | 310.5 | 104.7 |
+| build | 475.1 | 437.7 |
+| logic tests | 137.5 | 91.4 |
+| component tests | 474.4 | 107.5 |
+| dev server | 554.3 | 574.5 |
+| **observed peak** | **554.3** | **574.5** |
+
+MSW v2 (separate, 3 runs, 2 tests each):
+
+| Runtime | Result | Time | Δ |
+|---|---|---|---|
+| Node + `vitest run` | **3/3 runs, 2/2 tests passed** | **7.367 s** (6.847–9.859) | — |
+| Bun + `bun test` | **3/3 runs, 2/2 tests passed** | **1.160 s** (1.025–1.409) | **−84.3 %** |
+
+MSW **does intercept Bun's `fetch`**: the mocked `Items` payload renders and an undeclared
+request is rejected (`onUnhandledRequest: 'error'`) instead of reaching the network. Bun is
+therefore allowed to be the test runner; the Vitest configs stay in `bench/` as the
+measurement arm only, not as a product fallback.
 
 Playwright (separate, 3 runs, 1 test each):
 
 | Runtime | Result | Time | Peak RSS |
 |---|---|---|---|
-| Node + `npx playwright` | **3/3 passed** | **4.214 s** (3.869–4.570) | 173.6 MB |
-| Bun + `bunx playwright` | **3/3 passed** | **3.786 s** (3.701–5.256) | 152.2 MB |
+| Node + `npx playwright` | **3/3 passed** | **3.723 s** (3.722–3.732) | 174.2 MB |
+| Bun + `bunx playwright` | **3/3 passed** | **5.165 s** (3.957–6.382) | 151.3 MB |
 
-Playwright under Bun is 10.2 % faster on the median but with a wide range; the important
-result is that it **works**: browser launch, page load, locators and assertions all pass
-with Bun as the runtime.
+Playwright works under Bun but is 38.7 % slower on the median and far more variable
+(3.96–6.38 s vs 3.72–3.73 s under Node). It remains viable for the parity harness; the
+variance is a CI concern, not a blocker.
 
 ## Test results
 
@@ -121,6 +138,7 @@ with Bun as the runtime.
 |---|---|---|
 | logic | 200 passed / 0 failed | 200 passed / 0 failed |
 | components | 3 passed / 0 failed | 3 passed / 0 failed (with `--conditions browser`) |
+| MSW | 2 passed / 0 failed | 2 passed / 0 failed |
 | Playwright | 1 passed / 0 failed | 1 passed / 0 failed |
 
 ## Failures and gotchas (all resolved, none hidden)
@@ -174,13 +192,15 @@ plugin(SveltePlugin({ forceSide: 'client', development: true }));
 ```
 
 This works but is outside the plugin's documented surface (last npm release 0.0.6,
-2025-03). It is the main risk of the Bun decision, hence the Vitest fallback in the ADR.
+2025-03). The MSW and Playwright measurements above are the guardrails: the test
+transform path is exercised with real component + network interception, and the built
+output is exercised end-to-end.
 
 ### macOS AppleDouble files
 
 The first sync carried `._*` files into the container, which Vitest parsed as tests. The
-sync now recreates `/srv` equivalent on the host and the run script deletes `._*` before
-testing. Not a benchmark result, just a harness fix worth knowing.
+sync now recreates the host work dir and the run script deletes `._*` before testing. Not a
+benchmark result, just a harness fix worth knowing.
 
 ## Limits
 
@@ -188,10 +208,12 @@ testing. Not a benchmark result, just a harness fix worth knowing.
 - “Cold” means a fresh container and empty `node_modules`, not a cold Docker layer cache or
   a cold page cache on the host.
 - Peak RSS is `getrusage` max of the largest process; Vitest workers are not summed.
-- Component tests compare different DOM implementations (jsdom vs happy-dom), so the 7×
+- Component tests compare different DOM implementations (jsdom vs happy-dom), so the 8×
   gap measures the whole harness, not just the runner.
-- 200 logic tests and 3 component tests are a harness probe, not the full future suite.
-- Playwright measures a single trivial test; browser startup dominates.
+- 200 logic tests, 3 component tests and 2 MSW tests are a harness probe, not the full
+  future suite.
+- Playwright measures a single trivial test; browser startup dominates, and Bun's timings
+  have a wide spread.
 
 ## Reproduce
 
@@ -199,6 +221,7 @@ testing. Not a benchmark result, just a harness fix worth knowing.
 cd bench/toolchain
 ./scripts/bench.sh locks       # regenerate package-lock.json + bun.lock on the Docker host
 ./scripts/bench.sh run         # 3 cold runs per variant → results/*.txt
+./scripts/bench.sh msw         # 3 MSW runs per variant
 ./scripts/bench.sh playwright  # 3 Playwright runs per variant
 ./scripts/bench.sh clean       # remove containers, images, host work dir
 ```

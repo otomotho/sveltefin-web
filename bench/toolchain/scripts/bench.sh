@@ -50,7 +50,7 @@ run_bench() {
   sync
   build_images
   mkdir -p results
-  ssh "$HOST" "mkdir -p $REMOTE && { uname -a; docker version --format 'docker {{.Server.Version}}'; docker image inspect --format '{{.RepoTags}} {{index .RepoDigests 0}}' $NODE_IMAGE $BUN_IMAGE; nproc; }" > results/environment.txt
+  ssh "$HOST" "mkdir -p $REMOTE && { uname -a; docker version --format 'docker {{.Server.Version}}'; nproc; docker image inspect --format '{{.RepoTags}} {{.Id}}' $NODE_IMAGE $BUN_IMAGE; }" > results/environment.txt
   for variant in node bun; do
     for run in 1 2 3; do
       echo "=== $variant run $run"
@@ -75,6 +75,19 @@ run_playwright() {
   done
 }
 
+run_msw() {
+  sync
+  mkdir -p results
+  for variant in node bun; do
+    for run in 1 2 3; do
+      echo "=== msw $variant run $run"
+      ssh "$HOST" "docker run --rm --label bench=sveltefin --name sveltefin-bench-msw-$variant-$run \
+        -v $REMOTE/src:/src:ro $([ "$variant" = node ] && echo node:24-bookworm || echo oven/bun:1.4.5) \
+        bash /src/scripts/run-msw.sh $variant $run" | tee "results/msw-$variant-run$run.txt"
+    done
+  done
+}
+
 clean() {
   ssh "$HOST" "docker ps -a --filter label=bench=sveltefin -q | xargs -r docker rm -f >/dev/null 2>&1 || true
     docker rmi -f $NODE_IMAGE $BUN_IMAGE >/dev/null 2>&1 || true
@@ -89,6 +102,7 @@ case "${1:-run}" in
   locks) gen_locks ;;
   run) run_bench ;;
   playwright) run_playwright ;;
+  msw) run_msw ;;
   clean) clean ;;
-  *) echo "usage: $0 {sync|locks|run|playwright|clean}" >&2; exit 2 ;;
+  *) echo "usage: $0 {sync|locks|run|playwright|msw|clean}" >&2; exit 2 ;;
 esac

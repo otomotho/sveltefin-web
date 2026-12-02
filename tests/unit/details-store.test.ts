@@ -8,6 +8,7 @@ import {
 	detailsSections,
 	episodeCode,
 	isResumable,
+	isUnaired,
 	playbackHref,
 	subtitleStreams
 } from '../../src/lib/details/model.js';
@@ -173,6 +174,22 @@ describe('modèle détails', () => {
 		expect(
 			isResumable(withUserData(movie, { PlaybackPositionTicks: 1 }))
 		).toBe(true);
+	});
+
+	it('distingue un épisode non diffusé d’un épisode déjà diffusé', () => {
+		const now = new Date('2026-06-01T12:00:00Z').getTime();
+		const future = makeItem({
+			Type: 'Episode',
+			PremiereDate: '2026-07-01T00:00:00.0000000Z'
+		});
+		const past = makeItem({
+			Type: 'Episode',
+			PremiereDate: '2026-05-01T00:00:00.0000000Z'
+		});
+
+		expect(isUnaired(future, now)).toBe(true);
+		expect(isUnaired(past, now)).toBe(false);
+		expect(isUnaired(movie, now)).toBe(false);
 	});
 });
 

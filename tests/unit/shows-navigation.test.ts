@@ -47,6 +47,20 @@ const episode: BaseItemDto = makeItem({
 	UserData: { PlayedPercentage: 38, Played: false }
 });
 
+const unairedEpisode: BaseItemDto = makeItem({
+	Name: 'Hell of a Week',
+	Id: 'episode-2',
+	Type: 'Episode',
+	SeriesId: SERIES_ID,
+	SeriesName: 'Severance',
+	SeasonId: SEASON_ID,
+	SeasonName: 'Saison 1',
+	ParentIndexNumber: 1,
+	IndexNumber: 2,
+	PremiereDate: '2999-01-01T00:00:00.0000000Z',
+	ImageTags: {}
+});
+
 function client() {
 	return createJellyfinApiClient({
 		baseUrl: JELLYFIN_ORIGIN,
@@ -71,7 +85,7 @@ function serveDetails(item: BaseItemDto): void {
 			HttpResponse.json(query([season]))
 		),
 		http.get(`${JELLYFIN_ORIGIN}/Shows/${SERIES_ID}/Episodes`, () =>
-			HttpResponse.json(query([episode]))
+			HttpResponse.json(query([episode, unairedEpisode]))
 		)
 	);
 }
@@ -116,6 +130,8 @@ describe('navigation séries — grille → série → saison → épisode', () 
 			'href',
 			`#/details?id=${EPISODE_ID}`
 		);
+		// Un épisode dont la première diffusion est future est signalé comme tel.
+		expect(view.getByText('À venir')).toBeInTheDocument();
 	});
 
 	it('la page épisode relie la série et la saison parentes', async () => {

@@ -6,6 +6,7 @@ import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models';
 export const SHOWS_SERIES_ID = '5e4d3c2b1a09182736455463728190a1';
 export const SHOWS_SEASON_ID = 'shows-season-1';
 export const SHOWS_EPISODE_ID = 'shows-episode-1';
+export const SHOWS_UNAIRED_EPISODE_ID = 'shows-episode-2';
 export const SHOWS_SECOND_SERIES_ID = 'a1b2c3d4e5f60718293a4b5c6d7e8f90';
 export const SHOWS_THIRD_SERIES_ID = 'b2c3d4e5f60718293a4b5c6d7e8f90a1';
 
@@ -76,11 +77,26 @@ const EPISODE: BaseItemDto = {
 	}
 };
 
+const UNAIRED_EPISODE: BaseItemDto = {
+	...EPISODE,
+	Id: SHOWS_UNAIRED_EPISODE_ID,
+	Name: 'Hell of a Week',
+	IndexNumber: 2,
+	PremiereDate: '2999-01-01T00:00:00.0000000Z',
+	UserData: {
+		Key: SHOWS_UNAIRED_EPISODE_ID,
+		PlayedPercentage: 0,
+		Played: false,
+		PlaybackPositionTicks: 0
+	}
+};
+
 const ITEM_TITLES = new Map<string, string>(
 	SERIES.map((item) => [item.Id ?? '', item.Name ?? ''])
 );
 ITEM_TITLES.set(SHOWS_SEASON_ID, 'Saison 1');
 ITEM_TITLES.set(SHOWS_EPISODE_ID, 'Good News About Hell');
+ITEM_TITLES.set(SHOWS_UNAIRED_EPISODE_ID, 'Hell of a Week');
 
 function escapeXml(value: string): string {
 	return value
@@ -143,7 +159,7 @@ export async function mockShowsRoutes(pageRef: Page): Promise<void> {
 		json(route, page([SEASON], 0, 100))
 	);
 	await pageRef.route((url) => /^\/Shows\/[^/]+\/Episodes$/.test(url.pathname), (route) =>
-		json(route, page([EPISODE], 0, 100))
+		json(route, page([EPISODE, UNAIRED_EPISODE], 0, 100))
 	);
 	await pageRef.route((url) => url.pathname === '/Shows/NextUp', (route) =>
 		json(route, page([EPISODE], 0, 24))
@@ -156,7 +172,13 @@ export async function mockShowsRoutes(pageRef: Page): Promise<void> {
 		const id = routeIdOf(route);
 		const item =
 			SERIES.find((entry) => entry.Id === id) ??
-			(id === SHOWS_SEASON_ID ? SEASON : id === SHOWS_EPISODE_ID ? EPISODE : null);
+			(id === SHOWS_SEASON_ID
+				? SEASON
+				: id === SHOWS_EPISODE_ID
+					? EPISODE
+					: id === SHOWS_UNAIRED_EPISODE_ID
+						? UNAIRED_EPISODE
+						: null);
 		if (!item) return json(route, { message: 'missing' }, 404);
 		return json(route, item);
 	});

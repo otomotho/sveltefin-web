@@ -104,6 +104,74 @@ test('changer un filtre réinitialise startIndex et la pagination', async ({ pag
 	expect(state(page.url()).get('startIndex')).toBe('0');
 });
 
+test('le panneau flottant ne déplace pas la grille et reste dans le viewport', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto('/web/#/movies');
+	await expect(page.getByTestId('media-grid-item').first()).toBeVisible();
+
+	const before = await page.getByTestId('media-grid-item').first().boundingBox();
+	await openPanel(page);
+	const after = await page.getByTestId('media-grid-item').first().boundingBox();
+
+	// Libellés exacts du panneau (accents, pluriels) : une faute ici est visible
+	// à l'écran, donc on la verrouille par un test.
+	expect(await page.locator('.filter-section-title').allTextContents()).toEqual([
+		'Genres',
+		'Années',
+		'Classifications parentales',
+		'Étiquettes',
+		'Filtres',
+		'Type de vidéo',
+		'Studios',
+		'Personnes',
+		'Langues audio',
+		'Langues des sous-titres'
+	]);
+
+	expect(before?.y).toBe(after?.y);
+	const box = await page.getByTestId('media-grid-filter-panel').boundingBox();
+	expect(box).not.toBeNull();
+	expect(box!.y + box!.height).toBeLessThanOrEqual(900);
+	expect(box!.height).toBeLessThanOrEqual(900 * 0.7 + 1);
+});
+
+test('Échap ferme le panneau et rend le focus au bouton Filtrer', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto('/web/#/movies');
+	const button = page.getByRole('button', { name: /^filtrer$/i });
+	await button.click();
+	await expect(page.getByTestId('media-grid-filter-panel')).toBeVisible();
+
+	// Le focus entre dans le panneau, et Maj+Tab depuis le premier contrôle
+	// revient au dernier : la tabulation reste piégée.
+	const insideBefore = await page.evaluate(() =>
+		document
+			.querySelector('[data-testid="media-grid-filter-panel"]')
+			?.contains(document.activeElement)
+	);
+	expect(insideBefore).toBe(true);
+	await page.keyboard.press('Shift+Tab');
+	const insideAfter = await page.evaluate(() =>
+		document
+			.querySelector('[data-testid="media-grid-filter-panel"]')
+			?.contains(document.activeElement)
+	);
+	expect(insideAfter).toBe(true);
+
+	await page.keyboard.press('Escape');
+	await expect(page.getByTestId('media-grid-filter-panel')).toHaveCount(0);
+	await expect(button).toBeFocused();
+});
+
+test('un clic extérieur ferme le panneau', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto('/web/#/movies');
+	await openPanel(page);
+
+	await page.getByRole('heading', { level: 1, name: 'Films' }).click();
+	await expect(page.getByTestId('media-grid-filter-panel')).toHaveCount(0);
+});
+
 test.describe('porte visuelle', () => {
 	mkdirSync(SCREENSHOTS, { recursive: true });
 
@@ -141,7 +209,7 @@ test.describe('porte visuelle', () => {
 			await page.getByRole('checkbox', { name: 'Action', exact: true }).check();
 			await page.getByRole('checkbox', { name: '1999', exact: true }).check();
 			await expect(page.getByTestId('media-grid-filter-chips')).toBeVisible();
-			await page.getByRole('button', { name: /^filtrer$/i }).click();
+			await page.getByRole('button', { name: /^fermer$/i }).click();
 			await expect(page.getByTestId('media-grid-filter-panel')).toHaveCount(0);
 			await page.waitForLoadState('networkidle');
 			await page.waitForTimeout(200);
@@ -161,7 +229,7 @@ test.describe('porte visuelle', () => {
 		await openPanel(page);
 		await page.getByRole('checkbox', { name: 'Action', exact: true }).check();
 		await expect(page.getByTestId('media-grid-filter-chips')).toBeVisible();
-		await page.getByRole('button', { name: /^filtrer$/i }).click();
+		await page.getByRole('button', { name: /^fermer$/i }).click();
 		await expect(page.getByTestId('media-grid-filter-panel')).toHaveCount(0);
 		await page.waitForTimeout(200);
 		await page.screenshot({ path: `${SCREENSHOTS}/movies-chips-1920x1080.png` });

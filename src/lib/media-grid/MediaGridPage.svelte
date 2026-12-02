@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 
 	import {
 		ApiRequestError,
@@ -18,6 +18,7 @@
 		type StorageLike
 	} from '#lib/connection/index.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
+	import { getFocusableElements, trapTabKey } from '#lib/layout/focus-trap.js';
 	import {
 		createPlaybackRequest,
 		shufflePlaybackRequest,
@@ -103,6 +104,8 @@
 	})();
 	let activeParentId = initialUrl.topParentId;
 	let panelOpen = $state(false);
+	let filterButton = $state<HTMLButtonElement | null>(null);
+	let filterPanel = $state<HTMLElement | null>(null);
 	let filterOptions = $state.raw<MediaGridFilterOptions | null>(null);
 	let filterOptionsStatus = $state.raw<'idle' | 'loading' | 'ready' | 'error'>('idle');
 	let storeRef: ReturnType<typeof createMediaGridStore> | null = null;
@@ -497,6 +500,52 @@
 		void store.setFilters({});
 	}
 
+	async function openFilterPanel(): Promise<void> {
+		panelOpen = true;
+		await tick();
+		(getFocusableElements(filterPanel)[0] ?? filterPanel)?.focus();
+	}
+
+	function closeFilterPanel(restoreFocus = true): void {
+		if (!panelOpen) return;
+		panelOpen = false;
+		if (restoreFocus) filterButton?.focus();
+	}
+
+	function toggleFilterPanel(): void {
+		if (panelOpen) closeFilterPanel();
+		else void openFilterPanel();
+	}
+
+	// Panneau flottant : Échap et clic extérieur ferment, Tab reste dans le
+	// dialogue, et le focus revient au bouton « Filtrer ».
+	$effect(() => {
+		if (!panelOpen) return;
+
+		function onKeydown(event: KeyboardEvent): void {
+			if (event.key === 'Escape') {
+				event.preventDefault();
+				closeFilterPanel();
+				return;
+			}
+			trapTabKey(filterPanel, event);
+		}
+
+		function onPointerDown(event: PointerEvent): void {
+			const target = event.target;
+			if (!(target instanceof Node)) return;
+			if (filterPanel?.contains(target) || filterButton?.contains(target)) return;
+			closeFilterPanel();
+		}
+
+		document.addEventListener('keydown', onKeydown);
+		document.addEventListener('pointerdown', onPointerDown, true);
+		return () => {
+			document.removeEventListener('keydown', onKeydown);
+			document.removeEventListener('pointerdown', onPointerDown, true);
+		};
+	});
+
 	/** Prépare la file de lecture (#22) ; aucun lecteur en M2/M3. */
 	function prepareQueue(shuffle: boolean): void {
 		const request = createPlaybackRequest(store.items, { source: 'library' });
@@ -563,18 +612,79 @@
 
 			{#if showFilterBar}
 				<div class="filter-bar" data-testid="media-grid-filter-bar">
-					<button
-						class="filter-toggle"
-						type="button"
-						aria-expanded={panelOpen}
-						aria-controls={`${routeId}-filter-panel`}
-						onclick={() => (panelOpen = !panelOpen)}
-					>
-						{i18n.t('Filter')}
-						{#if activeFilterCount > 0}
-							<span class="filter-count" aria-hidden="true">{activeFilterCount}</span>
+					<div class="filter-anchor">
+						<button
+							bind:this={filterButton}
+							class="filter-toggle"
+							type="button"
+							aria-expanded={panelOpen}
+							aria-controls={`${routeId}-filter-panel`}
+							onclick={toggleFilterPanel}
+						>
+							{i18n.t('Filter')}
+							{#if activeFilterCount > 0}
+								<span class="filter-count" aria-hidden="true">{activeFilterCount}</span>
+							{/if}
+						</button>
+
+						{#if panelOpen}
+							<div
+								bind:this={filterPanel}
+								id={`${routeId}-filter-panel`}
+								class="filter-panel"
+								data-testid="media-grid-filter-panel"
+								role="dialog"
+								aria-modal="true"
+								aria-label={i18n.t('Filters')}
+								tabindex="-1"
+							>
+								<button
+									class="filter-close"
+									type="button"
+									aria-label={i18n.t('ButtonClose')}
+									onclick={() => closeFilterPanel()}
+								>
+									<svg viewBox="0 0 16 16" aria-hidden="true">
+										<path
+											d="M4 4l8 8M12 4l-8 8"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="1.5"
+											stroke-linecap="round"
+										/>
+									</svg>
+								</button>
+
+								{#each sections as section (section.id)}
+									<section
+										class="filter-section"
+										aria-labelledby={`${routeId}-filter-${section.id}`}
+									>
+										<h2 id={`${routeId}-filter-${section.id}`} class="filter-section-title">
+											{i18n.t(section.titleKey)}
+										</h2>
+										{#each section.groups as group (group.filterKey)}
+											<ul class="filter-options">
+												{#each group.options as option (option.value)}
+													<li>
+														<label class="filter-option">
+															<input
+																type="checkbox"
+																checked={isChecked(group.filterKey, option.value)}
+																onchange={() => toggleFilter(group.filterKey, option.value)}
+															/>
+															<span>{option.label}</span>
+														</label>
+													</li>
+												{/each}
+											</ul>
+										{/each}
+									</section>
+								{/each}
+							</div>
 						{/if}
-					</button>
+					</div>
+
 					{#if activeFilterCount > 0}
 						<button class="clear-filters" type="button" onclick={clearFilters}>
 							{i18n.t('ResetFilters')}
@@ -609,34 +719,6 @@
 			<p class="queue-status" role="status" aria-live="polite">{queueMessage}</p>
 		{/if}
 	</div>
-
-	{#if showFilterBar && panelOpen}
-		<div id={`${routeId}-filter-panel`} class="filter-panel" data-testid="media-grid-filter-panel">
-			{#each sections as section (section.id)}
-				<section class="filter-section" aria-labelledby={`${routeId}-filter-${section.id}`}>
-					<h2 id={`${routeId}-filter-${section.id}`} class="filter-section-title">
-						{i18n.t(section.titleKey)}
-					</h2>
-					{#each section.groups as group (group.filterKey)}
-						<ul class="filter-options">
-							{#each group.options as option (option.value)}
-								<li>
-									<label class="filter-option">
-										<input
-											type="checkbox"
-											checked={isChecked(group.filterKey, option.value)}
-											onchange={() => toggleFilter(group.filterKey, option.value)}
-										/>
-										<span>{option.label}</span>
-									</label>
-								</li>
-							{/each}
-						</ul>
-					{/each}
-				</section>
-			{/each}
-		</div>
-	{/if}
 
 	{#if activeFilterCount > 0}
 		<ul class="filter-chips" data-testid="media-grid-filter-chips" aria-label={i18n.t('Filters')}>
@@ -811,18 +893,60 @@
 		outline-offset: 2px;
 	}
 
+	.filter-anchor {
+		position: relative;
+		display: inline-flex;
+	}
+
 	.filter-panel {
+		position: absolute;
+		top: calc(100% + var(--space-8));
+		right: 0;
+		z-index: 30;
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
+		width: min(720px, calc(100vw - var(--space-48)));
 		max-height: min(70vh, 640px);
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		gap: var(--space-16);
-		padding: var(--space-16);
-		margin-bottom: var(--space-24);
+		padding: var(--space-24);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
+		background: var(--color-surface-raised);
+		box-shadow: var(--shadow-card);
+	}
+
+	.filter-close {
+		position: absolute;
+		top: var(--space-8);
+		right: var(--space-8);
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 32px;
+		height: 32px;
+		padding: 0;
+		border: 0;
+		border-radius: var(--radius-sm);
+		background: transparent;
+		color: var(--color-text-muted);
+		cursor: pointer;
+	}
+
+	.filter-close svg {
+		width: 16px;
+		height: 16px;
+	}
+
+	.filter-close:hover {
 		background: var(--color-surface);
+		color: var(--color-text);
+	}
+
+	.filter-close:focus-visible {
+		outline: 2px solid var(--color-focus);
+		outline-offset: 2px;
 	}
 
 	.filter-section {
@@ -834,8 +958,6 @@
 		color: var(--color-text-muted);
 		font-size: var(--font-size-14);
 		font-weight: var(--font-weight-bold);
-		letter-spacing: 0.02em;
-		text-transform: uppercase;
 	}
 
 	.filter-options {
@@ -916,6 +1038,18 @@
 
 	.queue-status:empty {
 		display: none;
+	}
+
+	@media (max-width: 639px) {
+		.filter-panel {
+			position: fixed;
+			top: calc(var(--header-height) + var(--space-8));
+			right: var(--space-8);
+			bottom: var(--space-8);
+			left: var(--space-8);
+			width: auto;
+			max-height: none;
+		}
 	}
 
 	@media (min-width: 640px) {

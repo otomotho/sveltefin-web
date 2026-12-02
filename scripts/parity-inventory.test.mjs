@@ -187,12 +187,13 @@ describe('PARITY.md', () => {
 				plugins: new Set(),
 				locales: new Set(),
 				themes: new Set()
-			}
+			},
+			expected: { routes: 19, api: 2, plugins: 4, locales: 2, themes: 3 }
 		});
 
 		assert.match(doc, /jellyfin\/jellyfin-web@6d967b1e8b1662bcbe03d27c41f391dd3288fcae/);
 		assert.match(doc, /\*\*Total : 19\*\*/);
-		assert.match(doc, /\| Routes \| 19 \| 65–70 \(mesuré\) \|/);
+		assert.match(doc, /\| Routes \| 19 \| 19 \|/);
 		assert.match(doc, /non couvert/);
 	});
 });

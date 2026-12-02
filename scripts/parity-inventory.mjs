@@ -30,6 +30,16 @@ export const REFERENCE = {
 	date: '2026-12-01'
 };
 
+// Comptes attendus pour la référence épinglée, assertés par les tests et le
+// manifeste comparé par --check (pas de fourchette dans le rapport).
+export const EXPECTED_COUNTS = {
+	routes: 68,
+	api: 108,
+	plugins: 15,
+	locales: 109,
+	themes: 10
+};
+
 // Tous les plugins déclarés dans config.json sont livrés et chargés par la
 // référence (15 à 6d967b1), y compris `experimentalWarnings`.
 
@@ -830,7 +840,13 @@ function pluralFiles(values) {
  * @param {typeof REFERENCE} [params.reference]
  * @returns {string}
  */
-export function renderParity({ inventory, issues, coverage, reference = REFERENCE }) {
+export function renderParity({
+	inventory,
+	issues,
+	coverage,
+	reference = REFERENCE,
+	expected = EXPECTED_COUNTS
+}) {
 	const breakdown = routeBreakdown(inventory.routes);
 	const lines = [
 		'# Parité avec la référence',
@@ -844,11 +860,21 @@ export function renderParity({ inventory, issues, coverage, reference = REFERENC
 		...table(
 			['Catégorie', 'Compte', 'Attendu', 'Fichier'],
 			[
-				['Routes', String(breakdown.total), '65–70 (mesuré)', '`parity/routes.json`'],
-				['Membres API', String(inventory.api.length), '108', '`parity/api.json`'],
-				['Plugins', String(inventory.plugins.length), '15', '`parity/plugins.json`'],
-				['Locales', String(inventory.i18n.locales.length), '109', '`parity/i18n.json`'],
-				['Thèmes', String(inventory.themes.length), '10', '`parity/themes.json`']
+				['Routes', String(breakdown.total), String(expected.routes), '`parity/routes.json`'],
+				['Membres API', String(inventory.api.length), String(expected.api), '`parity/api.json`'],
+				[
+					'Plugins',
+					String(inventory.plugins.length),
+					String(expected.plugins),
+					'`parity/plugins.json`'
+				],
+				[
+					'Locales',
+					String(inventory.i18n.locales.length),
+					String(expected.locales),
+					'`parity/i18n.json`'
+				],
+				['Thèmes', String(inventory.themes.length), String(expected.themes), '`parity/themes.json`']
 			]
 		),
 		'',

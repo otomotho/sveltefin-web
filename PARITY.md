@@ -8,7 +8,7 @@
 
 | Catégorie | Compte | Attendu | Fichier |
 | --- | --- | --- | --- |
-| Routes | 68 | 65–70 (mesuré) | `parity/routes.json` |
+| Routes | 68 | 68 | `parity/routes.json` |
 | Membres API | 108 | 108 | `parity/api.json` |
 | Plugins | 15 | 15 | `parity/plugins.json` |
 | Locales | 109 | 109 | `parity/i18n.json` |

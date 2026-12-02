@@ -99,7 +99,6 @@
 		"App.DetailsTrackCount": "{0} tracks",
 		"App.DetailsEpisodeCount": "{0} episodes",
 		"App.DetailsSeasonCount": "{0} seasons",
-		"App.DetailsNoOverview": "No overview available.",
 		"App.DetailsCast": "Cast",
 		"App.DetailsCrew": "Crew",
 		"App.DetailsDirectedBy": "Directed by {0}",
@@ -115,6 +114,7 @@
 		"App.DetailsAge": "{0} years old",
 		"App.DetailsActions": "Actions",
 		"App.MusicQueueReady": "Playback queue ready ({0} items).",
+		"App.PlaylistQueueReady": "Playlist queue ready ({0} items).",
 		"App.SearchClear": "Clear search",
 		"App.SearchInitialTitle": "Start typing",
 		"App.SearchInitialHelp": "Results appear as you type."
@@ -219,7 +219,6 @@
 		"App.DetailsTrackCount": "{0} pistes",
 		"App.DetailsEpisodeCount": "{0} épisodes",
 		"App.DetailsSeasonCount": "{0} saisons",
-		"App.DetailsNoOverview": "Aucun synopsis.",
 		"App.DetailsCast": "Distribution",
 		"App.DetailsCrew": "Équipe",
 		"App.DetailsDirectedBy": "Réalisé par {0}",
@@ -235,6 +234,7 @@
 		"App.DetailsAge": "{0} ans",
 		"App.DetailsActions": "Actions",
 		"App.MusicQueueReady": "File de lecture prête ({0} éléments).",
+		"App.PlaylistQueueReady": "File de lecture de la playlist prête ({0} éléments).",
 		"App.SearchClear": "Effacer la recherche",
 		"App.SearchInitialTitle": "Commencez à taper",
 		"App.SearchInitialHelp": "Les résultats s’affichent au fil de la saisie."

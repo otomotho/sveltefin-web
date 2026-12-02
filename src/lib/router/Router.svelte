@@ -99,6 +99,8 @@
 				<MediaGridPage routeId="homevideos" />
 			{:else if resolution.route.id === 'musicvideos'}
 				<MediaGridPage routeId="musicvideos" />
+			{:else if resolution.route.id === 'playlists'}
+				<MediaGridPage routeId="playlists" />
 			{:else if resolution.route.id === 'music'}
 				<MusicPage />
 			{:else}

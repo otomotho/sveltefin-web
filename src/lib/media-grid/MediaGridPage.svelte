@@ -1,7 +1,12 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 
-	import { createJellyfinApiClient, type ItemSortBy, type JellyfinApiClient } from '#lib/api/index.js';
+	import {
+		ApiRequestError,
+		createJellyfinApiClient,
+		type ItemSortBy,
+		type JellyfinApiClient
+	} from '#lib/api/index.js';
 	import {
 		defaultStorage,
 		getLastUsedServer,
@@ -22,6 +27,7 @@
 	import MediaGrid from './MediaGrid.svelte';
 	import {
 		MEDIA_GRID_ROUTES,
+		buildMediaGridRequest,
 		getMediaGridSortOptions,
 		sortOptionId,
 		type MediaGridRoute,
@@ -88,6 +94,19 @@
 				: { sortBy: stored.SortBy as ItemSortBy[], sortOrder: stored.SortOrder };
 
 		const store = createMediaGridStore({
+			// Les playlists passent par `getPlaylists` (même `/Items`, types et
+			// récursivité forcés) ; les autres routes gardent `getItems`.
+			fetchPage:
+				routeId === 'playlists'
+					? async (startIndex, sort) => {
+							if (!resolvedClient || !resolvedUserId) {
+								throw new ApiRequestError('unauthorized', '/Items');
+							}
+							return resolvedClient.getPlaylists(
+								buildMediaGridRequest(route, resolvedUserId, sort, startIndex)
+							);
+						}
+					: undefined,
 			client: resolvedClient,
 			userId: resolvedUserId,
 			query: route,

@@ -6,7 +6,7 @@
  * page). Les écritures favori/vu sont optimistes : l'état bascule tout de suite,
  * puis revient en arrière si le serveur refuse.
  */
-import type { BaseItemDto, ItemFields, JellyfinApiClient } from '../api/index.js';
+import type { BaseItemDto, ImageType, ItemFields, JellyfinApiClient } from '../api/index.js';
 import { ApiRequestError } from '../api/index.js';
 import {
 	detailsSections,
@@ -23,6 +23,7 @@ export type DetailsApi = Pick<
 	| 'getSeasons'
 	| 'getEpisodes'
 	| 'getLocalTrailers'
+	| 'getPlaylistItems'
 	| 'setFavorite'
 	| 'setPlayed'
 >;
@@ -63,6 +64,19 @@ const SECTION_FIELDS: ItemFields[] = [
 	'CanDelete',
 	'Overview'
 ];
+
+/**
+ * Éléments d'une playlist : les champs de `playlistViewer.js` de la référence
+ * (`Fields=PrimaryImageAspectRatio,MediaSourceCount,Chapters,Trickplay`).
+ */
+const PLAYLIST_FIELDS: ItemFields[] = [
+	'PrimaryImageAspectRatio',
+	'MediaSourceCount',
+	'Chapters',
+	'Trickplay'
+];
+
+const PLAYLIST_IMAGE_TYPES: ImageType[] = ['Primary', 'Backdrop', 'Banner', 'Thumb'];
 
 function withStatus(
 	sections: readonly DetailsSectionState[],
@@ -340,6 +354,14 @@ export class DetailsStore {
 						parentId: item.Id ?? this.#itemId,
 						sortBy: ['SortName'],
 						fields: SECTION_FIELDS
+					})
+				).Items ?? [];
+			case 'playlistItems':
+				return (
+					await client.getPlaylistItems(item.Id ?? this.#itemId, {
+						userId,
+						fields: PLAYLIST_FIELDS,
+						enableImageTypes: PLAYLIST_IMAGE_TYPES
 					})
 				).Items ?? [];
 		}

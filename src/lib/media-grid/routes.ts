@@ -6,11 +6,13 @@
  * - `movies` → `moviesViews[0]` (`LibraryTab.Movies`) ;
  * - `mixed` → `mixedViews[2]` (`LibraryTab.Mixed`) ;
  * - `homevideos` → `homeVideosViews[3]` (`LibraryTab.Videos`) ;
- * - `musicvideos` → `musicVideosViews[2]` (`LibraryTab.MusicVideos`).
+ * - `musicvideos` → `musicVideosViews[2]` (`LibraryTab.MusicVideos`) ;
+ * - `playlists` → `playlistsViews[0]` (`LibraryTab.Playlists`).
  *
- * Les routes nues `#/tv`, `#/movies`, `#/mixed`, `#/homevideos`, `#/musicvideos`
- * n'ont pas de `topParentId` : le périmètre est donc l'ensemble des médias du
- * type demandé. L'état d'URL et la bibliothèque parente sont traités par #29.
+ * Les routes nues `#/tv`, `#/movies`, `#/mixed`, `#/homevideos`, `#/musicvideos`,
+ * `#/playlists` n'ont pas de `topParentId` : le périmètre est donc l'ensemble des
+ * médias du type demandé. L'état d'URL et la bibliothèque parente sont traités
+ * par #29.
  */
 import type {
 	BaseItemKind,
@@ -20,7 +22,13 @@ import type {
 } from '../api/index.js';
 import type { CardShape } from '../ui/media-card/image.js';
 
-export type MediaGridRouteId = 'tv' | 'movies' | 'mixed' | 'homevideos' | 'musicvideos';
+export type MediaGridRouteId =
+	| 'tv'
+	| 'movies'
+	| 'mixed'
+	| 'homevideos'
+	| 'musicvideos'
+	| 'playlists';
 
 export interface MediaGridSort {
 	readonly sortBy: readonly ItemSortBy[];
@@ -39,7 +47,7 @@ export interface MediaGridRoute {
 	/** Clé de titre du catalogue Jellyfin. */
 	readonly titleKey: string;
 	/** Type d'onglet de la référence, base de la clé de préférence. */
-	readonly viewType: 'series' | 'movies' | 'mixed' | 'videos' | 'musicvideos';
+	readonly viewType: 'series' | 'movies' | 'mixed' | 'videos' | 'musicvideos' | 'playlists';
 	readonly includeItemTypes: readonly BaseItemKind[];
 	readonly recursive: boolean;
 	readonly defaultSortBy: readonly ItemSortBy[];
@@ -136,6 +144,15 @@ export const MEDIA_GRID_ROUTES = {
 		autoShape: true,
 		playable: true,
 		sortOptions: MUSIC_VIDEO_SORT_OPTIONS
+	},
+	playlists: {
+		id: 'playlists',
+		titleKey: 'Playlists',
+		viewType: 'playlists',
+		includeItemTypes: ['Playlist'],
+		recursive: true,
+		defaultSortBy: ['SortName'],
+		shape: 'square'
 	}
 } as const satisfies Record<MediaGridRouteId, MediaGridRoute>;
 

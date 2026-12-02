@@ -1,0 +1,84 @@
+<section class="state" aria-labelledby="connection-signed-out-title">
+	<p class="eyebrow">Session</p>
+	<h1 id="connection-signed-out-title">Connexion requise</h1>
+	<p class="lede">
+		Connectez-vous pour accéder à vos médiathèques et à votre historique de lecture.
+	</p>
+	<a class="state-action" href="#/login">Se connecter</a>
+</section>
+
+<style>
+	.state {
+		width: 100%;
+		max-width: var(--content-max);
+		margin: 0 auto;
+		padding: var(--space-48) var(--space-16) var(--space-32);
+	}
+
+	.eyebrow {
+		margin: 0 0 var(--space-12);
+		color: var(--color-accent);
+		font-size: var(--font-size-12);
+		font-weight: var(--font-weight-bold);
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+	}
+
+	h1 {
+		margin: 0;
+		font-size: var(--font-size-32);
+		line-height: var(--line-height-tight);
+		letter-spacing: -0.02em;
+		text-wrap: balance;
+	}
+
+	.lede {
+		max-width: 62ch;
+		margin: var(--space-16) 0 0;
+		color: var(--color-text-muted);
+		font-size: var(--font-size-20);
+	}
+
+	.state-action {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--control-min);
+		margin-top: var(--space-24);
+		padding: 0 var(--space-24);
+		border: 1px solid var(--color-accent);
+		border-radius: var(--radius-sm);
+		background: var(--color-accent);
+		color: var(--color-on-accent);
+		font-weight: var(--font-weight-bold);
+		text-decoration: none;
+	}
+
+	.state-action:hover {
+		background: var(--color-accent-soft);
+		color: var(--color-text);
+	}
+
+	@media (min-width: 640px) {
+		.state {
+			padding-right: var(--space-24);
+			padding-left: var(--space-24);
+		}
+
+		h1 {
+			font-size: var(--font-size-40);
+		}
+	}
+
+	@media (min-width: 1024px) {
+		.state {
+			padding: var(--space-64) var(--space-32) var(--space-48);
+		}
+	}
+
+	@media (min-width: 1920px) {
+		.state-action {
+			min-height: var(--control-tv);
+			font-size: var(--font-size-20);
+		}
+	}
+</style>

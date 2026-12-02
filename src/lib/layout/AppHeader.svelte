@@ -1,0 +1,187 @@
+<script lang="ts">
+	import type { ConnectionStore } from '#lib/session/connection.svelte.js';
+
+	import type { LayoutMode } from './detect.js';
+	import NavLinks from './NavLinks.svelte';
+	import ThemeToggle from './ThemeToggle.svelte';
+	import UserArea from './UserArea.svelte';
+
+	let {
+		mode,
+		activePath,
+		connection,
+		drawerOpen,
+		onOpenDrawer,
+		trigger = $bindable(null)
+	}: {
+		mode: LayoutMode;
+		activePath: string;
+		connection: ConnectionStore;
+		drawerOpen: boolean;
+		onOpenDrawer: () => void;
+		trigger?: HTMLButtonElement | null;
+	} = $props();
+</script>
+
+<header class="header" data-layout={mode}>
+	<div class="header-inner">
+		{#if mode === 'mobile'}
+			<button
+				bind:this={trigger}
+				class="icon-button"
+				type="button"
+				aria-label="Ouvrir le menu"
+				aria-controls="app-drawer"
+				aria-expanded={drawerOpen}
+				onclick={onOpenDrawer}
+			>
+				<svg
+					viewBox="0 0 24 24"
+					width="22"
+					height="22"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.8"
+					stroke-linecap="round"
+					aria-hidden="true"
+					focusable="false"
+				>
+					<path d="M4 6h16M4 12h16M4 18h16" />
+				</svg>
+			</button>
+		{/if}
+
+		<a class="brand" href="#/home">
+			<span class="brand-mark" aria-hidden="true">S</span>
+			<span class="brand-name">Sveltefin</span>
+			<span class="visually-hidden">— accueil</span>
+		</a>
+
+		{#if mode !== 'mobile'}
+			<NavLinks {activePath} />
+		{/if}
+
+		<div class="actions">
+			<ThemeToggle />
+			<UserArea store={connection} compact={mode === 'mobile'} />
+		</div>
+	</div>
+</header>
+
+<style>
+	.header {
+		position: sticky;
+		top: 0;
+		z-index: 20;
+		padding-top: var(--safe-area-top);
+		border-bottom: 1px solid var(--color-border);
+		background: var(--color-surface);
+	}
+
+	.header-inner {
+		display: flex;
+		align-items: center;
+		gap: var(--space-8);
+		width: 100%;
+		max-width: var(--content-max);
+		min-height: var(--header-height);
+		margin: 0 auto;
+		padding-right: max(var(--space-16), var(--safe-area-right));
+		padding-left: max(var(--space-16), var(--safe-area-left));
+	}
+
+	.icon-button {
+		display: grid;
+		place-items: center;
+		width: var(--control-min);
+		height: var(--control-min);
+		flex: none;
+		padding: 0;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-sm);
+		background: var(--color-surface);
+		color: var(--color-text);
+		cursor: pointer;
+		transition:
+			background-color var(--transition-fast),
+			border-color var(--transition-fast);
+	}
+
+	.icon-button:hover {
+		border-color: var(--color-accent);
+		background: var(--color-surface-raised);
+	}
+
+	.brand {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-8);
+		min-width: 0;
+		color: var(--color-text);
+		text-decoration: none;
+	}
+
+	.brand-mark {
+		display: grid;
+		place-items: center;
+		width: var(--space-32);
+		height: var(--space-32);
+		flex: none;
+		border-radius: var(--radius-sm);
+		background: var(--color-accent);
+		color: var(--color-on-accent);
+		font-size: var(--font-size-16);
+		font-weight: var(--font-weight-bold);
+		line-height: 1;
+	}
+
+	.brand-name {
+		font-size: var(--font-size-20);
+		font-weight: var(--font-weight-bold);
+		letter-spacing: -0.01em;
+		white-space: nowrap;
+	}
+
+	.actions {
+		display: flex;
+		align-items: center;
+		gap: var(--space-8);
+		margin-left: auto;
+		flex: none;
+	}
+
+	@media (min-width: 768px) {
+		.header-inner {
+			gap: var(--space-16);
+			padding-right: max(var(--space-32), var(--safe-area-right));
+			padding-left: max(var(--space-32), var(--safe-area-left));
+		}
+
+		.brand {
+			gap: var(--space-12);
+		}
+	}
+
+	@media (min-width: 1024px) {
+		.actions {
+			gap: var(--space-12);
+		}
+	}
+
+	@media (min-width: 1920px) {
+		.header-inner {
+			min-height: var(--header-height-tv);
+			gap: var(--space-24);
+		}
+
+		.brand-mark {
+			width: var(--space-32);
+			height: var(--space-32);
+			font-size: var(--font-size-20);
+		}
+
+		.brand-name {
+			font-size: var(--font-size-24);
+		}
+	}
+</style>

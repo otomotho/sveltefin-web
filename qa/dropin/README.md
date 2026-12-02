@@ -4,9 +4,15 @@ Le build statique (`build/`) doit fonctionner **tel quel** quand il remplace le 
 web d'une image Jellyfin ou Ferrofin, sans serveur de dev et sans préfixe absolu.
 
 `run.sh` construit le build, le monte en lecture seule sur `/web` dans deux conteneurs
-épinglés (tag **et** digest), attend qu'ils soient prêts, puis vérifie le contrat HTTP
-depuis l'hôte Docker. Docker n'existe pas sur le Mac : tout ce qui touche aux conteneurs
-passe par SSH vers `thomo@10.50.20.12`.
+épinglés (tag **et** digest), attend qu'ils soient prêts, puis vérifie le contrat HTTP.
+Le script a **deux modes**, choisis par `DROPIN_HOST` :
+
+| `DROPIN_HOST` | Mode | Usage |
+|---|---|---|
+| vide (défaut) | Docker **local** | GitHub Actions (le runner a Docker), tout poste avec Docker |
+| `thomo@10.50.20.12` | Docker **via SSH** | Mac sans Docker (hôte QA `docker-hosts`) |
+
+Dans les deux cas le build reste local ; seul l'hôte Docker change.
 
 Le build embarque aussi les deux fichiers que le serveur fournissait dans son propre
 `/web` et qui disparaissent quand on remplace le dossier :
@@ -40,29 +46,40 @@ preuve ne bouge pas.
 
 ## Prérequis
 
-- Node ≥ 22 et les dépendances installées dans le worktree (`npm install` ou `bun install`) ;
-- clé SSH sans mot de passe vers l'hôte Docker (`thomo@10.50.20.12`) ;
-- Docker 27+ et `python3` sur cet hôte (validation JSON côté serveur ; les images sont
-  téléchargées si absentes).
+- Node ≥ 22 (Node 24 en CI) et les dépendances installées dans le worktree
+  (`npm install` ou `bun install`) ;
+- **mode local** : Docker 27+ et `python3` sur la machine qui lance le script ;
+- **mode SSH** : clé SSH sans mot de passe vers l'hôte Docker (`thomo@10.50.20.12`),
+  Docker 27+ et `python3` sur cet hôte.
+
+Les images sont téléchargées si absentes.
 
 ## Commande
 
+Docker local (CI, ou poste avec Docker) :
+
 ```sh
 qa/dropin/run.sh
+```
+
+Depuis le Mac, sans Docker, via l'hôte QA :
+
+```sh
+DROPIN_HOST=thomo@10.50.20.12 qa/dropin/run.sh
 ```
 
 Variables utiles :
 
 | Variable | Défaut | Rôle |
 |---|---|---|
-| `DROPIN_HOST` | `thomo@10.50.20.12` | hôte Docker (SSH) |
+| `DROPIN_HOST` | *(vide)* | vide → Docker local ; `user@hôte` → Docker via SSH |
 | `DROPIN_SKIP_BUILD` | `0` | `1` réutilise `build/` sans relancer `npm run build` (test négatif) |
-| `DROPIN_REMOTE_DIR` | `/tmp/sveltefin-<run-id>` | répertoire de travail sur l'hôte |
+| `DROPIN_REMOTE_DIR` | `/tmp/sveltefin-<run-id>` | répertoire de travail sur l'hôte Docker |
 
 Le script sort en **code ≠ 0** au premier contrôle qui échoue. Le nettoyage est
 systématique (trap `EXIT`) : conteneurs, volumes, réseaux et répertoire, puis vérification
 qu'il ne reste rien (`docker ps/volume/network ls --filter label=sveltefin.dropin=…` et
-`test ! -e <remote-dir>`).
+`test ! -e <remote-dir>`), en local comme en SSH.
 
 ## Ce qui est vérifié
 
@@ -107,6 +124,9 @@ Jellyfin à froid prend 15 à 18 s (migrations SQLite + démarrage Kestrel) ; Fe
 Les ports sont éphémères et ne quittent pas le loopback de l'hôte.
 
 ## Test négatif (le script doit échouer)
+
+Depuis un poste avec Docker (`qa/dropin/run.sh`) ou depuis le Mac
+(`DROPIN_HOST=thomo@10.50.20.12 qa/dropin/run.sh`, à répéter ci-dessous).
 
 ```sh
 npm run build
@@ -214,5 +234,7 @@ d'environnement.
   192/512 pourront être ajoutées avec le travail PWA ; le harnais vérifie déjà que chaque
   `src` reste relatif.
 - **Ports** : éphémères, en loopback uniquement ; rien n'est exposé au LAN.
-- **CI** : le câblage GitHub Actions est l'issue #8 (`dropin.yml`). Ce script est le point
-  d'entrée que le workflow appellera.
+- **CI** : `dropin.yml` exécute ce script sur les PR touchant `src/**`, `static/**`,
+  `vite.config.*`, `package.json`, `scripts/relativize-fallback.mjs` ou `qa/dropin/**`
+  (et via `workflow_dispatch`). Le runner GitHub a Docker : `DROPIN_HOST` reste vide, le
+  mode local est utilisé.

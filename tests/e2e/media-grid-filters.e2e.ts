@@ -73,6 +73,8 @@ test('le retour arrière restaure la vue précédente', async ({ page }) => {
 	await openPanel(page);
 	await page.getByRole('checkbox', { name: 'Action', exact: true }).check();
 	await expect(page.getByTestId('media-grid-filter-chips')).toContainText('Action');
+	await expect.poll(() => page.getByTestId('media-grid-item').count()).toBeGreaterThan(0);
+	await expect.poll(() => page.getByTestId('media-grid-item').count()).toBeLessThan(100);
 	const actionCount = await page.getByTestId('media-grid-item').count();
 
 	await page.getByRole('checkbox', { name: '1999', exact: true }).check();

@@ -66,10 +66,27 @@ cd /Users/thomo/Documents/sveltefin-web.wt/12-search-hints
 >   code JSX/JS de la référence, secrets en clair, `localStorage` hors des clés listées.
 > - Portes à exécuter avant de pousser : `npm run check`, `npm run lint`, `npm test`,
 >   `npm run build`, plus le scénario Playwright de l'issue s'il existe.
+> - Si l'issue touche un écran : rends les captures (3 breakpoints + états), **regarde-les**,
+>   corrige les défauts visibles, joins-les à la PR. Sans images, la PR est incomplète.
 > - PR : corps avec `Closes #<n>`, *quoi / pourquoi / comment vérifié*, captures et
 >   artefacts de parité (trace API + diff), cases des critères d'acceptation cochées.
 > - Si tu es bloqué > 30 min : commente l'issue avec le blocage précis, pousse ce qui est
 >   vert, ouvre la PR en `draft`. N'improvise jamais hors périmètre.
+
+## 2 bis. Porte visuelle (le frontend se juge à l'écran)
+
+Toute PR qui ajoute ou modifie un écran fournit, en plus des tests :
+
+- 4 captures Playwright : **390×844**, **1440×900**, **1920×1080**, plus les états
+  chargement / vide / erreur / focus clavier ;
+- un rapport consultable (`qa/visual/<route>/index.html`) listant les captures ;
+- **0 erreur `html-validate`** sur le DOM rendu (pas seulement sur le source) et 0 erreur
+  console.
+
+Le sous-agent **ouvre lui-même ses captures** avant de demander la revue et corrige ce
+qu'il voit : texte coupé, débordement, alignement, focus invisible. Le relecteur LLM les
+ouvre ensuite et applique `docs/DESIGN.md` comme critère d'acceptation. Une capture absente
+rend la PR incomplète ; un défaut visible la fait refuser, même si la CI est verte.
 
 ## 3. Revue (le LLM merge)
 

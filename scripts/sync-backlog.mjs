@@ -237,9 +237,21 @@ function createIssue(issue, milestoneTitle) {
 }
 
 function appendDependencies(number, deps, map) {
-	const resolved = deps.map((d) => (map.has(d) ? `#${map.get(d)}` : `\`${d}\` (manquant)`));
-	const issue = ghJson(['issue', 'view', String(number), '--json', 'body']);
 	const marker = '\n\n---\n**Bloquée par :** ';
+	const issue = ghJson(['issue', 'view', String(number), '--json', 'body']);
+	if (!deps.length) {
+		if (!issue.body.includes(marker)) return;
+		const bodyFile = join(ROOT, '.git', 'backlog-body.md');
+		writeFileSync(bodyFile, issue.body.split(marker)[0].trimEnd() + '\n');
+		if (DRY) {
+			console.log(`[dry] issue edit #${number} deps removed`);
+			return;
+		}
+		gh(['issue', 'edit', String(number), '--body-file', bodyFile]);
+		console.log(`issue updated: #${number} (dependencies removed)`);
+		return;
+	}
+	const resolved = deps.map((d) => (map.has(d) ? `#${map.get(d)}` : `\`${d}\` (manquant)`));
 	const body = issue.body.split(marker)[0].trimEnd() + marker + resolved.join(', ') + '\n';
 	if (DRY) {
 		console.log(`[dry] issue edit #${number} deps ${resolved.join(', ')}`);
@@ -335,7 +347,7 @@ for (const { milestone, issues } of parsed) {
 for (const { issues } of parsed) {
 	for (const issue of issues) {
 		const deps = issue.depends_on ?? [];
-		if (!deps.length || map.get(issue.key) === -1) continue;
+		if (map.get(issue.key) === -1) continue;
 		appendDependencies(map.get(issue.key), deps, map);
 	}
 }

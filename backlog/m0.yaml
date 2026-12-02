@@ -178,10 +178,33 @@ issues:
       - [ ] Le workflow ne tourne pas deux fois pour la même PR (concurrency)
       - [ ] Décision documentée : repo privé (minutes) vs public (gratuit illimité)
 
+  - key: m0-10
+    title: "M0: porte visuelle — captures multi-breakpoints et HTML valide"
+    labels: [area/ui, parity/visual, area/testing, type/feature]
+    depends_on: [m0-07]
+    body: |
+      ## Objectif
+      Rendre la qualité visuelle vérifiable et bloquante, pas subjective.
+
+      ## Périmètre
+      - rendu Playwright de chaque écran livré en PNG : 390×844, 1440×900, 1920×1080,
+        plus les états chargement / vide / erreur / focus clavier ;
+      - validation HTML sur le DOM rendu (`html-validate` ou équivalent) : imbrications
+        interdites, `id` dupliqués, `label` orphelins, rôles ARIA incohérents ;
+      - rapport `qa/visual/<route>/index.html` listant les captures pour relecture humaine ;
+      - baseline versionnée et diff borné (zones dynamiques masquées) ;
+      - checklist de `docs/DESIGN.md` intégrée à la revue.
+
+      ## Critères d'acceptation
+      - [ ] Une PR d'écran sans ses 4 captures ne peut pas être mergée (porte CI)
+      - [ ] Un défaut injecté (marge changée, texte tronqué) fait échouer la comparaison
+      - [ ] 0 erreur `html-validate` sur les écrans de référence du squelette
+      - [ ] Les captures sont attachées à la PR et consultables sans lancer de serveur
+
   - key: m0-09
     title: "M0: fixtures médiathèque et comptes de test"
     labels: [area/testing, area/docker, type/chore]
-    depends_on: [m0-07]
+    depends_on: []
     body: |
       ## Objectif
       Une médiathèque minimale mais représentative, versionnée et reproductible.

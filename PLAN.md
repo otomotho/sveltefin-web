@@ -77,6 +77,7 @@ Portes automatiques (CI, dans Docker) :
 | `unit` | Vitest + Testing Library + MSW, couverture des modules touchés ≥ 90 % | oui |
 | `build` | `vite build` statique + budget de bundle (gzip) | oui |
 | `parity-smoke` | 3 scénarios dual-run (login, home, lecture) | oui sur PR UI |
+| `visual` | captures 390/1440/1920 + états, `html-validate` sur le DOM rendu, relecture à l'œil (`docs/DESIGN.md`) | oui sur PR d'écran |
 | `parity-full` | matrice complète 65 routes / 108 méthodes | nocturne + avant release |
 | `dropin` | build copié dans `jellyfin/jellyfin` et `mangoleaf/ferrofin`, `/web` répond, login OK | oui sur release |
 

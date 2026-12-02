@@ -24,6 +24,7 @@ Playwright scenario against a real server.
 ## Documents
 
 - [`PLAN.md`](PLAN.md) — the action plan: milestones, gates, definition of done, risks.
+- [`docs/DESIGN.md`](docs/DESIGN.md) — the visual bar: syntax, grid, typography, states, screenshot gate.
 - [`backlog/`](backlog/) — machine-readable backlog; one YAML file per milestone, synced to GitHub issues.
 - [`docs/adr/`](docs/adr/) — architecture decisions (drop-in contract, toolchain, parity strategy, licensing).
 - [`docs/agents/WORKFLOW.md`](docs/agents/WORKFLOW.md) — the issue → PR → subagent → review → merge loop.

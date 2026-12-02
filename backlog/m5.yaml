@@ -72,7 +72,7 @@ issues:
   - key: m5-04
     title: "M5: wizard de configuration (6 étapes)"
     labels: [area/ui, parity/route, type/feature, risk/high]
-    depends_on: [m5-02, m6-04]
+    depends_on: [m5-02]
     body: |
       ## Objectif
       `#/wizard/*` : start, user, library, remoteaccess, settings, finish.

@@ -59,9 +59,7 @@ describe('adresses — adresse d’un serveur mémorisé', () => {
 
 	it('retombe sur manuel, local puis distant sans mode connu', () => {
 		expect(getServerAddress(base)).toBe(base.ManualAddress);
-		expect(getServerAddress({ Id: 'id', LocalAddress: base.LocalAddress })).toBe(
-			base.LocalAddress
-		);
+		expect(getServerAddress({ Id: 'id', LocalAddress: base.LocalAddress })).toBe(base.LocalAddress);
 		expect(getServerAddress({ Id: 'id', RemoteAddress: base.RemoteAddress })).toBe(
 			base.RemoteAddress
 		);

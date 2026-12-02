@@ -172,9 +172,7 @@ describe('credentials — ajout et mise à jour', () => {
 	});
 
 	it('refuse un serveur sans Id, comme la référence', () => {
-		expect(() => addOrUpdateServer([], { Name: 'sans-id' } as StoredServer)).toThrow(
-			/Server.Id/
-		);
+		expect(() => addOrUpdateServer([], { Name: 'sans-id' } as StoredServer)).toThrow(/Server.Id/);
 	});
 });
 

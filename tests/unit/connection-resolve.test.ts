@@ -25,12 +25,7 @@ const MISSING = 'http://missing.test';
 const DOWN = 'http://down.test';
 const NOSCHEME = 'noscheme.test';
 
-function publicInfo(
-	Id: string,
-	ServerName: string,
-	Version = '10.11.6',
-	LocalAddress?: string
-) {
+function publicInfo(Id: string, ServerName: string, Version = '10.11.6', LocalAddress?: string) {
 	return { Id, ServerName, Version, ...(LocalAddress ? { LocalAddress } : {}) };
 }
 
@@ -48,7 +43,9 @@ function candidate(
 
 function configOf(...urls: string[]) {
 	return () =>
-		urls.map((url) => candidate('config', url, { mode: ConnectionMode.Manual, manualAddressOnly: true }));
+		urls.map((url) =>
+			candidate('config', url, { mode: ConnectionMode.Manual, manualAddressOnly: true })
+		);
 }
 
 afterEach(() => {
@@ -246,7 +243,9 @@ describe('résolution — erreurs de validation distinctes', () => {
 
 describe('résolution — persistance compatible jellyfin_credentials', () => {
 	it('écrit un serveur avec les clés réellement utilisées', async () => {
-		server.use(serveInfo(ALPHA, publicInfo('id-alpha', 'Alpha', '10.11.6', 'http://192.168.1.10:8096')));
+		server.use(
+			serveInfo(ALPHA, publicInfo('id-alpha', 'Alpha', '10.11.6', 'http://192.168.1.10:8096'))
+		);
 
 		await resolveServers({ configLoader: configOf(ALPHA) });
 

@@ -390,13 +390,13 @@ describe('page détails — collections', () => {
 
 		await fireEvent.click(trigger);
 		expect(trigger).toHaveAttribute('aria-expanded', 'true');
-		const option = await view.findByRole('menuitem', { name: /The Matrix Collection/ });
+		const option = await view.findByRole('menuitemcheckbox', { name: /The Matrix Collection/ });
 		await fireEvent.click(option);
 
 		await waitFor(() => expect(requests).toHaveLength(1));
 		expect(requests[0]!.pathname).toBe('/Collections/boxset-1/Items');
 		expect(requests[0]!.searchParams.getAll('ids').join(',')).toBe('movie-1');
-		await waitFor(() => expect(option).toHaveAttribute('aria-pressed', 'true'));
+		await waitFor(() => expect(option).toHaveAttribute('aria-checked', 'true'));
 	});
 
 	it('n’affiche aucun menu quand aucune collection n’existe', async () => {

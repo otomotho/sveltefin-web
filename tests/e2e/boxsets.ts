@@ -100,6 +100,12 @@ export async function mockBoxsetRoutes(
 	): Promise<void> =>
 		route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
+	// La collection n'est pas dans la table d'items de `mockDetailsRoutes` :
+	// ce handler, enregistré après, sert sa fiche aux détails.
+	await page.route((url) => url.pathname === `/Items/${BOXSET_ID}`, (route) =>
+		json(route, boxset)
+	);
+
 	await page.route((url) => url.pathname === '/Items', (route) => {
 		const url = new URL(route.request().url());
 		const types = url.searchParams.getAll('includeItemTypes').join(',');

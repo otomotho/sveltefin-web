@@ -23,11 +23,15 @@ export type DetailsApi = Pick<
 	| 'getSeasons'
 	| 'getEpisodes'
 	| 'getLocalTrailers'
+	| 'getCollections'
+	| 'addToCollection'
+	| 'removeFromCollection'
 	| 'setFavorite'
 	| 'setPlayed'
 >;
 
 export type DetailsStatus = 'idle' | 'loading' | 'ready' | 'error';
+export type CollectionsStatus = 'idle' | 'loading' | 'ready' | 'empty' | 'error';
 export type DetailsSectionStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 export interface DetailsSectionState {
@@ -64,6 +68,14 @@ const SECTION_FIELDS: ItemFields[] = [
 	'Overview'
 ];
 
+/** `renderChildren` : mêmes champs que la référence pour les enfants d'une collection. */
+const CHILDREN_FIELDS: ItemFields[] = [
+	'ItemCounts',
+	'PrimaryImageAspectRatio',
+	'CanDelete',
+	'MediaSourceCount'
+];
+
 function withStatus(
 	sections: readonly DetailsSectionState[],
 	index: number,
@@ -88,7 +100,14 @@ export class DetailsStore {
 	#played = $state(false);
 	#actionError = $state.raw<unknown>(null);
 	#actionPending = $state(false);
+	#collections = $state.raw<BaseItemDto[]>([]);
+	#collectionsStatus = $state.raw<CollectionsStatus>('idle');
+	#collectionsError = $state.raw<unknown>(null);
+	#addPending = $state(false);
+	#addedCollectionIds = $state.raw<string[]>([]);
+	#removingIds = $state.raw<string[]>([]);
 	#loadPromise: Promise<void> | null = null;
+	#collectionsPromise: Promise<void> | null = null;
 
 	constructor(options: CreateDetailsStoreOptions) {
 		this.#client = options.client;
@@ -129,6 +148,104 @@ export class DetailsStore {
 
 	get actionPending(): boolean {
 		return this.#actionPending;
+	}
+
+	get collections(): readonly BaseItemDto[] {
+		return this.#collections;
+	}
+
+	get collectionsStatus(): CollectionsStatus {
+		return this.#collectionsStatus;
+	}
+
+	get collectionsError(): unknown {
+		return this.#collectionsError;
+	}
+
+	get addPending(): boolean {
+		return this.#addPending;
+	}
+
+	get addedCollectionIds(): readonly string[] {
+		return this.#addedCollectionIds;
+	}
+
+	get removingIds(): readonly string[] {
+		return this.#removingIds;
+	}
+
+	isCollectionAdded(collectionId: string): boolean {
+		return this.#addedCollectionIds.includes(collectionId);
+	}
+
+	/** Charge les collections du menu d'ajout, une seule fois par page. */
+	async loadCollections(): Promise<void> {
+		if (this.#collectionsPromise) return this.#collectionsPromise;
+		this.#collectionsPromise = this.#loadCollectionsOnce().finally(() => {
+			this.#collectionsPromise = null;
+		});
+		return this.#collectionsPromise;
+	}
+
+	/**
+	 * Ajout optimiste : la collection passe à « ajoutée » immédiatement, puis
+	 * revient à son état précédent si le serveur refuse.
+	 */
+	async addToCollection(collectionId: string): Promise<void> {
+		const client = this.#client;
+		const item = this.#item;
+		if (!client || !item?.Id || this.#addPending) return;
+		if (this.isCollectionAdded(collectionId)) return;
+
+		const previous = this.#addedCollectionIds;
+		this.#addedCollectionIds = [...previous, collectionId];
+		this.#actionError = null;
+		this.#addPending = true;
+
+		try {
+			await client.addToCollection(collectionId, [item.Id]);
+		} catch (caught) {
+			this.#addedCollectionIds = previous;
+			this.#actionError = caught;
+		} finally {
+			this.#addPending = false;
+		}
+	}
+
+	/**
+	 * Retrait optimiste : l'item quitte la section `children` immédiatement,
+	 * puis reprend sa place d'origine (pas en fin de liste) si le serveur refuse.
+	 */
+	async removeFromCollection(itemId: string): Promise<void> {
+		const client = this.#client;
+		const collection = this.#item;
+		const index = this.#sections.findIndex((section) => section.spec.kind === 'children');
+		const section = index < 0 ? undefined : this.#sections[index];
+		const item = section?.items.find((candidate) => candidate.Id === itemId);
+		if (!client || !collection?.Id || !section || !item) return;
+
+		const originalIndex = section.items.findIndex((candidate) => candidate.Id === itemId);
+		const previousItems = section.items;
+		this.#sections = withStatus(this.#sections, index, {
+			items: previousItems.filter((candidate) => candidate.Id !== itemId)
+		});
+		this.#removingIds = [...this.#removingIds, itemId];
+		this.#actionError = null;
+
+		try {
+			await client.removeFromCollection(collection.Id, [itemId]);
+		} catch (caught) {
+			// Relire la section : un autre retrait a pu aboutir entre-temps.
+			const current = this.#sections[index];
+			if (current && !current.items.some((candidate) => candidate.Id === itemId)) {
+				const restored = [...current.items];
+				restored.splice(Math.min(originalIndex, restored.length), 0, item);
+				this.#sections = withStatus(this.#sections, index, { items: restored });
+			}
+			this.#actionError = caught;
+		} finally {
+			this.#removingIds = this.#removingIds.filter((id) => id !== itemId);
+		}
 	}
 
 	async load(): Promise<void> {
@@ -333,15 +450,46 @@ export class DetailsStore {
 						fields: ['PrimaryImageAspectRatio']
 					})
 				).Items ?? [];
-			case 'children':
+			case 'children': {
+				// `renderChildren` ne force pas de tri pour un BoxSet : l'ordre
+				// renvoyé par le serveur (ordre d'ajout dans la collection) est
+				// celui que montre la référence.
+				const request = {
+					userId,
+					parentId: item.Id ?? this.#itemId,
+					fields: item.Type === 'BoxSet' ? CHILDREN_FIELDS : SECTION_FIELDS
+				};
+
 				return (
-					await client.getItems({
-						userId,
-						parentId: item.Id ?? this.#itemId,
-						sortBy: ['SortName'],
-						fields: SECTION_FIELDS
-					})
+					await client.getItems(
+						item.Type === 'BoxSet' ? request : { ...request, sortBy: ['SortName'] }
+					)
 				).Items ?? [];
+			}
+		}
+	}
+
+	async #loadCollectionsOnce(): Promise<void> {
+		const client = this.#client;
+		if (!client) {
+			this.#collectionsStatus = 'empty';
+			this.#collections = [];
+			return;
+		}
+		if (this.#collectionsStatus === 'ready' || this.#collectionsStatus === 'empty') return;
+
+		this.#collectionsStatus = 'loading';
+		this.#collectionsError = null;
+
+		try {
+			const result = await client.getCollections();
+			const items = result.Items ?? [];
+			this.#collections = items;
+			this.#collectionsStatus = items.length > 0 ? 'ready' : 'empty';
+		} catch (caught) {
+			this.#collections = [];
+			this.#collectionsStatus = 'error';
+			this.#collectionsError = caught;
 		}
 	}
 }

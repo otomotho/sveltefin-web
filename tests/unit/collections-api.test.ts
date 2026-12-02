@@ -10,7 +10,6 @@ import { JELLYFIN_ORIGIN, server, setupJellyfinApi } from '../helpers/msw';
 
 setupJellyfinApi();
 
-const USER_ID = 'd0c5f3e7a1b24c6d8e0f2a4b6c8d0e1f';
 const COLLECTION_ID = 'c011ec71000000000000000000000001';
 const ITEM_ID = '3f2b1a4c5d6e7f8091a2b3c4d5e6f708';
 

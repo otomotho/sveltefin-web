@@ -4,6 +4,7 @@
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 	import { imageUrlFor } from '#lib/ui/media-card/image.js';
 
+	import CollectionMenu from './CollectionMenu.svelte';
 	import DetailsChapters from './DetailsChapters.svelte';
 	import DetailsTracks from './DetailsTracks.svelte';
 	import {
@@ -28,8 +29,12 @@
 		played,
 		actionPending,
 		trailerId,
+		collections = [],
+		addedCollectionIds = [],
+		addPending = false,
 		onToggleFavorite,
-		onTogglePlayed
+		onTogglePlayed,
+		onAddToCollection
 	}: {
 		item: BaseItemDto;
 		client: JellyfinApiClient | null;
@@ -37,8 +42,12 @@
 		played: boolean;
 		actionPending: boolean;
 		trailerId?: string;
+		collections?: readonly BaseItemDto[];
+		addedCollectionIds?: readonly string[];
+		addPending?: boolean;
 		onToggleFavorite: () => void;
 		onTogglePlayed: () => void;
+		onAddToCollection?: (collectionId: string) => void;
 	} = $props();
 
 	const i18n = getI18nStore();
@@ -200,6 +209,14 @@
 					>
 						{played ? i18n.t('App.DetailsMarkUnwatched') : i18n.t('App.DetailsMarkWatched')}
 					</button>
+					{#if onAddToCollection && collections.length > 0}
+						<CollectionMenu
+							{collections}
+							addedIds={addedCollectionIds}
+							pending={addPending}
+							onAdd={onAddToCollection}
+						/>
+					{/if}
 				</div>
 
 				<section class="overview-section" aria-labelledby="details-overview-title">

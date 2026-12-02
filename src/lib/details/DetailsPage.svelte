@@ -12,11 +12,13 @@
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 	import { DEVICE_NAME } from '#lib/session/device.js';
 	import { getSessionStore } from '#lib/session/session.svelte.js';
+	import Empty from '#lib/ui/states/Empty.svelte';
 	import ErrorState from '#lib/ui/states/ErrorState.svelte';
 	import Loading from '#lib/ui/states/Loading.svelte';
 
 	import DetailsHero from './DetailsHero.svelte';
 	import DetailsSection from './DetailsSection.svelte';
+	import { detailsKind } from './model.js';
 	import { createDetailsStore } from './store.svelte.js';
 
 	let {
@@ -70,9 +72,26 @@
 	const trailerId = $derived(
 		store.sections.find((section) => section.spec.id === 'trailers')?.items[0]?.Id
 	);
+	const kind = $derived(store.item ? detailsKind(store.item) : null);
+	const canAddToCollection = $derived(kind === 'movie' || kind === 'series');
+	const collections = $derived(
+		store.collectionsStatus === 'ready' ? store.collections : []
+	);
+	const childrenSection = $derived(
+		store.sections.find((section) => section.spec.kind === 'children')
+	);
+	const emptyCollection = $derived(
+		store.item?.Type === 'BoxSet' &&
+			childrenSection?.status === 'ready' &&
+			childrenSection.items.length === 0
+	);
 
 	onMount(() => {
-		void store.load();
+		void store.load().then(() => {
+			if (!store.item) return;
+			const loadedKind = detailsKind(store.item);
+			if (loadedKind === 'movie' || loadedKind === 'series') void store.loadCollections();
+		});
 	});
 </script>
 
@@ -98,8 +117,14 @@
 			played={store.played}
 			actionPending={store.actionPending}
 			{trailerId}
+			collections={canAddToCollection ? collections : []}
+			addedCollectionIds={store.addedCollectionIds}
+			addPending={store.addPending}
 			onToggleFavorite={() => store.toggleFavorite()}
 			onTogglePlayed={() => store.togglePlayed()}
+			onAddToCollection={canAddToCollection
+				? (collectionId) => store.addToCollection(collectionId)
+				: undefined}
 		/>
 
 		{#if store.actionError}
@@ -112,8 +137,22 @@
 				client={resolvedClient}
 				currentItemId={store.item.Id}
 				onRetry={(key) => store.retrySection(key)}
+				removingIds={store.removingIds}
+				onRemoveItem={store.item.Type === 'BoxSet'
+					? (itemId) => store.removeFromCollection(itemId)
+					: undefined}
 			/>
 		{/each}
+
+		{#if emptyCollection}
+			<div class="state-block" data-testid="details-empty-collection">
+				<Empty
+					title={i18n.t('App.CollectionEmpty')}
+					description={i18n.t('App.CollectionEmptyHelp')}
+					headingLevel={2}
+				/>
+			</div>
+		{/if}
 	{/if}
 </div>
 

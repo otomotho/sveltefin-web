@@ -121,7 +121,7 @@ test('le DOM rendu de la grille, du détail et du menu passe html-validate', asy
 	await page.goto(`/web/#/details?id=${BOXSET_MATRIX_ID}`);
 	await expect(page.getByRole('heading', { level: 1, name: 'The Matrix' })).toBeVisible();
 	await page.getByRole('button', { name: 'Ajouter à la collection' }).click();
-	await expect(page.getByRole('menuitem', { name: /The Matrix Collection/ })).toBeVisible();
+	await expect(page.getByRole('menuitemcheckbox', { name: /The Matrix Collection/ })).toBeVisible();
 	expect(messagesOf(await validator.validateString(await page.content()))).toEqual([]);
 });
 
@@ -152,7 +152,7 @@ test('le focus clavier atteint le menu de collection et reste visible', async ({
 });
 
 test('aucun débordement horizontal à 390, 1440 et 1920', async ({ page }) => {
-	await openBoxsets();
+	await openBoxsets(page);
 
 	for (const [path, name] of [
 		['#/boxsets', 'Collections'],
@@ -210,7 +210,7 @@ test.describe('porte visuelle', () => {
 			await page.goto(`/web/#/details?id=${BOXSET_MATRIX_ID}`);
 			await expect(page.getByRole('heading', { level: 1, name: 'The Matrix' })).toBeVisible();
 			await page.getByRole('button', { name: 'Ajouter à la collection' }).click();
-			await expect(page.getByRole('menuitem', { name: /The Matrix Collection/ })).toBeVisible();
+			await expect(page.getByRole('menuitemcheckbox', { name: /The Matrix Collection/ })).toBeVisible();
 			await page.waitForTimeout(200);
 
 			await page.screenshot({ path: `${SCREENSHOTS}/menu-${viewport.name}.png` });

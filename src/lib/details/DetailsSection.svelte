@@ -13,12 +13,16 @@
 		section,
 		client,
 		currentItemId,
-		onRetry
+		onRetry,
+		onRemoveItem = undefined,
+		removingIds = []
 	}: {
 		section: DetailsSectionState;
 		client: JellyfinApiClient | null;
 		currentItemId?: string;
 		onRetry: (key: string) => void;
+		onRemoveItem?: (itemId: string) => void;
+		removingIds?: readonly string[];
 	} = $props();
 
 	const i18n = getI18nStore();
@@ -154,6 +158,16 @@
 							accessToken={client?.accessToken}
 							defaultText={item.Type === 'Season'}
 						/>
+						{#if section.spec.kind === 'children' && onRemoveItem && item.Id}
+							<button
+								class="remove-item"
+								type="button"
+								disabled={removingIds.includes(item.Id)}
+								onclick={() => onRemoveItem?.(item.Id ?? '')}
+							>
+								{i18n.t('RemoveFromCollection')}
+							</button>
+						{/if}
 					</li>
 				{/each}
 			</ul>
@@ -188,7 +202,39 @@
 	}
 
 	.card-cell {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
 		min-width: 0;
+	}
+
+	.remove-item {
+		min-height: var(--control-min);
+		padding: 0 var(--space-8);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-sm);
+		background: var(--color-surface);
+		color: var(--color-text-muted);
+		font-family: var(--font-sans);
+		font-size: var(--font-size-12);
+		line-height: var(--line-height-tight);
+		cursor: pointer;
+	}
+
+	.remove-item:hover:not(:disabled) {
+		border-color: var(--color-accent);
+		background: var(--color-surface-raised);
+		color: var(--color-text);
+	}
+
+	.remove-item:focus-visible {
+		outline: 2px solid var(--color-focus);
+		outline-offset: 2px;
+	}
+
+	.remove-item:disabled {
+		cursor: progress;
+		opacity: 0.6;
 	}
 
 	.skeleton-list {

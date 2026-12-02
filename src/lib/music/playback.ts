@@ -8,7 +8,7 @@
  */
 import type { BaseItemDto } from '../api/index.js';
 
-export type PlaybackSource = 'album' | 'songs' | 'library';
+export type PlaybackSource = 'album' | 'songs' | 'library' | 'playlist';
 
 export interface PlaybackRequest {
 	/** IDs de la file, dans l'ordre de lecture. */

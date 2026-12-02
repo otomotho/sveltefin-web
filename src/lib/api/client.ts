@@ -31,6 +31,7 @@ import type {
 } from '@jellyfin/sdk/lib/generated-client/api/library-api';
 import type { MediaInfoApiGetPlaybackInfoRequest } from '@jellyfin/sdk/lib/generated-client/api/media-info-api';
 import type { PersonApiGetPersonsRequest } from '@jellyfin/sdk/lib/generated-client/api/person-api';
+import type { PlaylistApiGetPlaylistItemsRequest } from '@jellyfin/sdk/lib/generated-client/api/playlist-api';
 import type { GenreApiGetGenresRequest } from '@jellyfin/sdk/lib/generated-client/api/genre-api';
 import type { InstantMixApiGetInstantMixFromItemRequest } from '@jellyfin/sdk/lib/generated-client/api/instant-mix-api';
 import type {
@@ -48,6 +49,7 @@ import {
 	getLibraryApi,
 	getMediaInfoApi,
 	getPersonApi,
+	getPlaylistApi,
 	getShowApi,
 	getStudioApi,
 	getSystemApi,
@@ -146,6 +148,17 @@ export interface JellyfinApiClient {
 		ids: readonly string[],
 		options?: ApiRequestOptions
 	): Promise<void>;
+	/** `GET /Items` limité aux playlists (`Playlist`), récursif, même pipeline. */
+	getPlaylists(
+		params?: LibraryApiGetItemsRequest,
+		options?: ApiRequestOptions
+	): Promise<BaseItemDtoQueryResult>;
+	/** `GET /Playlists/{id}/Items` — éléments dans l'ordre exact de la playlist. */
+	getPlaylistItems(
+		playlistId: string,
+		params?: Omit<PlaylistApiGetPlaylistItemsRequest, 'playlistId'>,
+		options?: ApiRequestOptions
+	): Promise<BaseItemDtoQueryResult>;
 	/** `GET /Persons` — artistes, avec `personTypes` fourni par l'appelant. */
 	getArtists(
 		params?: PersonApiGetPersonsRequest,
@@ -511,6 +524,24 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 			);
 		},
 
+		getPlaylists(params = {}, requestOptions) {
+			const request: LibraryApiGetItemsRequest = {
+				includeItemTypes: ['Playlist'] as BaseItemKind[],
+				recursive: true,
+				...params
+			};
+
+			return run(
+				{
+					method: 'GET',
+					path: '/Items',
+					query: request,
+					send: (signal) => getLibraryApi(api).getItems(request, { signal })
+				},
+				requestOptions
+			);
+		},
+
 		addToCollection(collectionId, ids, requestOptions) {
 			const query = { ids: [...ids] };
 
@@ -536,6 +567,19 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 					query,
 					send: (signal) =>
 						getCollectionApi(api).removeFromCollection({ collectionId, ids: [...ids] }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getPlaylistItems(playlistId, params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: `/Playlists/${encodeSegment(playlistId)}/Items`,
+					query: params,
+					send: (signal) =>
+						getPlaylistApi(api).getPlaylistItems({ playlistId, ...params }, { signal })
 				},
 				requestOptions
 			);

@@ -16,6 +16,7 @@
 	import ErrorState from '#lib/ui/states/ErrorState.svelte';
 	import Loading from '#lib/ui/states/Loading.svelte';
 
+	import { createPlaybackRequest, type PlaybackRequest } from '../music/playback.js';
 	import DetailsHero from './DetailsHero.svelte';
 	import DetailsSection from './DetailsSection.svelte';
 	import { detailsKind } from './model.js';
@@ -25,12 +26,15 @@
 		itemId,
 		client: clientProp = undefined,
 		userId: userIdProp = undefined,
-		storage = undefined
+		storage = undefined,
+		onPlaybackRequest = undefined
 	}: {
 		itemId: string;
 		client?: JellyfinApiClient | null;
 		userId?: string | null;
 		storage?: StorageLike | null;
+		/** M3 branchera le lecteur ; M2 ne fait que produire la file. */
+		onPlaybackRequest?: (request: PlaybackRequest) => void;
 	} = $props();
 
 	const i18n = getI18nStore();
@@ -85,6 +89,25 @@
 			childrenSection?.status === 'ready' &&
 			childrenSection.items.length === 0
 	);
+	const playlistSection = $derived(
+		store.sections.find((section) => section.spec.kind === 'playlistItems')
+	);
+
+	let queueMessage = $state('');
+	let queueStartIndex = $state(0);
+
+	/** File d'une playlist : l'ordre du rendu est celui du serveur. */
+	function playPlaylist(startIndex: number): void {
+		const request = createPlaybackRequest(playlistSection?.items ?? [], {
+			source: 'playlist',
+			startIndex
+		});
+		if (!request) return;
+
+		queueStartIndex = request.startIndex;
+		onPlaybackRequest?.(request);
+		queueMessage = i18n.t('App.PlaylistQueueReady', [String(request.itemIds.length)]);
+	}
 
 	onMount(() => {
 		void store.load().then(() => {
@@ -125,10 +148,22 @@
 			onAddToCollection={canAddToCollection
 				? (collectionId) => store.addToCollection(collectionId)
 				: undefined}
+			onPlay={() => playPlaylist(0)}
 		/>
 
 		{#if store.actionError}
 			<p class="action-error" role="alert">{i18n.t('App.DetailsActionError')}</p>
+		{/if}
+
+		{#if queueMessage}
+			<p
+				class="queue-message"
+				role="status"
+				data-testid="playlist-queue-message"
+				data-start-index={queueStartIndex}
+			>
+				{queueMessage}
+			</p>
 		{/if}
 
 		{#each store.sections as section (section.key)}
@@ -137,6 +172,7 @@
 				client={resolvedClient}
 				currentItemId={store.item.Id}
 				onRetry={(key) => store.retrySection(key)}
+				onPlayItem={(index) => playPlaylist(index)}
 				removingIds={store.removingIds}
 				onRemoveItem={store.item.Type === 'BoxSet'
 					? (itemId) => store.removeFromCollection(itemId)
@@ -184,9 +220,22 @@
 		font-size: var(--font-size-14);
 	}
 
+	.queue-message {
+		width: 100%;
+		max-width: var(--content-max);
+		margin: var(--space-16) auto 0;
+		padding: var(--space-12) var(--space-16);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-sm);
+		background: var(--color-surface-raised);
+		color: var(--color-text);
+		font-size: var(--font-size-14);
+	}
+
 	@media (min-width: 640px) {
 		.state-block,
-		.action-error {
+		.action-error,
+		.queue-message {
 			padding-right: var(--space-24);
 			padding-left: var(--space-24);
 		}
@@ -194,7 +243,8 @@
 
 	@media (min-width: 1024px) {
 		.state-block,
-		.action-error {
+		.action-error,
+		.queue-message {
 			padding-right: var(--space-32);
 			padding-left: var(--space-32);
 		}

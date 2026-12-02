@@ -19,7 +19,13 @@ import type {
 } from '../api/index.js';
 import type { CardShape } from '../ui/media-card/image.js';
 
-export type MediaGridRouteId = 'tv' | 'movies' | 'mixed' | 'homevideos' | 'boxsets';
+export type MediaGridRouteId =
+	| 'tv'
+	| 'movies'
+	| 'mixed'
+	| 'homevideos'
+	| 'boxsets'
+	| 'playlists';
 
 export interface MediaGridSort {
 	readonly sortBy: readonly ItemSortBy[];
@@ -31,7 +37,13 @@ export interface MediaGridRoute {
 	/** Clé de titre du catalogue Jellyfin. */
 	readonly titleKey: string;
 	/** Type d'onglet de la référence, base de la clé de préférence. */
-	readonly viewType: 'series' | 'movies' | 'mixed' | 'videos' | 'collections';
+	readonly viewType:
+		| 'series'
+		| 'movies'
+		| 'mixed'
+		| 'videos'
+		| 'collections'
+		| 'playlists';
 	readonly includeItemTypes: readonly BaseItemKind[];
 	readonly recursive: boolean;
 	readonly defaultSortBy: readonly ItemSortBy[];
@@ -96,6 +108,15 @@ export const MEDIA_GRID_ROUTES = {
 		recursive: true,
 		defaultSortBy: ['SortName'],
 		shape: 'portrait'
+	},
+	playlists: {
+		id: 'playlists',
+		titleKey: 'Playlists',
+		viewType: 'playlists',
+		includeItemTypes: ['Playlist'],
+		recursive: true,
+		defaultSortBy: ['SortName'],
+		shape: 'square'
 	}
 } as const satisfies Record<MediaGridRouteId, MediaGridRoute>;
 

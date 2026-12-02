@@ -68,7 +68,12 @@ const EPISODE: BaseItemDto = {
 	RunTimeTicks: 3_300_000_000,
 	ImageTags: {},
 	BackdropImageTags: [],
-	UserData: { PlayedPercentage: 38, Played: false, PlaybackPositionTicks: 0 }
+	UserData: {
+		Key: SHOWS_EPISODE_ID,
+		PlayedPercentage: 38,
+		Played: false,
+		PlaybackPositionTicks: 0
+	}
 };
 
 const ITEM_TITLES = new Map<string, string>(

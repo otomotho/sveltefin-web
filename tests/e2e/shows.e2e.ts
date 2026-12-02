@@ -67,7 +67,9 @@ test('Séries → série → saison → épisode, zéro erreur console', async (
 	await expect(page).toHaveURL(new RegExp(`#/details\\?id=${SHOWS_SEASON_ID}$`));
 	await expect(page.getByRole('heading', { level: 1, name: 'Saison 1' })).toBeVisible();
 
-	await page.getByRole('link', { name: 'Good News About Hell' }).click();
+	await page
+		.getByRole('link', { name: 'Good News About Hell', exact: true })
+		.click();
 
 	await expect(page).toHaveURL(new RegExp(`#/details\\?id=${SHOWS_EPISODE_ID}$`));
 	await expect(

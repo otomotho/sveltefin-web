@@ -1,0 +1,15 @@
+FROM oven/bun:1.4.5
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends time curl ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+
+# Same Playwright version as the Node image, installed with Bun itself, so
+# `bunx playwright test` has a local binary and Chromium to run.
+RUN mkdir -p /opt/pw && cd /opt/pw \
+  && printf '{"name":"pw","private":true}' > package.json \
+  && bun add @playwright/test@1.65.2 \
+  && bunx playwright install --with-deps chromium
+
+WORKDIR /work
+CMD ["bash"]

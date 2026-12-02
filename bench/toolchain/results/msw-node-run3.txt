@@ -1,0 +1,2 @@
+RESULT	node	3	msw	7.367	0	0
+      Tests  2 passed (2)

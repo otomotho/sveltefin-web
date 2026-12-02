@@ -1,0 +1,15 @@
+Linux docker-hosts 6.8.0-147-generic #147-Ubuntu SMP PREEMPT_DYNAMIC Thu Sep 24 11:33:16 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+docker 27.5.0
+nproc 12
+
+runtime images:
+  node:24-bookworm node@sha256:cc20f01f0ea153efb1ec65804424f45637920784bba93874171d228c386fcb5f (node v24.23.0, npm 11.21.3)
+  oven/bun:1.4.5 oven/bun@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18 (bun 1.4.5)
+
+bench images:
+  sveltefin-bench-node:local sha256:26809075561db09fe2bf478227754810d3854ae73a5eb620bd28e4f506d5d585
+  sveltefin-bench-bun:local  sha256:ad52caa4c3b5e3684c774cbe564c53099a77c7a1470304b4ac8ad37ec4d4b043
+
+playwright: @playwright/test 1.65.2 (Chromium headless shell 159.0.8154.6, baked in both images)
+msw: 2.15.0 (v2 line)
+bun image: /usr/local/bun-node-fallback-bin/node -> /usr/local/bin/bun (process.versions.bun = 1.4.5)

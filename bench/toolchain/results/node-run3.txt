@@ -1,0 +1,10 @@
+VERSION	node	3	node v24.23.0 / npm 11.21.3
+RESULT	node	3	install	9.151	316692	0
+PKGS	{"svelte":"5.59.2","@sveltejs/kit":"3.4.1","@sveltejs/adapter-static":"4.0.1","@sveltejs/vite-plugin-svelte":"7.3.2","vite":"8.4.1","vitest":"5.1.2","typescript":"6.0.3","bun-plugin-svelte":"0.0.6","@testing-library/svelte":"5.4.2","jsdom":"31.0.1","happy-dom":"21.0.4"}
+RESULT	node	3	build	6.043	475120	0
+RESULT	node	3	logic	1.518	137456	0
+SUMMARY	node	3	logic	      Tests  200 passed (200) 
+RESULT	node	3	components	6.327	474896	0
+SUMMARY	node	3	components	      Tests  3 passed (3) 
+RESULT	node	3	dev	3.684	560676	0
+TOTAL	node	3	26.723

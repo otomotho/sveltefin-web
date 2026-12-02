@@ -1,0 +1,15 @@
+FROM node:24-bookworm
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends time curl ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+
+# Playwright + Chromium are baked into the image so every run is a cold
+# container without a multi-minute browser download.
+RUN mkdir -p /opt/pw && cd /opt/pw \
+  && npm init -y >/dev/null \
+  && npm install @playwright/test@1.65.2 --no-audit --no-fund \
+  && npx playwright install --with-deps chromium
+
+WORKDIR /work
+CMD ["bash"]

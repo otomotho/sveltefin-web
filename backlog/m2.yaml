@@ -113,7 +113,7 @@ issues:
       - [ ] Trace API identique à la référence
 
   - key: m2-06
-    title: "M2: livres et comics — navigation et lecteur"
+    title: "M2: livres — bibliotheque et lecteur EPUB"
     labels: [area/ui, parity/route, type/feature]
     depends_on: [m2-01]
     body: |
@@ -125,8 +125,8 @@ issues:
 
       ## Contenu
       - grille par type (Book, Comic), filtres lus/non lus ;
-      - ouverture via le lecteur correspondant au format ;
-      - reprise de lecture pour les livres.
+      - lecteur **EPUB** (epub.js ou equivalent), navigation chapitres, taille de police, reprise de position ;
+      - PDF et comics CBZ : voir l'issue dediee (m2-15), hors de cette PR.
 
       ## Critères d'acceptation
       - [ ] EPUB, PDF et CBZ s'ouvrent depuis la bibliothèque
@@ -251,3 +251,80 @@ issues:
       - [ ] Dossiers navigables avec fil d'Ariane
       - [ ] Même comportement pour une bibliothèque « dossiers » que la référence
       - [ ] Aucun chemin absolu serveur exposé à l'utilisateur
+
+  - key: m2-13
+    title: "M2: activer le scenario dual-run home"
+    labels: [area/testing, parity/route, type/feature]
+    depends_on: [m2-01, m0-07]
+    body: |
+      ## Objectif
+      Le harnais #7 déclare `home` mais le refuse (`pending`). L'écran existe depuis #19 :
+      l'activer donne la première vraie preuve de parité sur un écran de contenu.
+
+      ## Périmètre
+      - `qa/parity/scenarios/home.mjs` : sortir de `pending`, définir les sondes stables
+        (titres de sections, nombre de cartes par section, libellés de tri) et la séquence
+        API attendue (Views, Resume, NextUp, Latest par vue).
+      - Comparaison avec la référence sur le **même** serveur, deux viewports, tolérances
+        explicites (ordre des sections, doublons, alias `/Users/{id}` vs `/Users/Me`).
+      - Corriger les **vraies divergences** de trace (paramètres, ordre, appels manquants)
+        si le comparateur en trouve ; documenter les divergences assumées.
+
+      ## Critères d'acceptation
+      - [ ] `node qa/parity/run.mjs --scenario home` → PASS, artefacts dans `report.md`
+      - [ ] Les sondes DOM sont identiques entre les deux clients (ou écart justifié)
+      - [ ] La séquence API est identique, alias documentés uniquement là où c'est légitime
+      - [ ] Un écart injecté (ordre de section inversé) fait échouer le comparateur
+
+  - key: m2-14
+    title: "M2: porte visuelle — neutraliser les images de fixture"
+    labels: [area/testing, parity/visual, type/feature]
+    depends_on: [m0-10]
+    body: |
+      ## Constat
+      Les vues `home` de la porte visuelle échouent à 5–17 % depuis #107 : le layout est
+      identique, seules les couleurs des affiches de fixture ont changé (générateur
+      d'artwork teinté par titre + provisioning). Le gate compare donc des pixels de
+      fixtures, pas seulement notre UI — toute modification de fixture invalide les
+      baselines et bloque les PR d'écran.
+
+      ## Objectif
+      Rendre les baselines indépendantes des données de fixture.
+
+      ## Périmètre
+      - Dans `qa/visual/container/render.mjs` : intercepter toutes les requêtes d'image
+        (`**/Items/*/Images/**`) et répondre un **SVG déterministe par id** (teinte dérivée
+        du hash, forme simple). Aucune image réelle, donc aucun pixel dépendant du
+        provisioning.
+      - Vérifier que les baselines `login` restent identiques (0 pixel) après le changement.
+      - Régénérer **une fois** les baselines `home` avec `--reason` (images désormais
+        synthétiques), puis deux runs consécutifs à 0 pixel.
+      - Rendre l'échec exploitable en CI : imprimer sur stdout, pour chaque vue en échec,
+        `screen/view`, le nombre de pixels et le ratio (aujourd'hui le log ne dit que
+        « ÉCHEC » et renvoie à l'artefact).
+
+      ## Critères d'acceptation
+      - [ ] Changer la couleur/le contenu d'une affiche de fixture ne modifie **aucune** baseline
+      - [ ] Un décalage de marge de 4 px fait toujours échouer la comparaison
+      - [ ] Deux runs consécutifs : 0 pixel sur toutes les vues
+      - [ ] En cas d'échec, le log CI liste les vues et les ratios sans ouvrir l'artefact
+
+  - key: m2-15
+    title: "M2: livres — lecteurs PDF et comics (CBZ)"
+    labels: [area/ui, parity/route, type/feature]
+    depends_on: [m2-06]
+    body: |
+      ## Objectif
+      Completer la lecture des livres : PDF et comics (CBZ), apres l'EPUB de m2-06.
+
+      ## Perimetre
+      - Lecteur PDF (pdf.js) : rendu page par page, zoom, navigation, reprise de page.
+      - Lecteur comics CBZ : pages image, sens de lecture, zoom, reprise.
+      - Memes conventions que le lecteur EPUB : plein ecran, clavier, i18n, etats d'erreur.
+      - Toute dependance nouvelle justifiee par un ADR (taille, licence, maintenance).
+
+      ## Criteres d'acceptation
+      - [ ] PDF et CBZ s'ouvrent depuis la bibliotheque, position de page restauree
+      - [ ] Zoom et navigation utilisables au clavier et au tactile
+      - [ ] Un fichier corrompu affiche une erreur propre, pas un ecran blanc
+      - [ ] Captures 390/1440 des deux lecteurs, relues

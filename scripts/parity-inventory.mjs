@@ -1109,7 +1109,8 @@ export function ensureReference(cacheDir) {
 	let remote = '';
 	try {
 		remote = execFileSync('git', ['-C', cacheDir, 'remote', 'get-url', 'origin'], {
-			encoding: 'utf8'
+			encoding: 'utf8',
+			stdio: ['ignore', 'pipe', 'ignore']
 		}).trim();
 	} catch {
 		// pas de remote : on l'ajoute
@@ -1121,7 +1122,10 @@ export function ensureReference(cacheDir) {
 	}
 	let head = '';
 	try {
-		head = execFileSync('git', ['-C', cacheDir, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+		head = execFileSync('git', ['-C', cacheDir, 'rev-parse', 'HEAD'], {
+			encoding: 'utf8',
+			stdio: ['ignore', 'pipe', 'ignore']
+		}).trim();
 	} catch {
 		// dépôt vide : fetch ci-dessous
 	}

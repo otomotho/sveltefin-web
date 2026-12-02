@@ -190,7 +190,7 @@
 | `getSyncPlayGroups` | method | 1 fichier | #41 | non couvert | `src/plugins/syncPlay/ui/groupSelectionMenu.js` |
 | `getSystemInfo` | method | 1 fichier | #10 | non couvert | `src/components/playbackSettings/playbackSettings.js` |
 | `getUrl` | method | 10 fichiers | #10 | non couvert | `src/apps/wizard/controllers/finish/index.js` |
-| `getUser` | method | 5 fichiers | #10 | non couvert | `src/components/displaySettings/displaySettings.js` |
+| `getUser` | method | 5 fichiers | #10 | couvert | `src/components/displaySettings/displaySettings.js` |
 | `getUserImageUrl` | method | 1 fichier | #45 | non couvert | `src/lib/jellyfin-apiclient/connectionManager.js` |
 | `handleMessageReceived` | method | 1 fichier | #10 | non couvert | `src/lib/jellyfin-apiclient/connectionManager.js` |
 | `joinSyncPlayGroup` | method | 1 fichier | #41 | non couvert | `src/plugins/syncPlay/ui/groupSelectionMenu.js` |
@@ -227,12 +227,12 @@
 | `serverVersion` | method | 1 fichier | #10 | non couvert | `src/plugins/chromecastPlayer/plugin.js` |
 | `setAuthenticationInfo` | method | 1 fichier | #12 | non couvert | `src/lib/jellyfin-apiclient/connectionManager.js` |
 | `stopActiveEncodings` | method | 1 fichier | #36 | non couvert | `src/components/playback/playbackmanager.js` |
-| `subscribe` | method | 8 fichiers | #10 | non couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
+| `subscribe` | method | 8 fichiers | #10 | couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
 | `updateFavoriteStatus` | method | 1 fichier | #43 | non couvert | `src/elements/emby-ratingbutton/emby-ratingbutton.js` |
 | `updateItemImageIndex` | method | 1 fichier | #10 | non couvert | `src/components/imageeditor/imageeditor.js` |
 | `updateLiveTvSeriesTimer` | method | 1 fichier | #39 | non couvert | `src/components/recordingcreator/seriesrecordingeditor.js` |
 | `updateLiveTvTimer` | method | 1 fichier | #39 | non couvert | `src/components/recordingcreator/recordingeditor.js` |
-| `updateUserConfiguration` | method | 4 fichiers | #46 | non couvert | `src/components/displaySettings/displaySettings.js` |
+| `updateUserConfiguration` | method | 4 fichiers | #46 | couvert | `src/components/displaySettings/displaySettings.js` |
 
 Les 108 membres distincts comptent 102 méthodes appelées et 6 propriétés/accesseurs (`_sdk`, `enableAutomaticBitrateDetection`, `enableAutomaticNetworking`, `getMaxBandwidth`, `manualAddressOnly`, `normalizeImageOptions`).
 

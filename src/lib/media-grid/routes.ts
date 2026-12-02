@@ -2,11 +2,12 @@
  * Paramètres de grille des bibliothèques, calqués sur les onglets de contenu de
  * `jellyfin-web@6d967b1` :
  *
+ * - `tv` → `tvShowsViews[0]` (`LibraryTab.Series`, onglet « Séries ») ;
  * - `movies` → `moviesViews[0]` (`LibraryTab.Movies`) ;
  * - `mixed` → `mixedViews[2]` (`LibraryTab.Mixed`) ;
  * - `homevideos` → `homeVideosViews[3]` (`LibraryTab.Videos`).
  *
- * Les routes nues `#/movies`, `#/mixed`, `#/homevideos` n'ont pas de
+ * Les routes nues `#/tv`, `#/movies`, `#/mixed`, `#/homevideos` n'ont pas de
  * `topParentId` : le périmètre est donc l'ensemble des médias du type demandé.
  * L'état d'URL et la bibliothèque parente sont traités par #29.
  */
@@ -18,7 +19,7 @@ import type {
 } from '../api/index.js';
 import type { CardShape } from '../ui/media-card/image.js';
 
-export type MediaGridRouteId = 'movies' | 'mixed' | 'homevideos';
+export type MediaGridRouteId = 'tv' | 'movies' | 'mixed' | 'homevideos';
 
 export interface MediaGridSort {
 	readonly sortBy: readonly ItemSortBy[];
@@ -30,7 +31,7 @@ export interface MediaGridRoute {
 	/** Clé de titre du catalogue Jellyfin. */
 	readonly titleKey: string;
 	/** Type d'onglet de la référence, base de la clé de préférence. */
-	readonly viewType: 'movies' | 'mixed' | 'videos';
+	readonly viewType: 'series' | 'movies' | 'mixed' | 'videos';
 	readonly includeItemTypes: readonly BaseItemKind[];
 	readonly recursive: boolean;
 	readonly defaultSortBy: readonly ItemSortBy[];
@@ -47,6 +48,15 @@ export const MEDIA_GRID_FIELDS = ['MediaSourceCount', 'PrimaryImageAspectRatio']
 export const MEDIA_GRID_IMAGE_TYPES = ['Primary', 'Backdrop'] as const;
 
 export const MEDIA_GRID_ROUTES = {
+	tv: {
+		id: 'tv',
+		titleKey: 'Shows',
+		viewType: 'series',
+		includeItemTypes: ['Series'],
+		recursive: true,
+		defaultSortBy: ['SortName'],
+		shape: 'portrait'
+	},
 	movies: {
 		id: 'movies',
 		titleKey: 'Movies',

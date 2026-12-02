@@ -24,9 +24,7 @@ describe('préférence de vue de bibliothèque', () => {
 
 		expect(pref.read(null)).toEqual(fallback);
 		expect(pref.read('{')).toEqual(fallback);
-		expect(
-			pref.read('{"SortBy":["DateCreated","SortName"],"SortOrder":"Descending"}')
-		).toEqual({
+		expect(pref.read('{"SortBy":["DateCreated","SortName"],"SortOrder":"Descending"}')).toEqual({
 			SortBy: ['DateCreated', 'SortName'],
 			SortOrder: 'Descending'
 		});
@@ -37,7 +35,10 @@ describe('préférence de vue de bibliothèque', () => {
 		const pref = libraryViewPref('movies', null, ['SortName']);
 		const storage = memoryStorage();
 
-		storage.setItem(pref.key, pref.write({ SortBy: ['CommunityRating', 'SortName'], SortOrder: 'Descending' }));
+		storage.setItem(
+			pref.key,
+			pref.write({ SortBy: ['CommunityRating', 'SortName'], SortOrder: 'Descending' })
+		);
 
 		expect(storage.getItem('movies - null')).toBe(
 			'{"SortBy":["CommunityRating","SortName"],"SortOrder":"Descending"}'
@@ -45,6 +46,29 @@ describe('préférence de vue de bibliothèque', () => {
 		expect(pref.read(storage.getItem('movies - null'))).toEqual({
 			SortBy: ['CommunityRating', 'SortName'],
 			SortOrder: 'Descending'
+		});
+	});
+
+	it('persiste les filtres avec le tri, et les oublie quand ils sont vides', () => {
+		const pref = libraryViewPref('movies', null, ['SortName']);
+
+		expect(
+			pref.read(
+				pref.write({
+					SortBy: ['SortName'],
+					SortOrder: 'Ascending',
+					Filters: { Genres: ['Action'], Years: [1999] }
+				})
+			)
+		).toEqual({
+			SortBy: ['SortName'],
+			SortOrder: 'Ascending',
+			Filters: { Genres: ['Action'], Years: [1999] }
+		});
+
+		expect(JSON.parse(pref.write({ SortBy: ['SortName'], SortOrder: 'Ascending' }))).toEqual({
+			SortBy: ['SortName'],
+			SortOrder: 'Ascending'
 		});
 	});
 });

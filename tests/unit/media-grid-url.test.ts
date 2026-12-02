@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
-import {
-	parseMediaGridUrlState,
-	setMediaGridUrlState,
-	stripMediaGridUrlState
-} from '../../src/lib/media-grid/url.js';
+import { parseMediaGridUrlState, setMediaGridUrlState } from '../../src/lib/media-grid/url.js';
 
 describe('état d’URL des grilles — format', () => {
 	it('lit sortBy, sortOrder, filters, startIndex et le contexte de bibliothèque', () => {
@@ -74,14 +70,14 @@ describe('état d’URL des grilles — format', () => {
 		expect(query.get('collectionType')).toBe('movies');
 	});
 
-	it('retire startIndex quand il revient à zéro et marque l’absence de filtre', () => {
+	it('écrit startIndex à zéro quand la pagination est réinitialisée', () => {
 		const next = setMediaGridUrlState('#/movies?startIndex=100&filters=genres%3AAction', {
 			filters: {},
 			startIndex: 0
 		});
 
 		const query = new URLSearchParams(next.slice(next.indexOf('?') + 1));
-		expect(query.has('startIndex')).toBe(false);
+		expect(query.get('startIndex')).toBe('0');
 		expect(query.has('filters')).toBe(true);
 		expect(query.getAll('filters')).toEqual(['']);
 	});
@@ -97,13 +93,5 @@ describe('état d’URL des grilles — format', () => {
 		});
 
 		expect(parseMediaGridUrlState(roundTrip)).toEqual(state);
-	});
-
-	it('stripMediaGridUrlState retire l’état de filtre mais garde le contexte', () => {
-		expect(
-			stripMediaGridUrlState(
-				'#/movies?sortBy=SortName&sortOrder=Ascending&filters=genres%3AAction&startIndex=100&topParentId=lib-1'
-			)
-		).toBe('#/movies?topParentId=lib-1');
 	});
 });

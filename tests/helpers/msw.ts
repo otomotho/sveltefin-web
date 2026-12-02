@@ -130,15 +130,37 @@ export const jellyfinHandlers = {
 		return http.get(`${JELLYFIN_ORIGIN}/Persons`, ({ request }) => {
 			const url = new URL(request.url);
 			const artists = url.searchParams.getAll('personTypes').join(',').includes('Artist');
-			return HttpResponse.json(
-				response ?? (artists ? artistsResponse : peopleResponse)
-			);
+			return HttpResponse.json(response ?? (artists ? artistsResponse : peopleResponse));
 		});
 	},
 
 	/** `GET /Studios` — studios de la recherche. */
 	studios(response: BaseItemDtoQueryResult = studiosResponse): RequestHandler {
 		return http.get(`${JELLYFIN_ORIGIN}/Studios`, () => HttpResponse.json(response));
+	},
+
+	/** `GET /Items/Filters` — filtres legacy (genres, tags, notes, années). */
+	queryFiltersLegacy(
+		response: {
+			Genres?: string[];
+			Tags?: string[];
+			OfficialRatings?: string[];
+			Years?: number[];
+		} = { Genres: [], Tags: [], OfficialRatings: [], Years: [] }
+	): RequestHandler {
+		return http.get(`${JELLYFIN_ORIGIN}/Items/Filters`, () => HttpResponse.json(response));
+	},
+
+	/** `GET /Items/Filters2` — filtres modernes (langues audio/sous-titres). */
+	queryFilters(
+		response: {
+			Genres?: { Id?: string; Name?: string }[];
+			Tags?: string[];
+			AudioLanguages?: { Name?: string; Value?: string }[];
+			SubtitleLanguages?: { Name?: string; Value?: string }[];
+		} = { AudioLanguages: [], SubtitleLanguages: [] }
+	): RequestHandler {
+		return http.get(`${JELLYFIN_ORIGIN}/Items/Filters2`, () => HttpResponse.json(response));
 	},
 
 	/** `GET /System/Info/Public` (validation de serveur, sans jeton). */
@@ -163,7 +185,9 @@ export const defaultHandlers: RequestHandler[] = [
 	jellyfinHandlers.playbackInfo(),
 	jellyfinHandlers.publicSystemInfo(),
 	jellyfinHandlers.persons(),
-	jellyfinHandlers.studios()
+	jellyfinHandlers.studios(),
+	jellyfinHandlers.queryFiltersLegacy(),
+	jellyfinHandlers.queryFilters()
 ];
 
 /** Serveur partagé ; démarré/arrêté par `setupJellyfinApi()`. */

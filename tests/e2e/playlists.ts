@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
 
+import { mockGridFilterRoutes } from './media-grid';
+
 import type {
 	BaseItemDto,
 	BaseItemDtoQueryResult
@@ -114,6 +116,7 @@ function svgArtwork(itemId: string): string {
  * `/Items/{id}` et éléments via `/Playlists/{id}/Items` (ordre serveur).
  */
 export async function mockPlaylistsRoutes(page: Page): Promise<void> {
+	await mockGridFilterRoutes(page);
 	await page.route(
 		(url) => url.pathname === '/Items',
 		(route) => {
@@ -179,6 +182,7 @@ export async function mockPlaylistsRoutes(page: Page): Promise<void> {
 			});
 		}
 	);
+	await mockGridFilterRoutes(page);
 }
 
 /** Liste vide, pour la capture de l'état vide. */
@@ -192,4 +196,5 @@ export async function mockEmptyPlaylists(page: Page): Promise<void> {
 				body: JSON.stringify(query([]))
 			})
 	);
+	await mockGridFilterRoutes(page);
 }

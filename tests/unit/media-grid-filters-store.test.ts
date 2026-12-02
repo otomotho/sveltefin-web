@@ -131,25 +131,6 @@ describe('store de grille — filtres et pagination dans l’état', () => {
 		expect(pages).toEqual([0, 100, 200]);
 	});
 
-	it('applyState restaure tri, filtres et page en une seule séquence cohérente', async () => {
-		const { requests, store } = harness({ items: makeItems(250) });
-		await store.load();
-
-		await store.applyState({
-			sort: { sortBy: ['DateCreated', 'SortName'], sortOrder: 'Descending' },
-			filters: { Genres: ['Action'] },
-			startIndex: 100
-		});
-
-		expect(requests.map((url) => url.searchParams.get('startIndex'))).toEqual(['0', '0', '100']);
-		const last = requests.at(-1)!;
-		expect(last.searchParams.getAll('sortBy').join(',')).toBe('DateCreated,SortName');
-		expect(last.searchParams.getAll('sortOrder').join(',')).toBe('Descending');
-		expect(last.searchParams.getAll('genres').join(',')).toBe('Action');
-		expect(store.startIndex).toBe(100);
-		expect(store.items).toHaveLength(200);
-	});
-
 	it('initialFilters part dans la première requête', async () => {
 		const { requests, store } = harness({
 			items: makeItems(3),

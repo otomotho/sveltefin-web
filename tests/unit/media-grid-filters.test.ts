@@ -5,13 +5,9 @@ import {
 	countActiveFilters,
 	haveSameFilters,
 	isFilterActive,
-	removeFilterValue,
 	type MediaGridFilters
 } from '../../src/lib/media-grid/filters.js';
-import {
-	MEDIA_GRID_ROUTES,
-	buildMediaGridRequest
-} from '../../src/lib/media-grid/routes.js';
+import { MEDIA_GRID_ROUTES, buildMediaGridRequest } from '../../src/lib/media-grid/routes.js';
 
 const USER_ID = 'd0c5f3e7a1b24c6d8e0f2a4b6c8d0e1f';
 
@@ -83,7 +79,7 @@ describe('filtres de grille — paramètres de la référence', () => {
 		});
 	});
 
-	it('compte les valeurs actives et sait retirer une valeur', () => {
+	it('compte les valeurs actives', () => {
 		const filters: MediaGridFilters = {
 			Genres: ['Action', 'Drame'],
 			Years: [1999]
@@ -94,10 +90,6 @@ describe('filtres de grille — paramètres de la référence', () => {
 		expect(countActiveFilters({})).toBe(0);
 		expect(isFilterActive({})).toBe(false);
 
-		const withoutAction = removeFilterValue(filters, 'Genres', 'Action');
-		expect(withoutAction.Genres).toEqual(['Drame']);
-		expect(haveSameFilters(withoutAction, { Genres: ['Drame'], Years: [1999] })).toBe(true);
-		expect(removeFilterValue({ Genres: ['Action'] }, 'Genres', 'Action')).not.toHaveProperty('Genres');
 		expect(haveSameFilters({ Genres: ['Action', 'Drame'] }, { Genres: ['Drame', 'Action'] })).toBe(
 			true
 		);

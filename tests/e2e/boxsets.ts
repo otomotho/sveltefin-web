@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import type { BaseItemDto, BaseItemDtoQueryResult } from '@jellyfin/sdk/lib/generated-client/models';
 
 import { resumeMovie } from '../fixtures/api/home';
+import { mockGridFilterRoutes } from './media-grid';
 
 const SERVER_ID = '9c8f0e0a1b2c4d3e8f7a6b5c4d3e2f10';
 export const BOXSET_ID = 'b0c5e710000000000000000000000025';
@@ -90,6 +91,7 @@ export async function mockBoxsetRoutes(
 	page: Page,
 	options: BoxsetMockOptions = {}
 ): Promise<BoxsetRequests> {
+	await mockGridFilterRoutes(page);
 	const removed = new Set<string>();
 	const requests: BoxsetRequests = { removes: [], adds: [] };
 

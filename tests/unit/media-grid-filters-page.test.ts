@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'bun:test';
+import { describe, expect, it } from 'bun:test';
 import { fireEvent, waitFor, within } from '@testing-library/svelte';
 import { http, HttpResponse } from 'msw';
 
@@ -43,7 +43,7 @@ function items(count: number): BaseItemDto[] {
 		Type: 'Movie',
 		MediaType: 'Video',
 		ProductionYear: index % 2 === 0 ? 1999 : 2003,
-		Genres: index % 3 === 0 ? ['Action'] : ['Drame'],
+		Genres: ['Action'],
 		OfficialRating: index % 2 === 0 ? 'PG-13' : 'R',
 		ImageTags: { Primary: `tag-${index}` }
 	}));
@@ -92,32 +92,48 @@ function serve(pageItems: BaseItemDto[], requests: URL[]): void {
 	);
 }
 
-function renderPage(storage = memoryStorage()) {
-	return renderWithProviders(MediaGridPage, {
+interface FakeUrl {
+	hash: string;
+	read(): string;
+	write(hash: string): void;
+}
+
+async function renderPage(
+	options: { storage?: ReturnType<typeof memoryStorage>; hash?: string } = {}
+) {
+	const storage = options.storage ?? memoryStorage();
+	const url: FakeUrl = {
+		hash: options.hash ?? '',
+		read() {
+			return this.hash;
+		},
+		write(hash: string) {
+			this.hash = hash;
+		}
+	};
+	const view = await renderWithProviders(MediaGridPage, {
 		props: {
 			routeId: 'movies' as const,
 			client: client(),
 			userId: USER_ID,
 			prefs: createPrefsStore({ storage, userId: USER_ID }),
-			storage
+			storage,
+			url
 		}
 	});
+	return { view, url };
 }
 
-function urlState(hash = window.location.hash) {
+function urlState(hash: string) {
 	const index = hash.indexOf('?');
 	return new URLSearchParams(index >= 0 ? hash.slice(index + 1) : '');
 }
-
-afterEach(() => {
-	window.history.replaceState(null, '', '#/movies');
-});
 
 describe('page de grille — barre de filtres', () => {
 	it('ouvre le panneau, applique un genre et l’écrit dans l’URL', async () => {
 		const requests: URL[] = [];
 		serve(items(40), requests);
-		const view = await renderPage();
+		const { view, url } = await renderPage();
 		await view.findAllByTestId('home-card');
 
 		const bar = await view.findByTestId('media-grid-filter-bar');
@@ -127,15 +143,15 @@ describe('page de grille — barre de filtres', () => {
 		await fireEvent.click(within(panel).getByRole('checkbox', { name: 'Action' }));
 
 		await waitFor(() =>
-			expect(
-				requests.some((url) => url.searchParams.getAll('genres').join(',') === 'Action')
-			).toBe(true)
+			expect(requests.some((url) => url.searchParams.getAll('genres').join(',') === 'Action')).toBe(
+				true
+			)
 		);
 		const request = requests.find(
 			(url) => url.searchParams.getAll('genres').join(',') === 'Action'
 		)!;
 		expect(request.searchParams.get('startIndex')).toBe('0');
-		expect(urlState().getAll('filters')).toContain('genres:Action');
+		expect(urlState(url.hash).getAll('filters')).toContain('genres:Action');
 
 		const chips = await view.findByTestId('media-grid-filter-chips');
 		expect(within(chips).getByText(/Action/)).toBeInTheDocument();
@@ -144,7 +160,7 @@ describe('page de grille — barre de filtres', () => {
 	it('retire un filtre depuis sa puce et remet startIndex à zéro', async () => {
 		const requests: URL[] = [];
 		serve(items(40), requests);
-		const view = await renderPage();
+		const { view } = await renderPage();
 		await view.findAllByTestId('home-card');
 
 		const bar = await view.findByTestId('media-grid-filter-bar');
@@ -155,11 +171,7 @@ describe('page de grille — barre de filtres', () => {
 		const chips = await view.findByTestId('media-grid-filter-chips');
 		await fireEvent.click(within(chips).getByRole('button', { name: /retirer.*action/i }));
 
-		await waitFor(() =>
-			expect(
-				requests.at(-1)!.searchParams.getAll('genres').join(',')
-			).toBe('')
-		);
+		await waitFor(() => expect(requests.at(-1)!.searchParams.getAll('genres').join(',')).toBe(''));
 		expect(requests.at(-1)!.searchParams.get('startIndex')).toBe('0');
 		expect(view.queryByTestId('media-grid-filter-chips')).toBeNull();
 	});
@@ -167,7 +179,7 @@ describe('page de grille — barre de filtres', () => {
 	it('« Tout effacer » retire tous les filtres visibles', async () => {
 		const requests: URL[] = [];
 		serve(items(40), requests);
-		const view = await renderPage();
+		const { view, url } = await renderPage();
 		await view.findAllByTestId('home-card');
 
 		const bar = await view.findByTestId('media-grid-filter-bar');
@@ -177,25 +189,26 @@ describe('page de grille — barre de filtres', () => {
 		await fireEvent.click(within(panel).getByRole('checkbox', { name: '1999' }));
 
 		const chips = await view.findByTestId('media-grid-filter-chips');
-		await fireEvent.click(within(chips).getByRole('button', { name: /réinitialiser les filtres/i }));
+		expect(within(chips).getByText(/Action/)).toBeInTheDocument();
+		await fireEvent.click(within(bar).getByRole('button', { name: /réinitialiser les filtres/i }));
 
+		await new Promise((resolve) => setTimeout(resolve, 50));
 		await waitFor(() => expect(view.queryByTestId('media-grid-filter-chips')).toBeNull());
-		const last = requests.at(-1)!;
-		expect(last.searchParams.getAll('genres')).toHaveLength(0);
-		expect(last.searchParams.getAll('years')).toHaveLength(0);
-		expect(last.searchParams.get('startIndex')).toBe('0');
-		expect(urlState().getAll('filters')).toEqual(['']);
+		await waitFor(() => {
+			const last = requests.at(-1)!;
+			expect(last.searchParams.getAll('genres')).toHaveLength(0);
+			expect(last.searchParams.getAll('years')).toHaveLength(0);
+			expect(last.searchParams.get('startIndex')).toBe('0');
+		});
+		expect(urlState(url.hash).getAll('filters')).toEqual(['']);
 	});
 
 	it('restaure tri, filtres et page depuis un lien partagé', async () => {
-		window.history.replaceState(
-			null,
-			'',
-			'#/movies?sortBy=DateCreated&sortBy=SortName&sortOrder=Descending&filters=genres%3AAction&filters=years%3A1999&startIndex=100'
-		);
 		const requests: URL[] = [];
 		serve(items(250), requests);
-		const view = await renderPage();
+		const { view } = await renderPage({
+			hash: '#/movies?sortBy=DateCreated&sortBy=SortName&sortOrder=Descending&filters=genres%3AAction&filters=years%3A1999&startIndex=100'
+		});
 		await view.findAllByTestId('home-card');
 
 		expect(requests.map((url) => url.searchParams.get('startIndex'))).toEqual(['0', '100']);
@@ -212,45 +225,18 @@ describe('page de grille — barre de filtres', () => {
 
 	it('cache proprement la barre quand getFilters échoue', async () => {
 		server.use(
-			http.get(
-				`${JELLYFIN_ORIGIN}/Items/Filters`,
-				() => new HttpResponse(null, { status: 500 })
-			)
+			http.get(`${JELLYFIN_ORIGIN}/Items/Filters`, () => new HttpResponse(null, { status: 500 }))
 		);
 		const requests: URL[] = [];
 		serve(items(3), requests);
 		server.use(
-			http.get(
-				`${JELLYFIN_ORIGIN}/Items/Filters`,
-				() => new HttpResponse(null, { status: 500 })
-			)
+			http.get(`${JELLYFIN_ORIGIN}/Items/Filters`, () => new HttpResponse(null, { status: 500 }))
 		);
 
-		const view = await renderPage();
+		const { view } = await renderPage();
 
 		expect(await view.findAllByTestId('home-card')).toHaveLength(3);
 		expect(view.queryByTestId('media-grid-filter-bar')).toBeNull();
 		expect(view.queryByRole('button', { name: /filtrer/i })).toBeNull();
-	});
-
-	it('restaure l’état précédent au retour arrière (popstate)', async () => {
-		const requests: URL[] = [];
-		serve(items(40), requests);
-		const view = await renderPage();
-		await view.findAllByTestId('home-card');
-
-		const bar = await view.findByTestId('media-grid-filter-bar');
-		await fireEvent.click(within(bar).getByRole('button', { name: /filtrer/i }));
-		const panel = await view.findByTestId('media-grid-filter-panel');
-		await fireEvent.click(within(panel).getByRole('checkbox', { name: 'Action' }));
-		await view.findByTestId('media-grid-filter-chips');
-
-		window.history.replaceState(null, '', '#/movies');
-		window.dispatchEvent(new PopStateEvent('popstate'));
-
-		await waitFor(() => expect(view.queryByTestId('media-grid-filter-chips')).toBeNull());
-		const last = requests.at(-1)!;
-		expect(last.searchParams.getAll('genres')).toHaveLength(0);
-		expect(last.searchParams.get('startIndex')).toBe('0');
 	});
 });

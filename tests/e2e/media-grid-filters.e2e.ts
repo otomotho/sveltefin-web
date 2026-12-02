@@ -34,6 +34,7 @@ test('appliquer un genre, recharger : même URL, mêmes puces, même vue', async
 	await page.getByRole('checkbox', { name: 'Action', exact: true }).check();
 
 	await expect(page.getByTestId('media-grid-filter-chips')).toContainText('Action');
+	await expect(page.getByTestId('media-grid-item').first()).toBeVisible();
 	const filteredCount = await page.getByTestId('media-grid-item').count();
 	expect(filteredCount).toBeGreaterThan(0);
 	expect(filteredCount).toBeLessThan(100);
@@ -140,6 +141,8 @@ test.describe('porte visuelle', () => {
 			await page.getByRole('checkbox', { name: 'Action', exact: true }).check();
 			await page.getByRole('checkbox', { name: '1999', exact: true }).check();
 			await expect(page.getByTestId('media-grid-filter-chips')).toBeVisible();
+			await page.getByRole('button', { name: /^filtrer$/i }).click();
+			await expect(page.getByTestId('media-grid-filter-panel')).toHaveCount(0);
 			await page.waitForLoadState('networkidle');
 			await page.waitForTimeout(200);
 			await page.screenshot({ path: `${SCREENSHOTS}/movies-chips-${viewport.name}.png` });
@@ -158,6 +161,8 @@ test.describe('porte visuelle', () => {
 		await openPanel(page);
 		await page.getByRole('checkbox', { name: 'Action', exact: true }).check();
 		await expect(page.getByTestId('media-grid-filter-chips')).toBeVisible();
+		await page.getByRole('button', { name: /^filtrer$/i }).click();
+		await expect(page.getByTestId('media-grid-filter-panel')).toHaveCount(0);
 		await page.waitForTimeout(200);
 		await page.screenshot({ path: `${SCREENSHOTS}/movies-chips-1920x1080.png` });
 	});

@@ -1,15 +1,18 @@
 /**
  * État d'une grille de bibliothèque paginée par `getItems`.
  *
- * Le store ne connaît que la requête (types inclus, récursivité) et le tri :
- * les pages `#/movies`, `#/mixed`, `#/homevideos` et les futurs écrans (#21,
- * #22, #27, #30) le réutilisent tel quel.
+ * Le store ne connaît que la requête (types inclus, récursivité), le tri et les
+ * filtres : les pages `#/movies`, `#/mixed`, `#/homevideos` et les écrans
+ * musicaux le réutilisent tel quel.
  *
  * Invariants :
  * - une seule requête à la fois ; un `loadMore()` concurrent ne double pas la page ;
  * - aucune page dupliquée (déduplication par `Id`) ;
  * - une erreur de page suivante conserve les items déjà affichés (`pageError`) ;
- * - un changement de tri repart de `StartIndex: 0` et ignore une réponse périmée.
+ * - un changement de tri ou de filtre repart de `StartIndex: 0` et ignore une
+ *   réponse périmée ;
+ * - `initialStartIndex` recharge les pages 0 → N : un lien partagé retrouve
+ *   exactement la même vue paginée, pas seulement la dernière page.
  */
 import type {
 	BaseItemDto,
@@ -17,6 +20,7 @@ import type {
 	ItemSortBy,
 	JellyfinApiClient
 } from '../api/index.js';
+import { haveSameFilters, type MediaGridFilters } from './filters.js';
 import {
 	GRID_PAGE_SIZE,
 	buildMediaGridRequest,
@@ -34,7 +38,8 @@ export type MediaGridStatus = 'idle' | 'loading' | 'ready' | 'empty' | 'error';
  */
 export type MediaGridPageFetcher = (
 	startIndex: number,
-	sort: MediaGridSort
+	sort: MediaGridSort,
+	filters?: MediaGridFilters
 ) => Promise<BaseItemDtoQueryResult>;
 
 export interface CreateMediaGridStoreOptions {
@@ -44,7 +49,13 @@ export interface CreateMediaGridStoreOptions {
 	/** Source explicite ; prioritaire sur `client`/`userId`/`query`. */
 	readonly fetchPage?: MediaGridPageFetcher;
 	readonly initialSort?: MediaGridSort;
+	readonly initialFilters?: MediaGridFilters;
+	/** Origine de page à restaurer (`startIndex` du hash). */
+	readonly initialStartIndex?: number;
 	readonly onSortChange?: (sort: MediaGridSort) => void;
+	readonly onFiltersChange?: (filters: MediaGridFilters) => void;
+	/** Appelé à chaque page chargée avec l'origine de la dernière page. */
+	readonly onPageChange?: (startIndex: number) => void;
 }
 
 const DEFAULT_SORT: MediaGridSort = { sortBy: ['SortName'], sortOrder: 'Ascending' };
@@ -57,9 +68,21 @@ function sameSort(left: MediaGridSort, right: MediaGridSort): boolean {
 	);
 }
 
+function pageStartFor(index: number): number {
+	if (index <= 0) return 0;
+	return Math.floor((index - 1) / GRID_PAGE_SIZE) * GRID_PAGE_SIZE;
+}
+
+function normalizeStartIndex(startIndex: number | undefined): number {
+	if (!Number.isFinite(startIndex ?? NaN) || (startIndex ?? 0) <= 0) return 0;
+	return pageStartFor((startIndex as number) + 1);
+}
+
 export class MediaGridStore {
 	readonly #fetchPage: MediaGridPageFetcher | null;
 	readonly #onSortChange: ((sort: MediaGridSort) => void) | undefined;
+	readonly #onFiltersChange: ((filters: MediaGridFilters) => void) | undefined;
+	readonly #onPageChange: ((startIndex: number) => void) | undefined;
 
 	#status = $state.raw<MediaGridStatus>('idle');
 	#items = $state.raw<BaseItemDto[]>([]);
@@ -68,8 +91,10 @@ export class MediaGridStore {
 	#pageError = $state.raw<unknown>(null);
 	#loadingMore = $state.raw(false);
 	#sort = $state.raw<MediaGridSort>(DEFAULT_SORT);
+	#filters = $state.raw<MediaGridFilters>({});
 	#lastPageLength = 0;
 	#generation = 0;
+	#requestedStartIndex: number;
 
 	constructor(options: CreateMediaGridStoreOptions) {
 		const client = options.client ?? null;
@@ -79,11 +104,15 @@ export class MediaGridStore {
 		this.#fetchPage =
 			options.fetchPage ??
 			(client && userId && query
-				? (startIndex, sort) =>
-						client.getItems(buildMediaGridRequest(query, userId, sort, startIndex))
+				? (startIndex, sort, filters) =>
+						client.getItems(buildMediaGridRequest(query, userId, sort, startIndex, filters))
 				: null);
 		this.#sort = options.initialSort ?? DEFAULT_SORT;
+		this.#filters = options.initialFilters ? { ...options.initialFilters } : {};
+		this.#requestedStartIndex = normalizeStartIndex(options.initialStartIndex);
 		this.#onSortChange = options.onSortChange;
+		this.#onFiltersChange = options.onFiltersChange;
+		this.#onPageChange = options.onPageChange;
 	}
 
 	get status(): MediaGridStatus {
@@ -123,6 +152,15 @@ export class MediaGridStore {
 		return this.#sort.sortOrder;
 	}
 
+	get filters(): MediaGridFilters {
+		return this.#filters;
+	}
+
+	/** Origine de la dernière page chargée : valeur écrite dans `startIndex`. */
+	get startIndex(): number {
+		return pageStartFor(this.#items.length);
+	}
+
 	get hasMore(): boolean {
 		if (this.#status !== 'ready') return false;
 		if (this.#total !== null) return this.#items.length < this.#total;
@@ -132,17 +170,7 @@ export class MediaGridStore {
 	/** Premier chargement, ou rechargement après une erreur bloquante. */
 	async load(): Promise<void> {
 		if (this.#status === 'loading') return;
-
-		const generation = ++this.#generation;
-		this.#status = 'loading';
-		this.#items = [];
-		this.#total = null;
-		this.#lastPageLength = 0;
-		this.#error = null;
-		this.#pageError = null;
-		this.#loadingMore = false;
-
-		await this.#loadFirst(generation);
+		await this.#loadFrom(this.#requestedStartIndex);
 	}
 
 	/** Page suivante. Sans effet si une requête est déjà en cours ou en fin de liste. */
@@ -159,12 +187,13 @@ export class MediaGridStore {
 		this.#loadingMore = true;
 
 		try {
-			const result = await fetcher(startIndex, this.#sort);
+			const result = await fetcher(startIndex, this.#sort, this.#filters);
 			if (generation !== this.#generation) return;
 			this.#append(result.Items ?? []);
 			this.#total = result.TotalRecordCount ?? this.#total;
 			this.#lastPageLength = result.Items?.length ?? 0;
 			this.#pageError = null;
+			this.#onPageChange?.(this.startIndex);
 		} catch (caught) {
 			if (generation === this.#generation) this.#pageError = caught;
 		} finally {
@@ -181,6 +210,7 @@ export class MediaGridStore {
 
 	/** Réessaie le premier chargement après une erreur bloquante. */
 	async retry(): Promise<void> {
+		this.#status = 'idle';
 		await this.load();
 	}
 
@@ -190,6 +220,19 @@ export class MediaGridStore {
 
 		this.#sort = sort;
 		this.#onSortChange?.(sort);
+		await this.#reloadFrom(0);
+	}
+
+	/** Applique des filtres, les notifie et repart de la première page. */
+	async setFilters(filters: MediaGridFilters): Promise<void> {
+		if (haveSameFilters(this.#filters, filters)) return;
+
+		this.#filters = { ...filters };
+		this.#onFiltersChange?.(this.#filters);
+		await this.#reloadFrom(0);
+	}
+
+	async #reloadFrom(startIndex: number): Promise<void> {
 		this.#generation += 1;
 		this.#items = [];
 		this.#total = null;
@@ -198,32 +241,61 @@ export class MediaGridStore {
 		this.#pageError = null;
 		this.#loadingMore = false;
 		this.#status = 'idle';
-
-		await this.load();
+		await this.#loadFrom(startIndex);
 	}
 
-	async #loadFirst(generation: number): Promise<void> {
-		const fetcher = this.#fetchPage;
+	async #loadFrom(targetStartIndex: number): Promise<void> {
+		const generation = ++this.#generation;
+		const target = normalizeStartIndex(targetStartIndex);
+		this.#requestedStartIndex = target;
+		this.#status = 'loading';
+		this.#items = [];
+		this.#total = null;
+		this.#lastPageLength = 0;
+		this.#error = null;
+		this.#pageError = null;
+		this.#loadingMore = false;
 
+		const fetcher = this.#fetchPage;
 		if (!fetcher) {
-			if (generation === this.#generation) {
-				this.#status = 'error';
-				this.#error = null;
-			}
+			this.#status = 'error';
+			this.#error = null;
 			return;
 		}
 
-		try {
-			const result = await fetcher(0, this.#sort);
-			if (generation !== this.#generation) return;
+		let items: BaseItemDto[] = [];
+		let total: number | null = null;
+		let lastPageLength: number | undefined;
+		let pageStart = 0;
 
-			const items = result.Items ?? [];
+		try {
+			for (;;) {
+				const result = await fetcher(pageStart, this.#sort, this.#filters);
+				if (generation !== this.#generation) return;
+
+				const page = result.Items ?? [];
+				items = [...items, ...page];
+				total = result.TotalRecordCount ?? total;
+				lastPageLength = page.length;
+				this.#onPageChange?.(pageStartFor(items.length));
+
+				if (page.length === 0) break;
+				if (page.length < GRID_PAGE_SIZE) break;
+				if (total !== null && items.length >= total) break;
+				if (pageStart >= target) break;
+
+				pageStart = items.length;
+			}
+
 			this.#items = items;
-			this.#total = result.TotalRecordCount ?? null;
-			this.#lastPageLength = items.length;
+			this.#total = total;
+			this.#lastPageLength = lastPageLength ?? 0;
 			this.#status = items.length === 0 ? 'empty' : 'ready';
 		} catch (caught) {
 			if (generation !== this.#generation) return;
+			this.#items = [];
+			this.#total = null;
+			this.#lastPageLength = 0;
 			this.#status = 'error';
 			this.#error = caught;
 		}

@@ -397,6 +397,68 @@ export function landingPref(idForLanding: string): PrefDefinition<string | null>
 	});
 }
 
+/**
+ * Objet stocké par `useLocalStorage` dans la référence
+ * (`libraryViewSettings`) : seuls le tri et l'ordre sont dans le périmètre de
+ * #20, les filtres et l'état d'URL restent #29.
+ */
+export interface LibraryViewSettings {
+	SortBy: string[];
+	SortOrder: 'Ascending' | 'Descending';
+}
+
+/**
+ * `<viewType> - <settingsKey>` : clé non préfixée de `getSettingsKey`.
+ * Sans bibliothèque parente (`topParentId` absent), `settingsKey` vaut `null`,
+ * exactement comme `useCurrentTab` dans la référence.
+ */
+export function libraryViewPref(
+	viewType: string,
+	settingsKey: string | null | undefined,
+	defaultSortBy: readonly string[] = ['SortName']
+): PrefDefinition<LibraryViewSettings> {
+	const fallback: LibraryViewSettings = {
+		SortBy: [...defaultSortBy],
+		SortOrder: 'Ascending'
+	};
+
+	const normalize = (value: unknown): LibraryViewSettings => {
+		if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+			return { SortBy: [...fallback.SortBy], SortOrder: fallback.SortOrder };
+		}
+
+		const record = value as Record<string, unknown>;
+		const sortBy = Array.isArray(record.SortBy)
+			? record.SortBy.filter((entry): entry is string => typeof entry === 'string')
+			: [];
+		const sortOrder = record.SortOrder === 'Descending' ? 'Descending' : 'Ascending';
+
+		return {
+			SortBy: sortBy.length > 0 ? sortBy : [...fallback.SortBy],
+			SortOrder: sortOrder
+		};
+	};
+
+	return {
+		...base({
+			key: `${viewType} - ${settingsKey ?? 'null'}`,
+			scope: 'app',
+			target: 'none',
+			defaultValue: fallback
+		}),
+		read: (raw) => {
+			if (raw === null) return normalize(undefined);
+			try {
+				return normalize(JSON.parse(raw));
+			} catch {
+				return normalize(undefined);
+			}
+		},
+		write: (value) => JSON.stringify(normalize(value)),
+		decodeServer: (value) => normalize(value)
+	};
+}
+
 export type BitrateMediaType = 'Video' | 'Audio';
 
 /** `maxbitrate-<type>-<inNetwork>` ; 150 Mbit/s imposés pour l'audio local. */
@@ -771,6 +833,7 @@ export const prefs = {
 	...staticPrefs,
 	homeSection: homeSectionPref,
 	landing: landingPref,
+	libraryView: libraryViewPref,
 	streamingBitrate: streamingBitratePref,
 	automaticBitrate: automaticBitratePref,
 	segmentAction: segmentActionPref

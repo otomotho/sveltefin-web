@@ -19,12 +19,14 @@
 		"lint": "eslint .",
 		"format": "prettier --write .",
 		"test": "bun test --conditions browser",
+		"test:coverage": "bun test --conditions browser --coverage",
 		"test:e2e": "node ./node_modules/@playwright/test/cli.js test",
 		"prepare": "svelte-kit sync || echo ''"
 	},
 	"devDependencies": {
 		"@eslint/js": "10.0.1",
 		"@happy-dom/global-registrator": "21.0.4",
+		"@jellyfin/sdk": "1.0.2",
 		"@playwright/test": "1.65.2",
 		"@sveltejs/adapter-static": "4.0.1",
 		"@sveltejs/kit": "3.4.1",
@@ -40,6 +42,7 @@
 		"globals": "17.15.0",
 		"happy-dom": "21.0.4",
 		"html-validate": "11.24.0",
+		"msw": "2.15.0",
 		"prettier": "3.10.1",
 		"prettier-plugin-svelte": "4.2.0",
 		"svelte": "5.59.2",

@@ -1,0 +1,108 @@
+milestone:
+  title: "M8 — Gate 1:1"
+  description: |
+    La preuve finale, chiffrée : 108/108 méthodes API exercées, 65/65 routes à parité,
+    drop-in dans les deux images, matrice d'appareils, release. Un gate qui échoue bloque
+    la release, il ne se contourne pas.
+
+issues:
+  - key: m8-01
+    title: "M8: gate contrat API — 108/108 méthodes exercées"
+    labels: [parity/api, area/testing, type/feature, risk/high]
+    depends_on: [m6-16, m4-04]
+    body: |
+      ## Objectif
+      Prouver que chaque méthode utilisée par la référence l'est aussi chez nous, avec la
+      même forme de requête et la même interprétation de réponse.
+
+      ## Périmètre
+      - suite de contrat générée depuis `parity/api.json` (108 entrées) ;
+      - pour chaque méthode : au moins un scénario réel, assertion sur paramètres envoyés
+        et sur le schéma de réponse (OpenAPI serveur) ;
+      - rapport `parity/api-report.md` : 108/108, avec le test associé.
+
+      ## Critères d'acceptation
+      - [ ] Le rapport affiche 108/108 et chaque ligne pointe un test vert
+      - [ ] Une méthode non couverte fait échouer la CI
+      - [ ] Aucun appel à une méthode hors liste (détection par trace)
+      - [ ] Le gate tourne contre le serveur jetable, pas contre un mock
+
+  - key: m8-02
+    title: "M8: gate routes et écrans — 65/65 en dual-run"
+    labels: [parity/route, parity/visual, type/feature]
+    depends_on: [m7-01, m7-02]
+    body: |
+      ## Objectif
+      Chaque route de la référence existe, se charge et se comporte pareillement.
+
+      ## Périmètre
+      - matrice 65 routes × états (vide, rempli, erreur) jouée sur les deux clients ;
+      - comparaison DOM utile + captures, tolérance documentée ;
+      - rapport `parity/routes-report.md` avec statut et lien vers l'artefact.
+
+      ## Critères d'acceptation
+      - [ ] 65/65 routes vertes (ou divergence listée dans un ADR avec justification)
+      - [ ] Aucune route ne produit d'écran blanc ni d'erreur console
+      - [ ] Le rapport est régénéré automatiquement après merge sur `main`
+      - [ ] Le gate bloque une release si une route régresse
+
+  - key: m8-03
+    title: "M8: validation drop-in dans les images Jellyfin et Ferrofin"
+    labels: [area/docker, parity/route, type/feature, risk/high]
+    depends_on: [m0-04, m5-04]
+    body: |
+      ## Objectif
+      La promesse du projet : remplacer `/web` sans toucher au serveur.
+
+      ## Périmètre
+      - build copié dans `jellyfin/jellyfin` et `ghcr.io/mangoleaf/ferrofin` (mêmes versions que la prod de test) ;
+      - parcours : setup wizard → login → accueil → détail → lecture → dashboard ;
+      - vérification des pages de plugins serveur en iframe ;
+      - test de non-régression si le serveur change de version.
+
+      ## Critères d'acceptation
+      - [ ] Les deux images servent notre build et le parcours complet passe
+      - [ ] Aucune requête vers un domaine externe non prévu
+      - [ ] Le test est automatisé et rejoué à chaque release
+      - [ ] Un `README` explique le montage exact (`-v ./build:/web:ro` ou copie dans l'image)
+
+  - key: m8-04
+    title: "M8: matrice d'appareils et navigateurs"
+    labels: [area/testing, type/chore]
+    depends_on: [m7-04, m3-09]
+    body: |
+      ## Objectif
+      Prouver la parité là où elle casse le plus : Safari/iOS, Firefox, Android, TV.
+
+      ## Périmètre
+      - Chromium, Firefox, WebKit (Playwright) × desktop/mobile/TV ;
+      - iOS Safari réel si disponible : PiP, HLS natif, plein écran, sous-titres ;
+      - Android Chrome : cast, orientation, reprise ;
+      - consignation des écarts avec la référence sur chaque plateforme.
+
+      ## Critères d'acceptation
+      - [ ] Matrice publiée avec statut par couple navigateur/layout
+      - [ ] Aucun écart non documenté sur les parcours critiques
+      - [ ] Les tests WebKit/Firefox tournent en CI nocturne
+      - [ ] Les limites connues sont dans le README, pas dans un ticket oublié
+
+  - key: m8-05
+    title: "M8: release, versionnement et documentation"
+    labels: [area/ci, area/docs, type/chore]
+    depends_on: [m8-01, m8-02, m8-03]
+    body: |
+      ## Objectif
+      Un livrable reproductible, pas un dossier `build/` sur un disque.
+
+      ## Périmètre
+      - versionnement sémantique aligné sur la version de `jellyfin-web` visée ;
+      - image conteneur (ou artefact `/web`) publiable, avec SBOM et licence ;
+      - `CHANGELOG.md` généré depuis les PR, `NOTICE` des dépendances ;
+      - documentation d'installation, de montage et de rollback ;
+      - `PARITY.md` à 100 % avec la date et le commit de référence.
+
+      ## Critères d'acceptation
+      - [ ] Une release se construit depuis un tag, sans étape manuelle
+      - [ ] L'artefact contient licence, NOTICE, SBOM et empreintes
+      - [ ] Le rollback vers la version précédente est documenté et testé
+      - [ ] `PARITY.md` publié avec la release

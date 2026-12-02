@@ -1,0 +1,93 @@
+milestone:
+  title: "M5 — Setup & onboarding"
+  description: |
+    Le premier contact : choisir/ajouter un serveur, se connecter, quick connect, puis le
+    wizard de configuration d'un serveur vierge. Porte de sortie : serveur vierge → wizard
+    complet → login → accueil, sans intervention manuelle.
+
+issues:
+  - key: m5-01
+    title: "M5: sélection et ajout de serveur"
+    labels: [area/ui, parity/route, type/feature]
+    depends_on: [m1-02]
+    body: |
+      ## Objectif
+      `#/selectserver` et `#/addserver` avec la même logique de découverte.
+
+      ## Référence
+      `src/apps/legacy/controllers/session/{selectServer,addServer}`.
+
+      ## Périmètre
+      - liste des serveurs connus/détectés, ajout manuel avec validation d'URL ;
+      - gestion des erreurs (certificat, version, injoignable), adresse locale vs publique ;
+      - suppression d'un serveur, réordonnancement si la référence le permet.
+
+      ## Critères d'acceptation
+      - [ ] Découverte LAN et ajout manuel testés (UDP mocké + serveur réel)
+      - [ ] URL invalide, serveur non-Jellyfin, version trop ancienne : messages distincts
+      - [ ] Les serveurs survivent au redémarrage du navigateur
+      - [ ] Aucun serveur en double après un ajout répété
+
+  - key: m5-02
+    title: "M5: écran de login et mot de passe oublié (PIN)"
+    labels: [area/ui, parity/route, type/feature]
+    depends_on: [m1-03]
+    body: |
+      ## Objectif
+      L'écran de connexion de la référence, y compris la récupération par PIN.
+
+      ## Référence
+      `src/apps/legacy/controllers/session/{login,resetPassword}`, `#/forgotpassword`,
+      `#/forgotpasswordpin`.
+
+      ## Périmètre
+      - formulaire utilisateur/mot de passe, « se souvenir de moi », utilisateurs récents ;
+      - branding du serveur (logo, nom), fond ;
+      - mot de passe oublié → PIN (si activé côté serveur), messages d'erreur exacts ;
+      - accessibilité : labels, erreurs annoncées, autofocus.
+
+      ## Critères d'acceptation
+      - [ ] Login OK / mauvais mot de passe / compte désactivé / serveur injoignable
+      - [ ] Le PIN est envoyé au bon endpoint et les erreurs sont distinctes
+      - [ ] Aucun mot de passe conservé en clair dans le stockage
+      - [ ] Parité visuelle sur les 3 états (vide, erreur, chargement)
+
+  - key: m5-03
+    title: "M5: quick connect"
+    labels: [area/ui, parity/route, type/feature]
+    depends_on: [m1-03]
+    body: |
+      ## Objectif
+      `#/quickconnect` : code à 6 chiffres, approbation, expiration.
+
+      ## Référence
+      `src/apps/modern/routes/asyncRoutes/user` (`quickConnect`), API `QuickConnect/*`.
+
+      ## Critères d'acceptation
+      - [ ] Initiation, polling borné, succès, expiration, refus
+      - [ ] Le polling s'arrête dès le succès ou l'expiration
+      - [ ] Le code est utilisable au clavier et annoncé (a11y)
+      - [ ] Aucune boucle infinie si le serveur répond 5xx
+
+  - key: m5-04
+    title: "M5: wizard de configuration (6 étapes)"
+    labels: [area/ui, parity/route, type/feature, risk/high]
+    depends_on: [m5-02, m6-04]
+    body: |
+      ## Objectif
+      `#/wizard/*` : start, user, library, remoteaccess, settings, finish.
+
+      ## Référence
+      `src/apps/wizard/{routes,controllers}`.
+
+      ## Périmètre
+      - langue, compte admin, ajout de bibliothèques (chemins, type, métadonnées),
+        accès distant, réglages de base, écran final ;
+      - navigation avant/arrière avec état conservé, validation par étape ;
+      - reprise d'un wizard interrompu si la référence le fait.
+
+      ## Critères d'acceptation
+      - [ ] Un serveur vierge est configuré de bout en bout par le wizard (E2E)
+      - [ ] La bibliothèque créée est immédiatement visible après le finish
+      - [ ] Impossible de sauter une étape obligatoire
+      - [ ] Aucune donnée perdue en revenant en arrière

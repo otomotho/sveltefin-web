@@ -1,0 +1,145 @@
+milestone:
+  title: "M4 — Fonctions utilisateur"
+  description: |
+    Tout ce que l'utilisateur fait sur un média au quotidien : favoris, notes, vu, playlists,
+    profil, préférences, file, paroles, barre de lecture. Porte de sortie : chaque action
+    produit le même effet serveur que la référence.
+
+issues:
+  - key: m4-01
+    title: "M4: favoris, notes et marquage vu/non vu"
+    labels: [area/ui, parity/api, type/feature]
+    depends_on: [m2-10]
+    body: |
+      ## Objectif
+      Les trois actions les plus fréquentes, avec rafraîchissement optimiste correct.
+
+      ## Référence
+      `src/components/itemHelper*`, `updateFavorite`, `updateUserItemRating`, `markPlayed`.
+
+      ## Périmètre
+      - favori (toggle), note utilisateur (1–10 + likes), vu/non vu ;
+      - propagation aux listes/grilles/details sans rechargement ;
+      - undo en cas d'échec réseau ;
+      - cohérence multi-onglets via `storage` events.
+
+      ## Critères d'acceptation
+      - [ ] Chaque action envoie le même corps de requête que la référence
+      - [ ] Échec réseau → état revenu en arrière + message
+      - [ ] Deux onglets ouverts restent cohérents
+      - [ ] Tests de composant + test d'intégration serveur
+
+  - key: m4-02
+    title: "M4: édition de playlists (créer, ajouter, retirer, réordonner)"
+    labels: [area/ui, parity/api, type/feature]
+    depends_on: [m2-08]
+    body: |
+      ## Objectif
+      Gestion complète des playlists, y compris le glisser-déposer.
+
+      ## Périmètre
+      - création/renommage/suppression, ajout depuis un menu contextuel et une sélection multiple ;
+      - réordonnancement glisser-déposer, retrait ;
+      - playlists publiques/privées, partage selon les droits.
+
+      ## Critères d'acceptation
+      - [ ] Les `PlaylistItemId` envoyés sont ceux du serveur, pas des index locaux
+      - [ ] Un réordonnancement optimiste échoué est annulé proprement
+      - [ ] Sélection multiple sur grille → ajout en un seul lot
+      - [ ] Aucune perte d'ordre après rechargement
+
+  - key: m4-03
+    title: "M4: profil utilisateur et avatars"
+    labels: [area/ui, parity/route, type/feature]
+    depends_on: [m1-03]
+    body: |
+      ## Objectif
+      `#/userprofile` : identité, avatar, mot de passe, sessions.
+
+      ## Périmètre
+      - affichage/modification du nom, avatar (upload/suppression), mot de passe ;
+      - liste des sessions/appareils de l'utilisateur, déconnexion à distance ;
+      - suppression des données utilisateur si exposé par la référence.
+
+      ## Critères d'acceptation
+      - [ ] Upload d'avatar validé par type/taille comme la référence
+      - [ ] Changement de mot de passe invalide les sessions selon la politique serveur
+      - [ ] Un utilisateur non admin ne voit pas les champs admin
+      - [ ] Tests E2E sur le serveur jetable
+
+  - key: m4-04
+    title: "M4: pages de préférences utilisateur"
+    labels: [area/ui, parity/route, type/feature]
+    depends_on: [m1-09]
+    body: |
+      ## Objectif
+      Les 5 pages de préférences de la référence, sans en oublier une option.
+
+      ## Référence
+      `#/mypreferencesdisplay` (modern `user/display`), `#/mypreferencesmenu`,
+      `#/mypreferenceshome`, `#/mypreferencesplayback`, `#/mypreferencessubtitles`,
+      `#/mypreferencescontrols`, controllers `src/apps/legacy/controllers/user/*`.
+
+      ## Périmètre
+      - affichage (langue, thème, densité), accueil (sections), lecture (qualité, auto-play),
+        sous-titres (langue, mode, style), contrôles (clavier, gestes) ;
+      - sauvegarde immédiate ou explicite comme la référence, avec les mêmes clés.
+
+      ## Critères d'acceptation
+      - [ ] Chaque option de la référence existe et a un test
+      - [ ] Les valeurs par défaut sont identiques
+      - [ ] Une option modifiée change le comportement observable (test de bout en bout)
+      - [ ] Aucune préférence écrite deux fois (debounce testé)
+
+  - key: m4-05
+    title: "M4: page file de lecture (#/queue)"
+    labels: [area/ui, parity/route, type/feature]
+    depends_on: [m3-08]
+    body: |
+      ## Objectif
+      La file complète, plein écran, avec réordonnancement.
+
+      ## Référence
+      `src/apps/legacy/controllers/playback/queue`, route `queue` (`isFullscreen`).
+
+      ## Critères d'acceptation
+      - [ ] File audio et vidéo affichée avec le même regroupement
+      - [ ] Réordonnancement, retrait, saut à un item
+      - [ ] L'item en cours est identifiable et suit la lecture
+      - [ ] Le mode plein écran masque now-playing bar comme la référence
+
+  - key: m4-06
+    title: "M4: page paroles (#/lyrics)"
+    labels: [area/ui, parity/route, type/feature]
+    depends_on: [m3-08]
+    body: |
+      ## Objectif
+      Affichage des paroles synchronisées ou non.
+
+      ## Référence
+      `src/apps/legacy/controllers/lyrics`.
+
+      ## Critères d'acceptation
+      - [ ] Paroles synchronisées surlignées à la bonne ligne
+      - [ ] Paroles non synchronisées lisibles et défilables
+      - [ ] Absence de paroles → état explicite, pas d'écran vide
+      - [ ] Aucune régression sur le lecteur audio
+
+  - key: m4-07
+    title: "M4: barre now-playing et mini-lecteur persistant"
+    labels: [area/ui, type/feature]
+    depends_on: [m3-08]
+    body: |
+      ## Objectif
+      La barre présente sur toutes les pages, identique à la référence.
+
+      ## Périmètre
+      - pochettes, titre, progression, play/pause, suivant, volume, file ;
+      - persistance entre routes, reprise après rechargement ;
+      - version mobile compacte et version TV.
+
+      ## Critères d'acceptation
+      - [ ] La barre survit à toutes les navigations sans recréer le média
+      - [ ] Les contrôles pilotent la même session que la page de lecture
+      - [ ] Aucun double lecteur audio actif (test d'instance)
+      - [ ] Captures comparées desktop/mobile

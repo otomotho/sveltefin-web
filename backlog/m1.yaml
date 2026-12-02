@@ -1,0 +1,211 @@
+milestone:
+  title: "M1 — Socle client"
+  description: |
+    Tout ce qui rend le client utilisable avant les écrans : API typée, découverte serveur,
+    authentification et session, shell de navigation, thèmes, i18n, états d'erreur,
+    préférences. Porte de sortie : login réel + restauration de session, 10 thèmes, 109
+    locales, zéro erreur console.
+
+issues:
+  - key: m1-01
+    title: "M1: couche API typée (@jellyfin/sdk) et politique réseau"
+    labels: [area/api, parity/api, type/feature, risk/high]
+    depends_on: [m0-06]
+    body: |
+      ## Objectif
+      Un seul point d'entrée HTTP, typé, traçable, pour les 108 méthodes.
+
+      ## Périmètre
+      - `@jellyfin/sdk` + enveloppes typées ; jamais d'appel `fetch` brut dans les composants ;
+      - en-têtes `Authorization: MediaBrowser …`, `X-Emby-Client/Device/DeviceId/Version` ;
+      - base URL, timeout, annulation (`AbortSignal`), retry borné sur erreur réseau ;
+      - normalisation des erreurs (401 → déconnexion, 404, 5xx) ;
+      - journal de trace (méthode, chemin, durée) activable, utilisé par le comparateur de parité.
+
+      ## Critères d'acceptation
+      - [ ] Tests MSW : succès, 401, 404, 500, timeout, annulation
+      - [ ] Aucun composant n'importe `@jellyfin/sdk` directement (règle ESLint)
+      - [ ] La trace est produite au format consommé par le harnais dual-run
+      - [ ] Aucun token stocké ailleurs que dans le store de session
+
+  - key: m1-02
+    title: "M1: découverte serveur et gestion de connexions"
+    labels: [area/auth, type/feature]
+    depends_on: [m1-01]
+    body: |
+      ## Objectif
+      Retrouver un serveur comme la référence, sans friction.
+
+      ## Référence
+      `src/lib/jellyfin-apiclient/connectionManager.js`, `src/utils/dashboard.js` (config.json).
+
+      ## Périmètre
+      - serveurs de `config.json` en priorité, puis découverte LAN (UDP 7359), puis URL manuelle ;
+      - persistance multi-serveurs (`jellyfin_credentials` et clés compatibles) ;
+      - validation d'un serveur (`/System/Info/Public`), version minimale, adresse publique/locale ;
+      - bascule de serveur sans perdre la session des autres.
+
+      ## Critères d'acceptation
+      - [ ] Tests unitaires de résolution (config, découverte, manuel, échecs)
+      - [ ] Migration d'un `localStorage` de référence (fixture réelle) sans perte
+      - [ ] Un serveur injoignable ne bloque pas l'ajout d'un autre
+      - [ ] Aucun secret loggé
+
+  - key: m1-03
+    title: "M1: authentification, session et restauration"
+    labels: [area/auth, type/feature, risk/high]
+    depends_on: [m1-02]
+    body: |
+      ## Objectif
+      Login utilisateur, persistance de session, déconnexion propre.
+
+      ## Référence
+      `src/apps/legacy/controllers/session/login`, `src/lib/jellyfin-apiclient/connectionManager.js`.
+
+      ## Périmètre
+      - `AuthenticateByName`, utilisateur courant, politique de mot de passe, message d'erreur ;
+      - restauration au boot : token valide → `/Users/Me`, invalide → écran de login ;
+      - déconnexion locale + `Sessions/Logout` ; invalidation du cache ;
+      - gestion du `deviceId` stable (persisté, régénérable) ;
+      - verrouillage : jamais de token dans une URL.
+
+      ## Critères d'acceptation
+      - [ ] Tests : login OK, mauvais mot de passe, compte désactivé, token expiré, logout
+      - [ ] `deviceId` identique après redémarrage, différent après reset explicite
+      - [ ] Un 401 en cours de session ramène au login sans boucle
+      - [ ] Test d'intégration contre le serveur jetable
+
+  - key: m1-04
+    title: "M1: shell applicatif — layout, header, drawer, navigation"
+    labels: [area/ui, type/feature]
+    depends_on: [m0-03]
+    body: |
+      ## Objectif
+      Le cadre commun à tous les écrans, identique en structure à la référence.
+
+      ## Référence
+      `src/apps/{modern,legacy}/AppLayout.tsx`, `src/components/AppHeader*`, `src/components/drawer*`.
+
+      ## Périmètre
+      - header, drawer, zones safe-area, barre now-playing (placeholder), backdrops ;
+      - états : connecté/non connecté, admin/non admin, mobile/desktop/TV (détection) ;
+      - navigation clavier et focus visible ;
+      - `ConnectionRequired` : garde utilisateur/public/admin.
+
+      ## Critères d'acceptation
+      - [ ] Tests de rendu par rôle (public, user, admin) et par breakpoint
+      - [ ] Aucun layout shift au chargement (CLS mesuré)
+      - [ ] Le drawer piège le focus et se ferme à Échap
+      - [ ] Structure DOM/ARIA validée par `axe` (0 violation critique)
+
+  - key: m1-05
+    title: "M1: thèmes, design tokens et 10 thèmes de la référence"
+    labels: [area/ui, type/feature]
+    depends_on: [m1-04]
+    body: |
+      ## Objectif
+      Rendre la parité visuelle possible sans dupliquer 19k lignes de SCSS.
+
+      ## Référence
+      `src/themes/*`, `src/styles/*`, `config.json` (liste des thèmes).
+
+      ## Périmètre
+      - tokens CSS (couleurs, espacements, typo, rayons) + thème par défaut ;
+      - 10 thèmes : Apple TV, Blue Radiance, Catppuccin ×4, Dark, Light, Purple Haze, WMC ;
+      - détection `prefers-color-scheme`, `theme-color`, persistance du choix ;
+      - themes utilisateur fournis par le serveur (`/Branding`), fallback.
+
+      ## Critères d'acceptation
+      - [ ] Chaque thème applique les mêmes tokens (test paramétré sur 10 thèmes)
+      - [ ] Aucune couleur codée en dur dans les composants (règle de lint)
+      - [ ] Contraste AA vérifié sur les paires texte/fond critiques
+      - [ ] Captures comparées au thème de référence (tolérance documentée)
+
+  - key: m1-06
+    title: "M1: i18n — 109 locales, pluriels, dates et compatibilité Weblate"
+    labels: [area/i18n, type/feature]
+    depends_on: [m1-04]
+    body: |
+      ## Objectif
+      Parler toutes les langues de la référence, avec les mêmes clés.
+
+      ## Référence
+      `src/strings/*.json` (109 fichiers), `src/lib/globalize`.
+
+      ## Périmètre
+      - chargement paresseux par locale, fallback `en-us`, négociation navigateur ;
+      - mêmes clés que la référence (compatibilité des contributions Weblate) ;
+      - pluriels, dates, nombres, durées, sens d'écriture (RTL) ;
+      - formatage des tailles (Go/GiB) et des notes utilisateur.
+
+      ## Critères d'acceptation
+      - [ ] Les 109 locales se chargent et se rendent sans clé manquante (test paramétré)
+      - [ ] Une clé absente est détectée en CI, pas à l'écran
+      - [ ] RTL vérifié sur `ar` (direction, icônes, drawer)
+      - [ ] Aucun texte en dur dans les composants (grep + lint)
+
+  - key: m1-07
+    title: "M1: états d'erreur, chargement, vide et mode hors ligne"
+    labels: [area/ui, type/feature]
+    depends_on: [m1-04]
+    body: |
+      ## Objectif
+      Aucun écran blanc : la référence a des états explicites, on les reproduit.
+
+      ## Périmètre
+      - squelettes de chargement, listes vides, erreurs API avec action de reprise ;
+      - `ErrorBoundary` par route, page de fallback ;
+      - détection hors ligne (événements + sonde légère), bandeau non bloquant ;
+      - service worker : app shell, cache versionné, mise à jour proposée (pas forcée).
+
+      ## Critères d'acceptation
+      - [ ] Tests : API en échec, réponse vide, coupure réseau, reprise
+      - [ ] Le service worker ne sert jamais une version mixée (test de version)
+      - [ ] Un rechargement hors ligne retombe sur l'app shell, pas sur l'erreur navigateur
+      - [ ] Les erreurs ne fuient aucune donnée sensible dans l'UI ou la console
+
+  - key: m1-08
+    title: "M1: entrées — clavier, télécommande, media keys, détection TV"
+    labels: [area/ui, area/a11y, type/feature]
+    depends_on: [m1-04]
+    body: |
+      ## Objectif
+      Le client répond comme la référence aux mêmes entrées.
+
+      ## Référence
+      `src/scripts/inputManager*`, `layoutManager` (layout-tv/mobile/desktop).
+
+      ## Périmètre
+      - mapping clavier (flèches, Entrée, Retour, lecture/pause, seek) ;
+      - media session API (métadonnées, actions) ;
+      - détection du layout TV (user-agent/plateforme, comme la référence) ;
+      - navigation spatiale : contrat d'API posé ici, implémentation complète en M7.
+
+      ## Critères d'acceptation
+      - [ ] Tests unitaires du mapping (≥ 15 touches) et de la détection de layout
+      - [ ] Aucun raccourci ne casse la saisie dans un champ texte
+      - [ ] Les media keys déclenchent l'action attendue dans le lecteur factice
+      - [ ] `prefers-reduced-motion` respecté
+
+  - key: m1-09
+    title: "M1: store de préférences utilisateur et clés localStorage de parité"
+    labels: [area/ui, type/feature]
+    depends_on: [m1-03]
+    body: |
+      ## Objectif
+      Lire et écrire exactement là où la référence écrit, pour que rien ne soit perdu.
+
+      ## Référence
+      `src/scripts/settings/*` (`appSettings`, `userSettings`), `src/apps/legacy/controllers/user/*`.
+
+      ## Périmètre
+      - préférences d'affichage, page d'accueil, lecture, sous-titres, contrôles ;
+      - clés `localStorage` de la référence (fixture de migration) + clés serveur (`/Users/Configuration`) ;
+      - sync debounce, conflits serveur/local documentés ;
+      - store réactif Svelte 5 exposant un typage strict.
+
+      ## Critères d'acceptation
+      - [ ] Migration d'un `localStorage` réel sans perte (test sur fixture)
+      - [ ] Chaque préférence a un test lecture/écriture/round-trip
+      - [ ] Une valeur inconnue ne casse pas le boot (fallback par défaut)
+      - [ ] Aucune écriture non sollicitée au chargement (test de spy)

@@ -1,0 +1,198 @@
+milestone:
+  title: "M0 — Fondations & harnais"
+  description: |
+    Rendre le projet mesurable avant d'écrire une seule ligne d'écran : outillage tranché
+    par la mesure, SPA drop-in qui boote dans un conteneur Jellyfin, routeur hash, inventaire
+    de parité généré depuis la référence, harnais Docker + Playwright dual-run, CI.
+    Porte de sortie : un scénario dual-run (login + home) produit un diff lisible entre la
+    référence et notre build, sur le même serveur jetable.
+
+issues:
+  - key: m0-01
+    title: "M0: benchmark outillage — Vite/Vitest vs Bun 1.4.5"
+    labels: [area/tooling, type/experiment, risk/high]
+    body: |
+      ## Objectif
+      Trancher l'outillage par la mesure, pas par préférence. Produire l'ADR-0002 rempli.
+
+      ## Protocole
+      Dans Docker, sur `docker-hosts` (10.50.20.12), jamais sur le poste :
+      - même source : SvelteKit 2.70.4 + Svelte 5, une grille filtrable, 200 tests de logique, 3 tests de composant ;
+      - variante A : `node:24-bookworm` + `npm ci` + `vitest run` ;
+      - variante B : `oven/bun:1.4.5` + `bun install --frozen-lockfile` + `bun test` (plugin `bun-plugin-svelte` 0.0.6) ;
+      - 3 exécutions à froid, conteneurs neufs.
+
+      ## Mesures exigées
+      Temps d'installation, temps de build `vite build`, temps et RSS des tests (logique seule / avec composants), démarrage à froid du dev server, taux d'échec, version exacte de chaque outil.
+
+      ## Critères d'acceptation
+      - [ ] Tableau reproductible (3 runs, médiane) committé dans `docs/bench/toolchain.md`
+      - [ ] ADR-0002 passé de `proposé` à `accepté` avec les chiffres
+      - [ ] Si Bun gagne, l'écart est ≥ 30 % sur un étage utile ; sinon Vite/Vitest reste
+      - [ ] Aucune installation persistante sur le poste ; tout est jetable
+
+  - key: m0-02
+    title: "M0: scaffold SvelteKit 2.70.4 + Svelte 5 en SPA statique"
+    labels: [area/tooling, type/chore]
+    depends_on: [m0-01]
+    body: |
+      ## Objectif
+      Le squelette sur lequel tout le reste se greffe, avec les portes qui échouent déjà.
+
+      ## Périmètre
+      `@sveltejs/kit@2.70.4`, `svelte@5`, `vite@8`, TypeScript strict, `adapter-static`
+      (`fallback: index.html`), `ssr = false` global, ESLint + Prettier + `svelte-check`,
+      `src/app.html` minimal, scripts `check/lint/test/build/dev`.
+
+      ## Critères d'acceptation
+      - [ ] `npm run build` produit un `build/index.html` + assets relatifs
+      - [ ] `npm run check` et `npm run lint` passent (0 warning)
+      - [ ] Un test Vitest trivial et un test Playwright trivial passent
+      - [ ] Aucun `+server.ts`, aucun `load` serveur, aucun import Node dans le bundle client
+      - [ ] Un `npm run build` servi par `python -m http.server` affiche une page Svelte 5 runes
+
+  - key: m0-03
+    title: "M0: routeur hash + table de routes typée (65 routes)"
+    labels: [area/router, type/feature]
+    depends_on: [m0-02]
+    body: |
+      ## Objectif
+      Router maison compatible avec toutes les URLs de la référence.
+
+      ## Référence
+      `src/RootAppRouter.tsx` (createHashRouter), `src/apps/modern/routes/{asyncRoutes,legacyRoutes}`,
+      `src/apps/dashboard/routes/{_asyncRoutes,_legacyRoutes}.ts`, `src/apps/wizard/routes`.
+
+      ## Comportement exigé
+      - `#/home`, `#/details?id=…`, `#/dashboard/users`, `#/wizard/start` ;
+      - `#!/x` normalisé en `#/x` (bang redirect) ;
+      - anciennes URLs `*.html` acceptées ;
+      - route inconnue → fallback comme la référence, pas d'écran blanc ;
+      - back/forward navigateur, restauration de scroll, query strings typées.
+
+      ## Critères d'acceptation
+      - [ ] Table `routes.ts` générée depuis un manifeste JSON, 65 entrées typées
+      - [ ] Tests unitaires de matching/normalisation (≥ 20 cas) et test Playwright back/forward
+      - [ ] Aucun rechargement complet sur navigation interne
+      - [ ] Toute route du manifeste résout vers un placeholder tant qu'elle n'est pas implémentée
+
+  - key: m0-04
+    title: "M0: contrat de build drop-in /web (config.json, manifest, assets relatifs)"
+    labels: [area/docker, area/tooling, type/feature]
+    depends_on: [m0-02]
+    body: |
+      ## Objectif
+      Garantir que le build se dépose tel quel dans `/web` d'une image Jellyfin ou Ferrofin.
+
+      ## Exigences
+      - `index.html` unique, assets en chemins relatifs, pas de `/_app/` absolu ;
+      - lecture runtime de `config.json` (thèmes, menuLinks, plugins, serveurs) ;
+      - `manifest.json` PWA, favicons via `@jellyfin/ux-web` ;
+      - aucune dépendance à un serveur de dev ; CSP compatible avec l'iframe des plugins serveur.
+
+      ## Critères d'acceptation
+      - [ ] `docker run jellyfin/jellyfin` + volume du build sur `/web` → l'app se charge
+      - [ ] Idem avec `ghcr.io/mangoleaf/ferrofin`
+      - [ ] Test automatisé `dropin` (compose ou script) exécuté en CI
+      - [ ] Aucun chemin absolu dans `build/` (grep automatisé)
+
+  - key: m0-05
+    title: "M0: générateur d'inventaire de parité (routes, API, plugins)"
+    labels: [area/tooling, parity/api, parity/route, type/feature]
+    depends_on: [m0-02]
+    body: |
+      ## Objectif
+      Transformer la référence en matrice mesurable : la source de vérité de `PARITY.md`.
+
+      ## Périmètre
+      Script Node qui analyse un clone épinglé de `jellyfin-web@6d967b1` :
+      - routes déclarées (modern/legacy/dashboard/wizard) → `parity/routes.json` ;
+      - méthodes `apiClient.*` distinctes → `parity/api.json` (attendu : 108) ;
+      - plugins client → `parity/plugins.json` (14) ;
+      - locales et thèmes → `parity/i18n.json`, `parity/themes.json` ;
+      - génération de `PARITY.md` avec statut par entrée (issue liée, tests).
+
+      ## Critères d'acceptation
+      - [ ] Sortie reproductible et diffable ; le commit de référence est épinglé
+      - [ ] Les comptes 65 / 108 / 14 / 109 / 10 sont assertés par un test
+      - [ ] `PARITY.md` régénérable par `npm run parity:report`
+      - [ ] Job CI qui échoue si un compte baisse sans mise à jour du manifeste
+
+  - key: m0-06
+    title: "M0: harnais unitaire Vitest + Testing Library + MSW"
+    labels: [area/testing, type/chore]
+    depends_on: [m0-02]
+    body: |
+      ## Objectif
+      Un filet rapide et déterministe pour chaque PR.
+
+      ## Périmètre
+      - Vitest + jsdom, `@testing-library/svelte`, `@testing-library/jest-dom` ;
+      - MSW pour les réponses Jellyfin (fixtures JSON réelles capturées sur serveur) ;
+      - helpers : render avec providers (i18n, thème, routeur), factories d'items ;
+      - règle de couverture : modules touchés ≥ 90 %, pas de seuil global trompeur.
+
+      ## Critères d'acceptation
+      - [ ] `npm test` < 10 s sur le squelette
+      - [ ] Un test de composant et un test de store servent d'exemple documenté
+      - [ ] MSW intercepte et échoue sur tout appel non déclaré (pas de réseau en test)
+      - [ ] Aucun test ne dépend de l'ordre d'exécution
+
+  - key: m0-07
+    title: "M0: harnais Playwright dual-run + serveur Jellyfin jetable"
+    labels: [area/testing, area/docker, parity/visual, type/feature]
+    depends_on: [m0-06, m0-09]
+    body: |
+      ## Objectif
+      La preuve de parité : même scénario, deux clients, un serveur.
+
+      ## Périmètre
+      - `docker-compose.qa.yml` : Jellyfin (ou Ferrofin) + fixtures montées + serveur statique pour la référence + serveur statique pour notre build ;
+      - runner qui joue chaque scénario deux fois et capture : séquence d'appels API (méthode/chemin/query/corps), état DOM utile (rôles, textes, `data-testid`), captures ;
+      - comparateur avec tolérances explicites (masquage des zones dynamiques, ordre non déterministe) ;
+      - artefacts attachés à la PR.
+
+      ## Critères d'acceptation
+      - [ ] Scénarios `login`, `home`, `detail-movie` exécutés sur les deux clients
+      - [ ] Un diff volontaire (ex. texte changé) fait échouer le comparateur
+      - [ ] Aucun accès au réseau externe ; serveur éphémère, base vide à chaque run
+      - [ ] Durée du smoke < 3 min en CI
+
+  - key: m0-08
+    title: "M0: CI GitHub Actions, budgets de bundle et badges"
+    labels: [area/ci, type/chore]
+    depends_on: [m0-02, m0-06]
+    body: |
+      ## Objectif
+      Des portes automatiques qui ne peuvent pas être contournées par distraction.
+
+      ## Périmètre
+      - `ci.yml` : typecheck, lint, unit, build, taille du bundle (gzip) avec seuil ;
+      - `parity.yml` : smoke dual-run sur PR touchant `src/routes|src/features` + full nocturne ;
+      - `dropin.yml` : build monté dans les images Jellyfin et Ferrofin, login de fumée ;
+      - cache npm, artefacts (rapports, traces), concurrence par branche.
+
+      ## Critères d'acceptation
+      - [ ] Les 4 jobs passent sur `main` et sur une PR de test
+      - [ ] Un dépassement de budget de bundle échoue avec le chiffre exact
+      - [ ] Le workflow ne tourne pas deux fois pour la même PR (concurrency)
+      - [ ] Décision documentée : repo privé (minutes) vs public (gratuit illimité)
+
+  - key: m0-09
+    title: "M0: fixtures médiathèque et comptes de test"
+    labels: [area/testing, area/docker, type/chore]
+    depends_on: [m0-07]
+    body: |
+      ## Objectif
+      Une médiathèque minimale mais représentative, versionnée et reproductible.
+
+      ## Contenu
+      1 film 4K HEVC HDR, 1 film 1080p H.264, 1 série 2 saisons/6 épisodes, 1 album FLAC,
+      1 livre EPUB, 1 photo, 1 chaîne Live TV factice, 3 utilisateurs (admin, utilisateur,
+      enfant avec restrictions), états variés (vu, repris, favori, noté).
+
+      ## Critères d'acceptation
+      - [ ] Script de provisioning idempotent (API admin, pas de clic)
+      - [ ] Aucun média sous copyright ; fichiers générés (ffmpeg) ou libres
+      - [ ] Le serveur de test démarre à froid en < 60 s et expose la même bibliothèque à chaque run
+      - [ ] Les IDs stables sont exportés dans un JSON utilisable par les tests

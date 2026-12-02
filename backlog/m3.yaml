@@ -1,0 +1,246 @@
+milestone:
+  title: "M3 — Lecture"
+  description: |
+    Le chemin critique du projet : négociation, HLS, direct play, sous-titres, pistes,
+    reprise, contrôles, musique, Live TV, cast et SyncPlay. Porte de sortie : 4K HEVC
+    transcodé + ASS + reprise vérifiés en dual-run sur serveur réel.
+
+issues:
+  - key: m3-01
+    title: "M3: négociation PlaybackInfo et profil d'appareil"
+    labels: [area/playback, parity/api, type/feature, risk/high]
+    depends_on: [m1-01]
+    body: |
+      ## Objectif
+      Décider exactement comme la référence : direct play, direct stream ou transcode.
+
+      ## Référence
+      `src/components/playback/*`, `src/scripts/playbackmanager*`, `src/plugins/htmlVideoPlayer`.
+
+      ## Contenu
+      - construction du `DeviceProfile` (codecs, conteneurs, max bitrate, HDR, sous-titres) ;
+      - `PlaybackInfo` avec `MaxStreamingBitrate`, `MediaSourceId`, `AudioStreamIndex`, `SubtitleStreamIndex` ;
+      - interprétation des `TranscodingReasons`, choix du flux (`TranscodingUrl` vs `DirectStreamUrl`) ;
+      - préférence qualité/bitrate utilisateur, détection de bande passante.
+
+      ## Critères d'acceptation
+      - [ ] Pour les 6 fixtures, la décision est identique à la référence (table de test)
+      - [ ] Le `DeviceProfile` sérialisé est comparé à celui de la référence (diff toléré documenté)
+      - [ ] Un 4K HEVC avec sous-titre PGS force le transcode comme la référence
+      - [ ] Aucune valeur magique : tout est dérivé d'une capacité déclarée
+
+  - key: m3-02
+    title: "M3: lecteur HLS (hls.js) et lecture adaptative"
+    labels: [area/playback, type/feature, risk/high]
+    depends_on: [m3-01]
+    body: |
+      ## Objectif
+      Lire les flux transcodés/direct stream comme la référence, y compris le live.
+
+      ## Périmètre
+      - hls.js avec la même configuration (buffer, ABR, retry, low-latency) ;
+      - fallback HLS natif (Safari/iOS) quand disponible ;
+      - gestion des erreurs (network/media), reprise et bascule de qualité ;
+      - seek, sauts, reprise après buffer vide.
+
+      ## Critères d'acceptation
+      - [ ] Lecture d'un flux transcodé 1080p et 4K sans erreur console
+      - [ ] Bascule de qualité manuelle et ABR fonctionnelles
+      - [ ] Erreur réseau simulée → reprise automatique bornée
+      - [ ] WebKit et Chromium testés par Playwright
+
+  - key: m3-03
+    title: "M3: direct play et direct stream"
+    labels: [area/playback, type/feature]
+    depends_on: [m3-01]
+    body: |
+      ## Objectif
+      Ne pas transcoder quand c'est inutile, et le prouver.
+
+      ## Périmètre
+      - `<video>`/`<audio>` natif pour les fichiers compatibles ;
+      - `DirectStreamUrl` avec remux serveur ;
+      - gestion des pistes intégrées (aucune piste externe quand direct play) ;
+      - détection des capacités réelles du navigateur, pas d'une liste figée.
+
+      ## Critères d'acceptation
+      - [ ] MP4 H.264/AAC en direct play, MKV → direct stream : décisions conformes
+      - [ ] Le serveur ne transcode pas (vérifié dans `/Sessions` et les logs)
+      - [ ] Aucun `<video>` sans source quand la négociation échoue
+      - [ ] Test de bout en bout sur Chromium et Firefox
+
+  - key: m3-04
+    title: "M3: sous-titres SRT, VTT et ASS (libass-wasm)"
+    labels: [area/playback, type/feature, risk/high]
+    depends_on: [m3-02]
+    body: |
+      ## Objectif
+      Rendu de sous-titres à parité, y compris le style ASS.
+
+      ## Périmètre
+      - SRT/VTT via `<track>` ou rendu texte, position/taille/couleur ;
+      - ASS/SSA via `@jellyfin/libass-wasm`, polices embarquées ;
+      - sous-titres externes (`DeliveryUrl`), recherche de sous-titres, décalage ;
+      - PGS/DVDSUB → comportement de la référence (transcode/burn-in).
+
+      ## Critères d'acceptation
+      - [ ] ASS rendu avec les styles d'origine (capture comparée)
+      - [ ] PGS déclenche le même choix de lecture que la référence
+      - [ ] Décalage +/- et taille persistés par utilisateur
+      - [ ] Aucun sous-titre ne bloque la lecture si le rendu échoue
+
+  - key: m3-05
+    title: "M3: pistes audio et sous-titres, transcode audio"
+    labels: [area/playback, type/feature]
+    depends_on: [m3-01]
+    body: |
+      ## Objectif
+      Changer de piste sans casser la lecture, comme la référence.
+
+      ## Périmètre
+      - sélection audio/sous-titre avant et pendant la lecture ;
+      - redémarrage du flux au bon index, conservation de la position ;
+      - transcode audio seul (vidéo copiée) quand la piste n'est pas supportée ;
+      - préférences de langue par utilisateur.
+
+      ## Critères d'acceptation
+      - [ ] Changement de piste en cours de lecture reprend à ±1 s
+      - [ ] Une piste non supportée déclenche un transcode audio, pas vidéo
+      - [ ] La préférence de langue survit au redémarrage
+      - [ ] Trace API des changements de piste identique à la référence
+
+  - key: m3-06
+    title: "M3: reporting de progression, reprise et seuil « vu »"
+    labels: [area/playback, parity/api, type/feature]
+    depends_on: [m3-02]
+    body: |
+      ## Objectif
+      Le serveur doit voir exactement ce que voit celui de la référence.
+
+      ## Périmètre
+      - `Playing`, `Progress` (intervalle), `Stopped` avec `PositionTicks` ;
+      - reprise à la position serveur (`UserData.PlaybackPositionTicks`) ;
+      - seuil de « vu » (90 % par défaut) et `Played` ;
+      - enchaînement automatique de l'épisode suivant.
+
+      ## Critères d'acceptation
+      - [ ] Intervalle de progression identique (test de temps simulé)
+      - [ ] Quitter à 50 % puis rouvrir reprend à la bonne position (E2E serveur)
+      - [ ] Un item fini à 95 % est marqué vu
+      - [ ] Aucune requête de progression après l'arrêt (test de spy)
+
+  - key: m3-07
+    title: "M3: interface du lecteur vidéo (OSD, chapitres, file, PiP)"
+    labels: [area/ui, type/feature]
+    depends_on: [m3-02]
+    body: |
+      ## Objectif
+      Les contrôles de la référence, au pixel et au comportement près.
+
+      ## Périmètre
+      - OSD auto-masqué, barre de progression avec chapitres et vignettes trickplay ;
+      - play/pause, seek, volume, vitesse, plein écran, PiP, sous-titres, pistes ;
+      - file de lecture, épisode suivant, fermeture propre ;
+      - raccourcis clavier et télécommande.
+
+      ## Critères d'acceptation
+      - [ ] Toutes les actions OSD ont un test de composant
+      - [ ] PiP et plein écran fonctionnent sur Chromium (et dégradent proprement ailleurs)
+      - [ ] L'OSD se masque après le même délai que la référence
+      - [ ] Aucun contrôle inerte, aucun focus perdu
+
+  - key: m3-08
+    title: "M3: lecteur audio, file musicale et lecture instantanée"
+    labels: [area/playback, type/feature]
+    depends_on: [m3-02]
+    body: |
+      ## Objectif
+      Musique : lecture continue, file, gapless, instant mix.
+
+      ## Périmètre
+      - `<audio>`/Web Audio selon le format, FLAC/MP3/AAC ;
+      - file glisser-déposer, réordonnancement, répétition/aléatoire ;
+      - instant mix, radio ; reprise de la file après rechargement ;
+      - mini-lecteur persistant sur toutes les pages.
+
+      ## Critères d'acceptation
+      - [ ] La file survit à une navigation et à un rechargement
+      - [ ] Aléatoire n'oublie aucun morceau (test statistique borné)
+      - [ ] Instant mix envoie les mêmes paramètres que la référence
+      - [ ] Aucun trou audio entre deux morceaux enchaînés
+
+  - key: m3-09
+    title: "M3: Live TV — lecture et guide côté utilisateur"
+    labels: [area/playback, parity/route, type/feature]
+    depends_on: [m3-02]
+    body: |
+      ## Objectif
+      `#/livetv` : chaînes, programme en cours, guide, lecture live.
+
+      ## Référence
+      `src/apps/modern/routes/livetv`, `getLiveTv*`.
+
+      ## Critères d'acceptation
+      - [ ] Chaînes et programmes chargés avec les mêmes paramètres (fenêtre temporelle)
+      - [ ] Lecture live avec seek limité au buffer
+      - [ ] Enregistrement programmé depuis le guide (si la référence le fait)
+      - [ ] Serveur sans tuner → état vide explicite, pas d'erreur
+
+  - key: m3-10
+    title: "M3: cast Chromecast et contrôle à distance"
+    labels: [area/playback, type/feature, risk/high]
+    depends_on: [m3-01]
+    body: |
+      ## Objectif
+      Envoyer la lecture à un appareil et contrôler une session distante.
+
+      ## Périmètre
+      - découverte des receivers, handshake, chargement du média avec la bonne URL ;
+      - commandes de session (`Play`, `Pause`, `Seek`, `Stop`) ;
+      - reprise locale après cast, cohérence de la progression ;
+      - sessions distantes (contrôler un autre client) si exposé par la référence.
+
+      ## Critères d'acceptation
+      - [ ] Le cast utilise la même stratégie d'URL que la référence
+      - [ ] L'arrêt du cast rend la main au lecteur local à la bonne position
+      - [ ] Un receiver absent n'empêche pas la lecture locale
+      - [ ] Tests unitaires du protocole (mock receiver), pas de test matériel en CI
+
+  - key: m3-11
+    title: "M3: SyncPlay"
+    labels: [area/playback, type/feature]
+    depends_on: [m3-02]
+    body: |
+      ## Objectif
+      Lecture synchronisée en groupe, à parité de comportement.
+
+      ## Référence
+      `src/plugins/syncPlay`, `src/apps/modern/features/syncPlay`, API `SyncPlay/*`.
+
+      ## Périmètre
+      - groupes, rejoindre/quitter, état de groupe, ping/pong, horloge ;
+      - commandes (pause, seek, next) et correction de dérive ;
+      - indicateurs d'état des autres membres.
+
+      ## Critères d'acceptation
+      - [ ] Dérive corrigée sous le seuil de la référence (test horloge simulée)
+      - [ ] Rejoindre un groupe en cours cale la position
+      - [ ] Déconnexion/reconnexion propre sans casser la lecture
+      - [ ] Trace API identique à la référence
+
+  - key: m3-12
+    title: "M3: écrans de veille, still-watching et contrôle d'accès"
+    labels: [area/ui, type/feature]
+    depends_on: [m3-07]
+    body: |
+      ## Objectif
+      Les plugins client de la référence qui touchent la lecture.
+
+      ## Référence
+      `src/plugins/{backdropScreensaver,logoScreensaver,stillWatching,playAccessValidation}`.
+
+      ## Critères d'acceptation
+      - [ ] Écran de veille après inactivité (délai identique), réveil à toute entrée
+      - [ ] Still-watching après le même nombre d'épisodes/le même délai
+      - [ ] Un item interdit (contrôle parental) affiche le même refus, pas une erreur technique
+      - [ ] Aucune régression sur les contrôles du lecteur

@@ -1,0 +1,142 @@
+milestone:
+  title: "M7 — Legacy, TV, accessibilité, performance"
+  description: |
+    Ce qui différencie un clone crédible d'une démo : les vieilles URLs, le layout TV,
+    les navigateurs bas de gamme, l'accessibilité et les budgets de performance.
+    Porte de sortie : audit a11y sans violation critique, TV navigable, budgets tenus.
+
+issues:
+  - key: m7-01
+    title: "M7: compatibilité des URLs et écrans legacy restants"
+    labels: [area/router, parity/route, type/feature]
+    depends_on: [m2-10, m4-05]
+    body: |
+      ## Objectif
+      Aucune URL de la référence ne casse, et aucun écran legacy n'est oublié.
+
+      ## Référence
+      `src/apps/legacy/routes/{public,user}.ts`, `src/apps/legacy/controllers/**`.
+
+      ## Périmètre
+      - audit de tous les contrôleurs legacy : implémenté, redirigé ou divergence documentée ;
+      - redirections `.html`, `#!/`, query params historiques ;
+      - écrans legacy sans équivalent modern (list, lyrics, queue) déjà couverts : vérifier la parité d'URL exacte.
+
+      ## Critères d'acceptation
+      - [ ] Table de correspondance `legacy URL → route` committée, 100 % des entrées
+      - [ ] Tests de redirection (≥ 30 cas) sans boucle
+      - [ ] Aucune URL de la référence ne renvoie un écran blanc
+      - [ ] Divergences listées dans un ADR, pas seulement en commentaire
+
+  - key: m7-02
+    title: "M7: layout TV et navigation spatiale"
+    labels: [area/ui, area/a11y, type/feature, risk/high]
+    depends_on: [m1-08, m2-01]
+    body: |
+      ## Objectif
+      Le mode `layout-tv` de la référence : utilisable à la télécommande, sans souris.
+
+      ## Référence
+      `src/components/layoutManager*`, styles `.layout-tv`, `inputManager`.
+
+      ## Périmètre
+      - détection TV, tailles de police, densité, focus très visible ;
+      - navigation spatiale dans grilles, menus, OSD, formulaires ;
+      - touches retour/menu, pas de piège de focus, scroll qui suit le focus ;
+      - écrans sans hover (aucune action uniquement au survol).
+
+      ## Critères d'acceptation
+      - [ ] Parcours complet accueil → détail → lecture → retour, télécommande uniquement
+      - [ ] Le focus ne sort jamais de l'écran visible
+      - [ ] Aucun contrôle inaccessible au clavier sur les écrans TV
+      - [ ] Captures TV comparées à la référence
+
+  - key: m7-03
+    title: "M7: compatibilité du système de plugins client (ou divergence assumée)"
+    labels: [area/ui, type/spike, risk/high]
+    depends_on: [m3-07]
+    body: |
+      ## Objectif
+      Décider et prouver ce qu'il advient des plugins client de la référence.
+
+      ## Référence
+      `src/components/pluginManager.js`, `src/plugins/*/plugin.js`, `config.json` (`plugins`).
+
+      ## Constat
+      Les 14 plugins sont des modules internes liés au DOM et à `playbackManager` de la
+      référence. Il n'existe pas d'API de plugins client tiers documentée.
+
+      ## À livrer
+      - audit : quels plugins ont un équivalent natif Svelte (lecteurs, SyncPlay, screensavers,
+        still-watching, play-access) ;
+      - décision : réimplémentation native + **divergence documentée** pour `registerPlugin` ;
+      - si un plugin tiers réel existe, proposer une passerelle et la tester.
+
+      ## Critères d'acceptation
+      - [ ] Table plugin → équivalent natif → issue, 14/14
+      - [ ] ADR de divergence écrit (ce qui ne marchera pas, et pourquoi)
+      - [ ] Aucun plugin natif non couvert par un test
+      - [ ] `config.json` avec une entrée inconnue ne casse pas le boot
+
+  - key: m7-04
+    title: "M7: cibles navigateurs basses et es-check"
+    labels: [area/tooling, type/chore]
+    depends_on: [m0-08]
+    body: |
+      ## Objectif
+      Sortir un bundle qui tourne là où la référence tourne.
+
+      ## Référence
+      `package.json` (`es-check`), `browserslist`, `babel.config.js`.
+
+      ## Périmètre
+      - cible ES alignée sur la référence (relevé exact dans le repo) ;
+      - polyfills nécessaires uniquement (pas de core-js global par défaut) ;
+      - test de fumée sur un navigateur ancien (WebKit/Chromium anciens si disponible).
+
+      ## Critères d'acceptation
+      - [ ] `es-check` passe sur le bundle de production
+      - [ ] Aucun `?.`/`??` non transpilé si la cible l'exige
+      - [ ] Taille des polyfills mesurée et budgétée
+      - [ ] Le bundle reste fonctionnel sur la cible minimale déclarée
+
+  - key: m7-05
+    title: "M7: accessibilité (WCAG AA)"
+    labels: [area/a11y, type/feature]
+    depends_on: [m2-10, m3-07]
+    body: |
+      ## Objectif
+      Une accessibilité au moins égale à la référence, vérifiée automatiquement.
+
+      ## Périmètre
+      - rôles/labels ARIA, ordre de tabulation, focus visible, annonces live ;
+      - contrastes AA sur texte et contrôles, dans les 10 thèmes ;
+      - lecteurs d'écran : parcours login → accueil → détail → lecture ;
+      - `prefers-reduced-motion`, zoom 200 %, mode contraste élevé.
+
+      ## Critères d'acceptation
+      - [ ] `axe` : 0 violation critique sur les 15 écrans principaux
+      - [ ] Parcours clavier complet documenté
+      - [ ] Test lecteur d'écran manuel consigné (VoiceOver)
+      - [ ] Aucune régression : test a11y en CI sur les écrans clés
+
+  - key: m7-06
+    title: "M7: budgets de performance et Lighthouse CI"
+    labels: [area/perf, type/feature]
+    depends_on: [m0-08, m2-01]
+    body: |
+      ## Objectif
+      Prouver que Svelte ne dégrade pas l'expérience de la référence.
+
+      ## Périmètre
+      - budgets : JS initial (gzip), JS par route, CSS, temps d'affichage du premier écran,
+        mémoire sur une grille de 500 items ;
+      - Lighthouse CI sur accueil, détail, lecture (mobile + desktop) ;
+      - comparaison mesurée avec la référence sur la même machine ;
+      - budget de rendu : pas de re-render complet sur changement de filtre.
+
+      ## Critères d'acceptation
+      - [ ] Budgets committés et vérifiés en CI
+      - [ ] Tableau comparatif référence vs Svelte committé (mêmes conditions)
+      - [ ] Aucune régression > 10 % sans justification écrite
+      - [ ] Le 4K ne saccade pas sur la machine de test (mesure de frames)

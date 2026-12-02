@@ -1,0 +1,301 @@
+milestone:
+  title: "M6 — Dashboard admin"
+  description: |
+    Les 28 écrans asynchrones, les 2 écrans legacy et les outils d'administration.
+    Porte de sortie : CRUD admin à parité sur un serveur jetable, sans régression côté
+    utilisateur. Le dashboard se développe en parallèle de M2/M3 (indépendant).
+
+issues:
+  - key: m6-01
+    title: "M6: shell du dashboard, navigation et garde admin"
+    labels: [area/admin, parity/route, type/feature]
+    depends_on: [m1-04]
+    body: |
+      ## Objectif
+      Le cadre admin, avec les mêmes sections et le même contrôle d'accès.
+
+      ## Référence
+      `src/apps/dashboard/AppLayout`, `src/apps/dashboard/components/drawer/**`,
+      `DASHBOARD_APP_PATHS` dans `src/apps/dashboard/routes/routes.tsx`.
+
+      ## Périmètre
+      - navigation admin (dashboard, métadonnées, configuration page), sous-navigation ;
+      - garde `level='admin'` : un non-admin est redirigé comme la référence ;
+      - fil d'Ariane, titres, actions de page.
+
+      ## Critères d'acceptation
+      - [ ] Un utilisateur non admin n'accède à aucun écran admin (tests par route)
+      - [ ] La section active est conforme à l'URL
+      - [ ] Aucun écran admin n'est chargé par un non-admin (pas seulement masqué)
+      - [ ] Navigation clavier et focus conformes
+
+  - key: m6-02
+    title: "M6: activité du serveur"
+    labels: [area/admin, parity/route, type/feature]
+    depends_on: [m6-01]
+    body: |
+      ## Objectif
+      `#/dashboard/activity` : sessions et lectures en cours.
+
+      ## Référence
+      `src/apps/dashboard/features/activity`, `routes/activity`, API `Sessions`.
+
+      ## Critères d'acceptation
+      - [ ] Liste live des sessions, progression, client/appareil
+      - [ ] Rafraîchissement et arrêt à la sortie de l'écran
+      - [ ] Actions (message, arrêt de session) si présentes dans la référence
+      - [ ] Aucun polling résiduel après navigation
+
+  - key: m6-03
+    title: "M6: utilisateurs — liste, ajout, édition (onglets)"
+    labels: [area/admin, parity/route, type/feature]
+    depends_on: [m6-01]
+    body: |
+      ## Objectif
+      `#/dashboard/users`, `users/add`, `users/:userId/:tab`.
+
+      ## Référence
+      `src/apps/dashboard/features/users`, `routes/users`.
+
+      ## Périmètre
+      - liste, recherche, création, suppression ;
+      - onglets : profil, accès/bibliothèques, parental, appareils, mots de passe ;
+      - politiques d'accès, restrictions par tag/note, sessions.
+
+      ## Critères d'acceptation
+      - [ ] Chaque onglet sauvegarde les mêmes champs que la référence
+      - [ ] Un utilisateur créé peut se connecter immédiatement
+      - [ ] Les restrictions parentales s'appliquent (vérifié côté client utilisateur)
+      - [ ] Suppression protégée : impossible de supprimer le dernier admin
+
+  - key: m6-04
+    title: "M6: bibliothèques — liste, affichage, métadonnées, NFO"
+    labels: [area/admin, parity/route, type/feature]
+    depends_on: [m6-01]
+    body: |
+      ## Objectif
+      `#/dashboard/libraries`, `libraries/display`, `libraries/metadata`, `libraries/nfo`.
+
+      ## Référence
+      `src/apps/dashboard/features/libraries`, `routes/libraries`.
+
+      ## Critères d'acceptation
+      - [ ] CRUD des bibliothèques, chemins, types de contenu
+      - [ ] Options d'affichage (langues, images, métadonnées) persistées côté serveur
+      - [ ] Options NFO identiques à la référence
+      - [ ] Une bibliothèque ajoutée est visible côté utilisateur après scan
+
+  - key: m6-05
+    title: "M6: éditeur de bibliothèque et scan"
+    labels: [area/admin, parity/route, type/feature]
+    depends_on: [m6-04]
+    body: |
+      ## Objectif
+      Ouvrir une bibliothèque, modifier ses réglages, lancer/planifier un scan.
+
+      ## Périmètre
+      - arborescence des chemins, ajout/suppression, validation ;
+      - métadonnées par type de média (films, séries, musique, livres) ;
+      - scan complet/partiel, progression, annulation, planification.
+
+      ## Critères d'acceptation
+      - [ ] Un scan démarre et sa progression est affichée
+      - [ ] Les options avancées correspondent au serveur (pas de champ fantôme)
+      - [ ] Une modification invalide est refusée avant l'appel API
+      - [ ] Le scan est annulable et l'état revient proprement
+
+  - key: m6-06
+    title: "M6: éditeur de métadonnées et d'images"
+    labels: [area/admin, parity/route, type/feature]
+    depends_on: [m6-01]
+    body: |
+      ## Objectif
+      `#/metadata?id=…` : le gros formulaire de métadonnées.
+
+      ## Référence
+      `src/apps/legacy/controllers/edititemmetadata`.
+
+      ## Périmètre
+      - champs par type, verrouillage, identifiants externes ;
+      - images : liste distante (`AvailableRemoteImages`), upload, langue, type ;
+      - personnes et studios, suppression/ajout ;
+      - sauvegarde, avertissement sur les modifications non sauvegardées.
+
+      ## Critères d'acceptation
+      - [ ] Tous les champs de la référence existent, avec les mêmes contraintes
+      - [ ] Récupérer une image distante fonctionne et l'image est visible côté utilisateur
+      - [ ] Quitter avec des modifications demande confirmation
+      - [ ] Un item verrouillé ne peut pas être écrasé silencieusement
+
+  - key: m6-07
+    title: "M6: plugins — liste, catalogue, dépôts, configuration"
+    labels: [area/admin, parity/route, type/feature, risk/high]
+    depends_on: [m6-01]
+    body: |
+      ## Objectif
+      `#/dashboard/plugins`, `plugins/catalog`, `plugins/repositories`, `plugins/:pluginId`,
+      et la page `#/configurationpage` servie par le serveur (iframe).
+
+      ## Référence
+      `src/apps/dashboard/features/plugins`, `routes/plugins`, `ServerContentPage`.
+
+      ## Périmètre
+      - installation/suppression/mise à jour, versions disponibles, compatibilité ;
+      - dépôts, ajout/suppression, validation d'URL ;
+      - page de configuration : **iframe vers `/web/configurationpage?name=…`**, jamais réimplémentée.
+
+      ## Critères d'acceptation
+      - [ ] Installer/désinstaller un plugin de test change bien l'état serveur
+      - [ ] Le catalogue gère l'absence de réseau sans casser l'écran
+      - [ ] L'iframe de configuration se charge et communique comme aujourd'hui
+      - [ ] Aucune page de plugin serveur n'est réécrite en Svelte
+
+  - key: m6-08
+    title: "M6: tâches planifiées"
+    labels: [area/admin, parity/route, type/feature]
+    depends_on: [m6-01]
+    body: |
+      ## Objectif
+      `#/dashboard/tasks`, `tasks/:id` : triggers, historique, exécution.
+
+      ## Référence
+      `src/apps/dashboard/features/tasks`, `routes/tasks`.
+
+      ## Critères d'acceptation
+      - [ ] Lancer/arrêter une tâche, progression live, dernière exécution
+      - [ ] Modifier les triggers et les persister
+      - [ ] Tâche en échec : statut et log accessibles
+      - [ ] Le polling s'arrête en quittant l'écran
+
+  - key: m6-09
+    title: "M6: journaux du serveur"
+    labels: [area/admin, parity/route, type/feature]
+    depends_on: [m6-01]
+    body: |
+      ## Objectif
+      `#/dashboard/logs`, `logs/:file` : liste, consultation, téléchargement.
+
+      ## Référence
+      `src/apps/dashboard/features/logs`, `routes/logs`.
+
+      ## Critères d'acceptation
+      - [ ] Liste des fichiers avec taille/date, tri
+      - [ ] Affichage d'un fichier volumineux sans bloquer le thread principal
+      - [ ] Téléchargement fidèle au fichier serveur
+      - [ ] Un fichier supprimé entre-temps affiche une erreur propre
+
+  - key: m6-10
+    title: "M6: réseau et certificats"
+    labels: [area/admin, parity/route, type/feature]
+    depends_on: [m6-01]
+    body: |
+      ## Objectif
+      `#/dashboard/networking` : HTTP/HTTPS, ports, certificat, base URL.
+
+      ## Référence
+      `src/apps/dashboard/features/networking`.
+
+      ## Critères d'acceptation
+      - [ ] Les champs correspondent aux options serveur, avec validation
+      - [ ] Un changement nécessitant un redémarrage est signalé comme tel
+      - [ ] Aucune écriture si l'utilisateur annule
+      - [ ] Les valeurs par défaut sont identiques
+
+  - key: m6-11
+    title: "M6: appareils et sessions"
+    labels: [area/admin, parity/route, type/feature]
+    depends_on: [m6-01]
+    body: |
+      ## Objectif
+      `#/dashboard/devices` : appareils, activités, suppression.
+
+      ## Référence
+      `src/apps/dashboard/features/devices`.
+
+      ## Critères d'acceptation
+      - [ ] Liste des appareils avec dernière activité et utilisateur
+      - [ ] Suppression d'un appareil et effet sur les sessions
+      - [ ] Aucune ligne fantôme après suppression (rafraîchissement)
+      - [ ] Filtres/recherche conformes
+
+  - key: m6-12
+    title: "M6: clés API"
+    labels: [area/admin, parity/route, type/feature]
+    depends_on: [m6-01]
+    body: |
+      ## Objectif
+      `#/dashboard/keys` : création, révocation, affichage unique.
+
+      ## Critères d'acceptation
+      - [ ] La clé n'est affichée qu'une fois, copiable, jamais relogée
+      - [ ] Révocation effective côté serveur
+      - [ ] Nom obligatoire, doublons gérés
+      - [ ] Aucune clé en clair dans l'état persistant
+
+  - key: m6-13
+    title: "M6: sauvegardes"
+    labels: [area/admin, parity/route, type/feature]
+    depends_on: [m6-01]
+    body: |
+      ## Objectif
+      `#/dashboard/backups` : créer, lister, restaurer.
+
+      ## Référence
+      `src/apps/dashboard/features/backups`.
+
+      ## Critères d'acceptation
+      - [ ] Création d'une sauvegarde et progression
+      - [ ] Téléchargement/suppression, restauration avec confirmation explicite
+      - [ ] La restauration rappelle qu'elle remplace les données (texte exact)
+      - [ ] Aucune action destructive sans double confirmation
+
+  - key: m6-14
+    title: "M6: branding et page de connexion personnalisée"
+    labels: [area/admin, parity/route, type/feature]
+    depends_on: [m6-01]
+    body: |
+      ## Objectif
+      `#/dashboard/branding` : nom, logo, favicon, CSS de connexion.
+
+      ## Référence
+      `src/apps/dashboard/features/branding`, API `Branding`.
+
+      ## Critères d'acceptation
+      - [ ] Upload/suppression de logo, favicon, image de connexion
+      - [ ] Aperçu immédiat côté login après sauvegarde
+      - [ ] Types/tailles validés comme la référence
+      - [ ] Aucun cache périmé après modification (versionnage d'URL)
+
+  - key: m6-15
+    title: "M6: réglages de lecture (reprise, streaming, transcodage, trickplay)"
+    labels: [area/admin, parity/route, type/feature]
+    depends_on: [m6-01]
+    body: |
+      ## Objectif
+      `#/dashboard/playback/{resume,streaming,transcoding,trickplay}`.
+
+      ## Référence
+      `src/apps/dashboard/features/playback`.
+
+      ## Critères d'acceptation
+      - [ ] Chaque option correspond à un réglage serveur réel
+      - [ ] Un changement de transcodage est reflété dans une lecture suivante
+      - [ ] Trickplay : génération planifiée et état visible
+      - [ ] Aucun champ obsolète conservé par inertie
+
+  - key: m6-16
+    title: "M6: Live TV admin — tuners, guide, enregistrements, séries"
+    labels: [area/admin, parity/route, type/feature]
+    depends_on: [m6-01]
+    body: |
+      ## Objectif
+      `#/dashboard/livetv`, `livetv/recordings`, `livetv/guide`, `livetv/tuner` (legacy).
+
+      ## Référence
+      `src/apps/dashboard/features/livetv`, `controllers/livetv{tuner,guideprovider}`.
+
+      ## Critères d'acceptation
+      - [ ] Tuners : ajout/édition/suppression, fournisseur de guide
+      - [ ] Guide admin : rafraîchissement, mappage des chaînes
+      - [ ] Enregistrements : planification, annulation, règles de série
+      - [ ] Serveur sans tuner → état vide explicite

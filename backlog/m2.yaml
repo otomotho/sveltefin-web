@@ -1,0 +1,253 @@
+milestone:
+  title: "M2 — Navigation & bibliothèques"
+  description: |
+    Les écrans de consultation. Chaque type de bibliothèque doit être navigable et produire
+    la même séquence d'appels API que la référence. Porte de sortie : films, séries, musique,
+    livres, box sets, playlists et recherche navigables en dual-run.
+
+issues:
+  - key: m2-01
+    title: "M2: page d'accueil (sections, reprendre, à suivre, récents)"
+    labels: [area/ui, parity/route, type/feature]
+    depends_on: [m1-04, m1-09]
+    body: |
+      ## Objectif
+      La page `#/home` avec les mêmes sections et le même ordre que la référence.
+
+      ## Référence
+      `src/apps/modern/routes/home.tsx`, `src/apps/modern/features/libraries`.
+
+      ## Contenu
+      - sections serveur (`/Users/{id}/Views`), reprendre la lecture, à suivre, derniers ajouts,
+        suggestions ; cartes avec progression, menu contextuel ;
+      - personnalisation de la page d'accueil (ordre/masquage) via les préférences ;
+      - chargement progressif par section, pas de blocage global.
+
+      ## Critères d'acceptation
+      - [ ] Trace API identique à la référence (mêmes endpoints, mêmes `Limit`/`Fields`)
+      - [ ] Sections vides masquées, aucune requête inutile
+      - [ ] Reprise : clic sur une carte reprend à la position enregistrée
+      - [ ] Test de rendu mobile/desktop + captures comparées
+      - [ ] Aucun layout shift après hydratation
+
+  - key: m2-02
+    title: "M2: grilles Films, Mixte et Vidéos personnelles"
+    labels: [area/ui, parity/route, type/feature]
+    depends_on: [m2-01]
+    body: |
+      ## Objectif
+      `#/movies`, `#/mixed`, `#/homevideos` : grille paginée, tri, filtres de base.
+
+      ## Référence
+      `src/apps/modern/routes/{movies,mixed,homevideos}`.
+
+      ## Contenu
+      - `getItems` avec `IncludeItemTypes`, pagination, tri serveur, scroll infini ;
+      - cartes (affiche, titre, année, vu, progression), menu contextuel ;
+      - vue liste alternative, préférence persistée.
+
+      ## Critères d'acceptation
+      - [ ] Pagination identique (taille de page, ordre, arrêt en fin de liste)
+      - [ ] Aucune requête dupliquée pendant le scroll (test de compteur)
+      - [ ] État de l'URL restauré (filtre, tri, position)
+      - [ ] Captures comparées sur grille vide, 1 page, 5 pages
+
+  - key: m2-03
+    title: "M2: séries — saisons et épisodes"
+    labels: [area/ui, parity/route, type/feature]
+    depends_on: [m2-01]
+    body: |
+      ## Objectif
+      `#/tv` : séries, saisons, épisodes, à suivre, lecture du prochain épisode.
+
+      ## Référence
+      `src/apps/modern/routes/shows`, `src/apps/legacy/controllers/itemDetails`.
+
+      ## Contenu
+      - liste des séries, page série avec saisons, page saison avec épisodes ;
+      - marquage vu par épisode/saison/série, progression ;
+      - « à suivre » et lecture enchaînée.
+
+      ## Critères d'acceptation
+      - [ ] `getSeasons`/`getEpisodes` avec les mêmes `Fields` et tris
+      - [ ] Marquer une saison vue met à jour la série et la progression (test serveur)
+      - [ ] Épisode non diffusé affiché comme tel
+      - [ ] Parité des tests de bout en bout sur la série de fixtures
+
+  - key: m2-04
+    title: "M2: musique — artistes, albums, morceaux, genres"
+    labels: [area/ui, parity/route, type/feature]
+    depends_on: [m2-01]
+    body: |
+      ## Objectif
+      `#/music` : navigation musicale complète et lancement de lecture.
+
+      ## Référence
+      `src/apps/modern/routes/music`.
+
+      ## Contenu
+      - artistes (avec albums), albums, morceaux, genres, instant mix ;
+      - en-têtes avec image d'artiste/album, actions lecture aléatoire/lire tout ;
+      - file de lecture alimentée par le lecteur audio (M3).
+
+      ## Critères d'acceptation
+      - [ ] Endpoints et paramètres identiques à la référence
+      - [ ] Lecture depuis un album envoie la même `Playlist` d'IDs
+      - [ ] Pochettes manquantes → fallback identique
+      - [ ] Tests de rendu sur 3 tailles
+
+  - key: m2-05
+    title: "M2: clips musicaux"
+    labels: [area/ui, parity/route, type/feature]
+    depends_on: [m2-04]
+    body: |
+      ## Objectif
+      `#/musicvideos` : grille et lecture de clips.
+
+      ## Référence
+      `src/apps/modern/routes/musicvideos`.
+
+      ## Critères d'acceptation
+      - [ ] Grille, tri, filtres et menu contextuel
+      - [ ] Lecture via le lecteur vidéo existant (aucun code de lecture dupliqué)
+      - [ ] Trace API identique à la référence
+
+  - key: m2-06
+    title: "M2: livres et comics — navigation et lecteur"
+    labels: [area/ui, parity/route, type/feature]
+    depends_on: [m2-01]
+    body: |
+      ## Objectif
+      `#/books` : bibliothèque de livres, ouverture EPUB/PDF/comics.
+
+      ## Référence
+      `src/apps/modern/routes/books`, `src/plugins/{bookPlayer,comicsPlayer,pdfPlayer}`.
+
+      ## Contenu
+      - grille par type (Book, Comic), filtres lus/non lus ;
+      - ouverture via le lecteur correspondant au format ;
+      - reprise de lecture pour les livres.
+
+      ## Critères d'acceptation
+      - [ ] EPUB, PDF et CBZ s'ouvrent depuis la bibliothèque
+      - [ ] Position de lecture persistée et restaurée
+      - [ ] Zones de page/zoom utilisables au clavier
+      - [ ] Aucune régression sur les grilles existantes
+
+  - key: m2-07
+    title: "M2: box sets et collections"
+    labels: [area/ui, parity/route, type/feature]
+    depends_on: [m2-02]
+    body: |
+      ## Objectif
+      `#/boxsets` : collections, ajout/retrait d'items.
+
+      ## Référence
+      `src/apps/modern/routes/boxsets`.
+
+      ## Critères d'acceptation
+      - [ ] Liste des collections + détail, ordre des items conforme
+      - [ ] Ajout/retrait d'un item avec rafraîchissement optimiste
+      - [ ] Un item sans collection n'apparaît pas ; une collection vide est gérée
+      - [ ] Trace API identique à la référence
+
+  - key: m2-08
+    title: "M2: playlists — liste et détail"
+    labels: [area/ui, parity/route, type/feature]
+    depends_on: [m2-01]
+    body: |
+      ## Objectif
+      `#/playlists` : parcourir et lancer une playlist.
+
+      ## Référence
+      `src/apps/modern/routes/playlists`.
+
+      ## Critères d'acceptation
+      - [ ] Liste des playlists + détail avec ordre exact
+      - [ ] Lecture d'une playlist depuis n'importe quel item démarre au bon index
+      - [ ] Playlist audio et vidéo prises en charge
+      - [ ] Édition (ajout/retrait/réordonnancement) livrée en M4, non incluse ici
+
+  - key: m2-09
+    title: "M2: recherche globale et par bibliothèque"
+    labels: [area/ui, parity/route, type/feature]
+    depends_on: [m1-01]
+    body: |
+      ## Objectif
+      `#/search` : recherche instantanée, suggestions, résultats par catégorie.
+
+      ## Référence
+      `src/apps/legacy/controllers/search` (ou équivalent modern), `getSearchHints`.
+
+      ## Contenu
+      - debounce, annulation de requête, hints, résultats par type ;
+      - recherche à l'intérieur d'une bibliothèque (query persistée) ;
+      - personne → filmographie.
+
+      ## Critères d'acceptation
+      - [ ] Une frappe = au plus une requête par palier de debounce
+      - [ ] Les réponses obsolètes ne remplacent jamais une réponse récente
+      - [ ] Recherche vide → état par défaut, pas de requête
+      - [ ] Parité des résultats sur les fixtures (mêmes IDs, même ordre)
+
+  - key: m2-10
+    title: "M2: page détails d'un item (tous types)"
+    labels: [area/ui, parity/route, type/feature, risk/high]
+    depends_on: [m2-01]
+    body: |
+      ## Objectif
+      `#/details?id=…` : la page la plus utilisée du client.
+
+      ## Référence
+      `src/apps/legacy/controllers/itemDetails` + vue `itemDetails/index.html`.
+
+      ## Contenu
+      - en-tête backdrop/logo, métadonnées, distribution, genres, studios ;
+      - actions : lire, reprendre, aléatoire, favori, vu, note, playlist, télécharger ;
+      - pistes (audio/sous-titres) pour la vidéo, chapitres, médias similaires, suggestions ;
+      - sections par type (film, série, saison, épisode, album, livre, personne).
+
+      ## Critères d'acceptation
+      - [ ] Chaque type d'item rend les sections attendues (test paramétré)
+      - [ ] Toutes les actions produisent les mêmes appels que la référence
+      - [ ] Un item supprimé entre-temps affiche une erreur propre
+      - [ ] Captures comparées desktop/mobile
+
+  - key: m2-11
+    title: "M2: filtres, tri, pagination et état d'URL"
+    labels: [area/ui, parity/route, type/feature]
+    depends_on: [m2-02]
+    body: |
+      ## Objectif
+      Comportement identique de `getFilters`, tri, pagination, et URLs partageables.
+
+      ## Référence
+      `src/apps/modern/features/libraries`, `src/components/filter*`.
+
+      ## Contenu
+      - filtres (genres, années, notes, types, studios, personnes) construits côté serveur ;
+      - tri par colonne, direction, persistance ;
+      - paramètres d'URL (`?sortBy=&filters=&startIndex=`), restauration au rechargement.
+
+      ## Critères d'acceptation
+      - [ ] Les paramètres générés sont byte-identiques à la référence pour les mêmes choix
+      - [ ] Un rechargement restaure exactement la vue (test E2E)
+      - [ ] Changer un filtre réinitialise la pagination
+      - [ ] Aucun filtre impossible à retirer
+
+  - key: m2-12
+    title: "M2: vue liste et navigation par dossiers"
+    labels: [area/ui, parity/route, type/feature]
+    depends_on: [m2-02]
+    body: |
+      ## Objectif
+      `#/list` : vue liste générique et navigation dans l'arborescence.
+
+      ## Référence
+      `src/apps/legacy/controllers/list`, `getDirectoryContents`.
+
+      ## Critères d'acceptation
+      - [ ] Listes triables, colonnes conformes, sélection multiple
+      - [ ] Dossiers navigables avec fil d'Ariane
+      - [ ] Même comportement pour une bibliothèque « dossiers » que la référence
+      - [ ] Aucun chemin absolu serveur exposé à l'utilisateur

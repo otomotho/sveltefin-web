@@ -150,6 +150,7 @@
 							shape={cardShape(item)}
 							baseUrl={client?.baseUrl ?? ''}
 							accessToken={client?.accessToken}
+							defaultText={item.Type === 'Season'}
 						/>
 					</li>
 				{/each}

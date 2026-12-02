@@ -160,6 +160,17 @@ test.describe('porte visuelle', () => {
 		});
 	}
 
+	test('capture film thème clair 1440x900', async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.addInitScript(() => localStorage.setItem('appTheme', 'light'));
+		await page.goto(`/web/#/details?id=${MATRIX_ID}`);
+		await expect(page.getByRole('heading', { level: 1, name: 'The Matrix' })).toBeVisible();
+		await page.waitForLoadState('networkidle');
+		await page.waitForTimeout(200);
+
+		await page.screenshot({ path: `${SCREENSHOTS}/film-clair-1440x900.png` });
+	});
+
 	test('capture erreur 1440x900', async ({ page }) => {
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await page.goto('/web/#/details?id=missing');

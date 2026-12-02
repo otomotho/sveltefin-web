@@ -270,16 +270,28 @@
 	.hero {
 		position: relative;
 		overflow: hidden;
+		background: var(--color-bg);
 		border-bottom: 1px solid var(--color-border);
 	}
 
+	/*
+	 * Le header sticky est opaque ; le backdrop commence 80 px plus bas, sous la
+	 * barre « Retour », pour ne jamais laisser passer l'affiche derrière la nav.
+	 * Flou + opacité faible + voile qui devient solide à 60 % : le texte garde
+	 * un contraste ≥ 4,5:1 sur les thèmes clair et sombre.
+	 */
 	.backdrop {
 		position: absolute;
-		inset: 0;
+		top: calc(var(--space-64) + var(--space-16));
+		left: 0;
 		width: 100%;
-		height: 100%;
+		height: calc(100% - var(--space-64) - var(--space-16));
 		object-fit: cover;
-		opacity: 0.35;
+		opacity: 0.2;
+		filter: blur(10px);
+		transform: scale(1.06);
+		transform-origin: center top;
+		mask-image: linear-gradient(to bottom, transparent 0, var(--color-text) var(--space-32));
 	}
 
 	.backdrop-scrim {
@@ -287,8 +299,9 @@
 		inset: 0;
 		background: linear-gradient(
 			to bottom,
-			color-mix(in srgb, var(--color-bg) 55%, transparent),
-			var(--color-bg) 85%
+			color-mix(in srgb, var(--color-bg) 55%, transparent) 0%,
+			var(--color-bg) 60%,
+			var(--color-bg) 100%
 		);
 	}
 
@@ -582,6 +595,14 @@
 		font-size: var(--font-size-14);
 		font-weight: var(--font-weight-medium);
 		overflow-wrap: anywhere;
+	}
+
+	@media (max-width: 639px) {
+		/* Mobile : pas de backdrop, la lisibilité prime sur l'effet. */
+		.backdrop,
+		.backdrop-scrim {
+			display: none;
+		}
 	}
 
 	@media (min-width: 640px) {

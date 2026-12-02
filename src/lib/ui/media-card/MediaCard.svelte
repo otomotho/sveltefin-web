@@ -15,7 +15,8 @@
 		compact = false,
 		library = false,
 		collectionType = null,
-		link = undefined
+		link = undefined,
+		defaultText = false
 	}: {
 		item?: BaseItemDto;
 		shape?: CardShape;
@@ -29,6 +30,11 @@
 		collectionType?: string | null;
 		/** Destination explicite (bande-annonce, lecteur) ; détails par défaut. */
 		link?: string;
+		/**
+		 * Repli texte de la référence (`getDefaultText`) quand le type n'a pas
+		 * d'icône : une saison sans affiche montre son nom, pas un monogramme.
+		 */
+		defaultText?: boolean;
 	} = $props();
 
 	const i18n = getI18nStore();
@@ -106,6 +112,8 @@
 				/>
 			{:else if library}
 				<LibraryIcon {collectionType} />
+			{:else if defaultText}
+				<span class="card-default-text">{title}</span>
 			{:else}
 				<span class="card-fallback" aria-hidden="true">{initial}</span>
 			{/if}
@@ -190,6 +198,22 @@
 		font-size: var(--font-size-32);
 		font-weight: var(--font-weight-bold);
 		background: var(--color-surface);
+	}
+
+	.card-default-text {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		height: 100%;
+		padding: var(--space-16);
+		background: var(--color-surface);
+		color: var(--color-text-muted);
+		font-size: var(--font-size-16);
+		font-weight: var(--font-weight-medium);
+		line-height: var(--line-height-tight);
+		text-align: center;
+		overflow-wrap: anywhere;
 	}
 
 	.progress {

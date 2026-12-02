@@ -21,9 +21,9 @@
 	import ErrorState from '#lib/ui/states/ErrorState.svelte';
 	import Loading from '#lib/ui/states/Loading.svelte';
 
-	import type { CardShape } from './image.js';
+	import type { CardShape } from '#lib/ui/media-card/image.js';
 	import HomeSection from './HomeSection.svelte';
-	import MediaCard from './MediaCard.svelte';
+	import MediaCard from '#lib/ui/media-card/MediaCard.svelte';
 	import { readHomeSectionTypes } from './sections.js';
 	import { createHomeStore } from './store.svelte.js';
 

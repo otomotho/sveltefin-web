@@ -74,12 +74,11 @@ describe('carte média', () => {
 
 describe('image de carte partagée', () => {
 	it('résout l’image parente et construit une URL traçable', () => {
-		const item = makeItem({
+		const item = {
+			...makeItem({ SeriesId: 'series-1', SeriesPrimaryImageTag: 'series-tag' }),
 			Id: 'ep-1',
-			SeriesId: 'series-1',
-			SeriesPrimaryImageTag: 'series-tag',
 			ImageTags: {}
-		});
+		};
 		const image = cardImage(item, 'portrait');
 		expect(image).toEqual({ id: 'series-1', type: 'Primary', tag: 'series-tag' });
 

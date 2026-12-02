@@ -6,7 +6,7 @@
  * dimensions demandées correspondent à la géométrie réservée par la carte :
  * l'image ne provoque donc pas de reflow.
  */
-import type { BaseItemDto } from '../api/index.js';
+import type { BaseItemDto } from '../../api/index.js';
 
 export type CardShape = 'backdrop' | 'portrait' | 'square';
 

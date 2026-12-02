@@ -3,8 +3,8 @@
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 	import ErrorState from '#lib/ui/states/ErrorState.svelte';
 
-	import MediaCard from './MediaCard.svelte';
-	import type { CardShape } from './image.js';
+	import MediaCard from '#lib/ui/media-card/MediaCard.svelte';
+	import type { CardShape } from '#lib/ui/media-card/image.js';
 	import { sectionTitle, type HomeSectionSpec } from './sections.js';
 	import type { HomeSectionState } from './store.svelte.js';
 

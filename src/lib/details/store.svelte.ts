@@ -46,6 +46,17 @@ export interface CreateDetailsStoreOptions {
 	readonly now?: () => Date;
 }
 
+/** `renderChildren` de la référence pour les saisons (`MediaSourceCount` inclus). */
+const SEASON_FIELDS: ItemFields[] = [
+	'ItemCounts',
+	'PrimaryImageAspectRatio',
+	'CanDelete',
+	'MediaSourceCount'
+];
+
+/** Épisodes d'une saison : les champs des saisons, plus le synopsis. */
+const EPISODE_FIELDS: ItemFields[] = [...SEASON_FIELDS, 'Overview'];
+
 const SECTION_FIELDS: ItemFields[] = [
 	'ItemCounts',
 	'PrimaryImageAspectRatio',
@@ -276,7 +287,7 @@ export class DetailsStore {
 				return (
 					await client.getSeasons(item.Id ?? this.#itemId, {
 						userId,
-						fields: SECTION_FIELDS
+						fields: SEASON_FIELDS
 					})
 				).Items ?? [];
 			case 'nextup':
@@ -296,7 +307,7 @@ export class DetailsStore {
 					await client.getEpisodes(seriesId, {
 						userId,
 						seasonId: seasonId ?? undefined,
-						fields: SECTION_FIELDS
+						fields: EPISODE_FIELDS
 					})
 				).Items ?? [];
 			}

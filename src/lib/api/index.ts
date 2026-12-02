@@ -62,4 +62,5 @@ export type {
 	ShowApiGetNextUpRequest,
 	ShowApiGetSeasonsRequest
 } from '@jellyfin/sdk/lib/generated-client/api/show-api';
+export type { StudioApiGetStudiosRequest } from '@jellyfin/sdk/lib/generated-client/api/studio-api';
 export type { UserViewApiGetUserViewsRequest } from '@jellyfin/sdk/lib/generated-client/api/user-view-api';

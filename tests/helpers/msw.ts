@@ -14,15 +14,18 @@ import { afterAll, afterEach, beforeAll } from 'bun:test';
 import { http, HttpResponse, type RequestHandler } from 'msw';
 import { setupServer } from 'msw/node';
 import {
+	artistsResponse,
 	itemsResponse,
 	latestForView,
 	librariesResponse,
 	nextUpResponse,
+	peopleResponse,
 	playbackInfoResponse,
 	publicSystemInfoResponse,
 	resumeAudioResponse,
 	resumeBookResponse,
 	resumeResponse,
+	studiosResponse,
 	userResponse
 } from '../fixtures/api';
 import type {
@@ -103,6 +106,26 @@ export const jellyfinHandlers = {
 		);
 	},
 
+	/**
+	 * `GET /Persons` — personnes et artistes de la recherche.
+	 * Les deux appels de la référence passent par ce même chemin, distingués par
+	 * `personTypes` (artistes) ou `excludePersonTypes` (autres personnes).
+	 */
+	persons(response?: BaseItemDtoQueryResult): RequestHandler {
+		return http.get(`${JELLYFIN_ORIGIN}/Persons`, ({ request }) => {
+			const url = new URL(request.url);
+			const artists = url.searchParams.getAll('personTypes').join(',').includes('Artist');
+			return HttpResponse.json(
+				response ?? (artists ? artistsResponse : peopleResponse)
+			);
+		});
+	},
+
+	/** `GET /Studios` — studios de la recherche. */
+	studios(response: BaseItemDtoQueryResult = studiosResponse): RequestHandler {
+		return http.get(`${JELLYFIN_ORIGIN}/Studios`, () => HttpResponse.json(response));
+	},
+
 	/** `GET /System/Info/Public` (validation de serveur, sans jeton). */
 	publicSystemInfo(
 		response: PublicSystemInfo = publicSystemInfoResponse,
@@ -122,7 +145,9 @@ export const defaultHandlers: RequestHandler[] = [
 	jellyfinHandlers.nextUp(),
 	jellyfinHandlers.latest(),
 	jellyfinHandlers.playbackInfo(),
-	jellyfinHandlers.publicSystemInfo()
+	jellyfinHandlers.publicSystemInfo(),
+	jellyfinHandlers.persons(),
+	jellyfinHandlers.studios()
 ];
 
 /** Serveur partagé ; démarré/arrêté par `setupJellyfinApi()`. */

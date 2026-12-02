@@ -37,6 +37,7 @@ import type {
 	ShowApiGetNextUpRequest,
 	ShowApiGetSeasonsRequest
 } from '@jellyfin/sdk/lib/generated-client/api/show-api';
+import type { StudioApiGetStudiosRequest } from '@jellyfin/sdk/lib/generated-client/api/studio-api';
 import type { UserViewApiGetUserViewsRequest } from '@jellyfin/sdk/lib/generated-client/api/user-view-api';
 import {
 	getAuthenticationApi,
@@ -46,6 +47,7 @@ import {
 	getMediaInfoApi,
 	getPersonApi,
 	getShowApi,
+	getStudioApi,
 	getSystemApi,
 	getUserApi,
 	getUserViewApi,
@@ -145,6 +147,16 @@ export interface JellyfinApiClient {
 	): Promise<BaseItemDto>;
 	getViews(
 		params?: UserViewApiGetUserViewsRequest,
+		options?: ApiRequestOptions
+	): Promise<BaseItemDtoQueryResult>;
+	/** `GET /Persons` — personnes et artistes (recherche). */
+	getPersons(
+		params?: PersonApiGetPersonsRequest,
+		options?: ApiRequestOptions
+	): Promise<BaseItemDtoQueryResult>;
+	/** `GET /Studios` — studios (recherche). */
+	getStudios(
+		params?: StudioApiGetStudiosRequest,
 		options?: ApiRequestOptions
 	): Promise<BaseItemDtoQueryResult>;
 	/** `GET /UserItems/Resume` — reprise de lecture (vidéo, audio, livres). */
@@ -513,6 +525,30 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 					path: '/UserViews',
 					query: params,
 					send: (signal) => getUserViewApi(api).getUserViews(params, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getPersons(params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/Persons',
+					query: params,
+					send: (signal) => getPersonApi(api).getPersons(params, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getStudios(params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/Studios',
+					query: params,
+					send: (signal) => getStudioApi(api).getStudios(params, { signal })
 				},
 				requestOptions
 			);

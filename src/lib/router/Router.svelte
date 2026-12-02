@@ -10,6 +10,7 @@
 	import MusicPage from '#lib/music/MusicPage.svelte';
 	import RoutePlaceholder from './RoutePlaceholder.svelte';
 	import LoginPage from '#lib/login/LoginPage.svelte';
+	import SearchPage from '#lib/search/SearchPage.svelte';
 	import { resolveLocation, type Resolution } from './match.js';
 	import { ScrollMemory } from './scroll.js';
 
@@ -80,6 +81,16 @@
 				<DetailsPage itemId={String(resolution.query.id ?? '')} />
 			{:else if resolution.route.id === 'tv'}
 				<MediaGridPage routeId="tv" />
+			{:else if resolution.route.id === 'search'}
+				<SearchPage
+					parentId={typeof resolution.query.parentId === 'string'
+						? resolution.query.parentId
+						: null}
+					collectionType={typeof resolution.query.collectionType === 'string'
+						? resolution.query.collectionType
+						: null}
+					initialQuery={typeof resolution.query.query === 'string' ? resolution.query.query : ''}
+				/>
 			{:else if resolution.route.id === 'movies'}
 				<MediaGridPage routeId="movies" />
 			{:else if resolution.route.id === 'mixed'}

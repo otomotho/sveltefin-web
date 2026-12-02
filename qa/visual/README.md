@@ -103,8 +103,10 @@ Les tuiles de bibliothèque sont un cas à part : Jellyfin choisit **une affiche
 d'un item de la bibliothèque** à chaque serveur froid, et le tag change. Ce n'est pas notre
 rendu, donc le harnais remplace l'image servie par une affiche de fixture stable (une par
 bibliothèque) ; si le serveur répond 404, le 404 est conservé et c'est notre icône de repli
-qui est capturée. Les affiches des médias, elles, restent celles du serveur (contenu
-déterministe, tag variable sans effet sur les pixels).
+qui est capturée. Les **épisodes et leur série** sont aussi stubbés avec l'affiche `Shows` :
+Jellyfin peut exposer pour eux une image extraite de la vidéo au scan, qui bouge légèrement
+d'un scan à l'autre. Les affiches des films, livres et albums restent celles du serveur
+(contenu déterministe, tag variable sans effet sur les pixels).
 
 | Vue | Taille | État |
 |---|---|---|

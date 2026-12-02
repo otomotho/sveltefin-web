@@ -55,6 +55,19 @@ async function prepare(page, { ids }) {
 			});
 		});
 	}
+
+	// Episodes (and their series) are videos: Jellyfin can expose a frame
+	// extracted at scan time as their backdrop, which moves slightly between
+	// scans. The fixture artwork is the intended visual; pin it.
+	const episodes = [
+		...(Object.values(ids.items?.episodes ?? {}).map((item) => item?.id) ?? []),
+		ids.items?.series?.id
+	].filter(Boolean);
+	for (const id of new Set(episodes)) {
+		await page.route(`**/Items/${id}/Images/**`, (route) =>
+			route.fulfill({ status: 200, contentType: 'image/png', body: artwork('Shows') })
+		);
+	}
 }
 
 async function login(page, { ids }) {

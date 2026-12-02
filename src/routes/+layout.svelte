@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import { onMount } from 'svelte';
+	import { asset } from '$app/paths';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 	import AppShell from '#lib/layout/AppShell.svelte';
 	import ConnectionRequired from '#lib/layout/ConnectionRequired.svelte';
@@ -19,6 +20,10 @@
 	setConnectionStore(session.connection);
 
 	const i18n = getI18nStore();
+
+	// URL absolue (`/web/sw.js`) fournie par SvelteKit : le service worker ne doit
+	// jamais être enregistré avec un chemin relatif au document.
+	const serviceWorkerBase = asset('sw.js').replace(/\/sw\.js$/, '');
 
 	let hash = $state(typeof window === 'undefined' ? '' : window.location.hash);
 	const access = $derived(guardAccessForHash(hash));
@@ -50,7 +55,7 @@
 	<link rel="icon" href="favicon.svg" />
 </svelte:head>
 
-<AppShell connection={session.connection}>
+<AppShell connection={session.connection} basePath={serviceWorkerBase}>
 	<ConnectionRequired {access} store={session.connection}>
 		{@render children()}
 	</ConnectionRequired>

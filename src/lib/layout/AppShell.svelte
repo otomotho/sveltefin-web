@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, tick, type Snippet } from 'svelte';
+	import { onMount, tick, untrack, type Snippet } from 'svelte';
 
 	import { normalizeHash } from '#lib/router/normalize.js';
 	import { getConnectionStore, type ConnectionStore } from '#lib/session/connection.svelte.js';
@@ -17,18 +17,21 @@
 	let {
 		children,
 		layout,
-		connection = getConnectionStore()
+		connection = getConnectionStore(),
+		basePath = '/'
 	}: {
 		children: Snippet;
 		layout?: LayoutMode;
 		connection?: ConnectionStore;
+		/** Base de montage (`$app/paths.base`) pour l'URL absolue du service worker. */
+		basePath?: string;
 	} = $props();
 
 	const i18n = getI18nStore();
 	const observer = new LayoutObserver();
 	const mode = $derived(layout ?? observer.mode);
 	const network = new NetworkStatus();
-	const updates = new ServiceWorkerUpdates();
+	const updates = new ServiceWorkerUpdates({ baseUrl: untrack(() => basePath) });
 	const production = Boolean(
 		(import.meta as ImportMeta & { env?: { PROD?: boolean } }).env?.PROD
 	);

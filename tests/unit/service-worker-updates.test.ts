@@ -42,6 +42,7 @@ class FakeRegistration implements ServiceWorkerRegistrationLike {
 
 class FakeContainer implements ServiceWorkerContainerLike {
 	controller: FakeWorker | null = null;
+	readonly registrations: Array<{ url: string; options?: { scope?: string } }> = [];
 	#listeners = new Set<() => void>();
 	#registration = new FakeRegistration();
 	failRegistration = false;
@@ -50,7 +51,8 @@ class FakeContainer implements ServiceWorkerContainerLike {
 		return this.#registration;
 	}
 
-	async register(): Promise<FakeRegistration> {
+	async register(url: string, options?: { scope?: string }): Promise<FakeRegistration> {
+		this.registrations.push({ url, options });
 		if (this.failRegistration) throw new Error('enregistrement refusé');
 		return this.#registration;
 	}
@@ -65,6 +67,31 @@ class FakeContainer implements ServiceWorkerContainerLike {
 }
 
 describe('ServiceWorkerUpdates — mise à jour proposée, jamais forcée', () => {
+	it('enregistre une URL absolue et un scope explicite sous /web', async () => {
+		const container = new FakeContainer();
+		const updates = new ServiceWorkerUpdates({ container, reload: () => {}, baseUrl: '/web/' });
+
+		expect(updates.url).toBe('/web/sw.js');
+		expect(updates.scope).toBe('/web/');
+
+		await updates.start();
+
+		expect(container.registrations).toEqual([
+			{ url: '/web/sw.js', options: { scope: '/web/' } }
+		]);
+	});
+
+	it('enregistre /sw.js à la racine quand le client est monté à la racine', async () => {
+		const container = new FakeContainer();
+		const updates = new ServiceWorkerUpdates({ container, reload: () => {}, baseUrl: '/' });
+
+		await updates.start();
+
+		expect(container.registrations).toEqual([
+			{ url: '/sw.js', options: { scope: '/' } }
+		]);
+	});
+
 	it('ignore la première installation (aucune bannière)', async () => {
 		const container = new FakeContainer();
 		const updates = new ServiceWorkerUpdates({ container, reload: () => {} });

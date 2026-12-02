@@ -28,6 +28,8 @@ export interface ServiceWorkerContainerLike {
 export interface ServiceWorkerUpdatesOptions {
 	readonly container?: ServiceWorkerContainerLike;
 	readonly reload?: () => void;
+	/** Base de montage du client (ex. `/web`, fournie par `$app/paths`). */
+	readonly baseUrl?: string;
 }
 
 function browserContainer(): ServiceWorkerContainerLike | undefined {
@@ -39,28 +41,52 @@ function browserReload(): void {
 	if (typeof location !== 'undefined') location.reload();
 }
 
+/**
+ * Normalise `/web/`, `web` ou `/` en racine sans slash final, sauf racine vide.
+ * L'URL d'enregistrement est absolue : `navigator.serviceWorker.register` résout un
+ * chemin relatif contre le document (le crawler drop-in le prendrait pour un import
+ * de chunk), alors qu'un chemin absolu ne prête à aucune ambiguïté.
+ */
+function rootOf(base: string): string {
+	const trimmed = base.replace(/\/+$/, '');
+	if (trimmed.length === 0 || trimmed === '/' || trimmed === '.') return '';
+	return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+}
+
 export class ServiceWorkerUpdates {
 	#status = $state<ServiceWorkerUpdateStatus>('idle');
 	#container: ServiceWorkerContainerLike | undefined;
 	#reload: () => void;
+	#root: string;
 	#waiting: ServiceWorkerWorkerLike | null = null;
 
 	constructor(options: ServiceWorkerUpdatesOptions = {}) {
 		this.#container = options.container ?? browserContainer();
 		this.#reload = options.reload ?? browserReload;
+		this.#root = rootOf(options.baseUrl ?? '/');
 	}
 
 	get status(): ServiceWorkerUpdateStatus {
 		return this.#status;
 	}
 
+	/** URL absolue du worker, ex. `/web/sw.js`. */
+	get url(): string {
+		return `${this.#root}/sw.js`;
+	}
+
+	/** Scope explicite, ex. `/web/` — le scope relatif dépend du document. */
+	get scope(): string {
+		return `${this.#root}/`;
+	}
+
 	/** Enregistre le worker ; une panne d'enregistrement n'affecte pas l'application. */
-	async start(url = './sw.js'): Promise<void> {
+	async start(): Promise<void> {
 		const container = this.#container;
 		if (!container) return;
 
 		try {
-			const registration = await container.register(url, { scope: './' });
+			const registration = await container.register(this.url, { scope: this.scope });
 			this.#track(registration);
 			this.#announce(registration.waiting);
 		} catch {

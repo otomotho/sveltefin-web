@@ -3,10 +3,16 @@ import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 import { createHtmlValidator, messagesOf } from '../helpers/html';
+import { signInWithFixture } from './session';
 
 const require = createRequire(import.meta.url);
 const AXE_PATH = require.resolve('axe-core/axe.min.js');
 const SCREENSHOTS = 'qa/visual/shell';
+
+// Le contenu d'accueil et le shell authentifié exigent une session (#12).
+test.beforeEach(async ({ page }) => {
+	await signInWithFixture(page);
+});
 
 interface AxeViolation {
 	id: string;
@@ -26,10 +32,7 @@ async function runAxe(page: Page): Promise<AxeReport> {
 		const axe = (
 			window as unknown as {
 				axe: {
-					run: (
-						context: Document,
-						options: unknown
-					) => Promise<{ violations: unknown[] }>;
+					run: (context: Document, options: unknown) => Promise<{ violations: unknown[] }>;
 				};
 			}
 		).axe;
@@ -58,9 +61,7 @@ test('le shell ne contient aucune violation axe critique ou sérieuse', async ({
 
 		const report = await runAxe(page);
 		const blocking = report.violations
-			.filter(
-				(violation) => violation.impact === 'critical' || violation.impact === 'serious'
-			)
+			.filter((violation) => violation.impact === 'critical' || violation.impact === 'serious')
 			.map((violation) => `${violation.id}: ${violation.help} (${violation.nodes.length})`);
 
 		expect(blocking, `violations critiques ou sérieuses en ${viewport.name}`).toEqual([]);
@@ -179,11 +180,13 @@ test('le pied de page est ancré en bas de l’écran', async ({ page }) => {
 	}
 });
 
-test('l’icône utilisateur inconnu est nommée et mesure au moins 44 px', async ({ page }) => {
+test('la zone utilisateur connectée est nommée et mesure au moins 44 px', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.goto('/web/');
 
-	const avatar = page.getByRole('img', { name: /état de connexion inconnu/i });
+	await expect(page.getByText(/connecté en tant que thomas/i)).toBeAttached();
+
+	const avatar = page.locator('.avatar');
 	await expect(avatar).toBeVisible();
 
 	const box = await avatar.boundingBox();

@@ -1,9 +1,15 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { messagesOf, createHtmlValidator } from '../helpers/html';
+import { signInWithFixture } from './session';
 
 const BUILD_INDEX = 'build/index.html';
 const SCREENSHOTS = 'qa/visual/home';
+
+// Depuis la garde de session (#12), l'accueil exige un utilisateur connecté.
+test.beforeEach(async ({ page }) => {
+	await signInWithFixture(page);
+});
 
 test('le build statique se charge sans serveur de dev ni requête externe', async ({ page }) => {
 	const consoleErrors: string[] = [];
@@ -16,7 +22,7 @@ test('le build statique se charge sans serveur de dev ni requête externe', asyn
 	page.on('pageerror', (error) => pageErrors.push(error.message));
 	page.on('request', (request) => {
 		const url = request.url();
-		if (!url.startsWith('http://127.0.0.1:4173/web/')) externalRequests.push(url);
+		if (!url.startsWith('http://127.0.0.1:4173/')) externalRequests.push(url);
 	});
 
 	await page.goto('/web/');

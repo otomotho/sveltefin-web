@@ -31,10 +31,7 @@ async function runAxe(page: Page): Promise<AxeReport> {
 		const axe = (
 			window as unknown as {
 				axe: {
-					run: (
-						context: Document,
-						options: unknown
-					) => Promise<{ violations: unknown[] }>;
+					run: (context: Document, options: unknown) => Promise<{ violations: unknown[] }>;
 				};
 			}
 		).axe;
@@ -106,7 +103,9 @@ async function mockJellyfin(
 
 async function openLogin(page: Page, hash = '#/login'): Promise<void> {
 	await page.goto(`/web/${hash}`);
-	await expect(page.getByRole('heading', { level: 1, name: /merci de vous identifier/i })).toBeVisible();
+	await expect(
+		page.getByRole('heading', { level: 1, name: /merci de vous identifier/i })
+	).toBeVisible();
 }
 
 async function fillAndSubmit(page: Page, password = PASSWORD): Promise<void> {
@@ -157,6 +156,27 @@ test('retour demandé : ?returnUrl= reprend la route après authentification', a
 
 	await expect(page).toHaveURL(/#\/movies$/);
 	await expect(page.getByTestId('route-placeholder')).toHaveAttribute('data-route-id', 'movies');
+});
+
+test('hash précédent : la garde conserve la route bloquée dans le lien de connexion', async ({
+	page
+}) => {
+	await seedCredentials(page);
+	await mockJellyfin(page);
+
+	await page.goto('/web/#/movies');
+	await expect(page.getByRole('heading', { level: 1, name: /connexion requise/i })).toBeVisible();
+
+	const signIn = page.locator('.state-action');
+	await expect(signIn).toHaveAttribute('href', /#\/login\?url=%23%2Fmovies$/);
+
+	await signIn.click();
+	await expect(
+		page.getByRole('heading', { level: 1, name: /merci de vous identifier/i })
+	).toBeVisible();
+
+	await fillAndSubmit(page);
+	await expect(page).toHaveURL(/#\/movies$/);
 });
 
 test('focus initial : le champ utilisateur est le premier point d’entrée', async ({ page }) => {
@@ -212,9 +232,7 @@ test('le login ne contient aucune violation axe critique ou sérieuse', async ({
 
 		const report = await runAxe(page);
 		const blocking = report.violations
-			.filter(
-				(violation) => violation.impact === 'critical' || violation.impact === 'serious'
-			)
+			.filter((violation) => violation.impact === 'critical' || violation.impact === 'serious')
 			.map((violation) => `${violation.id}: ${violation.help} (${violation.nodes.length})`);
 
 		expect(blocking, `violations critiques ou sérieuses en ${viewport.name}`).toEqual([]);

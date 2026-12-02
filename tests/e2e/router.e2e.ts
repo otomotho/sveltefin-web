@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test';
 
+import { signInWithFixture } from './session';
+
+test.beforeEach(async ({ page }) => {
+	// Les routes utilisateur (dont #/home) passent par la garde de session (#12).
+	await signInWithFixture(page);
+});
+
 test.describe('routeur hash', () => {
 	test('canonicalise la racine en #/home sans écran blanc', async ({ page }) => {
 		await page.goto('/web/');

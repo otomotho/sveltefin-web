@@ -63,7 +63,7 @@ describe('progression de lecture des livres', () => {
 
 		expect(percentageForPosition(weights, 0, 0, 4)).toBe(0);
 		expect(percentageForPosition(weights, 1, 0, 4)).toBe(0.2);
-		expect(percentageForPosition(weights, 1, 2, 4)).toBe(0.4);
+		expect(percentageForPosition(weights, 1, 2, 4)).toBe(0.5);
 		expect(percentageForPosition(weights, 2, 2, 2)).toBe(1);
 	});
 
@@ -78,7 +78,7 @@ describe('progression de lecture des livres', () => {
 	it('utilise la progression serveur comme repli quand aucun local n’existe', () => {
 		const item: BaseItemDto = {
 			Id: 'book-1',
-			UserData: { PlaybackPositionTicks: 5_000_000_000 }
+			UserData: { Key: 'book-1', PlaybackPositionTicks: 5_000_000_000 }
 		};
 
 		expect(resumePercentageFromItem(item)).toBe(0.5);

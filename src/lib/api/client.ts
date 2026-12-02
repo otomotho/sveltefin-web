@@ -180,6 +180,12 @@ export interface JellyfinApiClient {
 		params?: Omit<LibraryApiGetItemRequest, 'itemId'>,
 		options?: ApiRequestOptions
 	): Promise<BaseItemDto>;
+	/**
+	 * `GET /Items/{id}/Download` — fichier d'un livre (EPUB, PDF…).
+	 * Même pipeline que les autres appels : timeout, abort, retry, erreurs et
+	 * trace. Le corps binaire est rendu tel quel, sans passer par `fetch`.
+	 */
+	getBookFile(itemId: string, options?: ApiRequestOptions): Promise<ArrayBuffer>;
 	getViews(
 		params?: UserViewApiGetUserViewsRequest,
 		options?: ApiRequestOptions
@@ -629,6 +635,23 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 					path: `/Items/${encodeSegment(itemId)}`,
 					query: params,
 					send: (signal) => getLibraryApi(api).getItem({ itemId, ...params }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getBookFile(itemId, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: `/Items/${encodeSegment(itemId)}/Download`,
+					// Le SDK type ce endpoint en `File` ; en `arraybuffer`, Axios rend
+					// directement les octets du livre, sans décodage JSON.
+					send: (signal) =>
+						getLibraryApi(api).getDownload(
+							{ itemId },
+							{ signal, responseType: 'arraybuffer' }
+						) as unknown as Promise<AxiosResponse<ArrayBuffer>>
 				},
 				requestOptions
 			);

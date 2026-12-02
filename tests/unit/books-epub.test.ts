@@ -20,9 +20,9 @@ describe('lecteur EPUB — ouverture de la fixture', () => {
 			direction: 'ltr'
 		});
 		expect(book.chapters.map((chapter) => chapter.href)).toEqual([
-			'chapter1.xhtml',
-			'chapter2.xhtml',
-			'chapter3.xhtml'
+			'OEBPS/chapter1.xhtml',
+			'OEBPS/chapter2.xhtml',
+			'OEBPS/chapter3.xhtml'
 		]);
 		expect(book.chapters.map((chapter) => chapter.label)).toEqual([
 			'Chapitre 1 — Le cluster',

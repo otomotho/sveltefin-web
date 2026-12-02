@@ -2,6 +2,8 @@
 	import { onMount, untrack } from 'svelte';
 
 	import { createJellyfinApiClient, type JellyfinApiClient } from '#lib/api/index.js';
+	import BookReader from '#lib/books/BookReader.svelte';
+	import { resumePercentageFromItem } from '#lib/books/progress.js';
 	import {
 		defaultStorage,
 		getLastUsedServer,
@@ -95,6 +97,10 @@
 
 	let queueMessage = $state('');
 	let queueStartIndex = $state(0);
+	let readerOpen = $state(false);
+
+	const isBook = $derived(store.item ? detailsKind(store.item) === 'book' : false);
+	const bookPercentage = $derived(resumePercentageFromItem(store.item));
 
 	/** File d'une playlist : l'ordre du rendu est celui du serveur. */
 	function playPlaylist(startIndex: number): void {
@@ -149,6 +155,7 @@
 				? (collectionId) => store.addToCollection(collectionId)
 				: undefined}
 			onPlay={() => playPlaylist(0)}
+			onRead={isBook ? () => (readerOpen = true) : undefined}
 		/>
 
 		{#if store.actionError}
@@ -189,6 +196,17 @@
 				/>
 			</div>
 		{/if}
+	{/if}
+
+	{#if readerOpen && store.item}
+		<BookReader
+			itemId={store.item.Id ?? ''}
+			title={store.item.Name ?? ''}
+			client={resolvedClient}
+			{storage}
+			initialPercentage={bookPercentage}
+			onClose={() => (readerOpen = false)}
+		/>
 	{/if}
 </div>
 

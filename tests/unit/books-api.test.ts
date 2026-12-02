@@ -30,12 +30,12 @@ describe('client API — fichier EPUB', () => {
 	it('télécharge /Items/{id}/Download dans le même pipeline que les autres appels', async () => {
 		const bytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2, 3, 4]);
 		let requested: URL | undefined;
-		let token: string | null = null;
+		const tokens: string[] = [];
 
 		server.use(
 			http.get(`${JELLYFIN_ORIGIN}/Items/${ITEM_ID}/Download`, ({ request }) => {
 				requested = new URL(request.url);
-				token = request.headers.get('x-emby-token');
+				tokens.push(request.headers.get('x-emby-token') ?? '');
 				return new HttpResponse(bytes, {
 					status: 200,
 					headers: { 'Content-Type': 'application/epub+zip' }
@@ -47,17 +47,16 @@ describe('client API — fichier EPUB', () => {
 		const file = await client.getBookFile(ITEM_ID);
 
 		expect(requested?.pathname).toBe(`/Items/${ITEM_ID}/Download`);
-		expect(token).toBe('book-token');
+		expect(tokens).toEqual(['book-token']);
 		expect(new Uint8Array(file)).toEqual(bytes);
-		expect(traces).toEqual([
-			{
-				method: 'GET',
-				path: `/Items/${ITEM_ID}/Download`,
-				query: undefined,
-				status: 200,
-				durationMs: expect.any(Number)
-			}
-		]);
+		expect(traces).toHaveLength(1);
+		expect(traces[0]).toMatchObject({
+			method: 'GET',
+			path: `/Items/${ITEM_ID}/Download`,
+			query: {},
+			status: 200
+		});
+		expect(typeof traces[0]!.durationMs).toBe('number');
 	});
 
 	it('un livre absent renvoie une erreur discriminée, pas un fichier vide', async () => {

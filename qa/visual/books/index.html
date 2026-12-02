@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Porte visuelle — livres et lecteur EPUB (#24)</title>
+		<style>
+			:root {
+				color-scheme: dark;
+				font-family: system-ui, sans-serif;
+			}
+			body {
+				margin: 0 auto;
+				max-width: 1200px;
+				padding: 24px;
+				background: #101010;
+				color: #fff;
+			}
+			h1 {
+				font-size: 28px;
+			}
+			h2 {
+				margin-top: 40px;
+				font-size: 20px;
+			}
+			.captures {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+				gap: 16px;
+			}
+			figure {
+				margin: 0;
+				padding: 12px;
+				border: 1px solid #333;
+				border-radius: 12px;
+				background: #202020;
+			}
+			img {
+				display: block;
+				width: 100%;
+				height: auto;
+				border: 1px solid #333;
+				border-radius: 8px;
+			}
+			figcaption {
+				margin-top: 8px;
+				color: #bbb;
+				font-size: 14px;
+			}
+			code {
+				color: #7fd7ff;
+			}
+		</style>
+	</head>
+	<body>
+		<h1>Porte visuelle — livres et lecteur EPUB (#24)</h1>
+		<p>
+			Captures générées par <code>tests/e2e/books.e2e.ts</code> (Chromium, fixtures
+			locales). Le lecteur est vérifié à 390 et 1440 px, y compris l'erreur EPUB et
+			le focus clavier.
+		</p>
+
+		<h2>390 × 844</h2>
+		<div class="captures">
+			<figure>
+				<img src="grille-390x844.png" alt="Grille des livres en mobile" />
+				<figcaption>Grille <code>#/books</code></figcaption>
+			</figure>
+			<figure>
+				<img src="lecteur-390x844.png" alt="Lecteur EPUB en mobile" />
+				<figcaption>Lecteur, page de texte</figcaption>
+			</figure>
+			<figure>
+				<img src="sommaire-390x844.png" alt="Table des matières en mobile" />
+				<figcaption>Table des matières</figcaption>
+			</figure>
+			<figure>
+				<img src="erreur-390x844.png" alt="Erreur EPUB en mobile" />
+				<figcaption>EPUB absent / corrompu</figcaption>
+			</figure>
+		</div>
+
+		<h2>1440 × 900</h2>
+		<div class="captures">
+			<figure>
+				<img src="grille-1440x900.png" alt="Grille des livres en desktop" />
+				<figcaption>Grille <code>#/books</code></figcaption>
+			</figure>
+			<figure>
+				<img src="lecteur-1440x900.png" alt="Lecteur EPUB en desktop" />
+				<figcaption>Lecteur, page de texte</figcaption>
+			</figure>
+			<figure>
+				<img src="sommaire-1440x900.png" alt="Table des matières en desktop" />
+				<figcaption>Table des matières</figcaption>
+			</figure>
+			<figure>
+				<img src="erreur-1440x900.png" alt="Erreur EPUB en desktop" />
+				<figcaption>EPUB absent / corrompu</figcaption>
+			</figure>
+		</div>
+
+		<h2>Focus clavier</h2>
+		<div class="captures">
+			<figure>
+				<img src="focus-clavier-1440x900.png" alt="Focus clavier dans la table des matières" />
+				<figcaption>Focus visible dans la table des matières</figcaption>
+			</figure>
+		</div>
+
+		<h2>Preuves associées</h2>
+		<ul>
+			<li>
+				<code>sandbox="allow-same-origin"</code>, sans <code>allow-scripts</code> ; la CSP
+				du chapitre interdit scripts et réseau.
+			</li>
+			<li>
+				Les <code>console.error</code> et <code>pageerror</code> sont vides sur le
+				parcours grille → fiche → lecteur → retour.
+			</li>
+			<li>
+				<code>html-validate</code> passe sur le DOM rendu du lecteur ouvert.
+			</li>
+		</ul>
+	</body>
+</html>

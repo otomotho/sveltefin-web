@@ -88,7 +88,7 @@ describe('page de bibliothèque des livres', () => {
 		const view = await renderPage();
 
 		expect(
-			await view.findByText('Aucun article n’est actuellement disponible.')
+			await view.findByText("Aucun article n'est actuellement disponible.")
 		).toBeInTheDocument();
 		expect(view.queryAllByTestId('home-card')).toHaveLength(0);
 	});

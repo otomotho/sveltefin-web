@@ -25,7 +25,7 @@ export const bookItem: BaseItemDto = {
 	ProductionYear: 2026,
 	IsFolder: false,
 	ImageTags: { Primary: 'book-cover' },
-	UserData: { Played: false, PlaybackPositionTicks: 0 }
+	UserData: { Key: BOOK_ID, Played: false, PlaybackPositionTicks: 0 }
 };
 
 function escapeXml(value: string): string {
@@ -71,19 +71,22 @@ export async function mockBooksRoutes(
 		});
 	});
 
-	await page.route(`**/Items/${BOOK_ID}`, (route) =>
-		route.fulfill({
-			status: 200,
-			contentType: 'application/json',
-			body: JSON.stringify(bookItem)
-		})
+	await page.route(
+		(url) => url.pathname === `/Items/${BOOK_ID}`,
+		(route) =>
+			route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify(bookItem)
+			})
 	);
 
-	await page.route(`**/Items/${BOOK_ID}/Images/Primary*`, (route) =>
-		route.fulfill({ status: 200, contentType: 'image/svg+xml', body: cover() })
+	await page.route(
+		(url) => url.pathname === `/Items/${BOOK_ID}/Images/Primary`,
+		(route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: cover() })
 	);
 
-	await page.route(`**/Items/${BOOK_ID}/Download`, (route) => {
+	await page.route((url) => url.pathname === `/Items/${BOOK_ID}/Download`, (route) => {
 		if (download === 'missing') {
 			return route.fulfill({ status: 404, body: 'not found' });
 		}

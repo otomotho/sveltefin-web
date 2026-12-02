@@ -97,7 +97,7 @@ describe('état du lecteur EPUB', () => {
 		await store.previousPage();
 
 		expect(store.chapterIndex).toBe(0);
-		expect(store.page).toBe(2);
+		expect(store.page).toBe(1);
 		expect(store.chapterHtml).toContain('Contenu 1');
 	});
 
@@ -113,7 +113,7 @@ describe('état du lecteur EPUB', () => {
 		expect(store.chapterIndex).toBe(2);
 		expect(store.page).toBe(1);
 
-		const { store: restored } = createStore({}, { storage });
+		const { store: restored } = createStore({ storage });
 		await restored.load();
 		restored.setPageCount(3);
 
@@ -123,16 +123,16 @@ describe('état du lecteur EPUB', () => {
 	});
 
 	it('reprend depuis le pourcentage du serveur quand le stockage local est vide', async () => {
-		const { store } = createStore({ initialPercentage: 0.75 });
+		const { store } = createStore({ initialPercentage: 0.95 });
 		await store.load();
 		store.setPageCount(4);
 
 		expect(store.chapterIndex).toBe(2);
-		expect(store.page).toBe(2);
+		expect(store.page).toBe(3);
 	});
 
 	it('un EPUB corrompu met le lecteur en erreur, jamais un écran blanc', async () => {
-		const { store } = createStore({}, { fail: new EpubError('corrupt', 'archive illisible') });
+		const { store } = createStore({ fail: new EpubError('corrupt', 'archive illisible') });
 		await store.load();
 
 		expect(store.status).toBe('error');

@@ -7,7 +7,12 @@
  * - `mixed` → `mixedViews[2]` (`LibraryTab.Mixed`) ;
  * - `homevideos` → `homeVideosViews[3]` (`LibraryTab.Videos`) ;
  * - `musicvideos` → `musicVideosViews[2]` (`LibraryTab.MusicVideos`) ;
- * - `playlists` → `playlistsViews[0]` (`LibraryTab.Playlists`).
+ * - `playlists` → `playlistsViews[0]` (`LibraryTab.Playlists`) ;
+ * - `books` → `booksViews[1]` (`LibraryTab.Books`, onglet « Livres »).
+ *
+ * La référence liste `AudioBook` et `Book` dans l'onglet livres ; notre lecteur
+ * ne traite que l'EPUB (les livres audio restent des médias audio), donc la
+ * grille ne demande que `Book`.
  *
  * Les routes nues `#/tv`, `#/movies`, `#/mixed`, `#/homevideos`, `#/musicvideos`,
  * `#/playlists` n'ont pas de `topParentId` : le périmètre est donc l'ensemble des
@@ -29,7 +34,8 @@ export type MediaGridRouteId =
 	| 'homevideos'
 	| 'boxsets'
 	| 'musicvideos'
-	| 'playlists';
+	| 'playlists'
+	| 'books';
 
 export interface MediaGridSort {
 	readonly sortBy: readonly ItemSortBy[];
@@ -55,7 +61,8 @@ export interface MediaGridRoute {
 		| 'videos'
 		| 'collections'
 		| 'musicvideos'
-		| 'playlists';
+		| 'playlists'
+		| 'books';
 	readonly includeItemTypes: readonly BaseItemKind[];
 	readonly recursive: boolean;
 	readonly defaultSortBy: readonly ItemSortBy[];
@@ -174,6 +181,15 @@ export const MEDIA_GRID_ROUTES = {
 		recursive: true,
 		defaultSortBy: ['SortName'],
 		shape: 'square'
+	},
+	books: {
+		id: 'books',
+		titleKey: 'Books',
+		viewType: 'books',
+		includeItemTypes: ['Book'],
+		recursive: true,
+		defaultSortBy: ['SortName'],
+		shape: 'portrait'
 	}
 } as const satisfies Record<MediaGridRouteId, MediaGridRoute>;
 

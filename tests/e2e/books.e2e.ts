@@ -77,7 +77,7 @@ test('livres : grille → fiche → lecteur EPUB, page tournée et position repr
 	expect(await page.evaluate(() => (window as { __epubScriptExecuted?: boolean }).__epubScriptExecuted)).toBeUndefined();
 	expect(await page.evaluate(() => (window as { __epubInlineHandler?: boolean }).__epubInlineHandler)).toBeUndefined();
 
-	await page.getByRole('button', { name: 'Suivant' }).click();
+	await page.getByTestId('book-reader').getByRole('button', { name: 'Suivant' }).click();
 	await expect.poll(async () => {
 		const chapter = await page.getByTestId('book-reader-progress').getAttribute('data-chapter-index');
 		const pageIndex = await page.getByTestId('book-reader-progress').getAttribute('data-page');
@@ -112,7 +112,7 @@ test('lecteur : table des matières, taille de police, thème et focus', async (
 		.poll(() => page.evaluate(() => document.activeElement?.textContent?.trim() ?? ''))
 		.toMatch(/Retour|Fermer/);
 
-	await page.getByRole('button', { name: 'Sommaire' }).click();
+	await page.getByTestId('book-reader').getByRole('button', { name: 'Sommaire' }).click();
 	const toc = page.getByTestId('book-reader-toc');
 	await expect(toc).toBeVisible();
 	await toc.getByRole('button', { name: 'Chapitre 3 — La reprise' }).click();
@@ -125,7 +125,7 @@ test('lecteur : table des matières, taille de police, thème et focus', async (
 	const frame = page.frameLocator('[data-testid="book-reader-page"]');
 	const paragraph = frame.locator('p').first();
 	const sizeBefore = await paragraph.evaluate((element) => getComputedStyle(element).fontSize);
-	await page.getByRole('button', { name: 'Plus grand' }).click();
+	await page.getByTestId('book-reader').getByRole('button', { name: 'Plus grand' }).click();
 	await expect
 		.poll(() => paragraph.evaluate((element) => getComputedStyle(element).fontSize))
 		.not.toBe(sizeBefore);
@@ -133,13 +133,14 @@ test('lecteur : table des matières, taille de police, thème et focus', async (
 	const backgroundBefore = await paragraph.evaluate(
 		(element) => getComputedStyle(element.ownerDocument.body).backgroundColor
 	);
-	await page.getByRole('button', { name: 'Thème' }).click();
+	await page.getByTestId('book-reader').getByRole('button', { name: 'Thème' }).click();
 	await expect
 		.poll(() =>
 			paragraph.evaluate((element) => getComputedStyle(element.ownerDocument.body).backgroundColor)
 		)
 		.not.toBe(backgroundBefore);
 
+	await page.keyboard.press('Tab');
 	const outline = await page.evaluate(() => {
 		const element = document.activeElement;
 		if (!element) return { style: 'none', width: '0px' };
@@ -210,7 +211,7 @@ test.describe('captures du lecteur', () => {
 			await page.waitForTimeout(200);
 			await page.screenshot({ path: `${SCREENSHOTS}/lecteur-${viewport.name}.png` });
 
-			await page.getByRole('button', { name: 'Sommaire' }).click();
+			await page.getByTestId('book-reader').getByRole('button', { name: 'Sommaire' }).click();
 			await expect(page.getByTestId('book-reader-toc')).toBeVisible();
 			await page.screenshot({ path: `${SCREENSHOTS}/sommaire-${viewport.name}.png` });
 		});
@@ -220,7 +221,7 @@ test.describe('captures du lecteur', () => {
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await openBookReader(page);
 		await expect(page.getByTestId('book-reader-progress')).toBeVisible();
-		await page.getByRole('button', { name: 'Sommaire' }).click();
+		await page.getByTestId('book-reader').getByRole('button', { name: 'Sommaire' }).click();
 		await page.keyboard.press('Shift+Tab');
 		await page.screenshot({ path: `${SCREENSHOTS}/focus-clavier-1440x900.png` });
 	});

@@ -40,7 +40,14 @@
 	const i18n = getI18nStore();
 
 	const title = $derived(item?.Name ?? '');
-	const parentTitle = $derived(item?.SeriesName ?? '');
+	// La référence affiche l'artiste d'album sous le titre d'un album et l'album
+	// sous le titre d'un morceau ; les séries gardent leur nom.
+	const parentTitle = $derived(
+		item?.SeriesName ??
+			(item?.Type === 'Audio' ? item.Album : undefined) ??
+			(item?.Type === 'MusicAlbum' ? item.AlbumArtist : undefined) ??
+			''
+	);
 	const year = $derived(item?.ProductionYear ?? null);
 	const played = $derived(item?.UserData?.Played === true);
 

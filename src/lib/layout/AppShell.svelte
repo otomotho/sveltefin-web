@@ -1,0 +1,117 @@
+<script lang="ts">
+	import { onMount, tick, type Snippet } from 'svelte';
+
+	import { normalizeHash } from '#lib/router/normalize.js';
+	import { getConnectionStore, type ConnectionStore } from '#lib/session/connection.svelte.js';
+
+	import AppDrawer from './AppDrawer.svelte';
+	import AppHeader from './AppHeader.svelte';
+	import type { LayoutMode } from './detect.js';
+	import { LayoutObserver } from './layout.svelte.js';
+
+	let {
+		children,
+		layout,
+		connection = getConnectionStore()
+	}: {
+		children: Snippet;
+		layout?: LayoutMode;
+		connection?: ConnectionStore;
+	} = $props();
+
+	const observer = new LayoutObserver();
+	const mode = $derived(layout ?? observer.mode);
+
+	let activePath = $state(readPath());
+	let drawerOpen = $state(false);
+	let trigger = $state<HTMLButtonElement | null>(null);
+
+	function readPath(): string {
+		return typeof window === 'undefined' ? '' : normalizeHash(window.location.hash).path;
+	}
+
+	onMount(() => {
+		const stopObserver = observer.start();
+
+		const onHashChange = (): void => {
+			activePath = readPath();
+		};
+		window.addEventListener('hashchange', onHashChange);
+
+		return () => {
+			stopObserver();
+			window.removeEventListener('hashchange', onHashChange);
+		};
+	});
+
+	function openDrawer(): void {
+		drawerOpen = true;
+	}
+
+	async function closeDrawer(): Promise<void> {
+		if (!drawerOpen) return;
+		drawerOpen = false;
+		await tick();
+		trigger?.focus();
+	}
+</script>
+
+<a
+	class="skip-link"
+	href="#main-content"
+	onclick={(event) => {
+		event.preventDefault();
+		document.getElementById('main-content')?.focus();
+	}}
+>
+	Aller au contenu
+</a>
+
+<div class="shell" data-layout={mode}>
+	<AppHeader bind:trigger {mode} {activePath} {connection} {drawerOpen} onOpenDrawer={openDrawer} />
+
+	{#if mode === 'mobile'}
+		<AppDrawer open={drawerOpen} onClose={closeDrawer} {activePath} {connection} />
+	{/if}
+
+	<main id="main-content" class="main" tabindex="-1">
+		{@render children()}
+	</main>
+</div>
+
+<style>
+	.shell {
+		display: flex;
+		flex-direction: column;
+		min-height: 100vh;
+		min-height: 100dvh;
+	}
+
+	.main {
+		flex: 1;
+		width: 100%;
+		min-width: 0;
+	}
+
+	.main:focus {
+		outline: none;
+	}
+
+	.skip-link {
+		position: fixed;
+		top: var(--space-8);
+		left: var(--space-8);
+		z-index: 200;
+		padding: var(--space-12) var(--space-16);
+		border-radius: var(--radius-sm);
+		background: var(--color-surface-raised);
+		color: var(--color-text);
+		font-weight: var(--font-weight-bold);
+		transform: translateY(-200%);
+		transition: transform var(--transition-fast);
+	}
+
+	.skip-link:focus {
+		transform: translateY(0);
+	}
+</style>

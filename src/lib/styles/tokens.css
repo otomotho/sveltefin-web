@@ -32,8 +32,21 @@
 	--radius-sm: 8px;
 	--radius-md: 12px;
 	--control-min: 44px;
+	--control-tv: 56px;
+	--header-height: 64px;
+	--header-height-tv: 72px;
+	--drawer-width: 320px;
 	--content-max: 1120px;
 	--transition-fast: 160ms ease;
+
+	/* Zones sûres iOS : encoches, barre d’état, indicateur d’accueil. */
+	--safe-area-top: env(safe-area-inset-top, 0px);
+	--safe-area-right: env(safe-area-inset-right, 0px);
+	--safe-area-bottom: env(safe-area-inset-bottom, 0px);
+	--safe-area-left: env(safe-area-inset-left, 0px);
+
+	/* Voile des surfaces modales (drawer). */
+	--color-scrim: rgb(0 0 0 / 60%);
 
 	/* Thème sombre par défaut. */
 	--color-bg: #0b0f16;

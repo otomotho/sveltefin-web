@@ -96,5 +96,12 @@ export default ts.config(
 				}
 			]
 		}
+	},
+	{
+		// Navigation du shell : liens hash du routeur #3, pas de route SvelteKit à résoudre.
+		files: ['src/lib/layout/**/*.svelte'],
+		rules: {
+			'svelte/no-navigation-without-resolve': 'off'
+		}
 	}
 );

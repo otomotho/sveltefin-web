@@ -8,6 +8,18 @@ const tokens = read('../../src/lib/styles/tokens.css');
 const appCss = read('../../src/app.css');
 const page = read('../../src/routes/+page.svelte');
 const layout = read('../../src/routes/+layout.svelte');
+const layoutSources = [
+	'../../src/lib/layout/AppShell.svelte',
+	'../../src/lib/layout/AppHeader.svelte',
+	'../../src/lib/layout/AppDrawer.svelte',
+	'../../src/lib/layout/NavLinks.svelte',
+	'../../src/lib/layout/ThemeToggle.svelte',
+	'../../src/lib/layout/UserArea.svelte',
+	'../../src/lib/layout/ConnectionRequired.svelte',
+	'../../src/lib/layout/states/ConnectionLoading.svelte',
+	'../../src/lib/layout/states/ConnectionSignedOut.svelte',
+	'../../src/lib/layout/states/ConnectionForbidden.svelte'
+].map(read);
 
 describe('tokens de design', () => {
 	it('expose l’échelle d’espacement 4 px', () => {
@@ -38,6 +50,17 @@ describe('tokens de design', () => {
 		expect(tokens).toContain('color-scheme: dark;');
 		expect(tokens).toContain('color-scheme: light;');
 	});
+
+	it('dimensionne le shell et respecte les zones sûres iOS', () => {
+		expect(tokens).toContain('--header-height: 64px;');
+		expect(tokens).toContain('--header-height-tv: 72px;');
+		expect(tokens).toContain('--control-min: 44px;');
+		expect(tokens).toContain('--control-tv: 56px;');
+		expect(tokens).toContain('--drawer-width: 320px;');
+		for (const side of ['top', 'right', 'bottom', 'left']) {
+			expect(tokens).toContain(`--safe-area-${side}: env(safe-area-inset-${side}, 0px);`);
+		}
+	});
 });
 
 describe('styles globaux', () => {
@@ -52,8 +75,8 @@ describe('styles globaux', () => {
 });
 
 describe('composants sans couleur en dur', () => {
-	it('la page et le layout n’utilisent que des tokens', () => {
-		for (const source of [page, layout]) {
+	it('la page, le layout et les composants du shell n’utilisent que des tokens', () => {
+		for (const source of [page, layout, ...layoutSources]) {
 			expect(source).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
 			expect(source).not.toMatch(/\brgba?\(/);
 			expect(source).not.toMatch(/\bhsla?\(/);

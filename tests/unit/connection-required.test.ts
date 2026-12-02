@@ -45,10 +45,7 @@ describe('ConnectionRequired — non connecté', () => {
 			expect(
 				view.getByRole('heading', { level: 1, name: /connexion requise/i })
 			).toBeInTheDocument();
-			expect(view.getByRole('link', { name: /se connecter/i })).toHaveAttribute(
-				'href',
-				'#/login'
-			);
+			expect(view.getByRole('link', { name: /se connecter/i })).toHaveAttribute('href', '#/login');
 			expect(view.queryByTestId('guarded-content')).not.toBeInTheDocument();
 			view.unmount();
 		}
@@ -65,9 +62,7 @@ describe('ConnectionRequired — session ouverte', () => {
 	it('réserve les routes admin et affiche « accès réservé »', () => {
 		const view = renderGuard('admin', connectedState(USER));
 
-		expect(
-			view.getByRole('heading', { level: 1, name: /accès réservé/i })
-		).toBeInTheDocument();
+		expect(view.getByRole('heading', { level: 1, name: /accès réservé/i })).toBeInTheDocument();
 		expect(view.getByRole('link', { name: /retour à l’accueil/i })).toHaveAttribute(
 			'href',
 			'#/home'

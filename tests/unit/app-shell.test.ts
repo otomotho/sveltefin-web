@@ -53,6 +53,7 @@ describe('AppShell — structure', () => {
 	it('n’affiche le déclencheur du drawer qu’en mobile', () => {
 		const mobile = renderShell('mobile');
 		expect(mobile.getByRole('button', { name: /ouvrir le menu/i })).toBeInTheDocument();
+		mobile.unmount();
 
 		const desktop = renderShell('desktop');
 		expect(desktop.queryByRole('button', { name: /ouvrir le menu/i })).not.toBeInTheDocument();

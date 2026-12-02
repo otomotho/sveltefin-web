@@ -44,9 +44,7 @@ describe('garde d’accès', () => {
 	it('laisse passer public quel que soit l’état', () => {
 		expect(canAccess('public', UNKNOWN_CONNECTION)).toBe(true);
 		expect(canAccess('public', disconnectedState())).toBe(true);
-		expect(canAccess('public', connectedState({ id: 'u', name: 'U', isAdmin: false }))).toBe(
-			true
-		);
+		expect(canAccess('public', connectedState({ id: 'u', name: 'U', isAdmin: false }))).toBe(true);
 	});
 
 	it('refuse user et admin sans session', () => {
@@ -61,9 +59,7 @@ describe('garde d’accès', () => {
 	});
 
 	it('réserve admin aux administrateurs', () => {
-		expect(canAccess('admin', connectedState({ id: 'u', name: 'U', isAdmin: false }))).toBe(
-			false
-		);
+		expect(canAccess('admin', connectedState({ id: 'u', name: 'U', isAdmin: false }))).toBe(false);
 		expect(canAccess('admin', connectedState({ id: 'a', name: 'A', isAdmin: true }))).toBe(true);
 	});
 });

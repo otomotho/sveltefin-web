@@ -12,9 +12,7 @@ test.describe('routeur hash', () => {
 		await page.goto('/web/');
 
 		await expect(page).toHaveURL(/\/web\/#\/home$/);
-		await expect(
-			page.getByRole('heading', { level: 1, name: /squelette prêt pour la parité/i })
-		).toBeVisible();
+		await expect(page.getByTestId('home-page')).toBeVisible();
 	});
 
 	test('normalise les bang redirects #!/', async ({ page }) => {
@@ -91,9 +89,7 @@ test.describe('routeur hash', () => {
 
 	test('navigue en arrière et en avant avec le bouton du navigateur', async ({ page }) => {
 		await page.goto('/web/#/home');
-		await expect(
-			page.getByRole('heading', { level: 1, name: /squelette prêt pour la parité/i })
-		).toBeVisible();
+		await expect(page.getByTestId('home-page')).toBeVisible();
 
 		await page.evaluate(() => {
 			window.location.hash = '#/movies';
@@ -101,9 +97,7 @@ test.describe('routeur hash', () => {
 		await expect(page.getByTestId('route-placeholder')).toHaveAttribute('data-route-id', 'movies');
 
 		await page.evaluate(() => window.history.back());
-		await expect(
-			page.getByRole('heading', { level: 1, name: /squelette prêt pour la parité/i })
-		).toBeVisible();
+		await expect(page.getByTestId('home-page')).toBeVisible();
 
 		await page.evaluate(() => window.history.forward());
 		await expect(page.getByTestId('route-placeholder')).toHaveAttribute('data-route-id', 'movies');
@@ -125,9 +119,7 @@ test.describe('routeur hash', () => {
 		await page.getByRole('link', { name: /retour à l’accueil/i }).click();
 
 		await expect(page).toHaveURL(/#\/home$/);
-		await expect(
-			page.getByRole('heading', { level: 1, name: /squelette prêt pour la parité/i })
-		).toBeVisible();
+		await expect(page.getByTestId('home-page')).toBeVisible();
 		expect(
 			await page.evaluate(
 				() => (window as unknown as { __sveltefinMarker?: string }).__sveltefinMarker
@@ -155,9 +147,7 @@ test.describe('routeur hash', () => {
 	test('restaure la position de scroll au retour', async ({ page }) => {
 		await page.setViewportSize({ width: 390, height: 400 });
 		await page.goto('/web/#/home');
-		await expect(
-			page.getByRole('heading', { level: 1, name: /squelette prêt pour la parité/i })
-		).toBeVisible();
+		await expect(page.getByTestId('home-page')).toBeVisible();
 
 		await page.evaluate(() => window.scrollTo(0, 300));
 		await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
@@ -168,9 +158,7 @@ test.describe('routeur hash', () => {
 		await expect(page.getByTestId('route-placeholder')).toHaveAttribute('data-route-id', 'movies');
 
 		await page.evaluate(() => window.history.back());
-		await expect(
-			page.getByRole('heading', { level: 1, name: /squelette prêt pour la parité/i })
-		).toBeVisible();
+		await expect(page.getByTestId('home-page')).toBeVisible();
 		await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThanOrEqual(250);
 	});
 });

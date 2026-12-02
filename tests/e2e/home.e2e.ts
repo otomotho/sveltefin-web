@@ -1,17 +1,34 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync, readFileSync } from 'node:fs';
-import { messagesOf, createHtmlValidator } from '../helpers/html';
-import { signInWithFixture } from './session';
+
+import { createHtmlValidator, messagesOf } from '../helpers/html';
+import { mockHomeRoutes, signInWithFixture } from './session';
 
 const BUILD_INDEX = 'build/index.html';
 const SCREENSHOTS = 'qa/visual/home';
+const SECTION_IDS = [
+	'smalllibrarytiles',
+	'resume',
+	'nextup',
+	'latest:11111111111111111111111111111111',
+	'latest:22222222222222222222222222222222',
+	'latest:33333333333333333333333333333333'
+];
 
-// Depuis la garde de session (#12), l'accueil exige un utilisateur connecté.
-test.beforeEach(async ({ page }) => {
-	await signInWithFixture(page);
-});
+const HOME_HEADINGS = [
+	'Mes médias',
+	'Continuer de regarder',
+	'À suivre',
+	'Films, ajouts récents',
+	'Séries, ajouts récents',
+	'Musique, ajouts récents'
+];
 
-test('le build statique se charge sans serveur de dev ni requête externe', async ({ page }) => {
+function watchConsole(page: import('@playwright/test').Page): {
+	consoleErrors: string[];
+	pageErrors: string[];
+	externalRequests: string[];
+} {
 	const consoleErrors: string[] = [];
 	const pageErrors: string[] = [];
 	const externalRequests: string[] = [];
@@ -25,21 +42,94 @@ test('le build statique se charge sans serveur de dev ni requête externe', asyn
 		if (!url.startsWith('http://127.0.0.1:4173/')) externalRequests.push(url);
 	});
 
-	await page.goto('/web/');
+	return { consoleErrors, pageErrors, externalRequests };
+}
 
-	await expect(page).toHaveTitle(/Sveltefin — Squelette/);
-	await expect(
-		page.getByRole('heading', { level: 1, name: /squelette prêt pour la parité/i })
-	).toBeVisible();
+// Depuis la garde de session (#12), l'accueil exige un utilisateur connecté.
+test.beforeEach(async ({ page }) => {
+	await signInWithFixture(page);
+});
+
+test('affiche les sections de la référence, dans l’ordre, sans erreur console', async ({
+	page
+}) => {
+	const { consoleErrors, pageErrors, externalRequests } = watchConsole(page);
+
+	await page.goto('/web/#/home');
+	await expect(page.getByTestId('home-page')).toBeVisible();
+
+	for (const heading of HOME_HEADINGS) {
+		await expect(page.getByRole('heading', { level: 2, name: heading })).toBeVisible();
+	}
+
+	const sections = page.getByTestId('home-section');
+	await expect(sections).toHaveCount(SECTION_IDS.length);
+	expect(
+		await sections.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-section-id')))
+	).toEqual(SECTION_IDS);
 
 	expect(consoleErrors).toEqual([]);
 	expect(pageErrors).toEqual([]);
 	expect(externalRequests).toEqual([]);
 });
 
+test('chaque carte est un lien vers #/details?id=…', async ({ page }) => {
+	await page.goto('/web/#/home');
+	await expect(page.getByTestId('home-page')).toBeVisible();
+
+	const cards = page.getByTestId('home-card');
+	await expect(cards.first()).toBeVisible();
+	const hrefs = await cards.evaluateAll((nodes) =>
+		nodes.map((node) => node.getAttribute('href') ?? '')
+	);
+
+	expect(hrefs.length).toBeGreaterThan(0);
+	expect(hrefs.every((href) => /^#\/details\?id=[^&]+$/.test(href))).toBe(true);
+
+	await cards.first().click();
+	await expect(page).toHaveURL(/#\/details\?id=.+$/);
+});
+
+test('un clic sur une carte de reprise ouvre la page détails attendue par #28', async ({
+	page
+}) => {
+	await page.goto('/web/#/home');
+	const resumeSection = page.locator('[data-section-id="resume"]');
+	await expect(resumeSection).toBeVisible();
+
+	const matrix = resumeSection.getByRole('link', { name: /the matrix/i });
+	await expect(matrix).toHaveAttribute('href', '#/details?id=7a6b5c4d3e2f10908172a3b4c5d6e7f8');
+	await matrix.click();
+	await expect(page).toHaveURL(/#\/details\?id=7a6b5c4d3e2f10908172a3b4c5d6e7f8$/);
+});
+
+test('aucun layout shift mesurable après l’arrivée des données', async ({ page }) => {
+	await page.addInitScript(() => {
+		(window as unknown as { __cls?: number }).__cls = 0;
+		new PerformanceObserver((list) => {
+			for (const entry of list.getEntries()) {
+				const shift = entry as PerformanceEntry & { hadRecentInput?: boolean; value?: number };
+				if (!shift.hadRecentInput) {
+					(window as unknown as { __cls?: number }).__cls =
+						((window as unknown as { __cls?: number }).__cls ?? 0) + (shift.value ?? 0);
+				}
+			}
+		}).observe({ type: 'layout-shift', buffered: true });
+	});
+
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto('/web/#/home');
+	await expect(page.getByRole('heading', { level: 2, name: 'Mes médias' })).toBeVisible();
+	await page.waitForLoadState('networkidle');
+	await page.waitForTimeout(300);
+
+	const cls = await page.evaluate(() => (window as unknown as { __cls?: number }).__cls ?? 0);
+	expect(cls).toBeLessThan(0.02);
+});
+
 test('le DOM rendu passe html-validate sans erreur', async ({ page }) => {
-	await page.goto('/web/');
-	await expect(page).toHaveTitle(/Sveltefin — Squelette/);
+	await page.goto('/web/#/home');
+	await expect(page.getByRole('heading', { level: 2, name: 'Mes médias' })).toBeVisible();
 
 	const report = await createHtmlValidator({ frameworkShell: true }).validateString(
 		await page.content()
@@ -49,58 +139,11 @@ test('le DOM rendu passe html-validate sans erreur', async ({ page }) => {
 	expect(report.valid).toBe(true);
 });
 
-test('les assets du fallback sont relatifs', () => {
-	const index = readFileSync(BUILD_INDEX, 'utf8');
-
-	expect(index).not.toMatch(/(?:src|href)="\/(?!\/)/);
-	expect(index).not.toMatch(/import\("\/_app\//);
-	expect(index).toMatch(/href="_app\//);
-	expect(index).toMatch(/import\("\.\/_app\//);
-});
-
-test('le build se charge sous /web avec zéro asset en 404', async ({ page }) => {
-	const failures: string[] = [];
-	page.on('response', (response) => {
-		if (response.status() >= 400) failures.push(`${response.status()} ${response.url()}`);
-	});
-
-	await page.goto('/web/');
-	await expect(page).toHaveTitle(/Sveltefin — Squelette/);
-	await expect(
-		page.getByRole('heading', { level: 1, name: /squelette prêt pour la parité/i })
-	).toBeVisible();
-	await page.waitForLoadState('networkidle');
-
-	expect(failures).toEqual([]);
-});
-
-test('le thème se bascule au clavier et reste focus visible', async ({ page }) => {
-	await page.goto('/web/');
-
-	const toggle = page.getByRole('button', { name: /thème/i });
-	await expect(toggle).toBeVisible();
-	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-
-	// Le bandeau précède le bouton dans l'ordre de tabulation : on l'atteint au clavier,
-	// pas par programme, pour vérifier le focus visible réel.
-	for (let index = 0; index < 12; index += 1) {
-		await page.keyboard.press('Tab');
-		if (await toggle.evaluate((element) => element === document.activeElement)) break;
-	}
-	await expect(toggle).toBeFocused();
-
-	await page.keyboard.press('Enter');
-	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-	await expect(toggle).toHaveAccessibleName(/thème sombre/i);
-});
-
 test('aucun débordement horizontal aux trois largeurs', async ({ page }) => {
 	for (const width of [390, 1440, 1920]) {
 		await page.setViewportSize({ width, height: 900 });
-		await page.goto('/web/');
-		await expect(
-			page.getByRole('heading', { level: 1, name: /squelette prêt pour la parité/i })
-		).toBeVisible();
+		await page.goto('/web/#/home');
+		await expect(page.getByRole('heading', { level: 2, name: 'Mes médias' })).toBeVisible();
 
 		const overflow = await page.evaluate(
 			() => document.documentElement.scrollWidth - document.documentElement.clientWidth
@@ -109,39 +152,84 @@ test('aucun débordement horizontal aux trois largeurs', async ({ page }) => {
 	}
 });
 
-test.describe('captures de la porte visuelle', () => {
+test('les assets du fallback sont relatifs', () => {
+	const index = readFileSync(BUILD_INDEX, 'utf8');
+
+	expect(index).not.toMatch(/(?:src|href)="\/(?!\/)/);
+	expect(index).not.toMatch(/import\("\/(?:_app|web)\//);
+	expect(index).toMatch(/href="_app\//);
+	expect(index).toMatch(/import\("\.\/_app\//);
+});
+
+test.describe('porte visuelle', () => {
+	mkdirSync(SCREENSHOTS, { recursive: true });
+
 	const viewports = [
 		{ name: 'mobile-390x844', width: 390, height: 844 },
 		{ name: 'desktop-1440x900', width: 1440, height: 900 },
 		{ name: 'tv-1920x1080', width: 1920, height: 1080 }
 	];
 
-	mkdirSync(SCREENSHOTS, { recursive: true });
-
 	for (const viewport of viewports) {
-		test(`${viewport.name}`, async ({ page }) => {
+		test(`chargé ${viewport.name}`, async ({ page }) => {
 			await page.setViewportSize({ width: viewport.width, height: viewport.height });
-			await page.goto('/web/');
-			await expect(
-				page.getByRole('heading', { level: 1, name: /squelette prêt pour la parité/i })
-			).toBeVisible();
+			await page.goto('/web/#/home');
+			await expect(page.getByRole('heading', { level: 2, name: 'Mes médias' })).toBeVisible();
+			await page.waitForLoadState('networkidle');
+			await page.waitForTimeout(200);
 
 			await page.screenshot({ path: `${SCREENSHOTS}/${viewport.name}.png` });
 		});
 	}
 
-	test('focus-clavier-1440x900', async ({ page }) => {
+	test('chargement squelette 390x844', async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await mockHomeRoutes(page);
+		await page.route('**/UserViews**', async (route) => {
+			await new Promise((resolve) => setTimeout(resolve, 2_500));
+			await route.continue();
+		});
+
+		await page.goto('/web/#/home');
+		await expect(page.getByTestId('home-skeleton-card').first()).toBeVisible();
+		await page.screenshot({ path: `${SCREENSHOTS}/chargement-mobile-390x844.png` });
+	});
+
+	test('erreur d’une section 1440x900', async ({ page }) => {
 		await page.setViewportSize({ width: 1440, height: 900 });
-		await page.goto('/web/');
-		const toggle = page.getByRole('button', { name: /thème/i });
-		await expect(toggle).toBeVisible();
+		await page.route('**/Shows/NextUp**', (route) =>
+			route.fulfill({
+				status: 500,
+				contentType: 'application/json',
+				body: JSON.stringify({ message: 'boom' })
+			})
+		);
 
-		for (let index = 0; index < 12; index += 1) {
+		await page.goto('/web/#/home');
+		await expect(page.getByTestId('home-page')).toBeVisible();
+		await expect(page.getByRole('alert')).toBeVisible();
+		await expect(page.getByRole('heading', { level: 2, name: 'Mes médias' })).toBeVisible();
+		await expect(
+			page.getByRole('heading', { level: 2, name: 'Continuer de regarder' })
+		).toBeVisible();
+
+		await page.screenshot({ path: `${SCREENSHOTS}/erreur-section-1440x900.png` });
+	});
+
+	test('focus-clavier 1440x900', async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.goto('/web/#/home');
+		await expect(page.getByTestId('home-card').first()).toBeVisible();
+
+		for (let index = 0; index < 40; index += 1) {
 			await page.keyboard.press('Tab');
-			if (await toggle.evaluate((element) => element === document.activeElement)) break;
+			const focused = await page.evaluate(
+				() => document.activeElement?.getAttribute('data-testid') ?? ''
+			);
+			if (focused === 'home-card') break;
 		}
-		await expect(toggle).toBeFocused();
 
+		await expect(page.getByTestId('home-card').first()).toBeFocused();
 		await page.screenshot({ path: `${SCREENSHOTS}/focus-clavier-1440x900.png` });
 	});
 });

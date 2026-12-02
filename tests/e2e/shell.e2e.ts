@@ -241,9 +241,7 @@ test.describe('captures de la porte visuelle', () => {
 		test(`${viewport.name}`, async ({ page }) => {
 			await page.setViewportSize({ width: viewport.width, height: viewport.height });
 			await page.goto('/web/');
-			await expect(
-				page.getByRole('heading', { level: 1, name: /squelette prêt pour la parité/i })
-			).toBeVisible();
+			await expect(page.getByTestId('home-page')).toBeVisible();
 
 			await page.screenshot({ path: `${SCREENSHOTS}/${viewport.name}.png` });
 		});

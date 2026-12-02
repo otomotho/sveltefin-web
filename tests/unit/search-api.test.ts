@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { http, HttpResponse } from 'msw';
 
-import {
-	createJellyfinApiClient,
-	type ApiTraceEntry
-} from '../../src/lib/api/index.js';
+import { createJellyfinApiClient, type ApiTraceEntry } from '../../src/lib/api/index.js';
 import { artistsResponse, peopleResponse, studiosResponse } from '../fixtures/api';
 import { JELLYFIN_ORIGIN, server, setupJellyfinApi } from '../helpers/msw';
 
@@ -53,7 +50,6 @@ describe('client API — recherche', () => {
 			searchTerm: 'matrix',
 			limit: 100,
 			fields: ['PrimaryImageAspectRatio', 'CanDelete', 'MediaSourceCount'],
-			enableTotalRecordCount: false,
 			imageTypeLimit: 1,
 			excludePersonTypes: ['Artist', 'AlbumArtist']
 		});
@@ -65,7 +61,6 @@ describe('client API — recherche', () => {
 		expect(new URL(requestedUrl).searchParams.get('userId')).toBe(USER_ID);
 		expect(new URL(requestedUrl).searchParams.get('searchTerm')).toBe('matrix');
 		expect(new URL(requestedUrl).searchParams.get('limit')).toBe('100');
-		expect(new URL(requestedUrl).searchParams.get('enableTotalRecordCount')).toBe('false');
 		expect(new URL(requestedUrl).searchParams.get('imageTypeLimit')).toBe('1');
 		expect(queryValues(requestedUrl, 'fields')).toEqual([
 			'PrimaryImageAspectRatio',

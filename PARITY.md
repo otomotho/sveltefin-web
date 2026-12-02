@@ -186,7 +186,7 @@
 | `getServerTime` | method | 1 fichier | #10 | non couvert | `src/plugins/syncPlay/core/timeSync/TimeSyncServer.js` |
 | `getSessions` | method | 3 fichiers | #10 | non couvert | `src/components/playerstats/playerstats.js` |
 | `getSimilarItems` | method | 1 fichier | #10 | couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
-| `getStudios` | method | 1 fichier | #10 | non couvert | `src/apps/legacy/controllers/shows/tvstudios.js` |
+| `getStudios` | method | 1 fichier | #10 | couvert | `src/apps/legacy/controllers/shows/tvstudios.js` |
 | `getSyncPlayGroups` | method | 1 fichier | #41 | non couvert | `src/plugins/syncPlay/ui/groupSelectionMenu.js` |
 | `getSystemInfo` | method | 1 fichier | #10 | non couvert | `src/components/playbackSettings/playbackSettings.js` |
 | `getUrl` | method | 10 fichiers | #10 | non couvert | `src/apps/wizard/controllers/finish/index.js` |

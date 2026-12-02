@@ -40,13 +40,16 @@ issues:
       `src/lib/jellyfin-apiclient/connectionManager.js`, `src/utils/dashboard.js` (config.json).
 
       ## Périmètre
-      - serveurs de `config.json` en priorité, puis découverte LAN (UDP 7359), puis URL manuelle ;
+      - serveurs de `config.json` en priorité, puis pont `window.NativeShell.findServers()`
+        **si présent** (apps natives encapsulées), puis URL manuelle ;
+      - **pas de découverte UDP** : impossible en navigateur, et absente du client web de
+        référence (`connectionManager.findServers` délègue à NativeShell) ;
       - persistance multi-serveurs (`jellyfin_credentials` et clés compatibles) ;
       - validation d'un serveur (`/System/Info/Public`), version minimale, adresse publique/locale ;
       - bascule de serveur sans perdre la session des autres.
 
       ## Critères d'acceptation
-      - [ ] Tests unitaires de résolution (config, découverte, manuel, échecs)
+      - [ ] Tests unitaires de résolution (config, NativeShell mocké, manuel, échecs)
       - [ ] Migration d'un `localStorage` de référence (fixture réelle) sans perte
       - [ ] Un serveur injoignable ne bloque pas l'ajout d'un autre
       - [ ] Aucun secret loggé

@@ -37,7 +37,8 @@
 		onToggleFavorite,
 		onTogglePlayed,
 		onAddToCollection,
-		onPlay
+		onPlay,
+		onRead
 	}: {
 		item: BaseItemDto;
 		client: JellyfinApiClient | null;
@@ -53,6 +54,8 @@
 		onAddToCollection?: (collectionId: string) => void;
 		/** Playlist : « Lire » démarre la file locale au lieu d'ouvrir le lecteur. */
 		onPlay?: () => void;
+		/** Livre : « Lire » ouvre le lecteur EPUB au lieu du lecteur vidéo. */
+		onRead?: () => void;
 	} = $props();
 
 	const i18n = getI18nStore();
@@ -79,6 +82,7 @@
 
 	const resumable = $derived(isResumable(item));
 	const isPlaylist = $derived(detailsKind(item) === 'playlist');
+	const isBook = $derived(detailsKind(item) === 'book');
 	const playHref = $derived(playbackHref(item));
 	const trailerHrefValue = $derived(trailerId ? trailerHref(trailerId) : null);
 	const cast = $derived(topCast(item));
@@ -191,7 +195,11 @@
 				{/if}
 
 				<div class="actions" role="group" aria-label={i18n.t('App.DetailsActions')}>
-					{#if isPlaylist}
+					{#if isBook}
+						<button class="action primary" type="button" onclick={() => onRead?.()}>
+							{i18n.t('Play')}
+						</button>
+					{:else if isPlaylist}
 						<button class="action primary" type="button" onclick={() => onPlay?.()}>
 							{i18n.t('Play')}
 						</button>

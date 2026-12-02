@@ -54,6 +54,14 @@
 	--color-scrim: rgb(0 0 0 / 60%);
 
 	/*
+	 * Papier du lecteur EPUB « clair » : indépendant du thème de l'application pour
+	 * que le livre reste lisible même dans un thème sombre. Le mode sombre du
+	 * lecteur réutilise --color-bg / --color-text.
+	 */
+	--reader-light-bg: #f7f3e8;
+	--reader-light-text: #1c1c1c;
+
+	/*
 	 * Thème sombre par défaut, aligné sur la référence jellyfin-web
 	 * (`_base/_palette.scss`). Les thèmes explicites vivent dans src/themes/*.css.
 	 */

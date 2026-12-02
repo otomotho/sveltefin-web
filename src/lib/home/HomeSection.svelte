@@ -22,19 +22,13 @@
 
 	const i18n = getI18nStore();
 
-	const titleId = $derived(
-		`home-section-title-${section.key.replace(/[^a-zA-Z0-9_-]/g, '-')}`
-	);
+	const titleId = $derived(`home-section-title-${section.key.replace(/[^a-zA-Z0-9_-]/g, '-')}`);
 	const title = $derived.by(() => {
 		const descriptor = sectionTitle(section.spec);
-		return descriptor.params
-			? i18n.t(descriptor.key, descriptor.params)
-			: i18n.t(descriptor.key);
+		return descriptor.params ? i18n.t(descriptor.key, descriptor.params) : i18n.t(descriptor.key);
 	});
 
-	const visible = $derived(
-		section.status !== 'ready' || section.items.length > 0
-	);
+	const visible = $derived(section.status !== 'ready' || section.items.length > 0);
 
 	function shapeForItem(spec: HomeSectionSpec): CardShape {
 		if (spec.kind === 'libraryTiles' || spec.kind === 'libraryButtons') return 'backdrop';
@@ -81,9 +75,7 @@
 	}
 
 	const shape = $derived(skeletonShape(section.spec));
-	const skeletonIndexes = $derived(
-		Array.from({ length: SKELETON_COUNT }, (_, index) => index)
-	);
+	const skeletonIndexes = $derived(Array.from({ length: SKELETON_COUNT }, (_, index) => index));
 </script>
 
 {#if visible}
@@ -108,11 +100,7 @@
 			</div>
 		{:else if section.status === 'error'}
 			<div class="section-error">
-				<ErrorState
-					error={section.error}
-					headingLevel={3}
-					onRetry={() => onRetry(section.key)}
-				/>
+				<ErrorState error={section.error} headingLevel={3} onRetry={() => onRetry(section.key)} />
 			</div>
 		{:else}
 			<div class="row">
@@ -122,8 +110,9 @@
 						shape={shapeForItem(section.spec)}
 						baseUrl={client?.baseUrl ?? ''}
 						accessToken={client?.accessToken}
-						compact={section.spec.kind === 'libraryTiles' ||
-							section.spec.kind === 'libraryButtons'}
+						compact={section.spec.kind === 'libraryTiles' || section.spec.kind === 'libraryButtons'}
+						library={section.spec.kind === 'libraryTiles' || section.spec.kind === 'libraryButtons'}
+						collectionType={item.CollectionType}
 					/>
 				{/each}
 			</div>
@@ -165,12 +154,27 @@
 		gap: var(--space-16);
 		overflow-x: auto;
 		overscroll-behavior-x: contain;
+		padding-right: var(--space-24);
+		scroll-padding-inline: var(--space-16);
 		scroll-snap-type: x proximity;
 		scrollbar-width: thin;
 	}
 
 	.row > :global(*) {
 		scroll-snap-align: start;
+	}
+
+	@media (max-width: 767px) {
+		.row {
+			/* La carte suivante dépasse volontairement : le fondu rend le peek
+			   lisible au lieu d'une coupe nette sur le bord du viewport. */
+			mask-image: linear-gradient(
+				to right,
+				var(--color-text) 0,
+				var(--color-text) calc(100% - var(--space-32)),
+				transparent 100%
+			);
+		}
 	}
 
 	@media (min-width: 640px) {

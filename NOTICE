@@ -16,6 +16,11 @@ Sveltefin-web est distribué sous **GPL-2.0-or-later** (voir `LICENSE`).
   (`getReadableSize`, unités `KiB`/`MiB`/`GiB`) est reproduit pour rester fidèle à
   l'affichage de la référence.
 
+- **Pictogrammes de bibliothèque** — les tracés SVG de `src/lib/home/library-icon.ts` sont
+  repris du jeu **Google Material Icons** (Apache-2.0), `material-design-icons/24px.svg`,
+  via la correspondance `getLibraryIcon` de `src/utils/image.ts`. Seuls les pictogrammes
+  utilisés par l'accueil sont embarqués.
+
 ## Dépendances
 
 - `@jellyfin/sdk` 1.0.2 — MPL-2.0.

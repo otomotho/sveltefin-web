@@ -95,6 +95,20 @@ test('chaque carte est un lien vers #/details?id=…', async ({ page }) => {
 	await expect(page).toHaveURL(/#\/details\?id=.+$/);
 });
 
+test('une affiche en échec bascule sur le monogramme, jamais une boîte vide', async ({ page }) => {
+	await page.route('**/Items/7a6b5c4d3e2f10908172a3b4c5d6e7f8/Images/**', (route) =>
+		route.fulfill({ status: 404, body: '' })
+	);
+
+	await page.goto('/web/#/home');
+	const card = page
+		.locator('[data-section-id="resume"]')
+		.getByRole('link', { name: /the matrix/i });
+
+	await expect(card.locator('.card-fallback')).toHaveText('T');
+	await expect(card.locator('img')).toHaveCount(0);
+});
+
 test('un clic sur une carte de reprise ouvre la page détails attendue par #28', async ({
 	page
 }) => {

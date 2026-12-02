@@ -1,4 +1,7 @@
 import type { Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import {
 	DEMO_SERVER_ID,
@@ -20,16 +23,33 @@ const ADMIN_USER = {
 	Policy: { ...userResponse.Policy, IsAdministrator: true }
 };
 
-const IMAGE_SVG =
-	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">' +
-	'<rect width="800" height="450" fill="#202020"/>' +
-	'<rect x="24" y="24" width="752" height="402" fill="#2b2b2b"/>' +
-	'</svg>';
+const ARTWORK_DIR = join(
+	dirname(fileURLToPath(import.meta.url)),
+	'..',
+	'..',
+	'qa',
+	'fixtures',
+	'artwork',
+	'e2e'
+);
+
+/**
+ * Affiches réelles des fixtures (PNG générés par `qa/fixtures/make-artwork.py`).
+ * Elles sont produites par le même générateur que les affiches attachées au
+ * serveur QA par `qa/provision.mjs` : la porte visuelle montre de vraies images,
+ * jamais un rectangle neutre. Les vues de bibliothèque n'ont pas d'image (icône).
+ */
+const ARTWORK_BY_ITEM: ReadonlyMap<string, string> = new Map([
+	['3f2b1a4c5d6e7f8091a2b3c4d5e6f708', 'dune-part-two.png'],
+	['7a6b5c4d3e2f10908172a3b4c5d6e7f8', 'the-matrix.png'],
+	['5e4d3c2b1a09182736455463728190a1', 'severance.png'],
+	['d1c2b3a495867768594a3b2c1d0e9f8a', 'random-access-memories.png']
+]);
 
 /**
  * Réponses de l'accueil de fixtures (mêmes données que les tests unitaires).
- * Une route d'image rend un SVG neutre : le rendu et la géométrie sont réels,
- * sans dépendre d'un serveur Jellyfin.
+ * Les images servies sont les affiches committées, avec un 404 explicite pour
+ * un identifiant inconnu (ce qui exerce le repli des cartes).
  */
 export async function mockHomeRoutes(page: Page): Promise<void> {
 	await page.route(`${ORIGIN}/UserViews**`, (route) =>
@@ -76,9 +96,18 @@ export async function mockHomeRoutes(page: Page): Promise<void> {
 			body: JSON.stringify(latestForView(parentId))
 		});
 	});
-	await page.route('**/Images/**', (route) =>
-		route.fulfill({ status: 200, contentType: 'image/svg+xml', body: IMAGE_SVG })
-	);
+	await page.route('**/Images/**', (route) => {
+		const itemId = /\/Items\/([^/]+)\/Images\//.exec(new URL(route.request().url()).pathname)?.[1];
+		const file = itemId ? ARTWORK_BY_ITEM.get(itemId) : undefined;
+
+		if (!file) return route.fulfill({ status: 404, body: '' });
+
+		return route.fulfill({
+			status: 200,
+			contentType: 'image/png',
+			body: readFileSync(join(ARTWORK_DIR, file))
+		});
+	});
 }
 
 /**

@@ -3,6 +3,7 @@
 	import type { BaseItemDto } from '#lib/api/index.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 
+	import LibraryIcon from './LibraryIcon.svelte';
 	import { cardImage, imageDimensions, imageUrl, type CardShape } from './image.js';
 
 	let {
@@ -11,7 +12,9 @@
 		baseUrl = '',
 		accessToken,
 		skeleton = false,
-		compact = false
+		compact = false,
+		library = false,
+		collectionType = null
 	}: {
 		item?: BaseItemDto;
 		shape?: CardShape;
@@ -20,6 +23,9 @@
 		skeleton?: boolean;
 		/** Tuile de bibliothèque : titre seul, sans ligne série/année. */
 		compact?: boolean;
+		/** Vue de bibliothèque : repli sur l'icône de type, comme la référence. */
+		library?: boolean;
+		collectionType?: string | null;
 	} = $props();
 
 	const i18n = getI18nStore();
@@ -44,11 +50,13 @@
 	const progress = $derived(Math.round(Math.max(0, Math.min(100, percentage))));
 
 	const image = $derived(item ? cardImage(item, shape) : null);
-	const source = $derived(
-		image && baseUrl ? imageUrl(baseUrl, accessToken, image, shape) : null
-	);
+	const source = $derived(image && baseUrl ? imageUrl(baseUrl, accessToken, image, shape) : null);
 	const dimensions = $derived(imageDimensions(shape));
 	const initial = $derived(title.trim().charAt(0).toUpperCase());
+	// Une image qui échoue (404/401) ne laisse jamais une boîte vide : on revient
+	// au monogramme (média) ou à l'icône de type (bibliothèque).
+	let failedSource = $state<string | null>(null);
+	const showImage = $derived(source !== null && source !== failedSource);
 	const href = $derived(`#/details?id=${encodeURIComponent(item?.Id ?? '')}`);
 </script>
 
@@ -80,7 +88,7 @@
 		data-context-menu-anchor={item?.Id}
 	>
 		<span class="card-art" class:portrait={shape === 'portrait'} class:square={shape === 'square'}>
-			{#if source}
+			{#if showImage && source}
 				<img
 					class="card-image"
 					src={source}
@@ -89,17 +97,18 @@
 					height={dimensions.height}
 					loading="lazy"
 					decoding="async"
+					onerror={() => {
+						if (source) failedSource = source;
+					}}
 				/>
+			{:else if library}
+				<LibraryIcon {collectionType} />
 			{:else}
 				<span class="card-fallback" aria-hidden="true">{initial}</span>
 			{/if}
 
 			{#if !played && progress > 0}
-				<progress
-					class="progress"
-					aria-label={`${title} — ${progress}%`}
-					value={progress}
-					max={100}
+				<progress class="progress" aria-label={`${title} — ${progress}%`} value={progress} max={100}
 				></progress>
 				<span class="visually-hidden">{progress}%</span>
 			{/if}

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,6 +16,8 @@ const ARTWORK_DIR = join(
 	'artwork',
 	'e2e'
 );
+
+const GRID_ARTWORK_DIR = join(ARTWORK_DIR, 'grid');
 
 export type GridRoute = 'movies' | 'mixed' | 'homevideos';
 
@@ -73,7 +75,7 @@ function routeForRequest(includeTypes: string): GridRoute {
  * vraie page : `/Items` sans `parentId`, une page de 100, `TotalRecordCount`.
  */
 export async function mockMediaGridRoutes(page: Page): Promise<void> {
-	const artwork = readFileSync(join(ARTWORK_DIR, 'the-matrix.png'));
+	const fallbackArtwork = readFileSync(join(ARTWORK_DIR, 'the-matrix.png'));
 
 	await page.route((url) => url.pathname === '/Items', (route) => {
 		const url = new URL(route.request().url());
@@ -94,9 +96,15 @@ export async function mockMediaGridRoutes(page: Page): Promise<void> {
 		});
 	});
 
-	await page.route('**/Items/*/Images/**', (route) =>
-		route.fulfill({ status: 200, contentType: 'image/png', body: artwork })
-	);
+	// Une affiche par item : `make-artwork.py` génère `grid/<Id>.png` avec le
+	// titre et une teinte dérivés du nom, comme le provisioning QA.
+	await page.route('**/Items/*/Images/**', (route) => {
+		const itemId = /\/Items\/([^/]+)\/Images\//.exec(new URL(route.request().url()).pathname)?.[1];
+		const candidate = itemId ? join(GRID_ARTWORK_DIR, `${itemId}.png`) : '';
+		const body = candidate && existsSync(candidate) ? readFileSync(candidate) : fallbackArtwork;
+
+		return route.fulfill({ status: 200, contentType: 'image/png', body });
+	});
 }
 
 export function gridFixture(route: GridRoute): readonly BaseItemDto[] {

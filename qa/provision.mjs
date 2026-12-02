@@ -361,12 +361,14 @@ const REQUIRED_ITEMS = {
 };
 
 const ARTWORK_DIR = resolve(HERE, 'fixtures/artwork/qa');
+// Un fichier par item, nommé d'après son titre (`make-artwork.py`) : aucune
+// image partagée entre deux entrées de la bibliothèque.
 const ARTWORK = {
 	movie4k: 'aurora-drift.png',
 	movie1080: 'harbor-lights.png',
 	series: 'signal-lost.png',
 	album: 'open-water.png',
-	book: 'the-little-server.png',
+	book: 'the-little-server-that-could.png',
 	photo: 'harbor-sunset.png'
 };
 

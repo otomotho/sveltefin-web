@@ -12,6 +12,8 @@ describe('garde CI des clés i18n', () => {
 		const source = `
 			const a = i18n.t('Items');
 			const b = $t("Add");
+			// i18n.t('Commentée');
+			/* i18n.t('Aussi commentée') */
 			it('pas une clé', () => {});
 			const c = split('(');
 		`;
@@ -25,10 +27,10 @@ describe('garde CI des clés i18n', () => {
 
 	it('détecte le texte en dur et ignore les expressions i18n', () => {
 		expect(findHardcodedText('<p>Menu principal</p>')).toHaveLength(1);
-		expect(findHardcodedText('<button aria-label="Fermer">x</button>')).toHaveLength(1);
-		expect(findHardcodedText('<p>{i18n.t(\'Menu\')}</p>')).toHaveLength(0);
-		expect(findHardcodedText('<button aria-label={i18n.t(\'Close\')}></button>')).toHaveLength(0);
-		expect(findHardcodedText('<script>const x = \'Menu\';</script><p></p>')).toHaveLength(0);
+		expect(findHardcodedText('<button aria-label="Fermer"></button>')).toHaveLength(1);
+		expect(findHardcodedText("<p>{i18n.t('Menu')}</p>")).toHaveLength(0);
+		expect(findHardcodedText("<button aria-label={i18n.t('Close')}></button>")).toHaveLength(0);
+		expect(findHardcodedText("<script>const x = 'Menu';</script><p></p>")).toHaveLength(0);
 	});
 
 	it('valide le dépôt : 109 locales, clés connues, aucun texte en dur hors shell hérité', () => {

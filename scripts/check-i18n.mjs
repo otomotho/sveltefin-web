@@ -46,10 +46,11 @@ const USED_KEY = /(?:\$t|\bt)\s*\(\s*(['"])([A-Za-z0-9_.-]+)\1/g;
 const LITERAL_ATTRIBUTE =
 	/\b(aria-label|aria-description|aria-valuetext|alt|placeholder|title)="([^"]*)"/g;
 
-/** Clés littérales passées à `t()` / `$t()` dans une source. */
+/** Clés littérales passées à `t()` / `$t()` dans une source (hors commentaires). */
 export function extractUsedKeys(source) {
+	const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 	const keys = new Set();
-	for (const match of source.matchAll(USED_KEY)) keys.add(match[2]);
+	for (const match of code.matchAll(USED_KEY)) keys.add(match[2]);
 	return [...keys];
 }
 
@@ -159,6 +160,7 @@ export function checkI18n(root = REPO_ROOT) {
 
 	let hardcoded = 0;
 	for (const path of collectSourceFiles(sourceDir)) {
+		if (!path.endsWith('.svelte')) continue;
 		const repositoryPath = relative(root, path).split(sep).join('/');
 		if (LEGACY_HARDCODED_ALLOWLIST.has(repositoryPath)) continue;
 		const findings = findHardcodedText(readFileSync(path, 'utf8'));

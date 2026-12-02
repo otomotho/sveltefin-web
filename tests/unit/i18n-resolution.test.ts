@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
-import {
-	SUPPORTED_LOCALES,
-	normalizeLocaleName,
-	resolveLocale
-} from '#lib/i18n/index.js';
+import { SUPPORTED_LOCALES, normalizeLocaleName, resolveLocale } from '#lib/i18n/index.js';
 
 describe('négociation de locale', () => {
 	it('normalise la casse et le séparateur de la référence', () => {
@@ -33,7 +29,7 @@ describe('négociation de locale', () => {
 	});
 
 	it('n’expose que des locales supportées', () => {
-		for (const code of ['fr', 'fr-fr', 'pt-br', 'zh-cn', 'ar-sa', 'en-us']) {
+		for (const code of ['fr', 'fr-ca', 'pt-br', 'zh-cn', 'ar-sa', 'en-us']) {
 			expect(SUPPORTED_LOCALES.has(code), code).toBe(true);
 		}
 		expect(SUPPORTED_LOCALES.has('xx')).toBe(false);

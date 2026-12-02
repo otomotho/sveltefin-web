@@ -1,11 +1,7 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { tick } from 'svelte';
 
-import {
-	createI18nStore,
-	setI18nStore,
-	type Catalog
-} from '#lib/i18n/index.js';
+import { createI18nStore, setI18nStore, type Catalog } from '#lib/i18n/index.js';
 import I18nWitness from '../fixtures/I18nWitness.svelte';
 import { renderWithProviders } from '../helpers/render';
 

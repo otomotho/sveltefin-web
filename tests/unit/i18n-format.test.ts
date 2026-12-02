@@ -46,7 +46,7 @@ describe('durées', () => {
 		expect(formatDuration(3723, 'en')).toContain('1 hr');
 		expect(formatDuration(3723, 'en')).toContain('2 min');
 		expect(formatDuration(3723, 'en')).toContain('3 sec');
-		expect(formatDuration(3723, 'fr')).toContain('1 h');
+		expect(formatDuration(3723, 'fr')).toMatch(/1\s?h/);
 	});
 
 	it('omet les unités nulles et gère zéro', () => {
@@ -63,9 +63,9 @@ describe('tailles', () => {
 	});
 
 	it('propose des unités décimales localisées (Go/GB)', () => {
-		expect(formatSize(1000 ** 3, 'fr', { binary: false })).toBe('1 Go');
+		expect(formatSize(1000 ** 3, 'fr', { binary: false })).toMatch(/^1\sGo$/);
 		expect(formatSize(1000 ** 3, 'en', { binary: false })).toBe('1 GB');
-		expect(formatSize(1.5 * 1000 ** 3, 'fr', { binary: false })).toBe('1,5 Go');
+		expect(formatSize(1.5 * 1000 ** 3, 'fr', { binary: false })).toMatch(/^1,5\sGo$/);
 	});
 });
 

@@ -70,9 +70,11 @@ Ce que fait un run :
 2. démarre `jellyfin` + notre `sveltefin` (nginx statique) via les fichiers Compose de la
    parité ; aucune image de référence n'est construite ;
 3. provisionne le serveur à froid (`qa/provision.mjs`) et récupère les identifiants de test ;
-4. lance `render.mjs` dans l'image Playwright épinglée : captures, DOM, comparaison ;
+4. lance `render.mjs` dans l'image Playwright épinglée : captures, DOM, comparaison ; les
+   images d'items sont synthétiques (SVG par id) et ne touchent jamais le serveur ;
 5. valide chaque DOM avec `html-validate` (même configuration que `tests/helpers/html.ts`) ;
-6. écrit `qa/visual/report/index.html` (baseline / actuel / diff + verdicts) ;
+6. écrit `qa/visual/report/index.html` (baseline / actuel / diff + verdicts) et imprime sur
+   stdout la ligne de chaque vue en échec ;
 7. `docker compose down -v`, supprime le workdir et vérifie **zéro résidu** (conteneurs,
    volumes, réseaux, répertoire).
 
@@ -99,14 +101,14 @@ se connecte par le vrai formulaire au compte **`user`** provisionné : il porte 
 reprise / vu / favori, donc les sections « Continuer de regarder » et « À suivre » sont
 réellement exercées (le compte admin n'a pas d'historique et les laisserait vides).
 
-Les tuiles de bibliothèque sont un cas à part : Jellyfin choisit **une affiche aléatoire
-d'un item de la bibliothèque** à chaque serveur froid, et le tag change. Ce n'est pas notre
-rendu, donc le harnais remplace l'image servie par une affiche de fixture stable (une par
-bibliothèque) ; si le serveur répond 404, le 404 est conservé et c'est notre icône de repli
-qui est capturée. Les **épisodes et leur série** sont aussi stubbés avec l'affiche `Shows` :
-Jellyfin peut exposer pour eux une image extraite de la vidéo au scan, qui bouge légèrement
-d'un scan à l'autre. Les affiches des films, livres et albums restent celles du serveur
-(contenu déterministe, tag variable sans effet sur les pixels).
+**Les images sont synthétiques** (#109). Le conteneur de rendu intercepte toute requête
+`**/Items/*/Images/**` et répond un **SVG déterministe par id d'item** : teinte dérivée du
+hash de l'id, titre court, même générateur que l'e2e de la grille
+(`tests/e2e/media-grid.ts`). Aucune requête d'image réelle n'atteint le serveur, donc le
+rendu ne dépend ni de l'affiche provisionnée, ni du tag, ni de l'image extraite d'une vidéo
+au scan. Conséquence : **modifier une affiche de `qa/fixtures/artwork` ne change aucune
+baseline** ; une vue `home` ne bouge que si notre UI change. C'est ce qui rend les baselines
+indépendantes des données de fixture.
 
 | Vue | Taille | État |
 |---|---|---|
@@ -145,6 +147,11 @@ Les zones dynamiques se masquent par sélecteur dans `screen.masks[state]` : le 
 `visibility: hidden` (la géométrie est conservée) **avant** la capture, donc baseline et
 actuel sont masqués de la même façon. `login` n'en a aucune aujourd'hui (nom de serveur fixé
 par le provisioning, pas d'horloge ni de compteur).
+
+En cas d'échec, le run **imprime sur stdout** une ligne par vue fautive — `écran/vue`,
+verdict, pixels modifiés, ratio et chemin du diff — puis un récapitulatif
+(`N/M vue(s) en échec`). Le diagnostic se fait donc dans le log CI, sans télécharger
+l'artefact ; le rapport HTML reste disponible pour la revue visuelle.
 
 Deux runs consécutifs sans changement produisent un diff de **0 pixel** : le rendu tourne
 dans le même conteneur, les animations/transitions sont figées, le curseur est masqué et

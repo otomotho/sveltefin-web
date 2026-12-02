@@ -186,5 +186,22 @@ export function writeReport({ runId, payload, environment, reason }) {
 		'utf8'
 	);
 
-	return { passed, failed: failed.length };
+	return {
+		passed,
+		failed: failed.length,
+		views: views.length,
+		// One plain-object entry per failing view, so the orchestrator can print
+		// an actionable line on stdout without opening the HTML artifact.
+		failures: failed.map(({ view, verdict }) => ({
+			screen: view.screen,
+			view: view.view,
+			label: verdict.label,
+			changed: view.comparison?.changed ?? 0,
+			total: view.comparison?.total ?? 0,
+			ratio: view.comparison?.ratio ?? 0,
+			diff: view.comparison?.diff ?? null,
+			htmlErrors: (view.html?.messages ?? []).length,
+			message: view.comparison?.message ?? null
+		}))
+	};
 }

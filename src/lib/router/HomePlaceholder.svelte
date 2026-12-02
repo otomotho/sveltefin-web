@@ -1,45 +1,54 @@
+<script lang="ts">
+	import { getI18nStore } from '#lib/i18n/runtime.js';
+
+	// Identifiants techniques invariants (pas de copie d'interface à traduire).
+	const STACK = 'SvelteKit 3.4.1 · Svelte 5 · Vite 8';
+	const FALLBACK_FILE = 'index.html';
+	const BUILD_DIR = 'build/';
+	const WEB_DIR = '/web';
+	const CODE_CHECK = 'check';
+	const CODE_LINT = 'lint';
+
+	const i18n = getI18nStore();
+</script>
+
 <div class="page">
 	<section class="hero" aria-labelledby="hero-title">
-		<p class="eyebrow">M0 — Fondations &amp; harnais</p>
-		<h1 id="hero-title">Squelette prêt pour la parité.</h1>
-		<p class="lede">
-			Une SPA statique, des tokens et des portes de qualité. Aucun écran produit n’est encore
-			branché : ce banc vérifie le cadre avant la première fonctionnalité.
-		</p>
+		<p class="eyebrow">{i18n.t('App.HomeEyebrow')}</p>
+		<h1 id="hero-title">{i18n.t('App.HomeTitle')}</h1>
+		<p class="lede">{i18n.t('App.HomeLede')}</p>
 	</section>
 
-	<section class="cards" aria-label="Ce que le squelette fournit">
+	<section class="cards" aria-label={i18n.t('App.HomeCardsLabel')}>
 		<article class="card">
 			<span class="card-index" aria-hidden="true">01</span>
-			<h2>Build statique</h2>
+			<h2>{i18n.t('App.StaticBuild')}</h2>
 			<p>
-				SPA sans SSR, fallback <code>index.html</code> et assets relatifs : le dossier
-				<code>build/</code> se dépose tel quel dans <code>/web</code>.
+				{i18n.t('App.StaticBuildHelpPrefix')} <code>{FALLBACK_FILE}</code>
+				{i18n.t('App.StaticBuildHelpMiddle')} <code>{BUILD_DIR}</code>
+				{i18n.t('App.StaticBuildHelpSuffix')} <code>{WEB_DIR}</code>.
 			</p>
 		</article>
 
 		<article class="card">
 			<span class="card-index" aria-hidden="true">02</span>
-			<h2>Tokens de design</h2>
-			<p>
-				Échelle 4 px, typographie 12 → 40, thèmes sombre et clair pilotés par variables CSS, avec un
-				focus clavier toujours visible.
-			</p>
+			<h2>{i18n.t('App.DesignTokens')}</h2>
+			<p>{i18n.t('App.DesignTokensHelp')}</p>
 		</article>
 
 		<article class="card">
 			<span class="card-index" aria-hidden="true">03</span>
-			<h2>Portes opérationnelles</h2>
+			<h2>{i18n.t('App.QualityGates')}</h2>
 			<p>
-				<code>check</code>, <code>lint</code>, bun test et Playwright : les garde-fous tournent dès
-				le premier écran, avant la moindre fonctionnalité produit.
+				<code>{CODE_CHECK}</code>, <code>{CODE_LINT}</code>,
+				{i18n.t('App.QualityGatesHelp')}
 			</p>
 		</article>
 	</section>
 
 	<footer class="footer">
-		<p>SvelteKit 3.4.1 · Svelte 5 · Vite 8</p>
-		<p>Build statique · SSR désactivé · hash routing actif</p>
+		<p>{STACK}</p>
+		<p>{i18n.t('App.FooterBuild')}</p>
 	</footer>
 </div>
 

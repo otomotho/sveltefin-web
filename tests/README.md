@@ -42,8 +42,9 @@ Une propriété absente du modèle `@jellyfin/sdk` est refusée à la compilatio
 1. Créer `tests/unit/<sujet>.test.ts` (seul ce dossier est scanné).
 2. Si le test parle à l'API, appeler `setupJellyfinApi()` au niveau du fichier.
 3. Rendre un composant avec `renderWithProviders(Component, { props, providers })`
-   depuis `tests/helpers/render.ts` : le thème est appliqué, et
-   `providers.beforeRender` accueillera le routeur et l'i18n.
+   depuis `tests/helpers/render.ts` : le thème est appliqué, l'i18n est installée en
+   français par `tests/bun-preload.ts`, et `providers.beforeRender` permet d'installer un
+   contexte local (routeur, autre locale).
 
 ```ts
 import { describe, expect, it } from 'bun:test';

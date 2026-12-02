@@ -8,5 +8,6 @@ playwright-report/
 test-results/
 blob-report/
 qa/visual/
-# Généré par scripts/generate-routes.mjs ; `--check` garantit la synchronisation.
+# Générés ; `--check` garantit la synchronisation.
 src/lib/router/routes.ts
+src/lib/i18n/locales.generated.ts

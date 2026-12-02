@@ -10,6 +10,7 @@
 @import './themes/light.css';
 @import './themes/purplehaze.css';
 @import './themes/wmc.css';
+@import './lib/i18n/direction.css';
 
 *,
 *::before,

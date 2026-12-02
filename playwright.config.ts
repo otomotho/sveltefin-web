@@ -12,6 +12,9 @@ export default defineConfig({
 	use: {
 		baseURL: `http://127.0.0.1:${PORT}`,
 		colorScheme: 'dark',
+		// Le shell est désormais traduit : la suite existante décrit l'interface française.
+		// Les tests RTL/multilingues surchargent `locale` localement.
+		locale: 'fr-FR',
 		trace: 'on-first-retry'
 	},
 	webServer: {

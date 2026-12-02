@@ -1,0 +1,33 @@
+/* Ajustements physiques pour <html dir="rtl">.
+ *
+ * Les composants du shell ne sont pas modifiés par l'issue #15 : ce fichier corrige
+ * uniquement les propriétés qui restent physiques (`left`/`right`), le sens flex étant
+ * déjà inversé par le navigateur. Sans lui, le drawer glisserait depuis le mauvais bord
+ * et la zone utilisateur reviendrait près de la marque.
+ */
+
+html[dir='rtl'] .skip-link {
+	right: var(--space-8);
+	left: auto;
+}
+
+/* La dernière action occupe la fin de ligne : en RTL c'est le bord gauche. */
+html[dir='rtl'] .actions {
+	margin-right: auto;
+	margin-left: 0;
+}
+
+/* Le panneau s'ouvre depuis le bord droit : la translation d'entrée est inversée. */
+html[dir='rtl'] .drawer {
+	animation-name: drawer-in-rtl;
+}
+
+@keyframes drawer-in-rtl {
+	from {
+		transform: translateX(100%);
+	}
+
+	to {
+		transform: translateX(0);
+	}
+}

@@ -17,6 +17,7 @@
 		"preview": "node ./node_modules/vite/bin/vite.js preview",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"lint": "eslint .",
+		"i18n:check": "node scripts/check-i18n.mjs",
 		"format": "prettier --write .",
 		"test": "bun test --conditions browser",
 		"test:coverage": "bun test --conditions browser --coverage",

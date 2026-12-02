@@ -11,7 +11,7 @@ import {
 } from './music';
 import { signInWithFixture } from './session';
 
-const SCREENSHOTS = 'test-results/visual/music';
+const SCREENSHOTS = 'tests/e2e/visual/music';
 
 function watchConsole(page: import('@playwright/test').Page): {
 	consoleErrors: string[];

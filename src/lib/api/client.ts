@@ -1,0 +1,326 @@
+/**
+ * Point d'entrée HTTP unique du client.
+ *
+ * Le SDK officiel reste la source des types et des URLs ; cette couche ajoute
+ * seulement ce qu'il ne fournit pas : en-têtes X-Emby, timeout, annulation,
+ * retry borné, erreurs discriminées et trace comparable par le harnais
+ * dual-run. Aucun composant ne doit importer `@jellyfin/sdk` ni appeler
+ * `fetch` directement (règle ESLint).
+ */
+import { Jellyfin, type ClientInfo, type DeviceInfo } from '@jellyfin/sdk';
+import type { AxiosInstance, AxiosResponse } from 'axios';
+import axios from 'axios';
+import type {
+	AuthenticationResult,
+	BaseItemDto,
+	BaseItemDtoQueryResult,
+	PlaybackInfoResponse,
+	UserDto
+} from '@jellyfin/sdk/lib/generated-client/models';
+import type {
+	LibraryApiGetItemRequest,
+	LibraryApiGetItemsRequest
+} from '@jellyfin/sdk/lib/generated-client/api/library-api';
+import type { MediaInfoApiGetPlaybackInfoRequest } from '@jellyfin/sdk/lib/generated-client/api/media-info-api';
+import type { UserViewApiGetUserViewsRequest } from '@jellyfin/sdk/lib/generated-client/api/user-view-api';
+import {
+	getAuthenticationApi,
+	getLibraryApi,
+	getMediaInfoApi,
+	getUserApi,
+	getUserViewApi
+} from '@jellyfin/sdk/lib/utils/api/index.js';
+import { ApiRequestError, normalizeApiError } from './errors.js';
+import { sanitizeQuery, type ApiTraceEntry, type ApiTraceSink } from './trace.js';
+
+export type { ApiErrorKind, ApiRequestError } from './errors.js';
+export { isApiError } from './errors.js';
+export type { ApiTraceEntry, ApiTraceQueryValue, ApiTraceSink } from './trace.js';
+
+const DEFAULT_CLIENT_INFO: ClientInfo = { name: 'sveltefin-web', version: '0.0.0' };
+const DEFAULT_TIMEOUT_MS = 30_000;
+const DEFAULT_MAX_RETRIES = 2;
+const DEFAULT_RETRY_DELAY_MS = 200;
+const IDEMPOTENT_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+export interface ApiRetryOptions {
+	/** Nombre de réessais après l'essaie initial. `0` désactive le retry. */
+	readonly maxRetries?: number;
+	/** Délai de base en ms ; doublé à chaque réessai. */
+	readonly delayMs?: number;
+}
+
+export interface CreateApiClientOptions {
+	readonly baseUrl: string;
+	readonly accessToken?: string;
+	readonly clientInfo?: Partial<ClientInfo>;
+	readonly deviceInfo: DeviceInfo;
+	/** Timeout Axios par tentative, en ms. */
+	readonly timeoutMs?: number;
+	readonly retry?: ApiRetryOptions;
+	/** Active la trace ; sans sink, la couche reste muette. */
+	readonly trace?: ApiTraceSink;
+}
+
+export interface ApiRequestOptions {
+	readonly signal?: AbortSignal;
+}
+
+export interface JellyfinApiClient {
+	readonly baseUrl: string;
+	readonly accessToken: string | undefined;
+	setAccessToken(token: string | null | undefined): void;
+	getCurrentUser(options?: ApiRequestOptions): Promise<UserDto>;
+	authenticate(
+		username: string,
+		password: string,
+		options?: ApiRequestOptions
+	): Promise<AuthenticationResult>;
+	getItems(
+		params?: LibraryApiGetItemsRequest,
+		options?: ApiRequestOptions
+	): Promise<BaseItemDtoQueryResult>;
+	getItem(
+		itemId: string,
+		params?: Omit<LibraryApiGetItemRequest, 'itemId'>,
+		options?: ApiRequestOptions
+	): Promise<BaseItemDto>;
+	getViews(
+		params?: UserViewApiGetUserViewsRequest,
+		options?: ApiRequestOptions
+	): Promise<BaseItemDtoQueryResult>;
+	getPlaybackInfo(
+		itemId: string,
+		params?: Omit<MediaInfoApiGetPlaybackInfoRequest, 'itemId'>,
+		options?: ApiRequestOptions
+	): Promise<PlaybackInfoResponse>;
+}
+
+interface Operation<T> {
+	readonly method: 'GET' | 'POST';
+	readonly path: string;
+	readonly query?: object;
+	readonly send: (signal?: AbortSignal) => Promise<AxiosResponse<T>>;
+}
+
+function encodeSegment(value: string): string {
+	return encodeURIComponent(value);
+}
+
+function createHttpClient(
+	clientInfo: ClientInfo,
+	deviceInfo: DeviceInfo,
+	timeoutMs: number
+): AxiosInstance {
+	const http = axios.create({ timeout: timeoutMs });
+	const headers = http.defaults.headers.common as Record<string, string>;
+
+	headers['X-Emby-Client'] = clientInfo.name;
+	headers['X-Emby-Device'] = deviceInfo.name;
+	headers['X-Emby-DeviceId'] = deviceInfo.id;
+	headers['X-Emby-Version'] = clientInfo.version;
+
+	return http;
+}
+
+export function createJellyfinApiClient(options: CreateApiClientOptions): JellyfinApiClient {
+	if (!options.baseUrl) {
+		throw new TypeError('createJellyfinApiClient : `baseUrl` est requis.');
+	}
+	if (!options.deviceInfo?.id || !options.deviceInfo.name) {
+		throw new TypeError(
+			'createJellyfinApiClient : `deviceInfo.id` et `deviceInfo.name` sont requis.'
+		);
+	}
+
+	const clientInfo: ClientInfo = {
+		name: options.clientInfo?.name ?? DEFAULT_CLIENT_INFO.name,
+		version: options.clientInfo?.version ?? DEFAULT_CLIENT_INFO.version
+	};
+	const deviceInfo = options.deviceInfo;
+	const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+	const maxRetries = options.retry?.maxRetries ?? DEFAULT_MAX_RETRIES;
+	const retryDelayMs = options.retry?.delayMs ?? DEFAULT_RETRY_DELAY_MS;
+	const trace = options.trace;
+
+	const http = createHttpClient(clientInfo, deviceInfo, timeoutMs);
+	const jellyfin = new Jellyfin({ clientInfo, deviceInfo });
+	let accessToken = options.accessToken ?? '';
+
+	function updateTokenHeader(): void {
+		const headers = http.defaults.headers.common as Record<string, string | undefined>;
+		if (accessToken) headers['X-Emby-Token'] = accessToken;
+		else delete headers['X-Emby-Token'];
+	}
+
+	updateTokenHeader();
+
+	const api = jellyfin.createApi(options.baseUrl, accessToken, http);
+
+	function setAccessToken(token: string | null | undefined): void {
+		accessToken = token ?? '';
+		api.update({ accessToken });
+		updateTokenHeader();
+	}
+
+	function emit(entry: ApiTraceEntry): void {
+		if (!trace) return;
+
+		try {
+			trace(entry);
+		} catch {
+			// Une trace défaillante ne doit jamais faire échouer une requête.
+		}
+	}
+
+	function shouldRetry(error: ApiRequestError, method: string): boolean {
+		if (!IDEMPOTENT_METHODS.has(method)) return false;
+		if (error.kind === 'network' || error.kind === 'timeout') return true;
+
+		return error.kind === 'server' && (error.status ?? 0) >= 500;
+	}
+
+	async function run<T>(operation: Operation<T>, requestOptions?: ApiRequestOptions): Promise<T> {
+		const query = sanitizeQuery(operation.query);
+
+		for (let attempt = 0; ; attempt += 1) {
+			const startedAt = Date.now();
+			const controller = new AbortController();
+			const externalSignal = requestOptions?.signal;
+			const onExternalAbort = () => controller.abort();
+			let timedOut = false;
+
+			if (externalSignal?.aborted) controller.abort();
+			externalSignal?.addEventListener('abort', onExternalAbort, { once: true });
+
+			// Le timeout est piloté ici, pas seulement par Axios : selon l'adaptateur
+			// choisi par le runtime, `timeout` peut ne pas être appliqué (vécu sous Bun).
+			const timer =
+				timeoutMs > 0
+					? setTimeout(() => {
+							timedOut = true;
+							controller.abort();
+						}, timeoutMs)
+					: undefined;
+
+			try {
+				const response = await operation.send(controller.signal);
+				emit({
+					method: operation.method,
+					path: operation.path,
+					query,
+					status: response.status,
+					durationMs: Date.now() - startedAt
+				});
+				return response.data;
+			} catch (caught) {
+				const error = timedOut
+					? new ApiRequestError('timeout', operation.path)
+					: normalizeApiError(caught, operation.path, externalSignal);
+				emit({
+					method: operation.method,
+					path: operation.path,
+					query,
+					status: error.status ?? null,
+					durationMs: Date.now() - startedAt
+				});
+
+				if (attempt < maxRetries && shouldRetry(error, operation.method)) {
+					const delay = retryDelayMs * 2 ** attempt;
+					if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
+					continue;
+				}
+
+				throw error;
+			} finally {
+				clearTimeout(timer);
+				externalSignal?.removeEventListener('abort', onExternalAbort);
+			}
+		}
+	}
+
+	return {
+		baseUrl: options.baseUrl,
+		get accessToken() {
+			return accessToken || undefined;
+		},
+		setAccessToken,
+
+		getCurrentUser(requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/Users/Me',
+					send: (signal) => getUserApi(api).getCurrentUser({ signal })
+				},
+				requestOptions
+			);
+		},
+
+		async authenticate(username, password, requestOptions) {
+			const result = await run(
+				{
+					method: 'POST',
+					path: '/Users/AuthenticateByName',
+					send: (signal) =>
+						getAuthenticationApi(api).authenticateUserByName(
+							{ authenticateUserByName: { Username: username, Pw: password } },
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+
+			setAccessToken(result.AccessToken);
+			return result;
+		},
+
+		getItems(params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/Items',
+					query: params,
+					send: (signal) => getLibraryApi(api).getItems(params, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getItem(itemId, params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: `/Items/${encodeSegment(itemId)}`,
+					query: params,
+					send: (signal) => getLibraryApi(api).getItem({ itemId, ...params }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getViews(params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/UserViews',
+					query: params,
+					send: (signal) => getUserViewApi(api).getUserViews(params, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getPlaybackInfo(itemId, params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: `/Items/${encodeSegment(itemId)}/PlaybackInfo`,
+					query: params,
+					send: (signal) => getMediaInfoApi(api).getPlaybackInfo({ itemId, ...params }, { signal })
+				},
+				requestOptions
+			);
+		}
+	};
+}

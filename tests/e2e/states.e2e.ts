@@ -11,7 +11,8 @@ async function waitForServiceWorker(page: Page): Promise<void> {
 }
 
 async function prepareOfflineShell(page: Page): Promise<void> {
-	await page.goto('/web/');
+	// `_states` est publique : l'app shell peut être vérifiée sans session.
+	await page.goto('/web/#/_states');
 	await waitForServiceWorker(page);
 
 	// Un rechargement contrôlé remplit le cache d'exécution (locale, chunks dynamiques).
@@ -36,6 +37,7 @@ test('une route qui jette affiche l’état d’erreur sans casser le header ni 
 	const alert = page.getByRole('alert');
 	await expect(alert).toBeVisible();
 	await expect(page.getByRole('heading', { level: 1, name: 'Une erreur est survenue' })).toBeVisible();
+	expect(await alert.textContent()).not.toContain('SECRET');
 	await expect(page.getByRole('banner')).toBeVisible();
 	await expect(page.getByRole('link', { name: /sveltefin/i })).toBeVisible();
 
@@ -45,7 +47,6 @@ test('une route qui jette affiche l’état d’erreur sans casser le header ni 
 
 	expect(pageErrors).toEqual([]);
 	expect(consoleErrors).toEqual([]);
-	expect(alert).not.toContainText('SECRET');
 });
 
 test('hors ligne : bandeau visible et app shell toujours servi au rechargement', async ({
@@ -66,9 +67,8 @@ test('hors ligne : bandeau visible et app shell toujours servi au rechargement',
 
 	// Le service worker répond avec l'app shell en cache ; pas de page d'erreur navette.
 	await expect(page.getByRole('banner')).toBeVisible();
-	await expect(
-		page.getByRole('heading', { level: 1, name: /squelette prêt pour la parité/i })
-	).toBeVisible();
+	await expect(page.getByRole('main')).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'États d’écran' })).toBeVisible();
 	await expect(page.getByTestId('offline-banner')).toBeVisible();
 });
 

@@ -28,6 +28,19 @@ describe('carte média', () => {
 		expect(view.getByText('D')).toBeInTheDocument();
 	});
 
+	it('affiche le nom complet pour une saison sans affiche (carte texte de la référence)', async () => {
+		const view = await renderWithProviders(MediaCard, {
+			props: {
+				item: makeItem({ Name: 'Saison 1', Type: 'Season', ImageTags: {} }),
+				shape: 'portrait',
+				defaultText: true
+			}
+		});
+
+		expect(view.container.querySelector('.card-default-text')?.textContent).toBe('Saison 1');
+		expect(view.container.querySelector('.card-fallback')).toBeNull();
+	});
+
 	it('utilise l’icône de type pour une bibliothèque sans image', async () => {
 		const view = await renderWithProviders(MediaCard, {
 			props: {

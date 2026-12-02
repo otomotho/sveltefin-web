@@ -19,7 +19,7 @@ export default defineConfig({
 	},
 	webServer: {
 		// Le build est servi par un serveur de fichiers statiques : aucun serveur de dev.
-		command: `node ./node_modules/vite/bin/vite.js build && node scripts/relativize-fallback.mjs && rm -rf .e2e-site && mkdir -p .e2e-site/web && cp -R build/. .e2e-site/web/ && python3 -m http.server ${PORT} --directory .e2e-site`,
+		command: `node ./node_modules/vite/bin/vite.js build && node scripts/relativize-fallback.mjs && node scripts/generate-sw.mjs && rm -rf .e2e-site && mkdir -p .e2e-site/web && cp -R build/. .e2e-site/web/ && python3 -m http.server ${PORT} --directory .e2e-site`,
 		url: `http://127.0.0.1:${PORT}/web/`,
 		reuseExistingServer: !process.env.CI,
 		timeout: 120_000

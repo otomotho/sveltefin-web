@@ -13,7 +13,7 @@
 	},
 	"scripts": {
 		"dev": "node ./node_modules/vite/bin/vite.js dev",
-		"build": "node ./node_modules/vite/bin/vite.js build && node scripts/relativize-fallback.mjs",
+		"build": "node ./node_modules/vite/bin/vite.js build && node scripts/relativize-fallback.mjs && node scripts/generate-sw.mjs",
 		"preview": "node ./node_modules/vite/bin/vite.js preview",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"lint": "eslint .",

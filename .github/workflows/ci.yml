@@ -15,6 +15,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Permet de relancer les portes a la main quand la livraison d'evenements
+  # GitHub est degradee (incident webhooks/Actions du 2026-12-02).
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}

@@ -123,17 +123,20 @@ describe('session — login', () => {
 
 		const authorization = seen?.get('authorization') ?? '';
 		expect(authorization).toStartWith('MediaBrowser ');
+		// Le SDK encode chaque valeur du header, comme la référence.
 		expect(authorization).toContain('Client="sveltefin-web"');
-		expect(authorization).toContain(`Device="${DEVICE_NAME}"`);
-		expect(authorization).toContain(`DeviceId="${session.deviceId}"`);
+		expect(authorization).toContain(`Device="${encodeURIComponent(DEVICE_NAME)}"`);
+		expect(authorization).toContain(`DeviceId="${encodeURIComponent(session.deviceId)}"`);
 		expect(authorization).toContain('Version="0.0.0"');
-		expect(authorization).toContain(`Token="${TOKEN}"`);
+		// Aucun jeton avant l'authentification.
+		expect(authorization).toContain('Token=""');
 
 		expect(seen?.get('x-emby-client')).toBe('sveltefin-web');
 		expect(seen?.get('x-emby-device')).toBe(DEVICE_NAME);
 		expect(seen?.get('x-emby-deviceid')).toBe(session.deviceId);
 		expect(seen?.get('x-emby-version')).toBe('0.0.0');
-		expect(seen?.get('x-emby-token')).toBe(TOKEN);
+		// La requête de login ne porte pas encore de jeton.
+		expect(seen?.get('x-emby-token')).toBeNull();
 
 		expect(user).toEqual({ id: DEMO_USER_ID, name: 'thomas', isAdmin: false });
 		expect(session.status).toBe('signedIn');
@@ -173,6 +176,41 @@ describe('session — login', () => {
 		expect(session.connection.state.user?.isAdmin).toBe(true);
 	});
 
+	it('garde le jeton quand le serveur a été réinstallé (même adresse, nouvel Id)', async () => {
+		server.use(
+			http.post(`${JELLYFIN_ORIGIN}/Users/AuthenticateByName`, () =>
+				HttpResponse.json(authResult())
+			)
+		);
+
+		// L'entrée mémorisée porte l'ancien Id de la même adresse.
+		const storage = memoryStorage();
+		writeCredentials(
+			{
+				Servers: [
+					{
+						Id: 'ancien-serveur',
+						Name: 'guinness',
+						ManualAddress: JELLYFIN_ORIGIN,
+						LastConnectionMode: 2,
+						DateLastAccessed: 1
+					}
+				]
+			},
+			storage
+		);
+
+		const { session } = createSession(storage, { serverId: 'ancien-serveur' });
+		await session.login('thomas', PASSWORD);
+
+		const stored = readCredentials(storage).Servers;
+		const reinstalled = stored.find((entry) => entry.Id === DEMO_SERVER_ID);
+
+		expect(reinstalled?.AccessToken).toBe(TOKEN);
+		expect(reinstalled?.UserId).toBe(DEMO_USER_ID);
+		expect(stored.some((entry) => entry.Id === 'ancien-serveur')).toBe(false);
+	});
+
 	it('distingue un mauvais mot de passe (401)', async () => {
 		server.use(
 			http.post(
@@ -181,7 +219,9 @@ describe('session — login', () => {
 			)
 		);
 
-		const { session, storage } = createSession();
+		const { session, storage } = createSession(
+			seededStorage({ AccessToken: 'ancien-jeton', UserId: 'ancien-utilisateur' })
+		);
 		const error = await captureError(session.login('thomas', 'faux'));
 
 		expect(error).toBeInstanceOf(SessionError);
@@ -189,6 +229,7 @@ describe('session — login', () => {
 		expect(session.status).toBe('signedOut');
 		expect(session.connection.state.status).toBe('disconnected');
 		expect(readCredentials(storage).Servers[0].AccessToken).toBeUndefined();
+		expect(readCredentials(storage).Servers[0].UserId).toBeUndefined();
 	});
 
 	it('distingue un compte désactivé (403)', async () => {
@@ -211,7 +252,9 @@ describe('session — login', () => {
 			http.post(
 				`${JELLYFIN_ORIGIN}/Users/AuthenticateByName`,
 				() =>
-					new HttpResponse('The password does not meet the server password policy.', { status: 400 })
+					new HttpResponse('The password does not meet the server password policy.', {
+						status: 400
+					})
 			)
 		);
 
@@ -291,9 +334,7 @@ describe('session — restauration', () => {
 	});
 
 	it('signale une erreur transitoire sans effacer le jeton', async () => {
-		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/Users/Me`, () => HttpResponse.error())
-		);
+		server.use(http.get(`${JELLYFIN_ORIGIN}/Users/Me`, () => HttpResponse.error()));
 
 		const { session, storage } = createSession(seededStorage({ AccessToken: TOKEN }));
 		await session.restore();
@@ -307,7 +348,9 @@ describe('session — restauration', () => {
 		let meCalls = 0;
 
 		server.use(
-			http.post(`${JELLYFIN_ORIGIN}/Users/AuthenticateByName`, () => HttpResponse.json(authResult())),
+			http.post(`${JELLYFIN_ORIGIN}/Users/AuthenticateByName`, () =>
+				HttpResponse.json(authResult())
+			),
 			http.get(`${JELLYFIN_ORIGIN}/Users/Me`, () => {
 				meCalls += 1;
 				return new HttpResponse(null, { status: 401 });
@@ -338,7 +381,9 @@ describe('session — déconnexion', () => {
 		let remoteLogoutCalls = 0;
 
 		server.use(
-			http.post(`${JELLYFIN_ORIGIN}/Users/AuthenticateByName`, () => HttpResponse.json(authResult()))
+			http.post(`${JELLYFIN_ORIGIN}/Users/AuthenticateByName`, () =>
+				HttpResponse.json(authResult())
+			)
 		);
 
 		const { session, storage } = createSession(seededStorage(), {
@@ -370,7 +415,9 @@ describe('session — déconnexion', () => {
 
 	it('déconnecte même si la couche API n’expose pas encore logout', async () => {
 		server.use(
-			http.post(`${JELLYFIN_ORIGIN}/Users/AuthenticateByName`, () => HttpResponse.json(authResult()))
+			http.post(`${JELLYFIN_ORIGIN}/Users/AuthenticateByName`, () =>
+				HttpResponse.json(authResult())
+			)
 		);
 
 		const { session, storage } = createSession();
@@ -398,7 +445,9 @@ describe('session — deviceId', () => {
 
 	it('ne change de deviceId que sur reset explicite, et invalide la session', async () => {
 		server.use(
-			http.post(`${JELLYFIN_ORIGIN}/Users/AuthenticateByName`, () => HttpResponse.json(authResult()))
+			http.post(`${JELLYFIN_ORIGIN}/Users/AuthenticateByName`, () =>
+				HttpResponse.json(authResult())
+			)
 		);
 
 		const { session, storage } = createSession();
@@ -418,7 +467,9 @@ describe('session — deviceId', () => {
 describe('session — garde du shell', () => {
 	it('branche ConnectionRequired sur l’état réel de la session', async () => {
 		server.use(
-			http.post(`${JELLYFIN_ORIGIN}/Users/AuthenticateByName`, () => HttpResponse.json(authResult()))
+			http.post(`${JELLYFIN_ORIGIN}/Users/AuthenticateByName`, () =>
+				HttpResponse.json(authResult())
+			)
 		);
 
 		const { session } = createSession();

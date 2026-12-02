@@ -65,4 +65,14 @@ describe('deviceId — format de la référence', () => {
 		expect(storage.getItem(DEVICE_ID_STORAGE_KEY)).toBeNull();
 		expect(readDeviceId(storage, { userAgent: 'UA', now: () => 99 })).not.toBe('stable-id');
 	});
+
+	it('reste identique après un rechargement complet du module', async () => {
+		const storage = memoryStorage();
+		const first = readDeviceId(storage, { userAgent: 'UA', now: () => 7 });
+
+		const specifier = '../../src/lib/session/device.ts?restart=1';
+		const fresh = (await import(specifier)) as typeof import('#lib/session/device.js');
+
+		expect(fresh.readDeviceId(storage, { userAgent: 'UA', now: () => 8 })).toBe(first);
+	});
 });

@@ -23,6 +23,15 @@ export { itemsResponse } from './items';
 export { librariesResponse } from './libraries';
 export { playbackInfoResponse } from './playback-info';
 export { publicSystemInfoResponse } from './public-info';
+export {
+	artistsResponse,
+	emptySearchResponse,
+	peopleResponse,
+	searchItemsResponse,
+	suggestionsResponse,
+	studiosResponse,
+	videosResponse
+} from './search';
 export { userResponse } from './user';
 
 /** Identifiant du serveur Jellyfin factice, partagé par toutes les fixtures. */

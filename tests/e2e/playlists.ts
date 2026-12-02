@@ -13,7 +13,6 @@ const PLAYLISTS: BaseItemDto[] = [
 		Id: MIXED_PLAYLIST_ID,
 		Name: 'Soirée mixte',
 		Type: 'Playlist',
-		MediaType: 'Video',
 		ChildCount: 3,
 		ImageTags: { Primary: 'mixed-cover' }
 	},
@@ -21,7 +20,6 @@ const PLAYLISTS: BaseItemDto[] = [
 		Id: JAZZ_PLAYLIST_ID,
 		Name: 'Jazz du matin',
 		Type: 'Playlist',
-		MediaType: 'Audio',
 		ChildCount: 12,
 		ImageTags: { Primary: 'jazz-cover' }
 	},
@@ -29,7 +27,6 @@ const PLAYLISTS: BaseItemDto[] = [
 		Id: 'pl-vide',
 		Name: 'Liste vide',
 		Type: 'Playlist',
-		MediaType: 'Video',
 		ChildCount: 0,
 		ImageTags: { Primary: 'empty-cover' }
 	}

@@ -156,6 +156,33 @@ export function mediaChapters(item: BaseItemDto | null | undefined): ChapterInfo
 	return item?.Chapters ?? [];
 }
 
+/**
+ * « Marquer comme vu » n'est proposé que par type, comme
+ * `itemHelper.canMarkPlayed` de la référence (`src/components/itemHelper.js`) :
+ * vidéo (sauf chaîne TV), livre audio, séries/saisons/coffrets/dossiers, livres.
+ *
+ * Une **playlist** n'y figure pas : sa `MediaType` est nulle côté serveur et son
+ * `Type` n'est ni dossier ni coffret, donc l'action est masquée — même si le
+ * favori reste disponible (`canRate` de la référence, générique).
+ */
+export function canMarkPlayed(item: BaseItemDto | null | undefined): boolean {
+	if (!item || item.Type === 'Program') return false;
+
+	if (item.MediaType === 'Video') {
+		if (item.Type !== 'TvChannel') return true;
+	} else if (item.MediaType === 'Audio') {
+		if (item.Type === 'AudioBook') return true;
+	}
+
+	return (
+		item.Type === 'Series' ||
+		item.Type === 'Season' ||
+		item.Type === 'BoxSet' ||
+		item.Type === 'Folder' ||
+		item.MediaType === 'Book'
+	);
+}
+
 export function isResumable(item: BaseItemDto | null | undefined): boolean {
 	return (item?.UserData?.PlaybackPositionTicks ?? 0) > 0;
 }

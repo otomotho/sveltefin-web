@@ -15,15 +15,19 @@ setupJellyfinApi();
 const USER_ID = 'd0c5f3e7a1b24c6d8e0f2a4b6c8d0e1f';
 const PLAYLIST_ID = 'playlist-1';
 
-const playlist = makeItem({
-	Name: 'Soirée mixte',
-	Id: PLAYLIST_ID,
-	Type: 'Playlist',
-	MediaType: 'Video',
-	ChildCount: 3,
-	Overview: 'Un film, un morceau et un épisode.',
-	ImageTags: { Primary: 'playlist-poster' }
-});
+// Une playlist n'a pas de `MediaType` côté serveur : c'est ce qui la distingue
+// de ses éléments pour `canMarkPlayed`.
+const playlist: BaseItemDto = {
+	...makeItem({
+		Name: 'Soirée mixte',
+		Id: PLAYLIST_ID,
+		Type: 'Playlist',
+		ChildCount: 3,
+		Overview: 'Un film, un morceau et un épisode.',
+		ImageTags: { Primary: 'playlist-poster' }
+	}),
+	MediaType: undefined
+};
 
 const items: BaseItemDto[] = [
 	makeItem({
@@ -200,5 +204,34 @@ describe('page détails — playlist', () => {
 
 		expect(await view.findByRole('alert')).toBeInTheDocument();
 		expect(view.queryByTestId('playlist-item')).not.toBeInTheDocument();
+	});
+
+	it('sans synopsis, le bloc overview disparaît (héro partagé)', async () => {
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/Items/${PLAYLIST_ID}`, () =>
+				HttpResponse.json({ ...playlist, Overview: undefined })
+			),
+			http.get(`${JELLYFIN_ORIGIN}/Playlists/${PLAYLIST_ID}/Items`, () =>
+				HttpResponse.json(query([]))
+			)
+		);
+
+		const view = await renderDetails();
+
+		expect(
+			await view.findByRole('heading', { level: 1, name: 'Soirée mixte' })
+		).toBeInTheDocument();
+		expect(view.queryByRole('heading', { name: 'Synopsis' })).not.toBeInTheDocument();
+		expect(view.queryByText('Aucun synopsis.')).not.toBeInTheDocument();
+	});
+
+	it('playlist : favori conservé, « Marquer comme vu » masqué (canMarkPlayed)', async () => {
+		servePlaylist(items, []);
+		const view = await renderDetails();
+
+		await view.findAllByTestId('playlist-item');
+
+		expect(view.getByRole('button', { name: 'Ajouter aux favoris' })).toBeInTheDocument();
+		expect(view.queryByRole('button', { name: 'Marquer comme vu' })).not.toBeInTheDocument();
 	});
 });

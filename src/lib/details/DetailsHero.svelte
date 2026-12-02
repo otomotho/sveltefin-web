@@ -8,6 +8,7 @@
 	import DetailsTracks from './DetailsTracks.svelte';
 	import {
 		audioStreams,
+		canMarkPlayed,
 		crewCredits,
 		detailsBackdrop,
 		detailsKind,
@@ -202,20 +203,22 @@
 					>
 						{favorite ? i18n.t('App.DetailsFavoriteRemove') : i18n.t('App.DetailsFavoriteAdd')}
 					</button>
-					<button
-						class="action"
-						type="button"
-						aria-pressed={played}
-						disabled={actionPending}
-						onclick={onTogglePlayed}
-					>
-						{played ? i18n.t('App.DetailsMarkUnwatched') : i18n.t('App.DetailsMarkWatched')}
-					</button>
+					{#if canMarkPlayed(item)}
+						<button
+							class="action"
+							type="button"
+							aria-pressed={played}
+							disabled={actionPending}
+							onclick={onTogglePlayed}
+						>
+							{played ? i18n.t('App.DetailsMarkUnwatched') : i18n.t('App.DetailsMarkWatched')}
+						</button>
+					{/if}
 				</div>
 
-				<section class="overview-section" aria-labelledby="details-overview-title">
-					<h2 id="details-overview-title" class="section-label">{i18n.t('Overview')}</h2>
-					{#if overview}
+				{#if overview}
+					<section class="overview-section" aria-labelledby="details-overview-title">
+						<h2 id="details-overview-title" class="section-label">{i18n.t('Overview')}</h2>
 						<p class="overview" class:clamped={overviewLong && !overviewExpanded}>{overview}</p>
 						{#if overviewLong}
 							<button
@@ -226,10 +229,8 @@
 								{overviewExpanded ? i18n.t('ShowLess') : i18n.t('ShowMore')}
 							</button>
 						{/if}
-					{:else}
-						<p class="overview muted">{i18n.t('App.DetailsNoOverview')}</p>
-					{/if}
-				</section>
+					</section>
+				{/if}
 
 				{#if crew.length > 0}
 					<section class="people-section" aria-labelledby="details-crew-title">
@@ -551,10 +552,6 @@
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 5;
 		line-clamp: 5;
-	}
-
-	.overview.muted {
-		color: var(--color-text-muted);
 	}
 
 	.link-button {

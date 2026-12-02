@@ -220,10 +220,27 @@ describe('page détails — rendu par type', () => {
 		expect(view.getAllByText('Saison 1').length).toBeGreaterThan(0);
 	});
 
+	it('sans synopsis, le bloc overview disparaît (comme la référence)', async () => {
+		serveItem({ ...series, Overview: undefined });
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/Shows/series-1/Seasons`, () => HttpResponse.json(empty())),
+			http.get(`${JELLYFIN_ORIGIN}/Shows/NextUp`, () => HttpResponse.json(empty())),
+			http.get(`${JELLYFIN_ORIGIN}/Items/series-1/Similar`, () => HttpResponse.json(empty()))
+		);
+
+		const view = await renderDetails('series-1');
+
+		expect(await view.findByRole('heading', { level: 1, name: 'Severance' })).toBeInTheDocument();
+		expect(view.queryByRole('heading', { name: 'Synopsis' })).not.toBeInTheDocument();
+		expect(view.queryByText('Aucun synopsis.')).not.toBeInTheDocument();
+	});
+
 	it('rend une saison avec ses épisodes', async () => {
 		serveItem(season);
 		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/Shows/series-1/Episodes`, () => HttpResponse.json(query([episode])))
+			http.get(`${JELLYFIN_ORIGIN}/Shows/series-1/Episodes`, () =>
+				HttpResponse.json(query([episode]))
+			)
 		);
 
 		const view = await renderDetails('season-1');
@@ -236,7 +253,9 @@ describe('page détails — rendu par type', () => {
 	it('rend un épisode avec le lien vers la série parente', async () => {
 		serveItem(episode);
 		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/Shows/series-1/Episodes`, () => HttpResponse.json(query([episode])))
+			http.get(`${JELLYFIN_ORIGIN}/Shows/series-1/Episodes`, () =>
+				HttpResponse.json(query([episode]))
+			)
 		);
 
 		const view = await renderDetails('episode-1');
@@ -272,13 +291,13 @@ describe('page détails — rendu par type', () => {
 
 	it('rend une personne avec sa filmographie', async () => {
 		serveItem(person);
-		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/Items`, () => HttpResponse.json(query([movie])))
-		);
+		server.use(http.get(`${JELLYFIN_ORIGIN}/Items`, () => HttpResponse.json(query([movie]))));
 
 		const view = await renderDetails('person-1');
 
-		expect(await view.findByRole('heading', { level: 1, name: 'Denis Villeneuve' })).toBeInTheDocument();
+		expect(
+			await view.findByRole('heading', { level: 1, name: 'Denis Villeneuve' })
+		).toBeInTheDocument();
 		expect(view.getByRole('heading', { level: 2, name: 'Filmographie' })).toBeInTheDocument();
 		expect(view.getByRole('link', { name: /Dune: Part Two/ })).toBeInTheDocument();
 	});

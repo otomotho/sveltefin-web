@@ -31,7 +31,7 @@ interface Harness {
 function harness(options: {
 	items: BaseItemDto[];
 	total?: number;
-	onPage?: (startIndex: number, request: URL) => Promise<void> | void;
+	onPage?: (startIndex: number, request: URL) => Promise<number | void> | number | void;
 	onSortChange?: (sort: MediaGridSort) => void;
 }): Harness {
 	const requests: URL[] = [];
@@ -41,7 +41,10 @@ function harness(options: {
 			const url = new URL(request.url);
 			requests.push(url);
 			const startIndex = Number(url.searchParams.get('startIndex') ?? '0');
-			await options.onPage?.(startIndex, url);
+			const status = await options.onPage?.(startIndex, url);
+			if (typeof status === 'number') {
+				return HttpResponse.json({ message: 'boom' }, { status });
+			}
 			const limit = Number(url.searchParams.get('limit') ?? '0');
 			const page = options.items.slice(startIndex, startIndex + limit);
 
@@ -155,9 +158,7 @@ describe('store de grille — pagination et tri', () => {
 		const { store } = harness({
 			items: makeItems(200),
 			onPage: (startIndex) => {
-				if (startIndex === 100 && fail) {
-					throw new Error('page 2');
-				}
+				if (startIndex === 100 && fail) return 500;
 			}
 		});
 
@@ -193,7 +194,7 @@ describe('store de grille — pagination et tri', () => {
 		const { store } = harness({
 			items: makeItems(3),
 			onPage: () => {
-				if (fail) throw new Error('boom');
+				if (fail) return 500;
 			}
 		});
 

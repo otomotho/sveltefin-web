@@ -84,8 +84,13 @@ export function getMediaGridRoute(id: string | null | undefined): MediaGridRoute
 	return null;
 }
 
+export interface MediaGridQuery {
+	readonly includeItemTypes: readonly BaseItemKind[];
+	readonly recursive: boolean;
+}
+
 export function buildMediaGridRequest(
-	route: MediaGridRoute,
+	route: MediaGridQuery,
 	userId: string,
 	sort: MediaGridSort,
 	startIndex: number

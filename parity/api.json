@@ -1,0 +1,989 @@
+[
+  {
+    "name": "_sdk",
+    "kind": "property",
+    "files": [
+      "src/lib/jellyfin-apiclient/ServerConnections.js",
+      "src/lib/jellyfin-apiclient/connectionManager.js",
+      "src/lib/jellyfin-apiclient/utils/compat.ts"
+    ]
+  },
+  {
+    "name": "accessToken",
+    "kind": "method",
+    "files": [
+      "src/apps/legacy/controllers/session/addServer/index.js",
+      "src/apps/legacy/controllers/session/selectServer/index.js",
+      "src/lib/jellyfin-apiclient/ServerConnections.js",
+      "src/lib/jellyfin-apiclient/connectionManager.js",
+      "src/lib/jellyfin-apiclient/utils/compat.ts",
+      "src/plugins/chromecastPlayer/plugin.js",
+      "src/plugins/htmlVideoPlayer/plugin.js"
+    ]
+  },
+  {
+    "name": "ajax",
+    "kind": "method",
+    "files": [
+      "src/apps/wizard/controllers/finish/index.js",
+      "src/apps/wizard/controllers/remote/index.js",
+      "src/apps/wizard/controllers/settings/index.js",
+      "src/apps/wizard/controllers/start/index.js",
+      "src/elements/emby-itemscontainer/emby-itemscontainer.js",
+      "src/scripts/deleteHelper.js"
+    ]
+  },
+  {
+    "name": "appName",
+    "kind": "method",
+    "files": [
+      "src/lib/jellyfin-apiclient/utils/compat.ts"
+    ]
+  },
+  {
+    "name": "appVersion",
+    "kind": "method",
+    "files": [
+      "src/lib/jellyfin-apiclient/utils/compat.ts"
+    ]
+  },
+  {
+    "name": "cancelLiveTvSeriesTimer",
+    "kind": "method",
+    "files": [
+      "src/components/recordingcreator/recordingfields.js",
+      "src/components/recordingcreator/recordinghelper.js"
+    ]
+  },
+  {
+    "name": "cancelLiveTvTimer",
+    "kind": "method",
+    "files": [
+      "src/components/recordingcreator/recordinghelper.js"
+    ]
+  },
+  {
+    "name": "createLiveTvSeriesTimer",
+    "kind": "method",
+    "files": [
+      "src/components/recordingcreator/recordinghelper.js"
+    ]
+  },
+  {
+    "name": "createLiveTvTimer",
+    "kind": "method",
+    "files": [
+      "src/components/recordingcreator/recordinghelper.js"
+    ]
+  },
+  {
+    "name": "createSyncPlayGroup",
+    "kind": "method",
+    "files": [
+      "src/plugins/syncPlay/ui/groupSelectionMenu.js"
+    ]
+  },
+  {
+    "name": "deleteItem",
+    "kind": "method",
+    "files": [
+      "src/components/multiSelect/multiSelect.js",
+      "src/scripts/deleteHelper.js"
+    ]
+  },
+  {
+    "name": "deleteItemImage",
+    "kind": "method",
+    "files": [
+      "src/components/imageeditor/imageeditor.js"
+    ]
+  },
+  {
+    "name": "deviceId",
+    "kind": "method",
+    "files": [
+      "src/components/playerstats/playerstats.js",
+      "src/lib/jellyfin-apiclient/utils/compat.ts",
+      "src/plugins/chromecastPlayer/plugin.js",
+      "src/plugins/htmlVideoPlayer/plugin.js",
+      "src/plugins/sessionPlayer/plugin.js"
+    ]
+  },
+  {
+    "name": "deviceName",
+    "kind": "method",
+    "files": [
+      "src/lib/jellyfin-apiclient/utils/compat.ts"
+    ]
+  },
+  {
+    "name": "downloadRemoteImage",
+    "kind": "method",
+    "files": [
+      "src/components/imageDownloader/imageDownloader.js"
+    ]
+  },
+  {
+    "name": "enableAutomaticBitrateDetection",
+    "kind": "property",
+    "files": [
+      "src/lib/jellyfin-apiclient/connectionManager.js"
+    ]
+  },
+  {
+    "name": "enableAutomaticNetworking",
+    "kind": "property",
+    "files": [
+      "src/lib/jellyfin-apiclient/ServerConnections.js"
+    ]
+  },
+  {
+    "name": "getAvailableRemoteImages",
+    "kind": "method",
+    "files": [
+      "src/components/imageDownloader/imageDownloader.js"
+    ]
+  },
+  {
+    "name": "getCountries",
+    "kind": "method",
+    "files": [
+      "src/apps/wizard/controllers/settings/index.js"
+    ]
+  },
+  {
+    "name": "getCultures",
+    "kind": "method",
+    "files": [
+      "src/apps/wizard/controllers/settings/index.js",
+      "src/components/playbackSettings/playbackSettings.js",
+      "src/components/subtitlesettings/subtitlesettings.js"
+    ]
+  },
+  {
+    "name": "getCurrentUser",
+    "kind": "method",
+    "files": [
+      "src/apps/legacy/controllers/hometab.js",
+      "src/apps/legacy/controllers/itemDetails/index.js",
+      "src/components/itemMediaInfo/itemMediaInfo.js",
+      "src/components/multiSelect/multiSelect.js",
+      "src/components/notifications/notifications.js",
+      "src/components/nowPlayingBar/nowPlayingBar.js",
+      "src/components/playback/playbackmanager.js",
+      "src/components/playback/playersettingsmenu.js",
+      "src/components/remotecontrol/remotecontrol.js",
+      "src/components/upnextdialog/upnextdialog.js",
+      "src/lib/jellyfin-apiclient/connectionManager.js",
+      "src/plugins/photoPlayer/plugin.js",
+      "src/plugins/syncPlay/core/Helper.ts"
+    ]
+  },
+  {
+    "name": "getCurrentUserId",
+    "kind": "method",
+    "files": [
+      "src/apps/legacy/controllers/favorites.js",
+      "src/apps/legacy/controllers/itemDetails/index.js",
+      "src/apps/legacy/controllers/list.js",
+      "src/apps/legacy/controllers/livetv/livetvchannels.js",
+      "src/apps/legacy/controllers/movies/moviecollections.js",
+      "src/apps/legacy/controllers/movies/moviegenres.js",
+      "src/apps/legacy/controllers/movies/movies.js",
+      "src/apps/legacy/controllers/music/musicalbums.js",
+      "src/apps/legacy/controllers/music/musicartists.js",
+      "src/apps/legacy/controllers/music/musicgenres.js",
+      "src/apps/legacy/controllers/music/musicplaylists.js",
+      "src/apps/legacy/controllers/music/songs.js",
+      "src/apps/legacy/controllers/playback/video/index.js",
+      "src/apps/legacy/controllers/session/addServer/index.js",
+      "src/apps/legacy/controllers/session/selectServer/index.js",
+      "src/apps/legacy/controllers/shows/episodes.js",
+      "src/apps/legacy/controllers/shows/tvgenres.js",
+      "src/apps/legacy/controllers/shows/tvrecommended.js",
+      "src/apps/legacy/controllers/shows/tvshows.js",
+      "src/apps/legacy/controllers/shows/tvstudios.js",
+      "src/components/displaySettings/displaySettings.js",
+      "src/components/filterdialog/filterdialog.js",
+      "src/components/filtermenu/filtermenu.js",
+      "src/components/guide/guide.js",
+      "src/components/homesections/homesections.js",
+      "src/components/homesections/sections/liveTv.ts",
+      "src/components/homesections/sections/nextUp.ts",
+      "src/components/homesections/sections/resume.ts",
+      "src/components/imageeditor/imageeditor.js",
+      "src/components/itemMediaInfo/itemMediaInfo.js",
+      "src/components/lyricseditor/lyricseditor.js",
+      "src/components/multiSelect/multiSelect.js",
+      "src/components/notifications/notifications.js",
+      "src/components/nowPlayingBar/nowPlayingBar.js",
+      "src/components/playback/playbackmanager.js",
+      "src/components/playbackSettings/playbackSettings.js",
+      "src/components/recordingcreator/recordingbutton.js",
+      "src/components/recordingcreator/recordingcreator.js",
+      "src/components/recordingcreator/recordingfields.js",
+      "src/components/recordingcreator/recordinghelper.js",
+      "src/components/remotecontrol/remotecontrol.js",
+      "src/components/router/appRouter.js",
+      "src/components/shortcuts.js",
+      "src/elements/emby-playstatebutton/emby-playstatebutton.js",
+      "src/elements/emby-ratingbutton/emby-ratingbutton.js",
+      "src/lib/jellyfin-apiclient/connectionManager.js",
+      "src/plugins/backdropScreensaver/plugin.js",
+      "src/plugins/chromecastPlayer/plugin.js",
+      "src/plugins/sessionPlayer/plugin.js",
+      "src/plugins/syncPlay/core/Helper.ts",
+      "src/scripts/autoBackdrops.js",
+      "src/scripts/itemsByName.js",
+      "src/scripts/playlistViewer.js",
+      "src/scripts/serverNotifications.js",
+      "src/utils/dashboard.js"
+    ]
+  },
+  {
+    "name": "getDirectoryContents",
+    "kind": "method",
+    "files": [
+      "src/components/mediaLibraryCreator/mediaLibraryCreator.js"
+    ]
+  },
+  {
+    "name": "getEndpointInfo",
+    "kind": "method",
+    "files": [
+      "src/components/playback/playbackmanager.js",
+      "src/components/playbackSettings/playbackSettings.js"
+    ]
+  },
+  {
+    "name": "getEpisodes",
+    "kind": "method",
+    "files": [
+      "src/apps/legacy/controllers/itemDetails/index.js",
+      "src/components/itemContextMenu.js",
+      "src/components/playback/playbackmanager.js",
+      "src/plugins/syncPlay/core/Helper.ts"
+    ]
+  },
+  {
+    "name": "getFilters",
+    "kind": "method",
+    "files": [
+      "src/components/filtermenu/filtermenu.js"
+    ]
+  },
+  {
+    "name": "getGenre",
+    "kind": "method",
+    "files": [
+      "src/apps/legacy/controllers/itemDetails/index.js"
+    ]
+  },
+  {
+    "name": "getGenres",
+    "kind": "method",
+    "files": [
+      "src/apps/legacy/controllers/movies/moviegenres.js",
+      "src/apps/legacy/controllers/music/musicgenres.js",
+      "src/apps/legacy/controllers/shows/tvgenres.js"
+    ]
+  },
+  {
+    "name": "getInstantMixFromItem",
+    "kind": "method",
+    "files": [
+      "src/components/playback/playbackmanager.js"
+    ]
+  },
+  {
+    "name": "getIntros",
+    "kind": "method",
+    "files": [
+      "src/components/playback/playbackmanager.js"
+    ]
+  },
+  {
+    "name": "getItem",
+    "kind": "method",
+    "files": [
+      "src/apps/legacy/controllers/itemDetails/index.js",
+      "src/apps/legacy/controllers/list.js",
+      "src/apps/legacy/controllers/movies/movies.js",
+      "src/apps/legacy/controllers/music/musicalbums.js",
+      "src/apps/legacy/controllers/music/songs.js",
+      "src/apps/legacy/controllers/playback/video/index.js",
+      "src/apps/legacy/controllers/shows/tvrecommended.js",
+      "src/components/imageeditor/imageeditor.js",
+      "src/components/itemMediaInfo/itemMediaInfo.js",
+      "src/components/lyricseditor/lyricseditor.js",
+      "src/components/multiSelect/multiSelect.js",
+      "src/components/nowPlayingBar/nowPlayingBar.js",
+      "src/components/playback/playbackmanager.js",
+      "src/components/recordingcreator/recordingbutton.js",
+      "src/components/recordingcreator/recordinghelper.js",
+      "src/components/remotecontrol/remotecontrol.js",
+      "src/components/shortcuts.js",
+      "src/plugins/chromecastPlayer/plugin.js",
+      "src/plugins/syncPlay/core/Helper.ts",
+      "src/scripts/serverNotifications.js"
+    ]
+  },
+  {
+    "name": "getItemImageInfos",
+    "kind": "method",
+    "files": [
+      "src/components/imageeditor/imageeditor.js"
+    ]
+  },
+  {
+    "name": "getItems",
+    "kind": "method",
+    "files": [
+      "src/apps/legacy/controllers/favorites.js",
+      "src/apps/legacy/controllers/itemDetails/index.js",
+      "src/apps/legacy/controllers/list.js",
+      "src/apps/legacy/controllers/movies/moviecollections.js",
+      "src/apps/legacy/controllers/movies/moviegenres.js",
+      "src/apps/legacy/controllers/movies/movies.js",
+      "src/apps/legacy/controllers/music/musicalbums.js",
+      "src/apps/legacy/controllers/music/musicplaylists.js",
+      "src/apps/legacy/controllers/music/songs.js",
+      "src/apps/legacy/controllers/shows/episodes.js",
+      "src/apps/legacy/controllers/shows/tvgenres.js",
+      "src/apps/legacy/controllers/shows/tvshows.js",
+      "src/components/favoriteitems.js",
+      "src/components/itemContextMenu.js",
+      "src/plugins/backdropScreensaver/plugin.js",
+      "src/scripts/autoBackdrops.js",
+      "src/scripts/itemsByName.js"
+    ]
+  },
+  {
+    "name": "getJSON",
+    "kind": "method",
+    "files": [
+      "src/apps/wizard/controllers/settings/index.js",
+      "src/apps/wizard/controllers/start/index.js",
+      "src/apps/wizard/controllers/user/index.js",
+      "src/plugins/htmlVideoPlayer/plugin.js",
+      "src/scripts/editorsidebar.js",
+      "src/scripts/playlistViewer.js"
+    ]
+  },
+  {
+    "name": "getLiveTvChannel",
+    "kind": "method",
+    "files": [
+      "src/apps/legacy/controllers/itemDetails/index.js"
+    ]
+  },
+  {
+    "name": "getLiveTvChannels",
+    "kind": "method",
+    "files": [
+      "src/apps/legacy/controllers/livetv/livetvchannels.js",
+      "src/components/guide/guide.js"
+    ]
+  },
+  {
+    "name": "getLiveTvGuideInfo",
+    "kind": "method",
+    "files": [
+      "src/components/guide/guide.js"
+    ]
+  },
+  {
+    "name": "getLiveTvProgram",
+    "kind": "method",
+    "files": [
+      "src/components/recordingcreator/recordingcreator.js",
+      "src/components/recordingcreator/recordingfields.js"
+    ]
+  },
+  {
+    "name": "getLiveTvPrograms",
+    "kind": "method",
+    "files": [
+      "src/apps/legacy/controllers/itemDetails/index.js",
+      "src/apps/legacy/controllers/list.js",
+      "src/apps/legacy/controllers/livetv/livetvsuggested.js",
+      "src/components/guide/guide.js"
+    ]
+  },
+  {
+    "name": "getLiveTvRecommendedPrograms",
+    "kind": "method",
+    "files": [
+      "src/apps/legacy/controllers/list.js"
+    ]
+  },
+  {
+    "name": "getLiveTvRecordings",
+    "kind": "method",
+    "files": [
+      "src/apps/legacy/controllers/list.js",
+      "src/apps/legacy/controllers/livetv/livetvrecordings.js",
+      "src/apps/legacy/controllers/livetv/livetvschedule.js"
+    ]
+  },
+  {
+    "name": "getLiveTvSeriesTimer",
+    "kind": "method",
+    "files": [
+      "src/apps/legacy/controllers/itemDetails/index.js",
+      "src/components/recordingcreator/seriesrecordingeditor.js",
+      "src/components/shortcuts.js"
+    ]
+  },
+  {
+    "name": "getLiveTvTimer",
+    "kind": "method",
+    "files": [
+      "src/components/recordingcreator/recordingeditor.js",
+      "src/components/shortcuts.js"
+    ]
+  },
+  {
+    "name": "getLiveTvTimers",
+    "kind": "method",
+    "files": [
+      "src/apps/legacy/controllers/itemDetails/index.js",
+      "src/apps/legacy/controllers/livetv/livetvschedule.js"
+    ]
+  },
+  {
+    "name": "getLocalTrailers",
+    "kind": "method",
+    "files": [
+      "src/components/playback/playbackmanager.js",
+      "src/components/shortcuts.js"
+    ]
+  },
+  {
+    "name": "getMaxBandwidth",
+    "kind": "property",
+    "files": [
+      "src/lib/jellyfin-apiclient/ServerConnections.js"
+    ]
+  },
+  {
+    "name": "getMusicGenre",
+    "kind": "method",
+    "files": [
+      "src/apps/legacy/controllers/itemDetails/index.js"
+    ]
+  },
+  {
+    "name": "getNamedConfiguration",
+    "kind": "method",
+    "files": [
+      "src/plugins/htmlVideoPlayer/plugin.js"
+    ]
+  },
+  {
+    "name": "getNewLiveTvTimerDefaults",
+    "kind": "method",
+    "files": [
+      "src/components/recordingcreator/recordingcreator.js",
+      "src/components/recordingcreator/recordinghelper.js"
+    ]
+  },
+  {
+    "name": "getNextUpEpisodes",
+    "kind": "method",
+    "files": [
+      "src/apps/legacy/controllers/list.js",
+      "src/components/playback/playbackmanager.js"
+    ]
+  },
+  {
+    "name": "getPeople",
+    "kind": "method",
+    "files": [
+      "src/apps/legacy/controllers/favorites.js",
+      "src/apps/legacy/controllers/music/musicartists.js",
+      "src/components/favoriteitems.js",
+      "src/scripts/itemsByName.js"
+    ]
+  },
+  {
+    "name": "getPerson",
+    "kind": "method",
+    "files": [
+      "src/apps/legacy/controllers/itemDetails/index.js"
+    ]
+  },
+  {
+    "name": "getPublicSystemInfo",
+    "kind": "method",
+    "files": [
+      "src/apps/wizard/controllers/start/index.js"
+    ]
+  },
+  {
+    "name": "getRecordingFolders",
+    "kind": "method",
+    "files": [
+      "src/apps/legacy/controllers/livetv/livetvrecordings.js"
+    ]
+  },
+  {
+    "name": "getRemoteImageProviders",
+    "kind": "method",
+    "files": [
+      "src/components/imageeditor/imageeditor.js"
+    ]
+  },
+  {
+    "name": "getSavedEndpointInfo",
+    "kind": "method",
+    "files": [
+      "src/components/playback/playbackmanager.js"
+    ]
+  },
+  {
+    "name": "getScaledImageUrl",
+    "kind": "method",
+    "files": [
+      "src/apps/dashboard/features/sessions/utils/getNowPlayingImageUrl.ts",
+      "src/apps/dashboard/features/sessions/utils/getNowPlayingName.ts",
+      "src/apps/legacy/controllers/itemDetails/index.js",
+      "src/apps/legacy/controllers/playback/video/index.js",
+      "src/apps/legacy/features/playback/utils/image.ts",
+      "src/components/backdrop/backdrop.js",
+      "src/components/cardbuilder/cardBuilder.js",
+      "src/components/cardbuilder/chaptercardbuilder.js",
+      "src/components/guide/guide.js",
+      "src/components/imageeditor/imageeditor.js",
+      "src/components/listview/listview.js",
+      "src/components/notifications/notifications.js",
+      "src/components/recordingcreator/recordingcreator.js",
+      "src/components/slideshow/slideshow.js",
+      "src/lib/jellyfin-apiclient/utils/backdropImage.ts"
+    ]
+  },
+  {
+    "name": "getSeasons",
+    "kind": "method",
+    "files": [
+      "src/apps/legacy/controllers/itemDetails/index.js",
+      "src/components/itemContextMenu.js"
+    ]
+  },
+  {
+    "name": "getServerTime",
+    "kind": "method",
+    "files": [
+      "src/plugins/syncPlay/core/timeSync/TimeSyncServer.js"
+    ]
+  },
+  {
+    "name": "getSessions",
+    "kind": "method",
+    "files": [
+      "src/components/playerstats/playerstats.js",
+      "src/plugins/htmlVideoPlayer/plugin.js",
+      "src/plugins/sessionPlayer/plugin.js"
+    ]
+  },
+  {
+    "name": "getSimilarItems",
+    "kind": "method",
+    "files": [
+      "src/apps/legacy/controllers/itemDetails/index.js"
+    ]
+  },
+  {
+    "name": "getStudios",
+    "kind": "method",
+    "files": [
+      "src/apps/legacy/controllers/shows/tvstudios.js"
+    ]
+  },
+  {
+    "name": "getSyncPlayGroups",
+    "kind": "method",
+    "files": [
+      "src/plugins/syncPlay/ui/groupSelectionMenu.js"
+    ]
+  },
+  {
+    "name": "getSystemInfo",
+    "kind": "method",
+    "files": [
+      "src/components/playbackSettings/playbackSettings.js"
+    ]
+  },
+  {
+    "name": "getUrl",
+    "kind": "method",
+    "files": [
+      "src/apps/wizard/controllers/finish/index.js",
+      "src/apps/wizard/controllers/remote/index.js",
+      "src/apps/wizard/controllers/settings/index.js",
+      "src/apps/wizard/controllers/start/index.js",
+      "src/apps/wizard/controllers/user/index.js",
+      "src/elements/emby-itemscontainer/emby-itemscontainer.js",
+      "src/plugins/htmlVideoPlayer/plugin.js",
+      "src/scripts/deleteHelper.js",
+      "src/scripts/editorsidebar.js",
+      "src/scripts/playlistViewer.js"
+    ]
+  },
+  {
+    "name": "getUser",
+    "kind": "method",
+    "files": [
+      "src/components/displaySettings/displaySettings.js",
+      "src/components/homeScreenSettings/homeScreenSettings.js",
+      "src/components/playbackSettings/playbackSettings.js",
+      "src/components/subtitlesettings/subtitlesettings.js",
+      "src/plugins/chromecastPlayer/plugin.js"
+    ]
+  },
+  {
+    "name": "getUserImageUrl",
+    "kind": "method",
+    "files": [
+      "src/lib/jellyfin-apiclient/connectionManager.js"
+    ]
+  },
+  {
+    "name": "handleMessageReceived",
+    "kind": "method",
+    "files": [
+      "src/lib/jellyfin-apiclient/connectionManager.js"
+    ]
+  },
+  {
+    "name": "joinSyncPlayGroup",
+    "kind": "method",
+    "files": [
+      "src/plugins/syncPlay/ui/groupSelectionMenu.js"
+    ]
+  },
+  {
+    "name": "leaveSyncPlayGroup",
+    "kind": "method",
+    "files": [
+      "src/plugins/syncPlay/ui/groupSelectionMenu.js"
+    ]
+  },
+  {
+    "name": "logout",
+    "kind": "method",
+    "files": [
+      "src/lib/jellyfin-apiclient/connectionManager.js"
+    ]
+  },
+  {
+    "name": "manualAddressOnly",
+    "kind": "property",
+    "files": [
+      "src/lib/jellyfin-apiclient/ServerConnections.js",
+      "src/lib/jellyfin-apiclient/connectionManager.js"
+    ]
+  },
+  {
+    "name": "markPlayed",
+    "kind": "method",
+    "files": [
+      "src/components/multiSelect/multiSelect.js",
+      "src/elements/emby-playstatebutton/emby-playstatebutton.js"
+    ]
+  },
+  {
+    "name": "markUnplayed",
+    "kind": "method",
+    "files": [
+      "src/components/multiSelect/multiSelect.js",
+      "src/elements/emby-playstatebutton/emby-playstatebutton.js"
+    ]
+  },
+  {
+    "name": "normalizeImageOptions",
+    "kind": "property",
+    "files": [
+      "src/lib/jellyfin-apiclient/ServerConnections.js"
+    ]
+  },
+  {
+    "name": "onAuthenticated",
+    "kind": "method",
+    "files": [
+      "src/apps/legacy/controllers/session/login/index.js",
+      "src/lib/jellyfin-apiclient/connectionManager.js"
+    ]
+  },
+  {
+    "name": "refreshItem",
+    "kind": "method",
+    "files": [
+      "src/components/refreshdialog/refreshdialog.js"
+    ]
+  },
+  {
+    "name": "reportCapabilities",
+    "kind": "method",
+    "files": [
+      "src/lib/jellyfin-apiclient/connectionManager.js"
+    ]
+  },
+  {
+    "name": "requestSyncPlayBuffering",
+    "kind": "method",
+    "files": [
+      "src/plugins/syncPlay/core/PlaybackCore.js"
+    ]
+  },
+  {
+    "name": "requestSyncPlayMovePlaylistItem",
+    "kind": "method",
+    "files": [
+      "src/plugins/syncPlay/core/Controller.js"
+    ]
+  },
+  {
+    "name": "requestSyncPlayNextItem",
+    "kind": "method",
+    "files": [
+      "src/plugins/syncPlay/core/Controller.js"
+    ]
+  },
+  {
+    "name": "requestSyncPlayPause",
+    "kind": "method",
+    "files": [
+      "src/plugins/syncPlay/core/Controller.js"
+    ]
+  },
+  {
+    "name": "requestSyncPlayPreviousItem",
+    "kind": "method",
+    "files": [
+      "src/plugins/syncPlay/core/Controller.js"
+    ]
+  },
+  {
+    "name": "requestSyncPlayQueue",
+    "kind": "method",
+    "files": [
+      "src/plugins/syncPlay/core/Controller.js"
+    ]
+  },
+  {
+    "name": "requestSyncPlayReady",
+    "kind": "method",
+    "files": [
+      "src/plugins/syncPlay/core/PlaybackCore.js",
+      "src/plugins/syncPlay/core/QueueCore.js"
+    ]
+  },
+  {
+    "name": "requestSyncPlayRemoveFromPlaylist",
+    "kind": "method",
+    "files": [
+      "src/plugins/syncPlay/core/Controller.js"
+    ]
+  },
+  {
+    "name": "requestSyncPlaySeek",
+    "kind": "method",
+    "files": [
+      "src/plugins/syncPlay/core/Controller.js"
+    ]
+  },
+  {
+    "name": "requestSyncPlaySetIgnoreWait",
+    "kind": "method",
+    "files": [
+      "src/plugins/syncPlay/core/Manager.js"
+    ]
+  },
+  {
+    "name": "requestSyncPlaySetNewQueue",
+    "kind": "method",
+    "files": [
+      "src/plugins/syncPlay/core/Controller.js"
+    ]
+  },
+  {
+    "name": "requestSyncPlaySetPlaylistItem",
+    "kind": "method",
+    "files": [
+      "src/plugins/syncPlay/core/Controller.js"
+    ]
+  },
+  {
+    "name": "requestSyncPlaySetRepeatMode",
+    "kind": "method",
+    "files": [
+      "src/plugins/syncPlay/core/Controller.js"
+    ]
+  },
+  {
+    "name": "requestSyncPlaySetShuffleMode",
+    "kind": "method",
+    "files": [
+      "src/plugins/syncPlay/core/Controller.js"
+    ]
+  },
+  {
+    "name": "requestSyncPlayUnpause",
+    "kind": "method",
+    "files": [
+      "src/plugins/syncPlay/core/Controller.js"
+    ]
+  },
+  {
+    "name": "sendCommand",
+    "kind": "method",
+    "files": [
+      "src/plugins/sessionPlayer/plugin.js"
+    ]
+  },
+  {
+    "name": "sendPlayCommand",
+    "kind": "method",
+    "files": [
+      "src/plugins/sessionPlayer/plugin.js"
+    ]
+  },
+  {
+    "name": "sendPlayStateCommand",
+    "kind": "method",
+    "files": [
+      "src/plugins/sessionPlayer/plugin.js"
+    ]
+  },
+  {
+    "name": "serverAddress",
+    "kind": "method",
+    "files": [
+      "src/components/ConnectionRequired.tsx",
+      "src/lib/jellyfin-apiclient/connectionManager.js",
+      "src/lib/jellyfin-apiclient/utils/compat.ts",
+      "src/plugins/chromecastPlayer/plugin.js",
+      "src/utils/dashboard.js"
+    ]
+  },
+  {
+    "name": "serverId",
+    "kind": "method",
+    "files": [
+      "src/apps/legacy/controllers/favorites.js",
+      "src/apps/legacy/controllers/itemDetails/index.js",
+      "src/components/cardbuilder/cardBuilder.js",
+      "src/components/cardbuilder/cardImage.ts",
+      "src/components/favoriteitems.js",
+      "src/components/homeScreenSettings/homeScreenSettings.js",
+      "src/components/homesections/homesections.js",
+      "src/components/homesections/sections/activeRecordings.ts",
+      "src/components/homesections/sections/liveTv.ts",
+      "src/components/homesections/sections/nextUp.ts",
+      "src/components/homesections/sections/recentlyAdded.ts",
+      "src/components/homesections/sections/resume.ts",
+      "src/components/imageeditor/imageeditor.js",
+      "src/components/lyricseditor/lyricseditor.js",
+      "src/components/notifications/notifications.js",
+      "src/components/playback/playbackmanager.js",
+      "src/components/recordingcreator/recordingeditor.js",
+      "src/components/recordingcreator/recordinghelper.js",
+      "src/components/recordingcreator/seriesrecordingeditor.js",
+      "src/components/router/appRouter.js",
+      "src/lib/jellyfin-apiclient/ServerConnections.js",
+      "src/plugins/chromecastPlayer/plugin.js",
+      "src/plugins/sessionPlayer/plugin.js",
+      "src/plugins/syncPlay/core/Helper.ts",
+      "src/scripts/libraryMenu.js",
+      "src/scripts/serverNotifications.js",
+      "src/scripts/taskbutton.js"
+    ]
+  },
+  {
+    "name": "serverInfo",
+    "kind": "method",
+    "files": [
+      "src/components/multiSelect/multiSelect.js",
+      "src/components/notifications/notifications.js",
+      "src/components/shortcuts.js",
+      "src/lib/jellyfin-apiclient/connectionManager.js",
+      "src/plugins/chromecastPlayer/plugin.js",
+      "src/plugins/syncPlay/core/QueueCore.js",
+      "src/scripts/serverNotifications.js"
+    ]
+  },
+  {
+    "name": "serverVersion",
+    "kind": "method",
+    "files": [
+      "src/plugins/chromecastPlayer/plugin.js"
+    ]
+  },
+  {
+    "name": "setAuthenticationInfo",
+    "kind": "method",
+    "files": [
+      "src/lib/jellyfin-apiclient/connectionManager.js"
+    ]
+  },
+  {
+    "name": "stopActiveEncodings",
+    "kind": "method",
+    "files": [
+      "src/components/playback/playbackmanager.js"
+    ]
+  },
+  {
+    "name": "subscribe",
+    "kind": "method",
+    "files": [
+      "src/apps/legacy/controllers/itemDetails/index.js",
+      "src/apps/legacy/controllers/shows/tvrecommended.js",
+      "src/components/notifications/notifications.js",
+      "src/elements/emby-itemrefreshindicator/emby-itemrefreshindicator.js",
+      "src/elements/emby-itemscontainer/emby-itemscontainer.js",
+      "src/lib/jellyfin-apiclient/ServerConnections.js",
+      "src/plugins/sessionPlayer/plugin.js",
+      "src/scripts/serverNotifications.js"
+    ]
+  },
+  {
+    "name": "updateFavoriteStatus",
+    "kind": "method",
+    "files": [
+      "src/elements/emby-ratingbutton/emby-ratingbutton.js"
+    ]
+  },
+  {
+    "name": "updateItemImageIndex",
+    "kind": "method",
+    "files": [
+      "src/components/imageeditor/imageeditor.js"
+    ]
+  },
+  {
+    "name": "updateLiveTvSeriesTimer",
+    "kind": "method",
+    "files": [
+      "src/components/recordingcreator/seriesrecordingeditor.js"
+    ]
+  },
+  {
+    "name": "updateLiveTvTimer",
+    "kind": "method",
+    "files": [
+      "src/components/recordingcreator/recordingeditor.js"
+    ]
+  },
+  {
+    "name": "updateUserConfiguration",
+    "kind": "method",
+    "files": [
+      "src/components/displaySettings/displaySettings.js",
+      "src/components/homeScreenSettings/homeScreenSettings.js",
+      "src/components/playbackSettings/playbackSettings.js",
+      "src/components/subtitlesettings/subtitlesettings.js"
+    ]
+  }
+]

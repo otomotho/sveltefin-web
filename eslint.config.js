@@ -10,6 +10,8 @@ export default ts.config(
 			'build/',
 			'.svelte-kit/',
 			'node_modules/',
+			'.cache/',
+			'scripts/parity-fixtures/',
 			'bench/',
 			'playwright-report/',
 			'test-results/',

@@ -1,0 +1,13 @@
+{
+	"themes": [
+		{ "name": "Dark", "id": "dark", "default": true },
+		{ "name": "Light", "id": "light" },
+		{ "name": "Apple TV", "id": "appletv" }
+	],
+	"plugins": [
+		"htmlVideoPlayer/plugin",
+		"syncPlay/plugin",
+		"stillWatching/plugin",
+		"experimentalWarnings/plugin"
+	]
+}

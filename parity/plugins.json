@@ -32,6 +32,14 @@
     "source": "src/plugins/comicsPlayer/plugin.js"
   },
   {
+    "id": "expirementalplaybackwarnings",
+    "folder": "experimentalWarnings",
+    "name": "Experimental playback warnings",
+    "type": "preplayintercept",
+    "spec": "experimentalWarnings/plugin",
+    "source": "src/plugins/experimentalWarnings/plugin.js"
+  },
+  {
     "id": "htmlaudioplayer",
     "folder": "htmlAudioPlayer",
     "name": "Html Audio Player",

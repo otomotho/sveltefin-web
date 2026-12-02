@@ -10,7 +10,7 @@
 | --- | --- | --- | --- |
 | Routes | 68 | 65–70 (mesuré) | `parity/routes.json` |
 | Membres API | 108 | 108 | `parity/api.json` |
-| Plugins | 14 | 14 | `parity/plugins.json` |
+| Plugins | 15 | 15 | `parity/plugins.json` |
 | Locales | 109 | 109 | `parity/i18n.json` |
 | Thèmes | 10 | 10 | `parity/themes.json` |
 
@@ -244,6 +244,7 @@ Les 108 membres distincts comptent 102 méthodes appelées et 6 propriétés/acc
 | `bookplayer` | mediaplayer | `src/plugins/bookPlayer/plugin.js` | #24 | non couvert |
 | `chromecast` | mediaplayer | `src/plugins/chromecastPlayer/plugin.js` | #40 | non couvert |
 | `comicsplayer` | mediaplayer | `src/plugins/comicsPlayer/plugin.js` | #24 | non couvert |
+| `expirementalplaybackwarnings` | preplayintercept | `src/plugins/experimentalWarnings/plugin.js` | #72 | non couvert |
 | `htmlaudioplayer` | mediaplayer | `src/plugins/htmlAudioPlayer/plugin.js` | #38 | non couvert |
 | `htmlvideoplayer` | mediaplayer | `src/plugins/htmlVideoPlayer/plugin.js` | #37 | non couvert |
 | `logoscreensaver` | screensaver | `src/plugins/logoScreensaver/plugin.js` | #42 | non couvert |

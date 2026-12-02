@@ -30,10 +30,8 @@ export const REFERENCE = {
 	date: '2026-12-01'
 };
 
-// `experimentalWarnings` est un intercepteur d'avertissements de lecture
-// (BluRay/DVD/ISO) absent de la matrice de parité du PLAN (§0) : la référence
-// en déclare 15 dans config.json, l'inventaire en compte 14.
-const EXCLUDED_PLUGINS = new Set(['experimentalWarnings']);
+// Tous les plugins déclarés dans config.json sont livrés et chargés par la
+// référence (15 à 6d967b1), y compris `experimentalWarnings`.
 
 const ROUTE_ARRAY = /export const \w+_ROUTES[^=]*=\s*/;
 const WIZARD_ARRAY = /const ROUTES:\s*LegacyRoute\[\]\s*=\s*/;
@@ -477,7 +475,7 @@ function pluginName(text, fallback) {
  * Plugins client déclarés dans `config.json`, résolus vers leur module.
  *
  * @param {string} root
- * @returns {{ id: string, name: string, type: string, spec: string, source: string }[]}
+ * @returns {{ id: string, folder: string, name: string, type: string, spec: string, source: string }[]}
  */
 export function collectPlugins(root) {
 	const config = JSON.parse(read(join(root, 'src/config.json')));
@@ -485,7 +483,6 @@ export function collectPlugins(root) {
 
 	for (const spec of config.plugins ?? []) {
 		const folder = spec.split('/')[0];
-		if (EXCLUDED_PLUGINS.has(folder)) continue;
 		const candidate = ['plugin.js', 'plugin.ts', 'plugin.tsx']
 			.map((name) => `src/plugins/${folder}/${name}`)
 			.find((file) => existsSync(join(root, file)));
@@ -849,7 +846,7 @@ export function renderParity({ inventory, issues, coverage, reference = REFERENC
 			[
 				['Routes', String(breakdown.total), '65–70 (mesuré)', '`parity/routes.json`'],
 				['Membres API', String(inventory.api.length), '108', '`parity/api.json`'],
-				['Plugins', String(inventory.plugins.length), '14', '`parity/plugins.json`'],
+				['Plugins', String(inventory.plugins.length), '15', '`parity/plugins.json`'],
 				['Locales', String(inventory.i18n.locales.length), '109', '`parity/i18n.json`'],
 				['Thèmes', String(inventory.themes.length), '10', '`parity/themes.json`']
 			]

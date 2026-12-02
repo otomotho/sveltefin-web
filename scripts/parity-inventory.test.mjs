@@ -93,20 +93,24 @@ describe('extracteurs de la référence', () => {
 		assert.deepEqual(members[1].files, ['src/components/consumer.ts']);
 	});
 
-	it('lit les plugins de config.json et exclut experimentalWarnings', () => {
+	it('lit tous les plugins déclarés dans config.json', () => {
 		const plugins = collectPlugins(FIXTURE);
 
-		assert.equal(plugins.length, 3);
+		assert.equal(plugins.length, 4);
 		assert.deepEqual(
 			plugins.map((plugin) => plugin.folder),
-			['htmlVideoPlayer', 'stillWatching', 'syncPlay']
+			['experimentalWarnings', 'htmlVideoPlayer', 'stillWatching', 'syncPlay']
 		);
 		assert.deepEqual(
 			plugins.map((plugin) => plugin.type),
-			['mediaplayer', 'preplayintercept', 'syncplay']
+			['preplayintercept', 'mediaplayer', 'preplayintercept', 'syncplay']
 		);
-		assert.equal(plugins[1].id, 'still-watching', 'constante importée résolue');
-		assert.ok(!plugins.some((plugin) => plugin.id === 'expirementalplaybackwarnings'));
+		assert.equal(
+			plugins.find((plugin) => plugin.folder === 'stillWatching').id,
+			'still-watching',
+			'constante importée résolue'
+		);
+		assert.ok(plugins.some((plugin) => plugin.id === 'expirementalplaybackwarnings'));
 	});
 
 	it('lit les locales et les thèmes', () => {
@@ -132,7 +136,7 @@ describe('inventaire', () => {
 				locales: first.i18n.locales.length,
 				themes: first.themes.length
 			},
-			{ routes: 19, api: 2, plugins: 3, locales: 2, themes: 3 }
+			{ routes: 19, api: 2, plugins: 4, locales: 2, themes: 3 }
 		);
 		const serialized = JSON.stringify(first);
 		assert.ok(!serialized.includes(FIXTURE), 'aucun chemin absolu dans les manifestes');
@@ -159,7 +163,7 @@ describe('inventaire', () => {
 				'normalizeImageOptions'
 			].sort()
 		);
-		assert.equal(inventory.plugins.length, 14);
+		assert.equal(inventory.plugins.length, 15);
 		assert.equal(inventory.i18n.locales.length, 109);
 		assert.equal(inventory.themes.length, 10);
 
@@ -167,7 +171,7 @@ describe('inventaire', () => {
 		assert.ok(inventory.routes.some((route) => route.path === '/dashboard/users'));
 		assert.ok(inventory.routes.some((route) => route.path === '/wizard/start'));
 		assert.ok(inventory.api.some((member) => member.name === 'getItems'));
-		assert.ok(!inventory.plugins.some((plugin) => plugin.folder === 'experimentalWarnings'));
+		assert.ok(inventory.plugins.some((plugin) => plugin.folder === 'experimentalWarnings'));
 	});
 });
 
@@ -215,7 +219,7 @@ describe('mode --check', () => {
 		const output = run(['--check', '--root', FIXTURE, '--out', out, '--doc', doc]);
 		assert.match(
 			output,
-			/parity --check: à jour \(19 routes, 2 API, 3 plugins, 2 locales, 3 thèmes\)/
+			/parity --check: à jour \(19 routes, 2 API, 4 plugins, 2 locales, 3 thèmes\)/
 		);
 	});
 

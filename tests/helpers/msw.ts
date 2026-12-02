@@ -17,11 +17,13 @@ import {
 	itemsResponse,
 	librariesResponse,
 	playbackInfoResponse,
+	publicSystemInfoResponse,
 	userResponse
 } from '../fixtures/api';
 import type {
 	BaseItemDtoQueryResult,
 	PlaybackInfoResponse,
+	PublicSystemInfo,
 	UserDto
 } from '@jellyfin/sdk/lib/generated-client/models';
 
@@ -57,6 +59,14 @@ export const jellyfinHandlers = {
 		return http.post(`${JELLYFIN_ORIGIN}/Items/:itemId/PlaybackInfo`, () =>
 			HttpResponse.json(response)
 		);
+	},
+
+	/** `GET /System/Info/Public` (validation de serveur, sans jeton). */
+	publicSystemInfo(
+		response: PublicSystemInfo = publicSystemInfoResponse,
+		origin: string = JELLYFIN_ORIGIN
+	): RequestHandler {
+		return http.get(`${origin}/System/Info/Public`, () => HttpResponse.json(response));
 	}
 };
 
@@ -65,7 +75,8 @@ export const defaultHandlers: RequestHandler[] = [
 	jellyfinHandlers.currentUser(),
 	jellyfinHandlers.items(),
 	jellyfinHandlers.libraries(),
-	jellyfinHandlers.playbackInfo()
+	jellyfinHandlers.playbackInfo(),
+	jellyfinHandlers.publicSystemInfo()
 ];
 
 /** Serveur partagé ; démarré/arrêté par `setupJellyfinApi()`. */

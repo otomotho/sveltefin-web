@@ -47,8 +47,9 @@ export default ts.config(
 		}
 	},
 	{
-		// Un seul point d'entrée HTTP : `src/lib/api/`. AILLEURS, le SDK et `fetch`
-		// sont interdits pour que timeout, retry, erreurs et trace restent centralisés.
+		// Un seul point d'entrée HTTP : `src/lib/api/`. AILLEURS, le SDK, `fetch`
+		// et `axios` sont interdits pour que timeout, retry, erreurs et trace
+		// restent centralisés (y compris pour les assets locaux comme config.json).
 		files: [
 			'src/**/*.ts',
 			'src/**/*.js',
@@ -65,12 +66,22 @@ export default ts.config(
 						{
 							name: '@jellyfin/sdk',
 							message: 'Passe par `$lib/api` : seul `src/lib/api/` peut importer le SDK.'
+						},
+						{
+							name: 'axios',
+							message:
+								'Passe par `$lib/api` : aucun client HTTP direct (`axios`) hors de `src/lib/api/`.'
 						}
 					],
 					patterns: [
 						{
 							group: ['@jellyfin/sdk/*'],
 							message: 'Passe par `$lib/api` : seul `src/lib/api/` peut importer le SDK.'
+						},
+						{
+							group: ['axios/*'],
+							message:
+								'Passe par `$lib/api` : aucun client HTTP direct (`axios`) hors de `src/lib/api/`.'
 						}
 					]
 				}

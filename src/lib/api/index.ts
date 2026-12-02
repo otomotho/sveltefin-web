@@ -12,9 +12,16 @@ export {
 	type JellyfinApiClient
 } from './client.js';
 export { ApiRequestError, isApiError, normalizeApiError, type ApiErrorKind } from './errors.js';
+export { fetchLocalJson, type FetchLocalJsonOptions } from './local.js';
 export {
 	sanitizeQuery,
 	type ApiTraceEntry,
 	type ApiTraceQueryValue,
 	type ApiTraceSink
 } from './trace.js';
+/**
+ * Version minimale de Jellyfin supportée, telle que définie par le SDK.
+ * Re-exportée ici parce que `src/lib/api/` est le seul module autorisé à
+ * importer `@jellyfin/sdk` : les autres couches la lisent par `$lib/api`.
+ */
+export { MINIMUM_VERSION } from '@jellyfin/sdk/lib/versions';

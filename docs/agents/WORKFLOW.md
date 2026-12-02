@@ -102,7 +102,12 @@ façon **additive** dans la même PR :
 - ajout documenté dans la PR (« +N lignes, même pipeline »).
 
 L'interdiction porte sur les **contournements** — SDK ou `fetch`/`axios` hors de
-`src/lib/api/` — pas sur la croissance de la couche. Pas besoin d'issue prérequis : #11
+`src/lib/api/` — pas sur la croissance de la couche.
+
+**`PARITY.md` et `parity/*.json` sont générés, et tu DOIS les régénérer dans ta PR** dès que
+`node scripts/parity-inventory.mjs --check` échoue (méthode API nouvellement couverte,
+compte inchangé). Commande : `npm run parity:report`, puis commit des fichiers modifiés.
+Sans ça, `main` passe au rouge juste après ton merge — et ça envoie un mail d'échec inutile. Pas besoin d'issue prérequis : #11
 (`getPublicSystemInfo`), #12 (`logoutSession`) et #19 (resume/next-up/latest) suivent ce
 chemin.
 

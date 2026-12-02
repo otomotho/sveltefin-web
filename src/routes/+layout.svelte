@@ -7,6 +7,7 @@
 	import { guardAccessForHash } from '#lib/session/access.js';
 	import { setConnectionStore } from '#lib/session/connection.svelte.js';
 	import { getSessionStore } from '#lib/session/session.svelte.js';
+	import { resolveLocation } from '#lib/router/match.js';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -23,6 +24,15 @@
 	const access = $derived(guardAccessForHash(hash));
 
 	onMount(() => {
+		// Canonicalise avant la garde : la route par défaut (`/` → `#/home`) doit
+		// être connue même quand le contenu gardé n'est pas rendu. Sinon un visiteur
+		// non connecté reste sur `/web/` alors que l'URL devrait déjà être `#/home`.
+		const initial = resolveLocation(window.location.hash);
+		if (initial.canonicalHash !== window.location.hash) {
+			window.history.replaceState(window.history.state, '', initial.canonicalHash);
+			hash = initial.canonicalHash;
+		}
+
 		const onHashChange = (): void => {
 			hash = window.location.hash;
 		};

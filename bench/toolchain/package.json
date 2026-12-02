@@ -1,0 +1,29 @@
+{
+  "name": "sveltefin-toolchain-bench",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "test:logic": "vitest run --config vitest.logic.config.ts",
+    "test:components": "vitest run --config vitest.components.config.ts",
+    "test:logic:bun": "bun test test/logic",
+    "test:components:bun": "bun test test/components"
+  },
+  "devDependencies": {
+    "@happy-dom/global-registrator": "21.0.4",
+    "@sveltejs/adapter-static": "4.0.1",
+    "@sveltejs/kit": "3.4.1",
+    "@sveltejs/vite-plugin-svelte": "7.3.2",
+    "@testing-library/svelte": "5.4.2",
+    "@types/node": "24.19.4",
+    "bun-plugin-svelte": "0.0.6",
+    "happy-dom": "21.0.4",
+    "jsdom": "31.0.1",
+    "svelte": "5.59.2",
+    "typescript": "6.0.3",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}

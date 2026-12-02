@@ -1,0 +1,10 @@
+VERSION	bun	2	bun 1.4.5
+RESULT	bun	2	install	0.750	103868	0
+PKGS	{"svelte":"5.59.2","@sveltejs/kit":"3.4.1","@sveltejs/adapter-static":"4.0.1","@sveltejs/vite-plugin-svelte":"7.3.2","vite":"8.4.1","vitest":"5.1.2","typescript":"6.0.3","bun-plugin-svelte":"0.0.6","@testing-library/svelte":"5.4.2","jsdom":"31.0.1","happy-dom":"21.0.4"}
+RESULT	bun	2	build	8.028	459944	0
+RESULT	bun	2	logic	0.486	90124	0
+SUMMARY	bun	2	logic	 200 pass  0 fail 
+RESULT	bun	2	components	0.927	107376	0
+SUMMARY	bun	2	components	 3 pass  0 fail 
+RESULT	bun	2	dev	3.746	583372	0
+TOTAL	bun	2	13.937

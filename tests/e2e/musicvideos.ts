@@ -117,10 +117,11 @@ export async function mockMusicVideoRoutes(page: Page): Promise<void> {
 		const startIndex = Number(params.get('startIndex') ?? '0');
 		const limit = Number(params.get('limit') ?? '100');
 
-		return json(
-			route,
-			query(ITEMS.slice(startIndex, startIndex + limit))
-		);
+		return json(route, {
+			Items: ITEMS.slice(startIndex, startIndex + limit),
+			TotalRecordCount: ITEMS.length,
+			StartIndex: startIndex
+		});
 	});
 
 	await page.route((url) => url.pathname === `/Items/${MUSIC_VIDEO_ID}`, (route) =>

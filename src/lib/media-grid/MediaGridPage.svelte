@@ -10,6 +10,11 @@
 		type StorageLike
 	} from '#lib/connection/index.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
+	import {
+		createPlaybackRequest,
+		shufflePlaybackRequest,
+		type PlaybackRequest
+	} from '#lib/music/playback.js';
 	import { createPrefsStore, libraryViewPref, type PrefsStore } from '#lib/prefs/index.js';
 	import { DEVICE_NAME } from '#lib/session/device.js';
 	import { getSessionStore } from '#lib/session/session.svelte.js';
@@ -17,11 +22,13 @@
 	import MediaGrid from './MediaGrid.svelte';
 	import {
 		MEDIA_GRID_ROUTES,
-		MEDIA_GRID_SORT_OPTIONS,
+		getMediaGridSortOptions,
 		sortOptionId,
+		type MediaGridRoute,
 		type MediaGridRouteId,
 		type MediaGridSort
 	} from './routes.js';
+	import { autoCardShape } from './shape.js';
 	import { createMediaGridStore } from './store.svelte.js';
 
 	let {
@@ -29,22 +36,24 @@
 		client: clientProp = undefined,
 		userId: userIdProp = undefined,
 		prefs: prefsProp = undefined,
-		storage = undefined
+		storage = undefined,
+		onPlaybackRequest = undefined
 	}: {
 		routeId: MediaGridRouteId;
 		client?: JellyfinApiClient | null;
 		userId?: string | null;
 		prefs?: PrefsStore;
 		storage?: StorageLike | null;
+		onPlaybackRequest?: (request: PlaybackRequest) => void;
 	} = $props();
 
 	const i18n = getI18nStore();
 	const session = getSessionStore();
-	const route = $derived(MEDIA_GRID_ROUTES[routeId]);
+	const route: MediaGridRoute = $derived(MEDIA_GRID_ROUTES[routeId]);
 
 	// Comme l'accueil : les injections ne sont lues qu'au montage, une session qui
 	// change ne reconstruit pas la grille sous le rendu.
-	const { resolvedClient, store } = untrack(() => {
+	const { resolvedClient, sortOptions, store } = untrack(() => {
 		const storageLike = storage === undefined ? defaultStorage() : storage;
 
 		function resolveClient(): JellyfinApiClient | null {
@@ -69,11 +78,12 @@
 		const prefsStore =
 			prefsProp ?? createPrefsStore({ storage: storageLike, userId: resolvedUserId });
 		const sortPref = libraryViewPref(route.viewType, null, route.defaultSortBy);
+		const sortOptions = getMediaGridSortOptions(route);
 		const stored = prefsStore.get(sortPref);
 		// Une valeur de préférence inconnue (version future, ancien écran) ne doit
 		// pas désynchroniser la liste déroulante et la requête.
 		const initialSort: MediaGridSort =
-			sortOptionId(stored.SortBy) === null
+			sortOptionId(stored.SortBy, sortOptions) === null
 				? { sortBy: route.defaultSortBy, sortOrder: stored.SortOrder }
 				: { sortBy: stored.SortBy as ItemSortBy[], sortOrder: stored.SortOrder };
 
@@ -89,18 +99,22 @@
 				})
 		});
 
-		return { resolvedClient, store };
+		return { resolvedClient, sortOptions, store };
 	});
 
 	const title = $derived(i18n.t(route.titleKey));
-	const selectedSort = $derived(sortOptionId(store.sortBy) ?? 'name');
+	const selectedSort = $derived(sortOptionId(store.sortBy, sortOptions) ?? 'name');
 	const orderLabel = $derived(
 		store.sortOrder === 'Descending' ? i18n.t('Descending') : i18n.t('Ascending')
 	);
+	// `CardShape.Auto` de la référence : la forme suit les items une fois chargés.
+	const shape = $derived(route.autoShape ? autoCardShape(store.items, route.shape) : route.shape);
+	const canPlay = $derived(route.playable === true && store.items.length > 0);
+	let queueMessage = $state('');
 
 	function onSortChange(event: Event): void {
 		const value = (event.currentTarget as HTMLSelectElement).value;
-		const option = MEDIA_GRID_SORT_OPTIONS.find((candidate) => candidate.id === value);
+		const option = sortOptions.find((candidate) => candidate.id === value);
 		if (!option) return;
 
 		void store.setSort({ sortBy: option.sortBy, sortOrder: store.sortOrder });
@@ -113,6 +127,16 @@
 		});
 	}
 
+	/** Prépare la file de lecture (#22) ; aucun lecteur en M2/M3. */
+	function prepareQueue(shuffle: boolean): void {
+		const request = createPlaybackRequest(store.items, { source: 'library' });
+		if (!request) return;
+
+		const prepared = shuffle ? shufflePlaybackRequest(request) : request;
+		onPlaybackRequest?.(prepared);
+		queueMessage = i18n.t('App.MusicQueueReady', [String(prepared.itemIds.length)]);
+	}
+
 	onMount(() => {
 		void store.load();
 	});
@@ -122,27 +146,55 @@
 	<div class="page-header">
 		<h1 class="page-title">{title}</h1>
 
-		<div class="toolbar" role="group" aria-label={i18n.t('Sort')}>
-			<label class="sort-label" for={`${routeId}-sort`}>{i18n.t('Sort')}</label>
-			<select
-				id={`${routeId}-sort`}
-				class="sort-select"
-				value={selectedSort}
-				onchange={onSortChange}
-			>
-				{#each MEDIA_GRID_SORT_OPTIONS as option (option.id)}
-					<option value={option.id}>{i18n.t(option.labelKey)}</option>
-				{/each}
-			</select>
-			<button class="order-button" type="button" onclick={toggleOrder}>
-				{orderLabel}
-			</button>
+		<div class="toolbar">
+			<div class="sort-group" role="group" aria-label={i18n.t('Sort')}>
+				<label class="sort-label" for={`${routeId}-sort`}>{i18n.t('Sort')}</label>
+				<select
+					id={`${routeId}-sort`}
+					class="sort-select"
+					value={selectedSort}
+					onchange={onSortChange}
+				>
+					{#each sortOptions as option (option.id)}
+						<option value={option.id}>{i18n.t(option.labelKey)}</option>
+					{/each}
+				</select>
+				<button class="order-button" type="button" onclick={toggleOrder}>
+					{orderLabel}
+				</button>
+			</div>
+
+			{#if route.playable}
+				<div class="play-group" role="group" aria-label={i18n.t('Play')}>
+					<button
+						class="play-button primary"
+						type="button"
+						disabled={!canPlay}
+						onclick={() => prepareQueue(false)}
+					>
+						{i18n.t('HeaderPlayAll')}
+					</button>
+					<button
+						class="play-button"
+						type="button"
+						disabled={!canPlay}
+						onclick={() => prepareQueue(true)}
+					>
+						{i18n.t('Shuffle')}
+					</button>
+				</div>
+			{/if}
 		</div>
+
+		{#if route.playable}
+			<p class="queue-status" role="status" aria-live="polite">{queueMessage}</p>
+		{/if}
 	</div>
 
 	<MediaGrid
 		grid={store}
-		shape={route.shape}
+		{shape}
+		skeletonShape={route.autoShape ? 'backdrop' : shape}
 		baseUrl={resolvedClient?.baseUrl ?? ''}
 		accessToken={resolvedClient?.accessToken}
 	/>
@@ -180,6 +232,14 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
+		gap: var(--space-12) var(--space-24);
+	}
+
+	.sort-group,
+	.play-group {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
 		gap: var(--space-8);
 	}
 
@@ -190,7 +250,8 @@
 	}
 
 	.sort-select,
-	.order-button {
+	.order-button,
+	.play-button {
 		min-height: var(--control-min);
 		padding: 0 var(--space-12);
 		border: 1px solid var(--color-border);
@@ -201,20 +262,56 @@
 		font-size: var(--font-size-14);
 	}
 
-	.order-button {
+	.order-button,
+	.play-button {
 		font-weight: var(--font-weight-bold);
 		cursor: pointer;
 	}
 
-	.order-button:hover {
+	.play-button {
+		padding: 0 var(--space-16);
+	}
+
+	.play-button.primary {
+		border-color: var(--color-accent);
+		background: var(--color-accent);
+		color: var(--color-on-accent);
+	}
+
+	.order-button:hover,
+	.play-button:hover:not(:disabled) {
 		border-color: var(--color-accent);
 		background: var(--color-surface-raised);
 	}
 
+	.play-button.primary:hover:not(:disabled) {
+		background: var(--color-accent-soft);
+		color: var(--color-text);
+	}
+
+	.play-button:disabled {
+		border-color: var(--color-border);
+		background: var(--color-surface);
+		color: var(--color-text-muted);
+		cursor: not-allowed;
+	}
+
 	.sort-select:focus-visible,
-	.order-button:focus-visible {
+	.order-button:focus-visible,
+	.play-button:focus-visible {
 		outline: 2px solid var(--color-focus);
 		outline-offset: 2px;
+	}
+
+	.queue-status {
+		flex-basis: 100%;
+		margin: 0;
+		color: var(--color-text-muted);
+		font-size: var(--font-size-14);
+	}
+
+	.queue-status:empty {
+		display: none;
 	}
 
 	@media (min-width: 640px) {
@@ -236,7 +333,8 @@
 
 	@media (min-width: 1920px) {
 		.sort-select,
-		.order-button {
+		.order-button,
+		.play-button {
 			min-height: var(--control-tv);
 			font-size: var(--font-size-20);
 		}

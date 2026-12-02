@@ -11,12 +11,19 @@
 	let {
 		grid,
 		shape = 'portrait',
+		/**
+		 * Forme du squelette du premier chargement quand elle ne peut pas encore
+		 * être déduite des items (`CardShape.Auto`). Les squelettes de pagination
+		 * gardent `shape` : la grille est déjà chargée.
+		 */
+		skeletonShape = shape,
 		baseUrl = '',
 		accessToken = undefined,
 		emptyTitle = undefined
 	}: {
 		grid: MediaGridStore;
 		shape?: CardShape;
+		skeletonShape?: CardShape;
 		baseUrl?: string;
 		accessToken?: string;
 		emptyTitle?: string;
@@ -56,7 +63,7 @@
 		testId="media-grid-loading"
 		skeletonTestId="media-grid-skeleton"
 		ariaHidden
-		{shape}
+		shape={skeletonShape}
 	/>
 {:else if grid.status === 'error'}
 	<ErrorState error={grid.error} headingLevel={2} onRetry={() => grid.retry()} />

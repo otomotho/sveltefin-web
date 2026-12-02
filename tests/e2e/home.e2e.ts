@@ -45,6 +45,11 @@ function watchConsole(page: import('@playwright/test').Page): {
 	return { consoleErrors, pageErrors, externalRequests };
 }
 
+// Les images de cartes sont servies par le service worker (destination `image`) :
+// on le bloque ici pour que `page.route` intercepte réellement les visuels. Le
+// service worker a sa propre suite (`service-worker.e2e.ts`).
+test.use({ serviceWorkers: 'block' });
+
 // Depuis la garde de session (#12), l'accueil exige un utilisateur connecté.
 test.beforeEach(async ({ page }) => {
 	await signInWithFixture(page);

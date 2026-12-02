@@ -269,9 +269,9 @@ describe('store de l’accueil', () => {
 	});
 
 	it('rend les sections déjà prêtes pendant qu’une autre charge encore', async () => {
-		let resolveNextUp: (() => void) | null = null;
+		const gate = { release: () => {} };
 		const nextUpGate = new Promise<void>((resolve) => {
-			resolveNextUp = resolve;
+			gate.release = resolve;
 		});
 
 		const fake: HomeApi = {
@@ -298,7 +298,7 @@ describe('store de l’accueil', () => {
 
 		expect(store.sections.find((section) => section.spec.id === 'nextup')?.status).toBe('loading');
 
-		resolveNextUp?.();
+		gate.release();
 		await loading;
 		expect(store.sections.find((section) => section.spec.id === 'nextup')?.status).toBe('ready');
 	});

@@ -115,7 +115,7 @@ describe('page d’accueil', () => {
 		expect(card).toHaveAttribute('href', '#/details?id=7a6b5c4d3e2f10908172a3b4c5d6e7f8');
 		expect(card.textContent).toContain('1999');
 		expect(card.textContent).toContain('41%');
-		expect(card.querySelector('[role="progressbar"]')).not.toBeNull();
+		expect(card.querySelector('progress')).not.toBeNull();
 	});
 
 	it('isole l’erreur d’une section et garde les autres visibles', async () => {
@@ -135,7 +135,7 @@ describe('page d’accueil', () => {
 		});
 
 		const alert = await view.findByRole('alert');
-		expect(alert.textContent).toMatch(/erreur serveur/i);
+		expect(alert.textContent).toMatch(/serveur a signalé une erreur/i);
 		expect(view.getByRole('heading', { level: 2, name: 'Mes médias' })).toBeInTheDocument();
 		expect(
 			view.getByRole('heading', { level: 2, name: 'Continuer de regarder' })
@@ -145,14 +145,14 @@ describe('page d’accueil', () => {
 	});
 
 	it('réserve la géométrie des cartes avec un squelette pendant le chargement', async () => {
-		let release: (() => void) | null = null;
-		const gate = new Promise<void>((resolve) => {
-			release = resolve;
+		const gate = { release: () => {} };
+		const waiting = new Promise<void>((resolve) => {
+			gate.release = resolve;
 		});
 
 		server.use(
 			http.get(`${JELLYFIN_ORIGIN}/UserViews`, async () => {
-				await gate;
+				await waiting;
 				return HttpResponse.json({
 					Items: [
 						{
@@ -183,7 +183,7 @@ describe('page d’accueil', () => {
 
 		expect(await view.findAllByTestId('home-skeleton-card')).not.toHaveLength(0);
 
-		release?.();
+		gate.release();
 		await view.findByRole('heading', { level: 2, name: 'Mes médias' });
 		expect(view.queryAllByTestId('home-skeleton-card')).toHaveLength(0);
 	});

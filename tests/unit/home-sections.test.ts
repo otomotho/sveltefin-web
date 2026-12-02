@@ -49,28 +49,27 @@ describe('résolution des sections de l’accueil', () => {
 		const prefs = store({ 1: 'none', 2: 'none', 3: 'none', 6: 'none' });
 		const sections = resolveHomeSections({ prefs, views: VIEWS });
 
-		expect(sections.map((section) => section.id)).toEqual([
-			'smalllibrarytiles',
-			'nextup',
-			'latest:11111111111111111111111111111111',
-			'latest:22222222222222222222222222222222'
-		]);
+		expect(sections.map((section) => section.id)).toEqual(['smalllibrarytiles', 'nextup']);
 	});
 
 	it('ignore les sections hors périmètre (Live TV, enregistrements)', () => {
 		const prefs = store({ 0: 'livetv', 1: 'activerecordings', 2: 'none', 3: 'none', 4: 'none' });
 		const sections = resolveHomeSections({ prefs, views: VIEWS });
 
-		expect(sections.some((section) => section.id === 'livetv')).toBe(false);
-		expect(sections.some((section) => section.id === 'activerecordings')).toBe(false);
+		expect(sections.map((section) => section.id)).toEqual([
+			'nextup',
+			'latest:11111111111111111111111111111111',
+			'latest:22222222222222222222222222222222',
+			'latest:33333333333333333333333333333333'
+		]);
 	});
 
 	it('exclut les vues non éligibles aux derniers ajouts', () => {
 		const views = [
 			...VIEWS,
-			{ Id: '44444444444444444444444444444444', Name: 'Playlists', CollectionType: 'playlists' },
-			{ Id: '55555555555555555555555555555555', Name: 'Boxsets', CollectionType: 'boxsets' },
-			{ Id: '66666666666666666666666666666666', Name: 'Live', CollectionType: 'livetv' }
+			{ Id: '44444444444444444444444444444444', Name: 'Playlists', CollectionType: 'playlists' as const },
+			{ Id: '55555555555555555555555555555555', Name: 'Boxsets', CollectionType: 'boxsets' as const },
+			{ Id: '66666666666666666666666666666666', Name: 'Live', CollectionType: 'livetv' as const }
 		];
 		const sections = resolveHomeSections({
 			prefs: store({
@@ -107,7 +106,9 @@ describe('résolution des sections de l’accueil', () => {
 			latestItemsExcludes: [HOME_VIEW_IDS.films]
 		});
 
-		expect(sections.map((section) => section.view?.Name)).toEqual(['Séries', 'Musique']);
+		expect(
+			sections.flatMap((section) => (section.kind === 'latest' ? [section.view.Name] : []))
+		).toEqual(['Séries', 'Musique']);
 	});
 
 	it('ajoute les tuiles de bibliothèques en mode TV si elles manquent', () => {

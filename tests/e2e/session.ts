@@ -76,7 +76,7 @@ export async function mockHomeRoutes(page: Page): Promise<void> {
 			body: JSON.stringify(latestForView(parentId))
 		});
 	});
-	await page.route(/\/Items\/[^/]+\/Images\//, (route) =>
+	await page.route('**/Images/**', (route) =>
 		route.fulfill({ status: 200, contentType: 'image/svg+xml', body: IMAGE_SVG })
 	);
 }

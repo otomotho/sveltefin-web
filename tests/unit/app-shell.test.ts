@@ -200,7 +200,7 @@ describe('AppShell — thème', () => {
 		await fireEvent.click(toggle);
 
 		expect(document.documentElement.dataset.theme).toBe('light');
-		expect(localStorage.getItem('sveltefin.theme')).toBe('light');
+		expect(localStorage.getItem('appTheme')).toBe('light');
 		expect(toggle).toHaveAccessibleName(/thème sombre/i);
 	});
 });

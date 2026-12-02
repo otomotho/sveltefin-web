@@ -32,6 +32,15 @@ describe('routes de grille — paramètres de la référence', () => {
 			recursive: true,
 			shape: 'square'
 		});
+		expect(MEDIA_GRID_ROUTES.tv).toMatchObject({
+			id: 'tv',
+			titleKey: 'Shows',
+			viewType: 'series',
+			includeItemTypes: ['Series'],
+			recursive: true,
+			defaultSortBy: ['SortName'],
+			shape: 'portrait'
+		});
 	});
 
 	it('construit exactement la requête getItems des onglets de contenu de la référence', () => {
@@ -75,7 +84,30 @@ describe('routes de grille — paramètres de la référence', () => {
 		expect(request.includeItemTypes).toEqual(['Movie', 'Series']);
 	});
 
+	it('l’onglet Séries demande exactement les séries récursives de la référence', () => {
+		const request = buildMediaGridRequest(
+			MEDIA_GRID_ROUTES.tv,
+			USER_ID,
+			{ sortBy: ['SortName'], sortOrder: 'Ascending' },
+			0
+		);
+
+		expect(request).toMatchObject({
+			userId: USER_ID,
+			recursive: true,
+			includeItemTypes: ['Series'],
+			fields: ['MediaSourceCount', 'PrimaryImageAspectRatio'],
+			imageTypeLimit: 1,
+			enableImageTypes: ['Primary', 'Backdrop'],
+			sortBy: ['SortName'],
+			sortOrder: ['Ascending'],
+			limit: GRID_PAGE_SIZE,
+			startIndex: 0
+		});
+		expect(request).not.toHaveProperty('parentId');
+	});
+
 	it('refuse une route inconnue', () => {
-		expect(getMediaGridRoute('tv')).toBeNull();
+		expect(getMediaGridRoute('music')).toBeNull();
 	});
 });

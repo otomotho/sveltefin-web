@@ -30,6 +30,7 @@ interface Harness {
 
 function harness(options: {
 	items: BaseItemDto[];
+	route?: ReturnType<typeof getMediaGridRoute> & object;
 	total?: number;
 	onPage?: (startIndex: number, request: URL) => Promise<number | void> | number | void;
 	onSortChange?: (sort: MediaGridSort) => void;
@@ -66,7 +67,7 @@ function harness(options: {
 	const store = createMediaGridStore({
 		client,
 		userId: USER_ID,
-		query: ROUTE,
+		query: options.route ?? ROUTE,
 		initialSort: SORT,
 		onSortChange: options.onSortChange
 	});
@@ -201,6 +202,90 @@ describe('store de grille — pagination et tri', () => {
 		await store.load();
 		expect(store.status).toBe('error');
 		expect(store.error).not.toBeNull();
+
+		fail = false;
+		await store.retry();
+		expect(store.status).toBe('ready');
+		expect(store.items).toHaveLength(3);
+	});
+});
+
+describe('store de grille — onglet Séries (#/tv)', () => {
+	const TV_ROUTE = getMediaGridRoute('tv')!;
+
+	function makeSeries(count: number): BaseItemDto[] {
+		return Array.from({ length: count }, (_, index) => ({
+			Id: `series-${index}`,
+			Name: `Série ${index}`,
+			Type: 'Series',
+			MediaType: 'Video',
+			ProductionYear: 2020,
+			ImageTags: { Primary: `series-tag-${index}` }
+		}));
+	}
+
+	it('demande des Series récursives avec les Fields et le tri de la référence', async () => {
+		const { requests, store } = harness({ items: makeSeries(3), route: TV_ROUTE });
+
+		await store.load();
+
+		expect(store.status).toBe('ready');
+		const first = requests[0]!;
+		expect(first.searchParams.getAll('includeItemTypes').join(',')).toBe('Series');
+		expect(first.searchParams.get('recursive')).toBe('true');
+		expect(first.searchParams.getAll('fields').join(',')).toBe(
+			'MediaSourceCount,PrimaryImageAspectRatio'
+		);
+		expect(first.searchParams.getAll('enableImageTypes').join(',')).toBe('Primary,Backdrop');
+		expect(first.searchParams.get('imageTypeLimit')).toBe('1');
+		expect(first.searchParams.getAll('sortBy').join(',')).toBe('SortName');
+		expect(first.searchParams.getAll('sortOrder').join(',')).toBe('Ascending');
+	});
+
+	it('pagine les séries sans doublon et s’arrête en fin de liste', async () => {
+		const { requests, store } = harness({ items: makeSeries(250), route: TV_ROUTE });
+
+		await store.load();
+		expect(store.items).toHaveLength(100);
+		expect(store.hasMore).toBe(true);
+
+		await store.loadMore();
+		await store.loadMore();
+
+		expect(store.items).toHaveLength(250);
+		expect(new Set(store.items.map((item) => item.Id)).size).toBe(250);
+		expect(store.hasMore).toBe(false);
+		expect(requests.map((url) => url.searchParams.get('startIndex'))).toEqual([
+			'0',
+			'100',
+			'200'
+		]);
+	});
+
+	it('bibliothèque sans série : état vide, pas de page suivante', async () => {
+		const { requests, store } = harness({ items: [], route: TV_ROUTE, total: 0 });
+
+		await store.load();
+
+		expect(store.status).toBe('empty');
+		expect(store.items).toHaveLength(0);
+		expect(store.hasMore).toBe(false);
+		await store.loadMore();
+		expect(requests).toHaveLength(1);
+	});
+
+	it('erreur du premier chargement : état erreur puis reprise', async () => {
+		let fail = true;
+		const { store } = harness({
+			items: makeSeries(3),
+			route: TV_ROUTE,
+			onPage: () => {
+				if (fail) return 503;
+			}
+		});
+
+		await store.load();
+		expect(store.status).toBe('error');
 
 		fail = false;
 		await store.retry();

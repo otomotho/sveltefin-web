@@ -41,6 +41,67 @@ describe('carte média', () => {
 		expect(view.container.querySelector('.card-fallback')).toBeNull();
 	});
 
+	it('affiche la progression d’un épisode déjà commencé', async () => {
+		const view = await renderWithProviders(MediaCard, {
+			props: {
+				item: makeItem({
+					Name: 'The We We Are',
+					Type: 'Episode',
+					SeriesName: 'Severance',
+					SeriesId: 'series-1',
+					SeriesPrimaryImageTag: 'series-tag',
+					ImageTags: {},
+					UserData: { PlayedPercentage: 42.4, Played: false }
+				}),
+				shape: 'backdrop'
+			}
+		});
+
+		const progress = view.container.querySelector('progress');
+		expect(progress).not.toBeNull();
+		expect(progress?.getAttribute('value')).toBe('42');
+		expect(progress?.getAttribute('max')).toBe('100');
+		expect(progress?.getAttribute('aria-label')).toBe('The We We Are — 42%');
+	});
+
+	it('déduit la progression d’un épisode de sa position de lecture', async () => {
+		const view = await renderWithProviders(MediaCard, {
+			props: {
+				item: makeItem({
+					Name: 'Chikhai Bardo',
+					Type: 'Episode',
+					RunTimeTicks: 30_000_000_000,
+					ImageTags: {},
+					BackdropImageTags: [],
+					UserData: {
+						PlayedPercentage: undefined,
+						PlaybackPositionTicks: 4_500_000_000,
+						Played: false
+					}
+				}),
+				shape: 'backdrop'
+			}
+		});
+
+		expect(view.container.querySelector('progress')?.getAttribute('value')).toBe('15');
+	});
+
+	it('une série achevée affiche la marque vue, sans barre de progression', async () => {
+		const view = await renderWithProviders(MediaCard, {
+			props: {
+				item: makeItem({
+					Name: 'Severance',
+					Type: 'Series',
+					UserData: { Played: true, PlayedPercentage: 100 }
+				}),
+				shape: 'portrait'
+			}
+		});
+
+		expect(view.container.querySelector('progress')).toBeNull();
+		expect(view.container.querySelector('.played')).not.toBeNull();
+	});
+
 	it('utilise l’icône de type pour une bibliothèque sans image', async () => {
 		const view = await renderWithProviders(MediaCard, {
 			props: {

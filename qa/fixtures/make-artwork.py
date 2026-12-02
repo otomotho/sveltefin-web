@@ -3,7 +3,7 @@
 
 Usage : python3 qa/fixtures/make-artwork.py  (depuis la racine du repo)
 """
-import struct, zlib
+import colorsys, hashlib, re, struct, unicodedata, zlib
 from pathlib import Path
 
 # 5x7 bitmap font (columns are 5-bit rows), enough for fixture titles.
@@ -63,6 +63,20 @@ def write_png(path, width, height, rows):
 
 def lerp(a,b,t): return int(a+(b-a)*t)
 
+def slugify(title):
+    plain = unicodedata.normalize('NFKD', title).encode('ascii', 'ignore').decode()
+    return re.sub(r'[^a-z0-9]+', '-', plain.lower()).strip('-')
+
+def colors_for(title):
+    """Teinte déterministe par titre : chaque item obtient sa propre affiche."""
+    digest = hashlib.sha256(title.encode('utf-8')).digest()
+    hue = int.from_bytes(digest[:2], 'big') % 360
+    accent_hue = (hue + 180) % 360
+    c0 = tuple(int(v*255) for v in colorsys.hsv_to_rgb(hue/360, 0.68, 0.18))
+    c1 = tuple(int(v*255) for v in colorsys.hsv_to_rgb(((hue+32)%360)/360, 0.58, 0.68))
+    accent = tuple(int(v*255) for v in colorsys.hsv_to_rgb(accent_hue/360, 0.62, 1.0))
+    return c0, c1, accent
+
 def draw_text(rows, text, scale, color, width, height, top):
     text = text.upper()
     glyph_w = 6*scale
@@ -81,7 +95,8 @@ def draw_text(rows, text, scale, color, width, height, top):
                             if 0 <= x < width and 0 <= y < height:
                                 rows[y][x*3:x*3+3] = bytes(color)
 
-def poster(path, w, h, title, c0, c1, accent):
+def poster(path, w, h, title):
+    c0, c1, accent = colors_for(title)
     rows = []
     for y in range(h):
         t = y/(h-1)
@@ -115,18 +130,22 @@ def poster(path, w, h, title, c0, c1, accent):
 
 QA = Path('qa/fixtures/artwork/qa')
 E2E = Path('qa/fixtures/artwork/e2e')
+
+# Une affiche par item de la bibliothèque QA, nommée d'après son titre.
+# Les grilles e2e génèrent leurs visuels à la volée (SVG), aucun PNG par item.
 specs = [
- (QA/'aurora-drift.png', 400,600,'Aurora Drift',(9,26,58),(108,186,255),(255,170,90)),
- (QA/'harbor-lights.png',400,600,'Harbor Lights',(6,32,36),(32,148,140),(255,214,120)),
- (QA/'signal-lost.png',400,600,'Signal Lost',(18,10,32),(132,74,190),(90,220,255)),
- (QA/'open-water.png',600,600,'Open Water',(2,36,58),(20,120,180),(240,240,255)),
- (QA/'the-little-server.png',400,600,'The Little Server',(40,26,10),(170,120,40),(255,235,170)),
- (QA/'harbor-sunset.png',800,500,'Harbor Sunset',(11,29,51),(224,122,63),(255,242,208)),
- (E2E/'dune-part-two.png',400,600,'Dune Part Two',(46,26,8),(196,120,40),(255,225,170)),
- (E2E/'the-matrix.png',400,600,'The Matrix',(2,28,18),(10,120,70),(180,255,210)),
- (E2E/'severance.png',400,600,'Severance',(30,4,22),(150,20,70),(255,210,235)),
- (E2E/'random-access-memories.png',600,600,'Random Access Memories',(26,26,26),(180,180,180),(255,214,90)),
+ (QA,400,600,'Aurora Drift'),
+ (QA,400,600,'Harbor Lights'),
+ (QA,400,600,'Signal Lost'),
+ (QA,600,600,'Open Water'),
+ (QA,400,600,'The Little Server That Could'),
+ (QA,800,500,'Harbor Sunset'),
+ (E2E,400,600,'Dune Part Two'),
+ (E2E,400,600,'The Matrix'),
+ (E2E,400,600,'Severance'),
+ (E2E,600,600,'Random Access Memories'),
 ]
-for item in specs:
-    poster(*item)
-    print(item[0], item[0].stat().st_size)
+
+for directory, width, height, title in specs:
+    poster(directory/f'{slugify(title)}.png', width, height, title)
+print(f'{len(specs)} affiches générées')

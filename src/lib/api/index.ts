@@ -33,13 +33,16 @@ export { MINIMUM_VERSION } from '@jellyfin/sdk/lib/versions';
 export type {
 	BaseItemDto,
 	BaseItemDtoQueryResult,
+	BaseItemKind,
 	ChapterInfo,
 	CollectionType,
 	ImageType,
 	ItemFields,
+	ItemSortBy,
 	MediaSourceInfo,
 	MediaStream,
 	MediaType,
+	SortOrder,
 	UserDto,
 	UserItemDataDto
 } from '@jellyfin/sdk/lib/generated-client/models';

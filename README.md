@@ -16,7 +16,7 @@ Playwright scenario against a real server.
 | Phase | **M0 — Fondations & harnais** (nothing usable yet) |
 | Reference | [`jellyfin/jellyfin-web`](https://github.com/jellyfin/jellyfin-web) `master` @ `6d967b1` (2026-12-01) |
 | Reference size | 1 232 files, ~147k LOC in `src/`, 4 apps, 14 client plugins |
-| Parity target | **108 API methods**, **65 screens/routes**, 109 locales, 10 themes |
+| Parity target | **108 API members** (102 methods + 6 properties), **68 routes** (65 screens + 3 auxiliaries), **15 client plugins**, 109 locales, 10 themes |
 | Stack | SvelteKit 3.4.1 · Svelte 5 · TypeScript strict · Vite 8 · Vitest 5 · Playwright |
 | Delivery | Static SPA mounted at `/web`, hash routing, droppable into `jellyfin/jellyfin` or `mangoleaf/ferrofin` |
 | Licence | GPL-2.0-or-later (compatible with `jellyfin-web`) |

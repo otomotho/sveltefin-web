@@ -63,7 +63,7 @@ issues:
       `src/components/pluginManager.js`, `src/plugins/*/plugin.js`, `config.json` (`plugins`).
 
       ## Constat
-      Les 14 plugins sont des modules internes liés au DOM et à `playbackManager` de la
+      Les 15 plugins sont des modules internes liés au DOM et à `playbackManager` de la
       référence. Il n'existe pas d'API de plugins client tiers documentée.
 
       ## À livrer
@@ -73,7 +73,7 @@ issues:
       - si un plugin tiers réel existe, proposer une passerelle et la tester.
 
       ## Critères d'acceptation
-      - [ ] Table plugin → équivalent natif → issue, 14/14
+      - [ ] Table plugin → équivalent natif → issue, 15/15
       - [ ] ADR de divergence écrit (ce qui ne marchera pas, et pourquoi)
       - [ ] Aucun plugin natif non couvert par un test
       - [ ] `config.json` avec une entrée inconnue ne casse pas le boot

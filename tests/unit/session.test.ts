@@ -11,7 +11,12 @@ import {
 	writeCredentials,
 	type StorageLike
 } from '#lib/connection/index.js';
-import { SessionError, createSessionStore } from '#lib/session/session.svelte.js';
+import {
+	SessionError,
+	createSessionStore,
+	getSessionStore,
+	setSessionStore
+} from '#lib/session/session.svelte.js';
 import { DEVICE_ID_STORAGE_KEY, DEVICE_NAME } from '#lib/session/device.js';
 import GuardHarness from '../fixtures/GuardHarness.svelte';
 import { DEMO_SERVER_ID, DEMO_USER_ID, userResponse } from '../fixtures/api';
@@ -485,5 +490,18 @@ describe('session — garde du shell', () => {
 		await tick();
 
 		expect(view.getByTestId('guarded-content')).toBeInTheDocument();
+	});
+});
+
+describe('session — store par défaut', () => {
+	it('partage la même session que le futur écran de login (#52)', () => {
+		const custom = createSessionStore({ storage: memoryStorage() });
+
+		setSessionStore(custom);
+		try {
+			expect(getSessionStore()).toBe(custom);
+		} finally {
+			setSessionStore(null);
+		}
 	});
 });

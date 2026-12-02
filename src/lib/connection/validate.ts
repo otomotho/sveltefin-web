@@ -1,14 +1,13 @@
-import { isApiError } from '../api/index.js';
+import { MINIMUM_VERSION, isApiError } from '../api/index.js';
 import { probeServer } from './probe.js';
 import type { PublicServerInfo } from './types.js';
 import { ServerValidationError } from './types.js';
 
 /**
- * Version minimale supportée, alignée sur `MINIMUM_VERSION` de
- * `@jellyfin/sdk` 1.0.2 (`lib/versions.js`). Le SDK n'est importable que depuis
- * `$lib/api` (règle ESLint), d'où cette constante locale documentée.
+ * Version minimale supportée, lue sur `MINIMUM_VERSION` du SDK via `$lib/api`.
+ * Elle suit donc les montées de version du SDK au lieu de dériver localement.
  */
-export const MIN_SERVER_VERSION = '10.10.0';
+export const MIN_SERVER_VERSION = MINIMUM_VERSION;
 
 function parseVersion(version: string): number[] | null {
 	if (typeof version !== 'string' || version.trim() === '') return null;

@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { fetchLocalJson } from '../api/index.js';
 import { normalizeAddress } from './address.js';
 import type { ServerCandidate } from './types.js';
 import { ConnectionMode } from './types.js';
@@ -13,49 +13,18 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function configUrl(baseUrl?: string): string {
-	const base = baseUrl ?? (typeof document !== 'undefined' ? document.baseURI : undefined);
-
-	if (base && base !== 'about:blank') {
-		try {
-			return new URL('config.json', base).href;
-		} catch {
-			// Base inutilisable (ex. `about:blank` sous test) : on garde le relatif.
-		}
-	}
-
-	return 'config.json';
-}
-
 /**
- * Lit `config.json` comme la référence (`fetchLocal('config.json')`), en relatif
- * et de façon tolérante : fichier absent, JSON invalide, panne réseau → `null`.
- * Aucune erreur n'est journalisée : le contenu ne porte pas de secret.
+ * Lit `config.json` comme la référence (`fetchLocal('config.json')`).
+ * `fetchLocalJson` rend `null` pour un fichier absent, un JSON invalide ou une
+ * panne réseau : l'appelant garde alors ses valeurs par défaut (`servers: []`).
  */
 async function loadWebConfig(options: LoadConfigOptions): Promise<Record<string, unknown> | null> {
-	try {
-		const response = await axios.get<unknown>(configUrl(options.baseUrl), {
-			timeout: options.timeoutMs ?? 5000,
-			responseType: 'json',
-			validateStatus: () => true,
-			headers: { Accept: 'application/json' }
-		});
+	const data = await fetchLocalJson<unknown>('config.json', {
+		baseUrl: options.baseUrl,
+		timeoutMs: options.timeoutMs
+	});
 
-		if (response.status >= 400) return null;
-
-		let data = response.data;
-		if (typeof data === 'string') {
-			try {
-				data = JSON.parse(data);
-			} catch {
-				return null;
-			}
-		}
-
-		return isRecord(data) ? data : null;
-	} catch {
-		return null;
-	}
+	return isRecord(data) ? data : null;
 }
 
 /**

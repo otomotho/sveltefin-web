@@ -1,4 +1,16 @@
 @import './lib/styles/tokens.css';
+/* Un bloc [data-theme='<id>'] par thème de la référence (ordre de config.json). */
+@import './themes/appletv.css';
+@import './themes/blueradiance.css';
+@import './themes/catppuccin-latte.css';
+@import './themes/catppuccin-frappe.css';
+@import './themes/catppuccin-macchiato.css';
+@import './themes/catppuccin-mocha.css';
+@import './themes/dark.css';
+@import './themes/light.css';
+@import './themes/purplehaze.css';
+@import './themes/wmc.css';
+@import './lib/i18n/direction.css';
 
 *,
 *::before,
@@ -29,7 +41,7 @@ button {
 }
 
 a {
-	color: var(--color-accent);
+	color: var(--color-accent-text);
 	text-underline-offset: 0.2em;
 }
 

@@ -2,21 +2,22 @@
 //
 // Les cinq entrées correspondent à la navigation utilisateur de la référence
 // (Accueil, bibliothèques Films / Séries / Musique, Recherche). Les liens sont des
-// hashs résolus par le routeur (#3), jamais des URLs réelles.
+// hashs résolus par le routeur (#3), jamais des URLs réelles. Les libellés sont des clés
+// des catalogues Jellyfin (`Home`, `Movies`, `Shows`, `TabMusic`, `Search`).
 
 export interface NavItem {
 	readonly id: 'home' | 'movies' | 'tv' | 'music' | 'search';
-	readonly label: string;
+	readonly labelKey: string;
 	readonly href: string;
 	readonly path: string;
 }
 
 export const NAV_ITEMS: readonly NavItem[] = [
-	{ id: 'home', label: 'Accueil', href: '#/home', path: 'home' },
-	{ id: 'movies', label: 'Films', href: '#/movies', path: 'movies' },
-	{ id: 'tv', label: 'Séries', href: '#/tv', path: 'tv' },
-	{ id: 'music', label: 'Musique', href: '#/music', path: 'music' },
-	{ id: 'search', label: 'Recherche', href: '#/search', path: 'search' }
+	{ id: 'home', labelKey: 'Home', href: '#/home', path: 'home' },
+	{ id: 'movies', labelKey: 'Movies', href: '#/movies', path: 'movies' },
+	{ id: 'tv', labelKey: 'Shows', href: '#/tv', path: 'tv' },
+	{ id: 'music', labelKey: 'TabMusic', href: '#/music', path: 'music' },
+	{ id: 'search', labelKey: 'Search', href: '#/search', path: 'search' }
 ];
 
 /**

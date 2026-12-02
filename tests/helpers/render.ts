@@ -2,9 +2,9 @@
  * Rendu Svelte 5 avec les providers globaux des tests.
  *
  * Le thème est réellement appliqué (`data-theme` sur `<html>`), comme le fait
- * l'application. Le routeur et l'i18n n'existent pas encore : `beforeRender`
- * est le point d'extension typé où leur installation viendra se brancher sans
- * changer la signature de `renderWithProviders`.
+ * l'application. L'i18n est installée en français par le préload (`tests/bun-preload.ts`) ;
+ * `beforeRender` reste le point d'extension typé pour un contexte local (routeur, autre
+ * locale) sans changer la signature de `renderWithProviders`.
  */
 import { render } from '@testing-library/svelte';
 import type {

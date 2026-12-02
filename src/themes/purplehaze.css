@@ -1,0 +1,20 @@
+/*
+ * Purple Haze — référence : src/themes/purplehaze/theme.scss (commit 6d967b1).
+ * Primaire teal #48c3c8, secondaire rose #ff77f1 (focus), fond violet nuit.
+ */
+[data-theme='purplehaze'] {
+	color-scheme: dark;
+
+	--color-bg: #230c33;
+	--color-surface: #230c33;
+	--color-surface-raised: #230c33;
+	--color-border: rgba(255, 255, 255, 0.14);
+	--color-text: #f8f8fe;
+	--color-text-muted: rgba(248, 248, 254, 0.973);
+	--color-accent: #48c3c8;
+	--color-accent-text: #48c3c8;
+	--color-accent-soft: rgba(0, 164, 220, 0.2);
+	--color-on-accent: rgba(0, 0, 0, 0.87);
+	--color-focus: #ff77f1;
+	--shadow-card: 0 18px 40px rgb(0 0 0 / 35%);
+}

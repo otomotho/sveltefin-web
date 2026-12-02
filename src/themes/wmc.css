@@ -1,0 +1,20 @@
+/*
+ * WMC (Windows Media Center) — référence : src/themes/wmc/theme.scss (commit 6d967b1).
+ * Le fond de la référence est un dégradé (remplacé ici par sa couleur de base).
+ */
+[data-theme='wmc'] {
+	color-scheme: dark;
+
+	--color-bg: #0f3562;
+	--color-surface: #0c2450;
+	--color-surface-raised: #0c2450;
+	--color-border: rgba(255, 255, 255, 0.12);
+	--color-text: #eeeeee;
+	--color-text-muted: rgba(255, 255, 255, 0.9);
+	--color-accent: #00a4dc;
+	--color-accent-text: #33b6e3;
+	--color-accent-soft: rgba(0, 164, 220, 0.2);
+	--color-on-accent: rgba(0, 0, 0, 0.87);
+	--color-focus: #00a4dc;
+	--shadow-card: 0 18px 40px rgb(0 0 0 / 35%);
+}

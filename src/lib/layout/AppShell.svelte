@@ -3,6 +3,7 @@
 
 	import { normalizeHash } from '#lib/router/normalize.js';
 	import { getConnectionStore, type ConnectionStore } from '#lib/session/connection.svelte.js';
+	import { getI18nStore } from '#lib/i18n/runtime.js';
 
 	import AppDrawer from './AppDrawer.svelte';
 	import AppHeader from './AppHeader.svelte';
@@ -19,6 +20,7 @@
 		connection?: ConnectionStore;
 	} = $props();
 
+	const i18n = getI18nStore();
 	const observer = new LayoutObserver();
 	const mode = $derived(layout ?? observer.mode);
 
@@ -64,7 +66,7 @@
 		document.getElementById('main-content')?.focus();
 	}}
 >
-	Aller au contenu
+	{i18n.t('App.SkipToContent')}
 </a>
 
 <div class="shell" data-layout={mode}>

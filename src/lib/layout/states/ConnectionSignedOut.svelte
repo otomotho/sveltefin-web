@@ -1,10 +1,14 @@
+<script lang="ts">
+	import { getI18nStore } from '#lib/i18n/runtime.js';
+
+	const i18n = getI18nStore();
+</script>
+
 <section class="state" aria-labelledby="connection-signed-out-title">
-	<p class="eyebrow">Session</p>
-	<h1 id="connection-signed-out-title">Connexion requise</h1>
-	<p class="lede">
-		Connectez-vous pour accéder à vos médiathèques et à votre historique de lecture.
-	</p>
-	<a class="state-action" href="#/login">Se connecter</a>
+	<p class="eyebrow">{i18n.t('App.Session')}</p>
+	<h1 id="connection-signed-out-title">{i18n.t('App.SignInRequired')}</h1>
+	<p class="lede">{i18n.t('App.SignInHelp')}</p>
+	<a class="state-action" href="#/login">{i18n.t('ButtonSignIn')}</a>
 </section>
 
 <style>
@@ -17,7 +21,7 @@
 
 	.eyebrow {
 		margin: 0 0 var(--space-12);
-		color: var(--color-accent);
+		color: var(--color-accent-text);
 		font-size: var(--font-size-12);
 		font-weight: var(--font-weight-bold);
 		letter-spacing: 0.12em;

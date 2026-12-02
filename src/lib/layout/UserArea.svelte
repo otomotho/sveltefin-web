@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { ConnectionStore } from '#lib/session/connection.svelte.js';
+	import { getI18nStore } from '#lib/i18n/runtime.js';
 
 	let {
 		store,
@@ -9,6 +10,7 @@
 		compact?: boolean;
 	} = $props();
 
+	const i18n = getI18nStore();
 	const state = $derived(store.state);
 
 	const initials = $derived(
@@ -30,11 +32,11 @@
 		{#if !compact}
 			<span class="user-name">{state.user.name}</span>
 		{/if}
-		<span class="visually-hidden">Connecté en tant que {state.user.name}</span>
+		<span class="visually-hidden">{i18n.t('App.SignedInAs', [state.user.name])}</span>
 	{:else if state.status === 'disconnected'}
-		<a class="sign-in" href="#/login">Se connecter</a>
+		<a class="sign-in" href="#/login">{i18n.t('ButtonSignIn')}</a>
 	{:else}
-		<span class="user-placeholder" role="img" aria-label="État de connexion inconnu">
+		<span class="user-placeholder" role="img" aria-label={i18n.t('App.UnknownConnection')}>
 			<svg
 				viewBox="0 0 24 24"
 				width="20"
@@ -70,7 +72,7 @@
 		flex: none;
 		border-radius: 50%;
 		background: var(--color-accent-soft);
-		color: var(--color-accent);
+		color: var(--color-text);
 		font-size: var(--font-size-14);
 		font-weight: var(--font-weight-bold);
 		line-height: 1;

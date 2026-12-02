@@ -3,13 +3,15 @@
 # Jellyfin and Ferrofin images, then assert the app shell, every built asset and
 # the server plugin-configuration endpoint answer over HTTP.
 #
-# Docker lives on the QA host (the Mac has none), so every container-side
-# command runs over SSH. The build stays local.
+# Two modes, selected by DROPIN_HOST:
+#   - unset/empty : Docker runs locally (GitHub runners). No SSH involved.
+#   - set         : Docker runs on that host over SSH (Mac without Docker).
+# The build always stays local.
 #
 # Usage:
-#   qa/dropin/run.sh
-#   DROPIN_HOST=thomo@10.50.20.12 qa/dropin/run.sh
-#   DROPIN_SKIP_BUILD=1 qa/dropin/run.sh   # reuse build/ (negative test)
+#   qa/dropin/run.sh                              # local Docker (CI)
+#   DROPIN_HOST=thomo@10.50.20.12 qa/dropin/run.sh # Docker over SSH (Mac)
+#   DROPIN_SKIP_BUILD=1 qa/dropin/run.sh           # reuse build/ (negative test)
 #
 # Exit codes: 0 = both images pass, non-zero = a check failed or infrastructure
 # was unavailable. Cleanup always runs (container, directory, residue check).
@@ -19,8 +21,15 @@ HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd -- "$HERE/../.." && pwd)"
 BUILD="$ROOT/build"
 
-HOST="${DROPIN_HOST:-thomo@10.50.20.12}"
+REMOTE_HOST="${DROPIN_HOST:-}"
 SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10)
+if [ -n "$REMOTE_HOST" ]; then
+	MODE="SSH ${REMOTE_HOST}"
+	ssh_run() { ssh "${SSH_OPTS[@]}" "$REMOTE_HOST" "$@"; }
+else
+	MODE="local (Docker du runner)"
+	ssh_run() { bash -c "$*"; }
+fi
 
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 RUN_ID="dropin-${STAMP}-$$"
@@ -35,8 +44,6 @@ CONFIG_PAGE="AudioDb"
 
 log() { printf '%s\n' "$*"; }
 fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
-
-ssh_run() { ssh "${SSH_OPTS[@]}" "$HOST" "$@"; }
 
 cleanup() {
 	local status=$?
@@ -57,9 +64,9 @@ trap cleanup EXIT INT TERM
 
 # ---------------------------------------------------------------- preflight --
 
-log "== Hôte Docker: ${HOST}"
-ssh_run 'docker --version' >/dev/null || fail "SSH ou Docker indisponible sur ${HOST}"
-ssh_run 'command -v python3 >/dev/null' || fail "python3 requis sur ${HOST} pour valider le JSON servi"
+log "== Hôte Docker: ${MODE}"
+ssh_run 'docker --version' >/dev/null || fail "Docker indisponible (${MODE})"
+ssh_run 'command -v python3 >/dev/null' || fail "python3 requis sur l'hôte Docker (${MODE}) pour valider le JSON servi"
 
 if [ "${DROPIN_SKIP_BUILD:-0}" = "1" ]; then
 	log "== Build: réutilisé (DROPIN_SKIP_BUILD=1)"
@@ -196,7 +203,7 @@ log "     ferrofin ${FERROFIN_VERSION} ${FERROFIN_IMAGE}"
 
 # ---------------------------------------------------------------- staging ---
 
-log "== Staging vers ${HOST}:${REMOTE_DIR}"
+log "== Staging vers ${MODE}:${REMOTE_DIR}"
 ssh_run "rm -rf '${REMOTE_DIR}' && mkdir -p '${REMOTE_DIR}/jellyfin/config' '${REMOTE_DIR}/jellyfin/cache' '${REMOTE_DIR}/ferrofin/data'"
 COPYFILE_DISABLE=1 tar --no-xattrs -cf - -C "$ROOT" build | ssh_run "tar -xf - -C '${REMOTE_DIR}'"
 ssh_run "test -f '${REMOTE_DIR}/build/index.html' && chmod -R a+rwX '${REMOTE_DIR}'" ||
@@ -216,7 +223,7 @@ run_target() {
 	local target="$1" image="$2" container="$3"
 	log ""
 	log "== ${target}"
-	ssh "${SSH_OPTS[@]}" "$HOST" \
+	ssh_run \
 		"TARGET='${target}' IMAGE='${image}' CONTAINER='${container}' LABEL='${LABEL}' REMOTE_DIR='${REMOTE_DIR}' CONFIG_PAGE='${CONFIG_PAGE}' bash -s" <<'REMOTE'
 set -euo pipefail
 

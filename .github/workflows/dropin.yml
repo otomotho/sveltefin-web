@@ -1,0 +1,57 @@
+# Preuve drop-in : le build statique est monté sous /web dans les images
+# épinglées Jellyfin et Ferrofin, puis le contrat HTTP est vérifié (shell,
+# assets, configurationpage, config.json, manifest.json).
+#
+# Les runners GitHub ont Docker : `qa/dropin/run.sh` l'utilise en local quand
+# DROPIN_HOST est vide. Sur le Mac (sans Docker) on garde le mode SSH.
+name: Drop-in
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'static/**'
+      - 'vite.config.*'
+      - 'package.json'
+      - 'scripts/relativize-fallback.mjs'
+      - 'qa/dropin/**'
+  workflow_dispatch:
+
+concurrency:
+  group: dropin-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  BUN_VERSION: 1.4.5
+  NODE_VERSION: '24'
+
+jobs:
+  dropin:
+    name: drop-in Jellyfin + Ferrofin
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+      - run: bun install --frozen-lockfile
+      # DROPIN_HOST vide → Docker local du runner (pas de SSH).
+      - run: qa/dropin/run.sh
+      - name: Logs et résidus en cas d'échec
+        if: failure()
+        run: |
+          docker ps -a --filter label=sveltefin.dropin --format '{{.Names}} {{.Status}}' || true
+          docker images --format '{{.Repository}}:{{.Tag}} {{.Size}}' | head -20 || true

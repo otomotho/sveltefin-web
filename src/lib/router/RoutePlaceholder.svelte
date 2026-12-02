@@ -1,7 +1,11 @@
 <script lang="ts">
+	import { getI18nStore } from '#lib/i18n/runtime.js';
+
 	import type { QueryValue, MatchedResolution } from './match.js';
 
 	let { resolution }: { resolution: MatchedResolution } = $props();
+
+	const i18n = getI18nStore();
 
 	const paramEntries = $derived(Object.entries(resolution.params));
 	const queryEntries = $derived(Object.entries(resolution.query));
@@ -14,26 +18,24 @@
 <main class="placeholder-page" data-testid="route-placeholder" data-route-id={resolution.route.id}>
 	<p class="eyebrow">{resolution.route.group} · {resolution.route.access}</p>
 	<h1>{resolution.route.title}</h1>
-	<p class="lede">
-		Écran non implémenté. La route résout correctement ; le contenu arrivera avec l’issue dédiée.
-	</p>
+	<p class="lede">{i18n.t('App.RouteNotImplemented')}</p>
 
 	<dl class="route-facts">
 		<div>
-			<dt>Route</dt>
+			<dt>{i18n.t('App.Route')}</dt>
 			<dd><code>#/{resolution.path}</code></dd>
 		</div>
 		<div>
-			<dt>Identifiant</dt>
+			<dt>{i18n.t('App.Identifier')}</dt>
 			<dd><code>{resolution.route.id}</code></dd>
 		</div>
 		<div>
-			<dt>Gabarit</dt>
+			<dt>{i18n.t('App.Template')}</dt>
 			<dd><code>{resolution.route.path}</code></dd>
 		</div>
 		{#if paramEntries.length > 0}
 			<div>
-				<dt>Paramètres</dt>
+				<dt>{i18n.t('App.Parameters')}</dt>
 				<dd>
 					{#each paramEntries as [key, value] (key)}
 						<code>{key}={value}</code>
@@ -43,7 +45,7 @@
 		{/if}
 		{#if queryEntries.length > 0}
 			<div>
-				<dt>Query typée</dt>
+				<dt>{i18n.t('App.TypedQuery')}</dt>
 				<dd>
 					{#each queryEntries as [key, value] (key)}
 						<code>{key}={formatValue(value)}</code>
@@ -53,7 +55,7 @@
 		{/if}
 	</dl>
 
-	<a class="home-link" href="#/home">Retour à l’accueil</a>
+	<a class="home-link" href="#/home">{i18n.t('App.GoHome')}</a>
 </main>
 
 <style>
@@ -66,7 +68,7 @@
 
 	.eyebrow {
 		margin: 0 0 var(--space-12);
-		color: var(--color-accent);
+		color: var(--color-accent-text);
 		font-size: var(--font-size-12);
 		font-weight: var(--font-weight-bold);
 		letter-spacing: 0.12em;

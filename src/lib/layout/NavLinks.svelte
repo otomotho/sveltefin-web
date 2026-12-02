@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { getI18nStore } from '#lib/i18n/runtime.js';
+
 	import { NAV_ITEMS, isPathActive } from './nav.js';
 
 	let {
@@ -10,9 +12,11 @@
 		activePath: string;
 		onNavigate?: () => void;
 	} = $props();
+
+	const i18n = getI18nStore();
 </script>
 
-<nav class="nav" class:drawer={variant === 'drawer'} aria-label="Navigation principale">
+<nav class="nav" class:drawer={variant === 'drawer'} aria-label={i18n.t('App.MainNavigation')}>
 	{#each NAV_ITEMS as item (item.id)}
 		{@const active = isPathActive(item, activePath)}
 		<a
@@ -22,7 +26,7 @@
 			aria-current={active ? 'page' : undefined}
 			onclick={() => onNavigate?.()}
 		>
-			{item.label}
+			{i18n.t(item.labelKey)}
 		</a>
 	{/each}
 </nav>

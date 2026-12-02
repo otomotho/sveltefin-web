@@ -1,5 +1,8 @@
 # sveltefin-web
 
+[![CI](https://github.com/otomotho/sveltefin-web/actions/workflows/ci.yml/badge.svg)](https://github.com/otomotho/sveltefin-web/actions/workflows/ci.yml)
+[![Drop-in](https://github.com/otomotho/sveltefin-web/actions/workflows/dropin.yml/badge.svg)](https://github.com/otomotho/sveltefin-web/actions/workflows/dropin.yml)
+
 **A drop-in replacement for `jellyfin-web`: same features, same hash routes, same HTTP API, built with SvelteKit 3 and Svelte 5.**
 
 Goal: point a Jellyfin (or Ferrofin) container's `/web` at this build and get the same

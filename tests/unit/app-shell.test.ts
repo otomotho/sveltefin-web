@@ -9,7 +9,7 @@ import {
 } from '#lib/session/connection.svelte.js';
 import ShellHarness from '../fixtures/ShellHarness.svelte';
 
-const DESKTOP_NAV = ['Accueil', 'Films', 'Séries', 'Musique', 'Recherche'];
+const DESKTOP_NAV = ['Accueil', 'Films', 'Séries', 'Musiques', 'Rechercher'];
 
 function renderShell(
 	layout: 'mobile' | 'desktop' | 'tv',
@@ -53,9 +53,7 @@ describe('AppShell — structure', () => {
 	it('affiche une icône utilisateur nommée quand l’état de connexion est inconnu', () => {
 		const view = renderShell('desktop', createConnectionStore());
 
-		expect(
-			view.getByRole('img', { name: /état de connexion inconnu/i })
-		).toBeInTheDocument();
+		expect(view.getByRole('img', { name: /état de connexion inconnu/i })).toBeInTheDocument();
 	});
 
 	it('n’affiche le déclencheur du drawer qu’en mobile', () => {
@@ -119,7 +117,7 @@ describe('AppShell — navigation active', () => {
 		window.dispatchEvent(new HashChangeEvent('hashchange'));
 		await tick();
 
-		expect(view.getByRole('link', { name: 'Musique' })).toHaveAttribute('aria-current', 'page');
+		expect(view.getByRole('link', { name: 'Musiques' })).toHaveAttribute('aria-current', 'page');
 	});
 });
 
@@ -200,7 +198,7 @@ describe('AppShell — thème', () => {
 		await fireEvent.click(toggle);
 
 		expect(document.documentElement.dataset.theme).toBe('light');
-		expect(localStorage.getItem('sveltefin.theme')).toBe('light');
+		expect(localStorage.getItem('appTheme')).toBe('light');
 		expect(toggle).toHaveAccessibleName(/thème sombre/i);
 	});
 });

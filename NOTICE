@@ -1,0 +1,22 @@
+# NOTICE
+
+Sveltefin-web est distribué sous **GPL-2.0-or-later** (voir `LICENSE`).
+
+## Contenus repris de jellyfin/jellyfin-web
+
+- **Traductions** — `src/strings/*.json`, 109 fichiers repris **tels quels** de
+  `jellyfin/jellyfin-web@6d967b1` (dossier `src/strings/`), sous GPL-2.0. Les clés de
+  chaîne sont identiques à la référence pour rester compatibles avec les contributions
+  Weblate. Aucun fichier n'est modifié localement ; les corrections de traduction se font
+  en amont.
+- **Comportement de chargement et de repli** — `src/lib/globalize/index.js` et
+  `src/lib/globalize/loader.ts` de la même révision servent de spécification (négociation
+  de locale, repli `en-us`, normalisation `_` → `-`). Le code Svelte est écrit from scratch.
+- **Format des tailles binaires** — le comportement de `src/utils/file.ts`
+  (`getReadableSize`, unités `KiB`/`MiB`/`GiB`) est reproduit pour rester fidèle à
+  l'affichage de la référence.
+
+## Dépendances
+
+- `@jellyfin/sdk` 1.0.2 — MPL-2.0.
+- Voir `docs/adr/0004-licence-et-dependances.md` pour la politique de licence.

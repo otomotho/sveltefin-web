@@ -1,10 +1,15 @@
 <script lang="ts">
 	import type { ConnectionStore } from '#lib/session/connection.svelte.js';
+	import { getI18nStore } from '#lib/i18n/runtime.js';
 
 	import type { LayoutMode } from './detect.js';
 	import NavLinks from './NavLinks.svelte';
 	import ThemeToggle from './ThemeToggle.svelte';
 	import UserArea from './UserArea.svelte';
+
+	// Nom de marque : invariant, jamais traduit (ce n'est pas de la copie d'interface).
+	const BRAND_MARK = 'S';
+	const BRAND_NAME = 'Sveltefin';
 
 	let {
 		mode,
@@ -21,6 +26,8 @@
 		onOpenDrawer: () => void;
 		trigger?: HTMLButtonElement | null;
 	} = $props();
+
+	const i18n = getI18nStore();
 </script>
 
 <header class="header" data-layout={mode}>
@@ -30,7 +37,7 @@
 				bind:this={trigger}
 				class="icon-button"
 				type="button"
-				aria-label="Ouvrir le menu"
+				aria-label={i18n.t('MenuOpen')}
 				aria-controls="app-drawer"
 				aria-expanded={drawerOpen}
 				onclick={onOpenDrawer}
@@ -52,9 +59,9 @@
 		{/if}
 
 		<a class="brand" href="#/home">
-			<span class="brand-mark" aria-hidden="true">S</span>
-			<span class="brand-name">Sveltefin</span>
-			<span class="visually-hidden">— accueil</span>
+			<span class="brand-mark" aria-hidden="true">{BRAND_MARK}</span>
+			<span class="brand-name">{BRAND_NAME}</span>
+			<span class="visually-hidden">{i18n.t('App.HomeLink')}</span>
 		</a>
 
 		{#if mode !== 'mobile'}

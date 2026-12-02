@@ -21,7 +21,8 @@ import {
 	rmSync,
 	writeFileSync
 } from 'node:fs';
-import { join } from 'node:path';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 
 import { Host, sh as q } from '../parity/lib/host.mjs';
 import { getScreen, listScreens } from './screens/index.mjs';
@@ -31,6 +32,15 @@ import { createValidator, messagesOf } from './lib/validate.mjs';
 import { writeReport } from './lib/report.mjs';
 
 const SSH_OPTS = ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10'];
+
+// Locate the Playwright packages wherever the package manager hoisted them
+// (bun and npm do not always agree). Only these two are mounted in the image:
+// the browser itself comes from the pinned Docker image.
+const require = createRequire(import.meta.url);
+const PLAYWRIGHT_PACKAGES = ['playwright', 'playwright-core'].map((name) => ({
+	name,
+	dir: dirname(require.resolve(name))
+}));
 
 function parseArgs(argv) {
 	const args = {};
@@ -195,17 +205,24 @@ async function main() {
 		buildApp(root, artifactDir, Boolean(args['skip-build']));
 		lap('build');
 
-		for (const dependency of ['playwright', 'playwright-core']) {
-			if (!existsSync(join(root, 'node_modules', dependency))) {
+		for (const pkg of PLAYWRIGHT_PACKAGES) {
+			if (!existsSync(pkg.dir)) {
 				throw new Error(
-					`node_modules/${dependency} absent : lance \`bun install\` (le navigateur tourne dans l’image, mais le module Playwright est monté).`
+					`module ${pkg.name} introuvable : lance \`bun install\` (le navigateur tourne dans l’image, mais le module Playwright est monté).`
 				);
 			}
 		}
 
+		let stagedModules = null;
 		if (local) {
 			rmSync(remoteRoot, { recursive: true, force: true });
 			mkdirSync(remoteRoot, { recursive: true });
+			// A staging node_modules guarantees `import 'playwright'` resolves from
+			// /work/qa/visual/container even if the package manager nested it.
+			stagedModules = join(remoteRoot, 'node_modules');
+			for (const pkg of PLAYWRIGHT_PACKAGES) {
+				cpSync(pkg.dir, join(stagedModules, pkg.name), { recursive: true });
+			}
 		} else {
 			host.run(`rm -rf ${q(remoteRoot)} && mkdir -p ${q(remoteRoot)}`);
 			log(`transfert de qa/, build/ et du module Playwright vers ${ssh}:${remoteRoot}`);
@@ -216,11 +233,8 @@ async function main() {
 				'qa/visual/report'
 			]);
 			host.copyDir(join(root, 'build'), join(remoteRoot, 'build'));
-			for (const dependency of ['playwright', 'playwright-core']) {
-				host.copyDir(
-					join(root, 'node_modules', dependency),
-					join(remoteRoot, 'node_modules', dependency)
-				);
+			for (const pkg of PLAYWRIGHT_PACKAGES) {
+				host.copyDir(pkg.dir, join(remoteRoot, 'node_modules', pkg.name));
 			}
 			host.run(`mkdir -p ${q(outRoot)}`);
 		}
@@ -293,6 +307,9 @@ async function main() {
 			...(args.view ? ['-e', `VISUAL_VIEWS=${args.view}`] : []),
 			'-v',
 			`${workRoot}:/work:ro`,
+			...(stagedModules
+				? ['-v', `${stagedModules}:/work/node_modules:ro`]
+				: []),
 			'-v',
 			`${outRoot}:/out`,
 			'-v',

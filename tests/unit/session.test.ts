@@ -4,7 +4,7 @@ import { describe, expect, it } from 'bun:test';
 import { http, HttpResponse } from 'msw';
 import type { AuthenticationResult, UserDto } from '@jellyfin/sdk/lib/generated-client/models';
 
-import { createJellyfinApiClient, type ApiTraceEntry } from '#lib/api/index.js';
+import { type ApiTraceEntry } from '#lib/api/index.js';
 import {
 	CREDENTIALS_STORAGE_KEY,
 	readCredentials,
@@ -233,8 +233,8 @@ describe('session — login', () => {
 		expect(error.kind).toBe('invalid-credentials');
 		expect(session.status).toBe('signedOut');
 		expect(session.connection.state.status).toBe('disconnected');
-		expect(readCredentials(storage).Servers[0].AccessToken).toBeUndefined();
-		expect(readCredentials(storage).Servers[0].UserId).toBeUndefined();
+		expect(readCredentials(storage).Servers[0].AccessToken).toBeNull();
+		expect(readCredentials(storage).Servers[0].UserId).toBeNull();
 	});
 
 	it('distingue un compte désactivé (403)', async () => {
@@ -324,8 +324,8 @@ describe('session — restauration', () => {
 		expect(session.status).toBe('signedOut');
 		expect(session.connection.state.status).toBe('disconnected');
 		expect(calls).toBe(1);
-		expect(readCredentials(storage).Servers[0].AccessToken).toBeUndefined();
-		expect(readCredentials(storage).Servers[0].UserId).toBeUndefined();
+		expect(readCredentials(storage).Servers[0].AccessToken).toBeNull();
+		expect(readCredentials(storage).Servers[0].UserId).toBeNull();
 	});
 
 	it('ne sollicite pas le réseau sans jeton', async () => {
@@ -372,7 +372,7 @@ describe('session — restauration', () => {
 		expect(meCalls).toBe(1);
 		expect(session.status).toBe('signedOut');
 		expect(session.connection.state.status).toBe('disconnected');
-		expect(readCredentials(storage).Servers[0].AccessToken).toBeUndefined();
+		expect(readCredentials(storage).Servers[0].AccessToken).toBeNull();
 
 		// Une nouvelle restauration ne relance rien : le jeton a été effacé.
 		await session.restore();
@@ -382,46 +382,59 @@ describe('session — restauration', () => {
 });
 
 describe('session — déconnexion', () => {
-	it('déconnecte localement, efface les jetons et appelle la couche API si elle expose logout', async () => {
-		let remoteLogoutCalls = 0;
+	it('ferme la session côté serveur (204) puis efface les jetons en conservant le serveur', async () => {
+		let logoutCalls = 0;
+		const seen = { token: null as string | null };
 
 		server.use(
 			http.post(`${JELLYFIN_ORIGIN}/Users/AuthenticateByName`, () =>
 				HttpResponse.json(authResult())
-			)
+			),
+			http.post(`${JELLYFIN_ORIGIN}/Sessions/Logout`, ({ request }) => {
+				logoutCalls += 1;
+				seen.token = request.headers.get('x-emby-token');
+				return new HttpResponse(null, { status: 204 });
+			})
 		);
 
-		const { session, storage } = createSession(seededStorage(), {
-			createClient: (options: Parameters<typeof createJellyfinApiClient>[0]) => {
-				const client = createJellyfinApiClient(options);
-				(client as unknown as { logout: () => Promise<void> }).logout = async () => {
-					remoteLogoutCalls += 1;
-				};
-
-				return client;
-			}
-		});
-
+		const { session, storage, traces } = createSession();
 		await session.login('thomas', PASSWORD);
 		await session.logout();
 
-		expect(remoteLogoutCalls).toBe(1);
+		// Le serveur reçoit la demande avec le jeton, avant qu'il soit effacé.
+		expect(logoutCalls).toBe(1);
+		expect(seen.token).toBe(TOKEN);
+		expect(traces.map((entry) => `${entry.method} ${entry.path}`)).toEqual([
+			'POST /Users/AuthenticateByName',
+			'POST /Sessions/Logout'
+		]);
+		expect(traces[1].status).toBe(204);
 		expect(session.status).toBe('signedOut');
 		expect(session.user).toBeNull();
 		expect(session.connection.state.status).toBe('disconnected');
 
 		const raw = storage.getItem(CREDENTIALS_STORAGE_KEY) ?? '';
 		const stored = JSON.parse(raw) as { Servers: Array<Record<string, unknown>> };
-		expect(stored.Servers[0].AccessToken).toBeUndefined();
-		expect(stored.Servers[0].UserId).toBeUndefined();
+		const entry = stored.Servers[0];
+
+		// Comme la référence : champs à null, entrée serveur conservée.
+		expect(entry).toHaveProperty('AccessToken', null);
+		expect(entry).toHaveProperty('UserId', null);
+		expect(entry).toHaveProperty('ExchangeToken', null);
+		expect(entry.Name).toBe('guinness');
+		expect(entry.ManualAddress).toBe(JELLYFIN_ORIGIN);
 		expect(JSON.stringify(stored)).not.toContain(TOKEN);
 		expect(JSON.stringify(stored)).not.toContain(PASSWORD);
 	});
 
-	it('déconnecte même si la couche API n’expose pas encore logout', async () => {
+	it('aboutit localement quand la déconnexion distante répond 5xx', async () => {
 		server.use(
 			http.post(`${JELLYFIN_ORIGIN}/Users/AuthenticateByName`, () =>
 				HttpResponse.json(authResult())
+			),
+			http.post(
+				`${JELLYFIN_ORIGIN}/Sessions/Logout`,
+				() => new HttpResponse('boom', { status: 500 })
 			)
 		);
 
@@ -430,7 +443,24 @@ describe('session — déconnexion', () => {
 		await session.logout();
 
 		expect(session.status).toBe('signedOut');
-		expect(readCredentials(storage).Servers[0].AccessToken).toBeUndefined();
+		expect(readCredentials(storage).Servers[0].AccessToken).toBeNull();
+		expect(readCredentials(storage).Servers[0].Name).toBe('guinness');
+	});
+
+	it('aboutit localement quand le réseau tombe pendant la déconnexion', async () => {
+		server.use(
+			http.post(`${JELLYFIN_ORIGIN}/Users/AuthenticateByName`, () =>
+				HttpResponse.json(authResult())
+			),
+			http.post(`${JELLYFIN_ORIGIN}/Sessions/Logout`, () => HttpResponse.error())
+		);
+
+		const { session, storage } = createSession();
+		await session.login('thomas', PASSWORD);
+		await session.logout();
+
+		expect(session.status).toBe('signedOut');
+		expect(readCredentials(storage).Servers[0].AccessToken).toBeNull();
 	});
 });
 
@@ -465,7 +495,7 @@ describe('session — deviceId', () => {
 		expect(session.deviceId).toBe(after);
 		expect(storage.getItem(DEVICE_ID_STORAGE_KEY)).toBe(after);
 		expect(session.status).toBe('signedOut');
-		expect(readCredentials(storage).Servers[0].AccessToken).toBeUndefined();
+		expect(readCredentials(storage).Servers[0].AccessToken).toBeNull();
 	});
 });
 

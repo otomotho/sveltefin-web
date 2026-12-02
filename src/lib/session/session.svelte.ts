@@ -121,11 +121,6 @@ interface AuthenticationResultLike {
 	User?: UserLike | null;
 }
 
-/** Sortie `logout` optionnelle : la couche API actuelle ne l'expose pas encore. */
-interface LogoutCapable {
-	logout?: () => Promise<unknown>;
-}
-
 function toSessionError(caught: unknown): SessionError {
 	if (caught instanceof SessionError) return caught;
 
@@ -160,20 +155,21 @@ function readUser(raw: UserLike | null | undefined): SessionUser | null {
 	};
 }
 
+/** 401 : la référence vide `UserId` et `AccessToken` (pas l'ExchangeToken). */
 function clearServerSession(server: StoredServer): StoredServer {
 	return {
 		...server,
-		AccessToken: undefined,
-		UserId: undefined,
-		ExchangeToken: undefined
+		AccessToken: null,
+		UserId: null
 	};
 }
 
-function remoteLogoutOf(client: JellyfinApiClient | null): (() => Promise<unknown>) | null {
-	if (!client) return null;
-
-	const method = (client as unknown as LogoutCapable).logout;
-	return typeof method === 'function' ? () => method.call(client) : null;
+/** Déconnexion : `logoutOfServer` vide aussi `ExchangeToken`, serveur conservé. */
+function clearServerLogout(server: StoredServer): StoredServer {
+	return {
+		...clearServerSession(server),
+		ExchangeToken: null
+	};
 }
 
 export class SessionStore {
@@ -419,29 +415,32 @@ export class SessionStore {
 	}
 
 	/**
-	 * Déconnexion locale : jetons effacés du stockage de credentials (tous les
-	 * serveurs sauf invités, comme la référence), état `signedOut`.
+	 * Déconnexion : ferme d'abord la session côté serveur
+	 * (`POST /Sessions/Logout`), puis efface l'état local quoi qu'il arrive.
 	 *
-	 * La déconnexion distante (`POST /Sessions/Logout`) est appelée si la couche
-	 * API expose `client.logout` — elle ne l'expose pas encore (#12 signale le
-	 * manque dans la PR). L'échec distant ne laisse jamais la session locale sale.
+	 * Les jetons sont nettoyés **après** l'appel distant, avec le jeton encore
+	 * porté par le client : sinon le serveur ne saurait pas quelle session
+	 * fermer. Une panne réseau ou une 5xx ne bloque jamais la déconnexion
+	 * locale ; seuls les invités conservent leurs jetons, comme la référence.
+	 * Les entrées serveur gardent leur nom et leurs adresses, avec `UserId`,
+	 * `AccessToken` et `ExchangeToken` à `null`.
 	 */
 	async logout(): Promise<void> {
-		const remoteLogout = remoteLogoutOf(this.#client);
+		const client = this.#client;
+
+		if (client) {
+			try {
+				await client.logoutSession();
+			} catch {
+				// La session locale doit aboutir même si le serveur est injoignable.
+			}
+		}
 
 		this.#client = null;
 		this.#user = null;
 		this.#error = null;
 		this.#clearAllTokens();
 		this.#setSignedOut();
-
-		if (remoteLogout) {
-			try {
-				await remoteLogout();
-			} catch {
-				// La déconnexion locale est déjà faite ; le serveur oubliera la session.
-			}
-		}
 	}
 
 	/**
@@ -522,7 +521,7 @@ export class SessionStore {
 	#clearAllTokens(): void {
 		const credentials = readCredentials(this.#storage);
 		const servers = credentials.Servers.map((server) =>
-			server.UserLinkType === 'Guest' ? server : clearServerSession(server)
+			server.UserLinkType === 'Guest' ? server : clearServerLogout(server)
 		);
 
 		writeCredentials({ ...credentials, Servers: servers }, this.#storage);

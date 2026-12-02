@@ -24,15 +24,16 @@ export type ConnectionMode = (typeof ConnectionMode)[keyof typeof ConnectionMode
 export interface StoredServer {
 	Id: string;
 	Name?: string;
-	AccessToken?: string;
-	UserId?: string;
+	/** `null` explicite après déconnexion, comme la référence (et non supprimé). */
+	AccessToken?: string | null;
+	UserId?: string | null;
 	ManualAddress?: string;
 	LocalAddress?: string;
 	RemoteAddress?: string;
 	LastConnectionMode?: ConnectionMode;
 	DateLastAccessed?: number;
 	UserLinkType?: string;
-	ExchangeToken?: string;
+	ExchangeToken?: string | null;
 	ConnectServerId?: string;
 	manualAddressOnly?: boolean;
 	[key: string]: unknown;

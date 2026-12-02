@@ -30,7 +30,8 @@ import {
 	getMediaInfoApi,
 	getSystemApi,
 	getUserApi,
-	getUserViewApi
+	getUserViewApi,
+	getSessionApi
 } from '@jellyfin/sdk/lib/utils/api/index.js';
 import { ApiRequestError, normalizeApiError } from './errors.js';
 import { sanitizeQuery, type ApiTraceEntry, type ApiTraceSink } from './trace.js';
@@ -75,6 +76,11 @@ export interface JellyfinApiClient {
 	getCurrentUser(options?: ApiRequestOptions): Promise<UserDto>;
 	/** `GET /System/Info/Public` — découverte d'un serveur, sans authentification. */
 	getPublicSystemInfo(options?: ApiRequestOptions): Promise<PublicSystemInfo>;
+	/**
+	 * `POST /Sessions/Logout` — ferme la session côté serveur.
+	 * Le jeton courant reste sur le client ; c'est à l'appelant de l'effacer.
+	 */
+	logoutSession(options?: ApiRequestOptions): Promise<void>;
 	authenticate(
 		username: string,
 		password: string,
@@ -267,6 +273,17 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 					method: 'GET',
 					path: '/System/Info/Public',
 					send: (signal) => getSystemApi(api).getPublicSystemInfo({ signal })
+				},
+				requestOptions
+			);
+		},
+
+		logoutSession(requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/Sessions/Logout',
+					send: (signal) => getSessionApi(api).reportSessionEnded({ signal })
 				},
 				requestOptions
 			);

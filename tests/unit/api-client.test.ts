@@ -7,7 +7,13 @@ import {
 	type ApiTraceEntry,
 	type CreateApiClientOptions
 } from '../../src/lib/api/index.js';
-import { DEMO_USER_ID, itemsResponse, librariesResponse, playbackInfoResponse, userResponse } from '../fixtures/api';
+import {
+	DEMO_USER_ID,
+	itemsResponse,
+	librariesResponse,
+	playbackInfoResponse,
+	userResponse
+} from '../fixtures/api';
 import { JELLYFIN_ORIGIN, server, setupJellyfinApi } from '../helpers/msw';
 
 setupJellyfinApi();
@@ -275,9 +281,9 @@ describe('client API — enveloppes typées', () => {
 		expect((await client.getViews({ userId: DEMO_USER_ID })).Items).toHaveLength(
 			librariesResponse.Items?.length ?? 0
 		);
-		expect((await client.getPlaybackInfo(ITEM_ID, { userId: DEMO_USER_ID })).MediaSources).toHaveLength(
-			playbackInfoResponse.MediaSources?.length ?? 0
-		);
+		expect(
+			(await client.getPlaybackInfo(ITEM_ID, { userId: DEMO_USER_ID })).MediaSources
+		).toHaveLength(playbackInfoResponse.MediaSources?.length ?? 0);
 
 		expect(traces.map((entry) => entry.path)).toEqual([
 			`/Items/${ITEM_ID}`,
@@ -298,7 +304,7 @@ describe('client API — enveloppes typées', () => {
 			ServerId: userResponse.ServerId
 		};
 		let body: unknown;
-		let tokenHeader: string | null = null;
+		const seenHeaders: { token: string | null } = { token: null };
 
 		server.use(
 			http.post(`${JELLYFIN_ORIGIN}/Users/AuthenticateByName`, async ({ request }) => {
@@ -306,7 +312,7 @@ describe('client API — enveloppes typées', () => {
 				return HttpResponse.json(authenticated);
 			}),
 			http.get(`${JELLYFIN_ORIGIN}/Users/Me`, ({ request }) => {
-				tokenHeader = request.headers.get('x-emby-token');
+				seenHeaders.token = request.headers.get('x-emby-token');
 				return HttpResponse.json(userResponse);
 			})
 		);
@@ -319,7 +325,7 @@ describe('client API — enveloppes typées', () => {
 		expect(client.accessToken).toBe('new-token');
 
 		await client.getCurrentUser();
-		expect(tokenHeader).toBe('new-token');
+		expect(seenHeaders.token).toBe('new-token');
 	});
 
 	it('retire les paramètres sensibles de la trace', async () => {

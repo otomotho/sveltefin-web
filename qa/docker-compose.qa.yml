@@ -1,0 +1,57 @@
+# Disposable Jellyfin server + fixture generator for the dual-run parity harness.
+#
+# Run it on the Docker host (10.50.20.12), never on the Mac (no Docker there):
+#   docker compose -f qa/docker-compose.qa.yml --profile fixtures run --rm fixtures
+#   docker compose -f qa/docker-compose.qa.yml up -d jellyfin
+#   node qa/provision.mjs --base-url http://127.0.0.1:8096
+#   docker compose -f qa/docker-compose.qa.yml down -v --remove-orphans
+#
+# Defaults match the host account used for QA: media under
+# ${HOME}/sveltefin-qa/media (thomo cannot write /srv without sudo).
+# No fixed container_name: Compose names containers after the project, so
+# parallel agents can run `docker compose -p qa-<issue> ...` without clashing.
+# The config/cache volumes are throw-away: `down -v` deletes them, so every
+# cold run starts from an empty server and provision.mjs replays the wizard.
+name: sveltefin-qa
+
+services:
+  jellyfin:
+    # Build 12.4 daté du 2026-10-26 (canal 12.4), jamais `latest`, épinglé par
+    # digest : la cible de parité ne bouge pas même si le tag est reconstruit.
+    image: jellyfin/jellyfin:12.4.20261026-211555@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771
+    environment:
+      - JELLYFIN_PublishedServerUrl=${QA_PUBLIC_URL:-http://127.0.0.1:8096}
+      - TZ=Europe/Brussels
+    ports:
+      # Loopback only: reach it from the Mac through an SSH tunnel (see README).
+      - "${QA_BIND:-127.0.0.1}:${QA_PORT:-8096}:8096"
+    volumes:
+      - jellyfin-config:/config
+      - jellyfin-cache:/cache
+      - ${QA_MEDIA_DIR:-${HOME}/sveltefin-qa/media}:/media:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8096/health | grep -qx Healthy"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+      start_period: 30s
+    restart: "no"
+
+  # One-shot fixture generator. `--profile fixtures run --rm fixtures` writes
+  # the library into QA_MEDIA_DIR (read-only for Jellyfin).
+  fixtures:
+    image: linuxserver/ffmpeg:9.0.2@sha256:6570e68912d840b3923fc9e9e396af4b88199a19dad44b53ff117d80a90babf5
+    profiles: ["fixtures"]
+    entrypoint: ["/bin/bash", "/fixtures/make-media.sh"]
+    # Write fixtures as the host user so `rm -rf` cleanup works without sudo.
+    user: "${QA_UID:-1000}:${QA_GID:-1000}"
+    environment:
+      - MEDIA_DIR=/media
+    volumes:
+      - ./fixtures:/fixtures:ro
+      - ${QA_MEDIA_DIR:-${HOME}/sveltefin-qa/media}:/media
+    restart: "no"
+
+volumes:
+  jellyfin-config:
+  jellyfin-cache:

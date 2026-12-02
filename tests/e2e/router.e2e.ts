@@ -32,13 +32,13 @@ test.describe('routeur hash', () => {
 	});
 
 	test('résout une route avec query typée', async ({ page }) => {
-		await page.goto('/web/#/details?id=abc&serverId=srv');
+		await page.goto('/web/#/search?query=abc&parentId=srv');
 
 		const placeholder = page.getByTestId('route-placeholder');
-		await expect(placeholder).toHaveAttribute('data-route-id', 'details');
-		await expect(placeholder.getByRole('heading', { level: 1 })).toHaveText('Détails d’un élément');
-		await expect(placeholder.getByText('id=abc')).toBeVisible();
-		await expect(placeholder.getByText('serverId=srv')).toBeVisible();
+		await expect(placeholder).toHaveAttribute('data-route-id', 'search');
+		await expect(placeholder.getByRole('heading', { level: 1 })).toHaveText('Recherche');
+		await expect(placeholder.getByText('query=abc')).toBeVisible();
+		await expect(placeholder.getByText('parentId=srv')).toBeVisible();
 	});
 
 	test('résout une route dashboard imbriquée', async ({ page }) => {

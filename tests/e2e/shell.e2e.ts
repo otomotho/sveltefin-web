@@ -108,12 +108,13 @@ test('la navigation hash marque la route active avec aria-current', async ({ pag
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.goto('/web/');
 
-	const films = page.getByRole('link', { name: 'Films' });
+	const navigation = page.getByRole('navigation', { name: /navigation principale/i });
+	const films = navigation.getByRole('link', { name: 'Films' });
 	await films.click();
 
 	await expect(page).toHaveURL(/#\/movies$/);
 	await expect(films).toHaveAttribute('aria-current', 'page');
-	await expect(page.getByRole('link', { name: 'Accueil', exact: true })).not.toHaveAttribute(
+	await expect(navigation.getByRole('link', { name: 'Accueil', exact: true })).not.toHaveAttribute(
 		'aria-current',
 		'page'
 	);

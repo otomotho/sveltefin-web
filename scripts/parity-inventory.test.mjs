@@ -105,6 +105,7 @@ describe('extracteurs de la référence', () => {
 			plugins.map((plugin) => plugin.type),
 			['mediaplayer', 'preplayintercept', 'syncplay']
 		);
+		assert.equal(plugins[1].id, 'still-watching', 'constante importée résolue');
 		assert.ok(!plugins.some((plugin) => plugin.id === 'expirementalplaybackwarnings'));
 	});
 

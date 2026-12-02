@@ -251,7 +251,7 @@ Les 108 membres distincts comptent 102 méthodes appelées et 6 propriétés/acc
 | `photoplayer` | mediaplayer | `src/plugins/photoPlayer/plugin.js` | #72 | non couvert |
 | `playaccessvalidation` | preplayintercept | `src/plugins/playAccessValidation/plugin.js` | #42 | non couvert |
 | `remoteplayer` | mediaplayer | `src/plugins/sessionPlayer/plugin.js` | #40 | non couvert |
-| `stillWatching` | preplayintercept | `src/plugins/stillWatching/plugin.ts` | #42 | non couvert |
+| `still-watching` | preplayintercept | `src/plugins/stillWatching/plugin.ts` | #42 | non couvert |
 | `syncplay` | syncplay | `src/plugins/syncPlay/plugin.ts` | #41 | non couvert |
 | `youtubeplayer` | mediaplayer | `src/plugins/youtubePlayer/plugin.js` | #37 | non couvert |
 

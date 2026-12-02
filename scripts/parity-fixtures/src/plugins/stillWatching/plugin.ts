@@ -1,6 +1,6 @@
 import { PreplayInterceptPlugin } from 'types/plugin';
 
-const ID = 'stillwatching';
+import { ID } from './constants';
 
 class StillWatchingPlugin extends PreplayInterceptPlugin {
 	name = 'Still Watching';

@@ -431,15 +431,34 @@ function pluginType(text) {
 }
 
 /**
+ * Identifiant du plugin : littéral direct, ou constante importée (`id = ID`)
+ * résolue dans le `constants.ts` voisin.
+ *
  * @param {string} text
- * @param {string} fallback
+ * @param {string} folder
+ * @param {string} root
  * @returns {string}
  */
-function pluginId(text, fallback) {
-	const match =
+function pluginId(text, folder, root) {
+	const direct =
 		text.match(/(?:this|self)\.id\s*=\s*['"]([^'"]+)['"]/) ??
 		text.match(/^\s*id\s*=\s*['"]([^'"]+)['"]/m);
-	return match ? match[1] : fallback;
+	if (direct) return direct[1];
+
+	const reference =
+		text.match(/(?:this|self)\.id\s*=\s*([A-Za-z_$][\w$]*)/) ??
+		text.match(/^\s*id\s*=\s*([A-Za-z_$][\w$]*)/m);
+	if (reference) {
+		for (const name of ['constants.ts', 'constants.js', 'constants.tsx', 'index.ts']) {
+			const candidate = join(root, 'src/plugins', folder, name);
+			if (!existsSync(candidate)) continue;
+			const match = read(candidate).match(
+				new RegExp(`export const ${reference[1]}\\s*=\\s*['"]([^'"]+)['"]`)
+			);
+			if (match) return match[1];
+		}
+	}
+	return folder;
 }
 
 /**
@@ -472,7 +491,7 @@ export function collectPlugins(root) {
 			.find((file) => existsSync(join(root, file)));
 		const text = candidate ? read(join(root, candidate)) : '';
 		plugins.push({
-			id: pluginId(text, folder),
+			id: pluginId(text, folder, root),
 			folder,
 			name: pluginName(text, folder),
 			type: pluginType(text),

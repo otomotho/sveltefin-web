@@ -88,7 +88,7 @@
     "source": "src/plugins/sessionPlayer/plugin.js"
   },
   {
-    "id": "stillWatching",
+    "id": "still-watching",
     "folder": "stillWatching",
     "name": "Still Watching",
     "type": "preplayintercept",

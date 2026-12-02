@@ -16,10 +16,10 @@ test('le build statique se charge sans serveur de dev ni requête externe', asyn
 	page.on('pageerror', (error) => pageErrors.push(error.message));
 	page.on('request', (request) => {
 		const url = request.url();
-		if (!url.startsWith('http://127.0.0.1:4173/')) externalRequests.push(url);
+		if (!url.startsWith('http://127.0.0.1:4173/web/')) externalRequests.push(url);
 	});
 
-	await page.goto('/');
+	await page.goto('/web/');
 
 	await expect(page).toHaveTitle(/Sveltefin — Squelette/);
 	await expect(
@@ -32,7 +32,7 @@ test('le build statique se charge sans serveur de dev ni requête externe', asyn
 });
 
 test('le DOM rendu passe html-validate sans erreur', async ({ page }) => {
-	await page.goto('/');
+	await page.goto('/web/');
 	await expect(page).toHaveTitle(/Sveltefin — Squelette/);
 
 	const report = await createHtmlValidator({ frameworkShell: true }).validateString(
@@ -52,8 +52,24 @@ test('les assets du fallback sont relatifs', () => {
 	expect(index).toMatch(/import\("\.\/_app\//);
 });
 
+test('le build se charge sous /web avec zéro asset en 404', async ({ page }) => {
+	const failures: string[] = [];
+	page.on('response', (response) => {
+		if (response.status() >= 400) failures.push(`${response.status()} ${response.url()}`);
+	});
+
+	await page.goto('/web/');
+	await expect(page).toHaveTitle(/Sveltefin — Squelette/);
+	await expect(
+		page.getByRole('heading', { level: 1, name: /squelette prêt pour la parité/i })
+	).toBeVisible();
+	await page.waitForLoadState('networkidle');
+
+	expect(failures).toEqual([]);
+});
+
 test('le thème se bascule au clavier et reste focus visible', async ({ page }) => {
-	await page.goto('/');
+	await page.goto('/web/');
 
 	const toggle = page.getByRole('button', { name: /thème/i });
 	await expect(toggle).toBeVisible();
@@ -69,7 +85,7 @@ test('le thème se bascule au clavier et reste focus visible', async ({ page }) 
 test('aucun débordement horizontal aux trois largeurs', async ({ page }) => {
 	for (const width of [390, 1440, 1920]) {
 		await page.setViewportSize({ width, height: 900 });
-		await page.goto('/');
+		await page.goto('/web/');
 		await expect(
 			page.getByRole('heading', { level: 1, name: /squelette prêt pour la parité/i })
 		).toBeVisible();
@@ -93,7 +109,7 @@ test.describe('captures de la porte visuelle', () => {
 	for (const viewport of viewports) {
 		test(`${viewport.name}`, async ({ page }) => {
 			await page.setViewportSize({ width: viewport.width, height: viewport.height });
-			await page.goto('/');
+			await page.goto('/web/');
 			await expect(
 				page.getByRole('heading', { level: 1, name: /squelette prêt pour la parité/i })
 			).toBeVisible();
@@ -104,7 +120,7 @@ test.describe('captures de la porte visuelle', () => {
 
 	test('focus-clavier-1440x900', async ({ page }) => {
 		await page.setViewportSize({ width: 1440, height: 900 });
-		await page.goto('/');
+		await page.goto('/web/');
 		const toggle = page.getByRole('button', { name: /thème/i });
 		await expect(toggle).toBeVisible();
 		await page.keyboard.press('Tab');

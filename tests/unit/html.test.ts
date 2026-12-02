@@ -1,5 +1,5 @@
 import { render } from '@testing-library/svelte';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import Page from '../../src/routes/+page.svelte';
 import { messagesOf, validateRenderedDocument } from '../helpers/html';
 

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import '../app.css';
+	import '../lib/styles/page.css';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -11,7 +12,7 @@
 		name="description"
 		content="Squelette SPA statique de Sveltefin, remplacement drop-in de jellyfin-web."
 	/>
-	<link rel="icon" href="%sveltekit.assets%/favicon.svg" />
+	<link rel="icon" href="favicon.svg" />
 </svelte:head>
 
 {@render children()}

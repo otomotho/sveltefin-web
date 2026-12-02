@@ -6,11 +6,11 @@ export function createHtmlValidator(options: { frameworkShell?: boolean } = {}):
 		rules: {
 			// SvelteKit injecte un <div style="display: contents"> dans la coquille du build.
 			'no-inline-style': 'off',
-			// La coquille SvelteKit ajoute crossorigin="" et des lignes blanches générées ;
-			// ces règles ne jugent pas le markup de l'application.
-			...(options.frameworkShell
-				? { 'attribute-empty-style': 'off', 'no-trailing-whitespace': 'off' }
-				: {})
+			// Svelte et la sérialisation DOM conservent des lignes d'indentation vides ;
+			// elles ne jugent pas le markup de l'application.
+			'no-trailing-whitespace': 'off',
+			// La coquille SvelteKit ajoute crossorigin="".
+			...(options.frameworkShell ? { 'attribute-empty-style': 'off' } : {})
 		}
 	});
 }
@@ -31,6 +31,8 @@ export async function validateRenderedDocument(body: string): Promise<Report> {
 
 export function messagesOf(report: Report): string[] {
 	return report.results.flatMap((result) =>
-		result.messages.map((message) => `${message.ruleId}: ${message.message}`)
+		result.messages.map(
+			(message) => `${message.ruleId}: ${message.message} (${message.line}:${message.column})`
+		)
 	);
 }

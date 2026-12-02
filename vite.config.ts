@@ -15,6 +15,8 @@ export default defineConfig({
 				fallback: 'index.html'
 			}),
 			paths: {
+				// Montage fixe du client dans le conteneur Jellyfin (ADR-0001).
+				base: '/web',
 				// Le build est déposé dans /web : aucun asset ne doit partir de la racine du domaine.
 				relative: true
 			}

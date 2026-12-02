@@ -10,9 +10,11 @@ export default ts.config(
 			'build/',
 			'.svelte-kit/',
 			'node_modules/',
+			'bench/',
 			'playwright-report/',
 			'test-results/',
-			'blob-report/'
+			'blob-report/',
+			'.e2e-site/'
 		]
 	},
 	js.configs.recommended,

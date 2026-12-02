@@ -2,7 +2,7 @@
 	"extends": "$app/tsconfig",
 	"compilerOptions": {
 		"strict": true,
-		"types": ["$app/types", "node"]
+		"types": ["$app/types", "node", "bun"]
 	},
-	"include": ["src", "tests", "vite.config.ts", "vitest.config.ts", "playwright.config.ts"]
+	"include": ["src", "tests", "vite.config.ts", "playwright.config.ts"]
 }

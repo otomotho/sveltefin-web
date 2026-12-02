@@ -76,7 +76,7 @@
 	});
 </script>
 
-<main class="details-page" data-testid="details-page">
+<div class="details-page" data-testid="details-page">
 	{#if store.status === 'idle' || store.status === 'loading'}
 		<div class="state-block">
 			<Loading variant="detail" />
@@ -115,7 +115,7 @@
 			/>
 		{/each}
 	{/if}
-</main>
+</div>
 
 <style>
 	.details-page {

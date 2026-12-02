@@ -59,6 +59,9 @@
 	const logoUrl = $derived(
 		logo && baseUrl ? imageUrlFor(baseUrl, accessToken, logo, { width: 480, height: 180 }) : null
 	);
+	// Un logo absent côté serveur ne doit pas laisser une image cassée : le titre prend le relais.
+	let logoFailed = $state(false);
+	const showLogo = $derived(logoUrl !== null && !logoFailed);
 
 	const resumable = $derived(isResumable(item));
 	const playHref = $derived(playbackHref(item));
@@ -120,13 +123,14 @@
 			{/if}
 
 			<div class="info">
-				{#if logoUrl}
+				{#if showLogo && logoUrl}
 					<img
 						class="logo"
 						src={logoUrl}
 						alt={item.Name ?? ''}
 						width="480"
 						height="180"
+						onerror={() => (logoFailed = true)}
 					/>
 					<h1 class="visually-hidden">{item.Name}</h1>
 				{:else}
@@ -171,7 +175,7 @@
 					<p class="tagline">{item.Taglines[0]}</p>
 				{/if}
 
-				<div class="actions" aria-label={i18n.t('App.DetailsActions')}>
+				<div class="actions" role="group" aria-label={i18n.t('App.DetailsActions')}>
 					<a class="action primary" href={playHref}>
 						{resumable ? i18n.t('ButtonResume') : i18n.t('Play')}
 					</a>
@@ -275,6 +279,7 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+		opacity: 0.35;
 	}
 
 	.backdrop-scrim {
@@ -282,8 +287,8 @@
 		inset: 0;
 		background: linear-gradient(
 			to bottom,
-			color-mix(in srgb, var(--color-bg) 45%, transparent),
-			var(--color-bg) 92%
+			color-mix(in srgb, var(--color-bg) 55%, transparent),
+			var(--color-bg) 85%
 		);
 	}
 

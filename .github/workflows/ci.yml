@@ -1,0 +1,190 @@
+# Portes automatiques du dépôt : typecheck, lint, unités, build + budget gzip,
+# inventaire de parité et e2e Playwright.
+#
+# Budget de bundle (mesuré le 2026-12-02 sur `bun run build`) :
+#   JS initial 36 747 octets gzip  → budget 44 097 (+20 %)
+#   CSS initial   890 octets gzip  → budget  1 068 (+20 %)
+# « JS initial » = tous les .js référencés par build/index.html (modulepreload,
+# script, imports dynamiques), normalisés et dédupliqués. Le CSS suit la même
+# règle (feuilles référencées par index.html). Mesure : gzip niveau 9.
+# Pour relever le budget, remesurer puis appliquer +20 % ; ne jamais le faire
+# sans chiffre affiché dans la PR.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  BUN_VERSION: 1.4.5
+  NODE_VERSION: '24'
+
+jobs:
+  check:
+    name: check (typecheck + lint)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+      - run: bun run lint
+
+  test:
+    name: test (unités)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+      - run: bun install --frozen-lockfile
+      - run: bun test --conditions browser
+
+  build:
+    name: build (statique + budget gzip)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - name: Budget de bundle (gzip)
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          import { normalize } from 'node:path';
+          import { gzipSync } from 'node:zlib';
+
+          // Valeurs mesurées le 2026-12-02, +20 % (arrondi supérieur).
+          const BASE = { js: 36747, css: 890 };
+          const BUDGET = { js: 44097, css: 1068 };
+          const html = readFileSync('build/index.html', 'utf8');
+          const refs = new Set();
+          for (const match of html.matchAll(/(?:href|src)="([^"]+)"/g)) refs.add(match[1]);
+          for (const match of html.matchAll(/import\("([^"]+)"\)/g)) refs.add(match[1]);
+
+          const normalizeRef = (ref) => normalize(ref.replace(/^\.\//, ''));
+          const size = (ref) => gzipSync(readFileSync(`build/${normalizeRef(ref)}`), { level: 9 }).length;
+          const js = [...new Set([...refs].filter((ref) => ref.endsWith('.js')).map(normalizeRef))];
+          const css = [...new Set([...refs].filter((ref) => ref.endsWith('.css')).map(normalizeRef))];
+          const measured = {
+            js: js.reduce((total, ref) => total + size(ref), 0),
+            css: css.reduce((total, ref) => total + size(ref), 0)
+          };
+
+          let failed = false;
+          for (const kind of ['js', 'css']) {
+            const label = kind === 'js' ? 'JS initial' : 'CSS initial';
+            const detail = `${measured[kind]} octets gzip (base ${BASE[kind]}, budget ${BUDGET[kind]} = +20 %)`;
+            if (measured[kind] > BUDGET[kind]) {
+              failed = true;
+              console.error(`::error title=Budget de bundle dépassé (${kind})::${label} : ${detail}. Dépassement de ${measured[kind] - BUDGET[kind]} octets.`);
+              console.error(`${label} : ${measured[kind]} > ${BUDGET[kind]} octets gzip`);
+            } else {
+              console.log(`${label} : ${measured[kind]} / ${BUDGET[kind]} octets gzip — OK`);
+            }
+            if (kind === 'js') console.log(`  composants : ${js.join(', ')}`);
+            else console.log(`  composants : ${css.join(', ')}`);
+          }
+          if (failed) process.exit(1);
+          NODE
+
+  parity:
+    name: parity (inventaire 68/108/15/109/10)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      # Clone superficiel de la référence, épinglé par le script. La clé suit le
+      # commit de référence : la changer en même temps que REFERENCE.commit.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/jellyfin-web
+          key: ${{ runner.os }}-parity-6d967b1
+          restore-keys: |
+            ${{ runner.os }}-parity-
+      - run: node scripts/parity-inventory.mjs --check
+
+  e2e:
+    name: e2e (Playwright chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-playwright-
+      - run: bun install --frozen-lockfile
+      - run: node ./node_modules/@playwright/test/cli.js install --with-deps chromium
+      - run: bun run test:e2e
+      - name: Rapports Playwright
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7

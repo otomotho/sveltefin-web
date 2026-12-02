@@ -1,35 +1,17 @@
-import { render } from '@testing-library/svelte';
 import { describe, expect, it } from 'bun:test';
-import Page from '../../src/routes/+page.svelte';
 
-describe('page d’accueil placeholder', () => {
-	it('rend un titre principal et un contenu réel, sans lorem ipsum', () => {
-		const view = render(Page);
+import HomePage from '../../src/lib/home/HomePage.svelte';
+import { renderWithProviders } from '../helpers/render';
 
-		expect(
-			view.getByRole('heading', { level: 1, name: /squelette prêt pour la parité/i })
-		).toBeInTheDocument();
-		expect(view.getByText(/M0 — Fondations/i)).toBeInTheDocument();
+// La route `/` rend le routeur puis l'écran d'accueil. Sans session ni client,
+// l'écran expose son conteneur et son titre accessible, et attend la connexion :
+// c'est le shell (`ConnectionRequired`) qui décide de l'écran affiché.
+describe('page d’accueil', () => {
+	it('expose un titre principal accessible et un conteneur stable', async () => {
+		const view = await renderWithProviders(HomePage);
+
+		expect(view.getByTestId('home-page')).toBeInTheDocument();
+		expect(view.getByRole('heading', { level: 1, name: 'Accueil' })).toBeInTheDocument();
 		expect(document.body.textContent?.toLowerCase()).not.toContain('lorem ipsum');
-	});
-
-	it('présente les trois piliers du squelette', () => {
-		const view = render(Page);
-
-		const cards = view.getAllByRole('article');
-		expect(cards).toHaveLength(3);
-		expect(cards.map((card) => card.querySelector('h2')?.textContent)).toEqual([
-			'Build statique',
-			'Tokens de design',
-			'Portes opérationnelles'
-		]);
-	});
-
-	it('affiche la stack et l’état du projet', () => {
-		const view = render(Page);
-
-		expect(view.getByText(/SvelteKit 3\.4\.1/)).toBeInTheDocument();
-		expect(view.getByText(/Svelte 5/)).toBeInTheDocument();
-		expect(view.getByText(/Vite 8/)).toBeInTheDocument();
 	});
 });

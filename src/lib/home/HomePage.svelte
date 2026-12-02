@@ -1,0 +1,229 @@
+<script lang="ts">
+	import { onMount, untrack } from 'svelte';
+
+	import {
+		createJellyfinApiClient,
+		type JellyfinApiClient
+	} from '#lib/api/index.js';
+	import {
+		defaultStorage,
+		getLastUsedServer,
+		getServerAddress,
+		readCredentials,
+		type StorageLike
+	} from '#lib/connection/index.js';
+	import { getI18nStore } from '#lib/i18n/runtime.js';
+	import type { LayoutMode } from '#lib/layout/detect.js';
+	import { createPrefsStore, type PrefsStore } from '#lib/prefs/index.js';
+	import { DEVICE_NAME } from '#lib/session/device.js';
+	import { getSessionStore } from '#lib/session/session.svelte.js';
+	import Empty from '#lib/ui/states/Empty.svelte';
+	import ErrorState from '#lib/ui/states/ErrorState.svelte';
+	import Loading from '#lib/ui/states/Loading.svelte';
+
+	import type { CardShape } from './image.js';
+	import HomeSection from './HomeSection.svelte';
+	import MediaCard from './MediaCard.svelte';
+	import { readHomeSectionTypes } from './sections.js';
+	import { createHomeStore } from './store.svelte.js';
+
+	let {
+		client: clientProp = undefined,
+		userId: userIdProp = undefined,
+		prefs: prefsProp = undefined,
+		layout = undefined,
+		latestItemsExcludes = [],
+		now = undefined,
+		storage = undefined
+	}: {
+		client?: JellyfinApiClient | null;
+		userId?: string | null;
+		prefs?: PrefsStore;
+		layout?: LayoutMode;
+		latestItemsExcludes?: readonly string[];
+		now?: () => Date;
+		storage?: StorageLike | null;
+	} = $props();
+
+	const i18n = getI18nStore();
+	const session = getSessionStore();
+
+	// Les props d'injection ne sont lues qu'au montage : une session ou un client
+	// changeant en cours de route ne doit pas reconstruire le store sous le rendu.
+	const { resolvedClient, store, skeletonBlocks } = untrack(() => {
+		const storageLike = storage === undefined ? defaultStorage() : storage;
+
+		function resolveClient(): JellyfinApiClient | null {
+			const credentials = readCredentials(storageLike);
+			const server =
+				(session.serverId
+					? credentials.Servers.find((entry) => entry.Id === session.serverId)
+					: undefined) ?? getLastUsedServer(credentials);
+			const baseUrl = server ? getServerAddress(server) : undefined;
+
+			if (!server?.AccessToken || !baseUrl) return null;
+
+			return createJellyfinApiClient({
+				baseUrl,
+				accessToken: server.AccessToken,
+				deviceInfo: { id: session.deviceId, name: DEVICE_NAME }
+			});
+		}
+
+		const resolvedUserId = userIdProp ?? session.currentUser?.id ?? null;
+		const resolvedClient = clientProp !== undefined ? clientProp : resolveClient();
+		const prefsStore =
+			prefsProp ?? createPrefsStore({ storage: storageLike, userId: resolvedUserId });
+		const store = createHomeStore({
+			client: resolvedClient,
+			userId: resolvedUserId,
+			prefs: prefsStore,
+			layout,
+			latestItemsExcludes,
+			now
+		});
+
+		// Le squelette reprend les trois premières sections réelles (forme et
+		// hauteur de texte) : l'arrivée des données ne déplace pas le contenu.
+		const renderable = readHomeSectionTypes(prefsStore).filter(
+			(type) =>
+				type !== 'none' && type !== 'livetv' && type !== 'activerecordings'
+		);
+		const skeletonBlocks = [0, 1, 2].map((index) => {
+			const type = renderable[index];
+			return {
+				index,
+				compact: type === 'smalllibrarytiles' || type === 'librarybuttons',
+				shape: (type === 'resumebook' ? 'portrait' : 'backdrop') as CardShape
+			};
+		});
+
+		return { resolvedClient, store, skeletonBlocks };
+	});
+
+	const skeletonCards = [0, 1, 2, 3, 4, 5];
+	const emptyDescription = $derived(
+		i18n.t(session.currentUser?.isAdmin ? 'NoCreatedLibraries' : 'AskAdminToCreateLibrary', [
+			'',
+			''
+		])
+	);
+
+	onMount(() => {
+		void store.load();
+	});
+</script>
+
+<div class="home-page" data-testid="home-page" data-layout={layout ?? 'auto'}>
+	<h1 class="visually-hidden">{i18n.t('Home')}</h1>
+
+	{#if store.status === 'idle' || store.status === 'loading'}
+		<div class="visually-hidden">
+			<Loading />
+		</div>
+
+		<div class="skeleton-page" aria-hidden="true">
+			{#each skeletonBlocks as block (block.index)}
+				<div class="skeleton-section">
+					<span class="title-placeholder"></span>
+					<div class="skeleton-row">
+						{#each skeletonCards as card (card)}
+							<MediaCard skeleton shape={block.shape} compact={block.compact} />
+						{/each}
+					</div>
+				</div>
+			{/each}
+		</div>
+	{:else if store.status === 'error'}
+		<ErrorState
+			error={store.error}
+			headingLevel={1}
+			onRetry={() => store.load()}
+		/>
+	{:else if store.status === 'empty'}
+		<Empty
+			title={i18n.t('MessageNothingHere')}
+			description={emptyDescription}
+			headingLevel={1}
+		/>
+	{:else}
+		{#each store.sections as section (section.key)}
+			<HomeSection {section} client={resolvedClient} onRetry={(key) => store.retry(key)} />
+		{/each}
+	{/if}
+</div>
+
+<style>
+	.home-page {
+		--home-padding: var(--space-16);
+		--home-card-size: var(--home-card-width);
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		max-width: var(--content-max);
+		min-width: 0;
+		margin: 0 auto;
+		padding: var(--space-24) var(--home-padding) calc(var(--space-48) + var(--safe-area-bottom));
+	}
+
+	.skeleton-section + .skeleton-section,
+	.home-page > :global(section + section) {
+		margin-top: var(--space-24);
+	}
+
+	.title-placeholder {
+		display: block;
+		width: calc(var(--space-64) * 2);
+		height: calc(var(--font-size-20) * 1.2);
+		margin-bottom: var(--space-12);
+		border-radius: var(--radius-sm);
+		background: var(--color-border);
+		animation: pulse 1.2s ease-in-out infinite alternate;
+	}
+
+	.skeleton-row {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: var(--home-card-size);
+		gap: var(--space-16);
+		overflow: hidden;
+	}
+
+	@keyframes pulse {
+		from {
+			opacity: 0.55;
+		}
+
+		to {
+			opacity: 1;
+		}
+	}
+
+	@media (min-width: 640px) {
+		.home-page {
+			--home-padding: var(--space-24);
+			--home-card-size: var(--home-card-width-md);
+		}
+
+		.title-placeholder {
+			height: calc(var(--font-size-24) * 1.2);
+		}
+	}
+
+	@media (min-width: 1024px) {
+		.home-page {
+			--home-padding: var(--space-32);
+			padding-top: var(--space-32);
+		}
+	}
+
+	@media (min-width: 1920px) {
+		.home-page {
+			--home-card-size: var(--home-card-width-tv);
+		}
+
+		.title-placeholder {
+			height: calc(var(--font-size-32) * 1.2);
+		}
+	}
+</style>

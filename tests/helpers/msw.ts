@@ -15,12 +15,18 @@ import { http, HttpResponse, type RequestHandler } from 'msw';
 import { setupServer } from 'msw/node';
 import {
 	itemsResponse,
+	latestForView,
 	librariesResponse,
+	nextUpResponse,
 	playbackInfoResponse,
 	publicSystemInfoResponse,
+	resumeAudioResponse,
+	resumeBookResponse,
+	resumeResponse,
 	userResponse
 } from '../fixtures/api';
 import type {
+	BaseItemDto,
 	BaseItemDtoQueryResult,
 	PlaybackInfoResponse,
 	PublicSystemInfo,
@@ -49,9 +55,45 @@ export const jellyfinHandlers = {
 		return http.get(`${JELLYFIN_ORIGIN}/Users/:userId/Items`, () => HttpResponse.json(response));
 	},
 
-	/** `GET /Users/{userId}/Views` */
+	/** `GET /Users/{userId}/Views` (alias historique servi par le serveur). */
 	libraries(response: BaseItemDtoQueryResult = librariesResponse): RequestHandler {
 		return http.get(`${JELLYFIN_ORIGIN}/Users/:userId/Views`, () => HttpResponse.json(response));
+	},
+
+	/** `GET /UserViews?userId=…` — chemin émis par le SDK (`getUserViews`). */
+	userViews(response: BaseItemDtoQueryResult = librariesResponse): RequestHandler {
+		return http.get(`${JELLYFIN_ORIGIN}/UserViews`, () => HttpResponse.json(response));
+	},
+
+	/**
+	 * `GET /UserItems/Resume` — reprise de lecture par type de média.
+	 * Le handler par défaut rend les reprises vidéo et des listes vides pour
+	 * l'audio et les livres, comme la médiathèque de fixtures.
+	 */
+	resume(response?: BaseItemDtoQueryResult): RequestHandler {
+		return http.get(`${JELLYFIN_ORIGIN}/UserItems/Resume`, ({ request }) => {
+			if (response) return HttpResponse.json(response);
+
+			const mediaTypes = new URL(request.url).searchParams.getAll('mediaTypes').join(',');
+			if (mediaTypes.includes('Audio')) return HttpResponse.json(resumeAudioResponse);
+			if (mediaTypes.includes('Book')) return HttpResponse.json(resumeBookResponse);
+
+			return HttpResponse.json(resumeResponse);
+		});
+	},
+
+	/** `GET /Shows/NextUp`. */
+	nextUp(response: BaseItemDtoQueryResult = nextUpResponse): RequestHandler {
+		return http.get(`${JELLYFIN_ORIGIN}/Shows/NextUp`, () => HttpResponse.json(response));
+	},
+
+	/** `GET /Items/Latest?parentId=…` — tableau nu, pas d'enveloppe `Items`. */
+	latest(response?: BaseItemDto[] | ((parentId: string | null) => BaseItemDto[])): RequestHandler {
+		return http.get(`${JELLYFIN_ORIGIN}/Items/Latest`, ({ request }) => {
+			const parentId = new URL(request.url).searchParams.get('parentId');
+			if (typeof response === 'function') return HttpResponse.json(response(parentId));
+			return HttpResponse.json(response ?? latestForView(parentId));
+		});
 	},
 
 	/** `POST /Items/{itemId}/PlaybackInfo` */
@@ -75,6 +117,10 @@ export const defaultHandlers: RequestHandler[] = [
 	jellyfinHandlers.currentUser(),
 	jellyfinHandlers.items(),
 	jellyfinHandlers.libraries(),
+	jellyfinHandlers.userViews(),
+	jellyfinHandlers.resume(),
+	jellyfinHandlers.nextUp(),
+	jellyfinHandlers.latest(),
 	jellyfinHandlers.playbackInfo(),
 	jellyfinHandlers.publicSystemInfo()
 ];

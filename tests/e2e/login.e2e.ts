@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 
 import { publicSystemInfoResponse, userResponse } from '../fixtures/api';
 import { createHtmlValidator, messagesOf } from '../helpers/html';
+import { mockHomeRoutes } from './session';
 
 const require = createRequire(import.meta.url);
 const AXE_PATH = require.resolve('axe-core/axe.min.js');
@@ -99,6 +100,8 @@ async function mockJellyfin(
 			body: JSON.stringify(userResponse)
 		})
 	);
+
+	await mockHomeRoutes(page);
 }
 
 async function openLogin(page: Page, hash = '#/login'): Promise<void> {
@@ -124,9 +127,7 @@ test('login réussi : la session de fixture ouvre #/home et ne persiste aucun mo
 	await fillAndSubmit(page);
 
 	await expect(page).toHaveURL(/#\/home$/);
-	await expect(
-		page.getByRole('heading', { level: 1, name: /squelette prêt pour la parité/i })
-	).toBeVisible();
+	await expect(page.getByTestId('home-page')).toBeVisible();
 
 	const stored = await page.evaluate(() => localStorage.getItem('jellyfin_credentials') ?? '');
 	expect(stored).toContain(TOKEN);
@@ -194,9 +195,7 @@ test('session déjà ouverte : #/login redirige vers #/home', async ({ page }) =
 	await page.goto('/web/#/login');
 
 	await expect(page).toHaveURL(/#\/home$/);
-	await expect(
-		page.getByRole('heading', { level: 1, name: /squelette prêt pour la parité/i })
-	).toBeVisible();
+	await expect(page.getByTestId('home-page')).toBeVisible();
 });
 
 test('le DOM rendu du login passe html-validate sans erreur', async ({ page }) => {

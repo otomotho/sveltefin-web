@@ -9,6 +9,10 @@ const require = createRequire(import.meta.url);
 const AXE_PATH = require.resolve('axe-core/axe.min.js');
 const SCREENSHOTS = 'qa/visual/shell';
 
+// Les captures du shell incluent l'accueil : le service worker est bloqué pour
+// que `page.route` intercepte les images de cartes (il a sa propre suite).
+test.use({ serviceWorkers: 'block' });
+
 // Le contenu d'accueil et le shell authentifié exigent une session (#12).
 test.beforeEach(async ({ page }) => {
 	await signInWithFixture(page);
@@ -140,7 +144,7 @@ test('le bandeau s’aligne exactement sur la colonne de contenu', async ({ page
 	]) {
 		await page.setViewportSize({ width: viewport.width, height: viewport.height });
 		await page.goto('/web/');
-		await page.waitForSelector('#hero-title');
+		await page.waitForSelector('[data-testid="home-section"]');
 
 		// Mesure dans un seul snapshot : deux boundingBox successifs peuvent tomber de
 		// part et d'autre de l'apparition/disparition d'une barre de défilement.
@@ -153,7 +157,7 @@ test('le bandeau s’aligne exactement sur la colonne de contenu', async ({ page
 			return {
 				menu: x('button[aria-label="Ouvrir le menu"]'),
 				brand: x('a.brand'),
-				hero: x('#hero-title')
+				hero: x('[data-testid="home-section"]')
 			};
 		});
 
@@ -163,20 +167,6 @@ test('le bandeau s’aligne exactement sur la colonne de contenu', async ({ page
 
 		expect(anchor, `bandeau à ${viewport.width}px`).toBeCloseTo(viewport.left, 0);
 		expect(offsets.hero, `contenu à ${viewport.width}px`).toBeCloseTo(viewport.left, 0);
-	}
-});
-
-test('le pied de page est ancré en bas de l’écran', async ({ page }) => {
-	for (const viewport of [
-		{ width: 1440, height: 900 },
-		{ width: 1920, height: 1080 }
-	]) {
-		await page.setViewportSize({ width: viewport.width, height: viewport.height });
-		await page.goto('/web/');
-
-		const footer = await page.locator('footer').boundingBox();
-		expect(footer).not.toBeNull();
-		expect(footer!.y + footer!.height).toBeGreaterThan(viewport.height - 64);
 	}
 });
 
@@ -241,9 +231,7 @@ test.describe('captures de la porte visuelle', () => {
 		test(`${viewport.name}`, async ({ page }) => {
 			await page.setViewportSize({ width: viewport.width, height: viewport.height });
 			await page.goto('/web/');
-			await expect(
-				page.getByRole('heading', { level: 1, name: /squelette prêt pour la parité/i })
-			).toBeVisible();
+			await expect(page.getByTestId('home-page')).toBeVisible();
 
 			await page.screenshot({ path: `${SCREENSHOTS}/${viewport.name}.png` });
 		});

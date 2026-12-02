@@ -404,6 +404,28 @@ async function main() {
 		reason: update ? reason : ''
 	});
 
+	// Failures must be actionable from the CI log alone: one line per view with
+	// the screen/view, the changed pixels and the ratio, then a recap. The HTML
+	// report and the diff images remain available in the artifact, not required.
+	if (!outcome.passed) {
+		log(`${outcome.failed}/${outcome.views} vue(s) en échec :`);
+		for (const failure of outcome.failures) {
+			const ratio = `${(failure.ratio * 100).toFixed(3)} %`;
+			const pixels = failure.total ? `${failure.changed}/${failure.total} px` : `${failure.changed} px`;
+			const extra = [
+				failure.diff ? `diff ${failure.diff}` : '',
+				failure.htmlErrors ? `${failure.htmlErrors} erreur(s) html-validate` : '',
+				failure.message ? failure.message.split('\n')[0] : ''
+			]
+				.filter(Boolean)
+				.join(' — ');
+			log(
+				`  ${failure.screen}/${failure.view} — ${failure.label} — ${pixels} (${ratio})` +
+					(extra ? ` — ${extra}` : '')
+			);
+		}
+	}
+
 	if (update && outcome.passed) {
 		const fresh = join(artifactDir, 'new-baselines');
 		if (existsSync(fresh)) {

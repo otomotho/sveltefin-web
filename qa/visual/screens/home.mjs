@@ -1,74 +1,16 @@
 // Visible gate — `home` screen (issue #19, merged as #104).
 //
 // The screen needs a real session: each view logs in through the real form
-// against the disposable server, so the data (fixtures, resume states,
-// artwork) is the one provisioned by the parity harness. States that need a
-// different server answer install their route *before* opening the screen.
-
-import { readFileSync } from 'node:fs';
+// against the disposable server, so the data (fixtures, resume states) is the
+// one provisioned by the parity harness. Item images never come from the
+// server: the renderer answers every `/Items/*/Images/**` request with a
+// synthetic SVG keyed by the item id (see container/render.mjs), so no
+// baseline depends on fixture artwork. States that need a different server
+// answer install their route *before* opening the screen.
 
 import { VIEWPORTS } from '../config.mjs';
 
 const { mobile, desktop, tv } = VIEWPORTS;
-
-// Jellyfin picks a random item of the library as its tile artwork, and the tag
-// changes on every cold server: the image is server-generated, not ours. The
-// gate stubs it with a committed fixture so the tile image path (natural size,
-// object-fit, label alignment) is still exercised with stable pixels. Media
-// posters keep coming from the real server. Libraries whose server image is a
-// 404 keep it, so the icon fallback stays the captured behaviour.
-const LIBRARY_ARTWORK = {
-	Books: 'the-little-server.png',
-	Movies: 'aurora-drift.png',
-	Music: 'open-water.png',
-	Photos: 'harbor-sunset.png',
-	Shows: 'signal-lost.png'
-};
-const artworkCache = new Map();
-
-function artwork(name) {
-	const file = LIBRARY_ARTWORK[name] ?? 'harbor-sunset.png';
-	if (!artworkCache.has(file)) {
-		artworkCache.set(
-			file,
-			readFileSync(new URL(`../../fixtures/artwork/qa/${file}`, import.meta.url))
-		);
-	}
-	return artworkCache.get(file);
-}
-
-async function prepare(page, { ids }) {
-	for (const [name, library] of Object.entries(ids.libraries ?? {})) {
-		if (!library?.id) continue;
-		await page.route(`**/Items/${library.id}/Images/**`, async (route) => {
-			// Ask the server first: a library without artwork must keep its 404 so
-			// our icon fallback is still the captured behaviour.
-			const response = await route.fetch();
-			if (!response.ok()) {
-				await route.fulfill({ response });
-				return;
-			}
-			await route.fulfill({
-				status: 200,
-				contentType: 'image/png',
-				body: artwork(name)
-			});
-		});
-	}
-
-	// Episodes (and their series) are videos: Jellyfin can expose a frame
-	// extracted at scan time as their backdrop, which moves slightly between
-	// scans. The fixture artwork is the intended visual; pin it.
-	const episodes = [
-		...(Object.values(ids.items?.episodes ?? {}).map((item) => item?.id) ?? []),
-		ids.items?.series?.id
-	].filter(Boolean);
-	for (const id of new Set(episodes)) {
-		await page.route(`**/Items/${id}/Images/**`, (route) =>
-			route.fulfill({ status: 200, contentType: 'image/png', body: artwork('Shows') })
-		);
-	}
-}
 
 async function login(page, { ids }) {
 	// The standard account carries the provisioned states (watched, resume,
@@ -204,13 +146,12 @@ export default {
 	id: 'home',
 	title: 'Accueil',
 	status: 'active',
-	prepare,
 	before,
 	open,
 	states,
 	// No clock, no relative date and no counter on the cards: the year and the
-	// resume progress come from the deterministic fixtures. The server name and
-	// the card images are fixed by provisioning.
+	// resume progress come from the deterministic fixtures. The server name is
+	// fixed by provisioning; the card images are synthetic (see render.mjs).
 	masks: {},
 	// The 500 below is the state under test, not a defect.
 	expectedConsole: {

@@ -10,6 +10,7 @@
 // orchestrator only validates the dumped DOM and writes the report.
 
 import { chromium } from 'playwright';
+import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -87,6 +88,49 @@ function isExpected(message, patterns = []) {
 	return patterns.some((pattern) => pattern.test(message.text ?? ''));
 }
 
+function escapeXml(value) {
+	return value
+		.replaceAll('&', '&amp;')
+		.replaceAll('<', '&lt;')
+		.replaceAll('>', '&gt;')
+		.replaceAll('"', '&quot;')
+		.replaceAll("'", '&apos;');
+}
+
+// Same artwork generator as the media-grid e2e (tests/e2e/media-grid.ts): the
+// hue comes from the item id hash, the label is a simple short id. Nothing here
+// depends on the fixture artwork, its palette or the provisioning, so changing
+// a poster on the server cannot move a baseline pixel.
+function svgArtwork(itemId) {
+	const digest = createHash('sha256').update(itemId).digest();
+	const hue = (((digest[0] ?? 0) << 8) | (digest[1] ?? 0)) % 360;
+	const label = escapeXml(itemId.slice(0, 8).toUpperCase());
+
+	return `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="360" viewBox="0 0 240 360">
+		<defs>
+			<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+				<stop offset="0" stop-color="hsl(${hue} 68% 18%)"/>
+				<stop offset="1" stop-color="hsl(${(hue + 32) % 360} 58% 68%)"/>
+			</linearGradient>
+		</defs>
+		<rect width="240" height="360" fill="url(#bg)"/>
+		<path d="M0 360 L240 0 L240 108 L0 360 Z" fill="hsl(${(hue + 180) % 360} 62% 92%)" opacity="0.55"/>
+		<text x="120" y="190" text-anchor="middle" font-family="ui-monospace, monospace" font-size="28" font-weight="700" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke">${label}</text>
+	</svg>`;
+}
+
+// All item images are served here, never by Jellyfin: posters, backdrops, the
+// random library tile artwork and the frames extracted from videos at scan
+// time. The response is deterministic per item id, so no capture can depend on
+// fixture content or on a cold-server scan.
+function isItemImage(url) {
+	return /\/Items\/[^/]+\/Images\//.test(url.pathname);
+}
+
+function itemIdOf(url) {
+	return /\/Items\/([^/]+)\/Images\//.exec(url.pathname)?.[1] ?? 'unknown';
+}
+
 async function settle(page, state) {
 	await page.evaluate(() => document.fonts?.ready).catch(() => {});
 	if (state !== 'chargement') {
@@ -135,10 +179,26 @@ async function renderView(browser, screen, view) {
 			return route.abort('blockedbyclient');
 		});
 
+		// Registered after the catch-all (Playwright runs the most recent route
+		// first) and before any screen route: item images are always synthetic.
+		await context.route(
+			(url) => isItemImage(url),
+			(route) =>
+				route.fulfill({
+					status: 200,
+					contentType: 'image/svg+xml',
+					body: svgArtwork(itemIdOf(new URL(route.request().url())))
+				})
+		);
+
 		const page = await context.newPage();
 		page.on('console', (message) => {
 			if (message.type() !== 'error') return;
-			const entry = { type: message.type(), text: message.text() };
+			// A resource error carries the failing URL in its location: without
+			// it, « Failed to load resource » is unactionable in the CI log.
+			const url = message.location()?.url ?? '';
+			const text = url && !message.text().includes(url) ? `${message.text()} (${url})` : message.text();
+			const entry = { type: message.type(), text };
 			result.consoleErrors.push(entry);
 			if (!isExpected(entry, screen.expectedConsole?.[view.state])) {
 				result.unexpectedConsoleErrors.push(entry.text);

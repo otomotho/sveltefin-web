@@ -59,6 +59,7 @@
 	--color-text: #ffffff;
 	--color-text-muted: rgba(255, 255, 255, 0.7);
 	--color-accent: #00a4dc;
+	--color-accent-text: #00a4dc;
 	--color-accent-soft: rgba(0, 164, 220, 0.2);
 	--color-on-accent: rgba(0, 0, 0, 0.87);
 	--color-focus: #00a4dc;
@@ -80,9 +81,10 @@
 		--color-text: #000000;
 		--color-text-muted: rgba(0, 0, 0, 0.87);
 		--color-accent: #00a4dc;
+		--color-accent-text: #006b8f;
 		--color-accent-soft: rgba(0, 164, 220, 0.2);
 		--color-on-accent: rgba(0, 0, 0, 0.87);
-		--color-focus: #00a4dc;
+		--color-focus: #006b8f;
 		--shadow-card: 0 18px 40px rgb(0 0 0 / 16%);
 	}
 }

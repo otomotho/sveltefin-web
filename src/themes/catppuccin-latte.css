@@ -13,8 +13,9 @@
 	--color-text: #4c4f69;
 	--color-text-muted: #5c5f77;
 	--color-accent: #209fb5;
+	--color-accent-text: #1557c0;
 	--color-accent-soft: rgba(0, 164, 220, 0.2);
 	--color-on-accent: rgba(0, 0, 0, 0.87);
-	--color-focus: #209fb5;
+	--color-focus: #1557c0;
 	--shadow-card: 0 18px 40px rgb(0 0 0 / 16%);
 }

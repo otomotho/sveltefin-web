@@ -40,7 +40,7 @@ button {
 }
 
 a {
-	color: var(--color-accent);
+	color: var(--color-accent-text);
 	text-underline-offset: 0.2em;
 }
 

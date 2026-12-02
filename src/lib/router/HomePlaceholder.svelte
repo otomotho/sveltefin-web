@@ -56,7 +56,7 @@
 
 	.eyebrow {
 		margin: 0 0 var(--space-12);
-		color: var(--color-accent);
+		color: var(--color-accent-text);
 		font-size: var(--font-size-12);
 		font-weight: var(--font-weight-bold);
 		letter-spacing: 0.12em;
@@ -99,7 +99,7 @@
 	.card-index {
 		display: block;
 		margin-bottom: var(--space-24);
-		color: var(--color-accent);
+		color: var(--color-accent-text);
 		font-size: var(--font-size-12);
 		font-variant-numeric: tabular-nums;
 		font-weight: var(--font-weight-bold);

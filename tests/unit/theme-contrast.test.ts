@@ -15,6 +15,7 @@ const TOKENS = [
 	'text',
 	'text-muted',
 	'accent',
+	'accent-text',
 	'accent-soft',
 	'on-accent',
 	'focus'
@@ -62,57 +63,40 @@ const PAIRS: Pair[] = [
 	{ id: 'muted-on-bg', fg: 'text-muted', bg: 'bg', min: 4.5 },
 	{ id: 'muted-on-surface', fg: 'text-muted', bg: 'surface', min: 4.5 },
 	{ id: 'muted-on-raised', fg: 'text-muted', bg: 'surface-raised', min: 4.5 },
-	{ id: 'accent-on-bg', fg: 'accent', bg: 'bg', min: 4.5 },
-	{ id: 'accent-on-surface', fg: 'accent', bg: 'surface', min: 4.5 },
-	{ id: 'accent-on-raised', fg: 'accent', bg: 'surface-raised', min: 4.5 },
+	{ id: 'accent-text-on-bg', fg: 'accent-text', bg: 'bg', min: 4.5 },
+	{ id: 'accent-text-on-surface', fg: 'accent-text', bg: 'surface', min: 4.5 },
+	{ id: 'accent-text-on-raised', fg: 'accent-text', bg: 'surface-raised', min: 4.5 },
 	{ id: 'focus-on-bg', fg: 'focus', bg: 'bg', min: 3 },
 	{ id: 'focus-on-surface', fg: 'focus', bg: 'surface', min: 3 },
 	{ id: 'focus-on-raised', fg: 'focus', bg: 'surface-raised', min: 3 },
 	{ id: 'on-accent-on-accent', fg: 'on-accent', bg: 'accent', min: 4.5 },
-	{ id: 'text-on-accent-soft', fg: 'text', bg: 'accent-soft', min: 4.5, overlayOn: 'surface' },
-	{ id: 'accent-on-accent-soft', fg: 'accent', bg: 'accent-soft', min: 4.5, overlayOn: 'surface' }
+	{ id: 'text-on-accent-soft', fg: 'text', bg: 'accent-soft', min: 4.5, overlayOn: 'surface' }
 ];
 
 /**
- * Paires de la référence qui échouent AA, relevées sans correction silencieuse.
- * Toute évolution de la liste (réussite inattendue ou nouvelle régression) casse le test.
+ * Paires non textuelles : `--color-accent` ne sert qu'aux aplats et aux bordures.
+ * Le texte accentué passe par `--color-accent-text` (paires exigées ci-dessus).
+ * Toute exemption doit être justifiée ici ; les ratios restent dans docs/THEMES.md.
  */
-const REFERENCE_DEVIATIONS: Record<string, string[]> = {
-	appletv: [
-		'accent-on-bg',
-		'focus-on-bg',
-		'accent-on-surface',
-		'focus-on-surface',
-		'accent-on-raised',
-		'focus-on-raised',
-		'accent-on-accent-soft'
-	],
-	blueradiance: ['accent-on-bg'],
-	'catppuccin-latte': [
-		'accent-on-bg',
-		'focus-on-bg',
-		'accent-on-surface',
-		'focus-on-surface',
-		'accent-on-raised',
-		'focus-on-raised',
-		'accent-on-accent-soft'
-	],
-	'catppuccin-frappe': [],
-	'catppuccin-macchiato': [],
-	'catppuccin-mocha': [],
-	dark: ['accent-on-accent-soft'],
-	light: [
-		'accent-on-bg',
-		'focus-on-bg',
-		'accent-on-surface',
-		'focus-on-surface',
-		'accent-on-raised',
-		'focus-on-raised',
-		'accent-on-accent-soft'
-	],
-	purplehaze: [],
-	wmc: ['accent-on-bg', 'accent-on-accent-soft']
-};
+const DECORATIVE_EXEMPTIONS: ReadonlyArray<{ id: string; reason: string }> = [
+	{
+		id: 'accent-on-bg',
+		reason: 'Aplat/bordure uniquement (pilule active, focus de bordure) : jamais du texte.'
+	},
+	{
+		id: 'accent-on-surface',
+		reason: 'Aplat/bordure uniquement : jamais du texte sur une surface.'
+	},
+	{
+		id: 'accent-on-raised',
+		reason: 'Aplat/bordure uniquement : jamais du texte sur une surface surélevée.'
+	},
+	{
+		id: 'accent-on-accent-soft',
+		reason:
+			'Ancien avatar/initiales ; remplacé par --color-text sur accent-soft. Plus aucun texte accent sur ce fond.'
+	}
+];
 
 function pairContrast(palette: Palette, pair: Pair): number {
 	const backdrop = parseColor(palette[pair.bg]);
@@ -140,23 +124,31 @@ describe('contraste AA des dix thèmes', () => {
 		expect(THEME_IDS).toHaveLength(10);
 	});
 
+	it('documente chaque paire décorative exemptée avec sa justification', () => {
+		const required = new Set(PAIRS.map((pair) => pair.id));
+		const exempted = DECORATIVE_EXEMPTIONS.map((exemption) => exemption.id);
+
+		expect(new Set(exempted).size).toBe(exempted.length);
+		for (const exemption of DECORATIVE_EXEMPTIONS) {
+			expect(exemption.reason.length, exemption.id).toBeGreaterThan(20);
+			expect(required.has(exemption.id), exemption.id).toBe(false);
+		}
+		expect(DECORATIVE_EXEMPTIONS.map((exemption) => exemption.id)).toEqual([
+			'accent-on-bg',
+			'accent-on-surface',
+			'accent-on-raised',
+			'accent-on-accent-soft'
+		]);
+	});
+
 	for (const id of THEME_IDS) {
-		it(`${id} : seules les déviations documentées de la référence échouent`, () => {
+		it(`${id} : toutes les paires de texte et de contrôle passent AA`, () => {
 			const palette = paletteOf(id);
-			const failures = PAIRS.filter((pair) => pairContrast(palette, pair) < pair.min).map(
-				(pair) => pair.id
-			);
+			const failures = PAIRS.filter((pair) => pairContrast(palette, pair) < pair.min);
 
-			expect([...failures].sort()).toEqual([...REFERENCE_DEVIATIONS[id]].sort());
-		});
-
-		it(`${id} : les paires texte/fond passent AA`, () => {
-			const palette = paletteOf(id);
-			for (const pair of PAIRS.filter((candidate) =>
-				candidate.id.startsWith('text-on-') || candidate.id.startsWith('muted-on-')
-			)) {
-				expect(pairContrast(palette, pair), `${id} ${pair.id}`).toBeGreaterThanOrEqual(pair.min);
-			}
+			expect(
+				failures.map((pair) => `${pair.id} (${pairContrast(palette, pair).toFixed(2)})`)
+			).toEqual([]);
 		});
 	}
 });

@@ -23,6 +23,7 @@ const REQUIRED_TOKENS = [
 	'--color-text',
 	'--color-text-muted',
 	'--color-accent',
+	'--color-accent-text',
 	'--color-accent-soft',
 	'--color-on-accent',
 	'--color-focus',
@@ -95,6 +96,25 @@ describe('feuilles de thème', () => {
 			expect(source, file).not.toMatch(/\brgba?\(/);
 			expect(source, file).not.toMatch(/\bhsla?\(/);
 		}
+	});
+
+	it('utilise --color-accent-text pour le texte, --color-accent pour les aplats', () => {
+		const files = readdirRecursive('../../src').filter(
+			(file) =>
+				!file.includes('/src/themes/') &&
+				!file.endsWith('/src/lib/styles/tokens.css') &&
+				!file.endsWith('/src/lib/theme/themes.ts')
+		);
+
+		let accentTextUsages = 0;
+		for (const file of files) {
+			const source = readFileSync(file, 'utf8');
+			// `color:` seul ; `border-color:`, `background-color:` et `background:` restent des aplats.
+			expect(source, file).not.toMatch(/(?<![-a-z])color:\s*var\(--color-accent\)\s*;/);
+			accentTextUsages += source.match(/--color-accent-text/g)?.length ?? 0;
+		}
+
+		expect(accentTextUsages).toBeGreaterThan(0);
 	});
 });
 

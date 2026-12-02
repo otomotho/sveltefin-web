@@ -42,11 +42,9 @@ describe('tokens de design', () => {
 		}
 	});
 
-	it('fournit un thème clair via préférence système et attribut explicite', () => {
+	it('fournit un thème clair via préférence système en l’absence de choix explicite', () => {
 		expect(tokens).toMatch(/@media \(prefers-color-scheme: light\)/);
-		expect(tokens).toMatch(/:root:not\(\[data-theme=['"]dark['"]\]\)/);
-		expect(tokens).toMatch(/\[data-theme=['"]light['"]\]/);
-		expect(tokens).toMatch(/\[data-theme=['"]dark['"]\]/);
+		expect(tokens).toMatch(/:root:not\(\[data-theme\]\)/);
 		expect(tokens).toContain('color-scheme: dark;');
 		expect(tokens).toContain('color-scheme: light;');
 	});

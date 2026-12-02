@@ -3,13 +3,30 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="theme-color" content="#202020" />
 		<link rel="manifest" href="manifest.json" />
 		<script>
 			try {
-				const theme = localStorage.getItem('sveltefin.theme');
-				if (theme === 'dark' || theme === 'light') {
-					document.documentElement.dataset.theme = theme;
-				}
+				// Même clé et même résolution que src/lib/theme : évite le flash avant
+				// l'hydratation. `auto` (ou absence de choix) suit prefers-color-scheme.
+				const themes = [
+					'appletv',
+					'blueradiance',
+					'catppuccin-latte',
+					'catppuccin-frappe',
+					'catppuccin-macchiato',
+					'catppuccin-mocha',
+					'dark',
+					'light',
+					'purplehaze',
+					'wmc'
+				];
+				const stored = localStorage.getItem('appTheme');
+				const prefersLight =
+					typeof window.matchMedia === 'function' &&
+					window.matchMedia('(prefers-color-scheme: light)').matches;
+				const theme = themes.includes(stored) ? stored : prefersLight ? 'light' : 'dark';
+				document.documentElement.dataset.theme = theme;
 			} catch {
 				// Stockage indisponible (mode privé) : on garde le thème système.
 			}

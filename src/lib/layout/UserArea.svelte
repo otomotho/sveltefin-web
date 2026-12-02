@@ -70,7 +70,7 @@
 		flex: none;
 		border-radius: 50%;
 		background: var(--color-accent-soft);
-		color: var(--color-accent);
+		color: var(--color-text);
 		font-size: var(--font-size-14);
 		font-weight: var(--font-weight-bold);
 		line-height: 1;

@@ -1,0 +1,20 @@
+/*
+ * Light — référence : src/themes/light/theme.scss (commit 6d967b1).
+ * Le primaire reste celui de la base (#00a4dc) : la référence ne le surcharge pas.
+ */
+[data-theme='light'] {
+	color-scheme: light;
+
+	--color-bg: #f2f2f2;
+	--color-surface: #e8e8e8;
+	--color-surface-raised: #e8e8e8;
+	--color-border: rgba(0, 0, 0, 0.14);
+	--color-text: #000000;
+	--color-text-muted: rgba(0, 0, 0, 0.87);
+	--color-accent: #00a4dc;
+	--color-accent-text: #006b8f;
+	--color-accent-soft: rgba(0, 164, 220, 0.2);
+	--color-on-accent: rgba(0, 0, 0, 0.87);
+	--color-focus: #006b8f;
+	--shadow-card: 0 18px 40px rgb(0 0 0 / 16%);
+}

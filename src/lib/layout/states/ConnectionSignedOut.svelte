@@ -2,13 +2,26 @@
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 
 	const i18n = getI18nStore();
+
+	/**
+	 * Conserve la route bloquée dans le lien de connexion : après authentification,
+	 * le login revient sur la page demandée au lieu de l'accueil.
+	 */
+	const loginHref = ((): string => {
+		if (typeof window === 'undefined') return '#/login';
+
+		const hash = window.location.hash;
+		if (hash.length === 0 || hash.startsWith('#/login')) return '#/login';
+
+		return `#/login?url=${encodeURIComponent(hash)}`;
+	})();
 </script>
 
 <section class="state" aria-labelledby="connection-signed-out-title">
 	<p class="eyebrow">{i18n.t('App.Session')}</p>
 	<h1 id="connection-signed-out-title">{i18n.t('App.SignInRequired')}</h1>
 	<p class="lede">{i18n.t('App.SignInHelp')}</p>
-	<a class="state-action" href="#/login">{i18n.t('ButtonSignIn')}</a>
+	<a class="state-action" href={loginHref}>{i18n.t('ButtonSignIn')}</a>
 </section>
 
 <style>

@@ -10,7 +10,12 @@ import {
 } from '#lib/connection/index.js';
 import LoginPage from '#lib/login/LoginPage.svelte';
 import { createSessionStore } from '#lib/session/session.svelte.js';
-import { DEMO_SERVER_ID, DEMO_USER_ID, publicSystemInfoResponse, userResponse } from '../fixtures/api';
+import {
+	DEMO_SERVER_ID,
+	DEMO_USER_ID,
+	publicSystemInfoResponse,
+	userResponse
+} from '../fixtures/api';
 import { JELLYFIN_ORIGIN, server, setupJellyfinApi } from '../helpers/msw';
 import { renderWithProviders } from '../helpers/render';
 
@@ -58,11 +63,13 @@ function createSession(storage: Storage = seededStorage()) {
 	});
 }
 
-async function renderLogin(options: {
-	session?: ReturnType<typeof createSession>;
-	query?: Record<string, string>;
-	storage?: Storage;
-} = {}) {
+async function renderLogin(
+	options: {
+		session?: ReturnType<typeof createSession>;
+		query?: Record<string, string>;
+		storage?: Storage;
+	} = {}
+) {
 	const navigations: Navigation[] = [];
 	const session = options.session ?? createSession(options.storage);
 	const view = await renderWithProviders(LoginPage, {
@@ -100,7 +107,9 @@ describe('login — état initial', () => {
 	it('affiche le formulaire, le nom du serveur et les liens secondaires', async () => {
 		const { view } = await renderLogin();
 
-		expect(view.getByRole('heading', { level: 1, name: /merci de vous identifier/i })).toBeInTheDocument();
+		expect(
+			view.getByRole('heading', { level: 1, name: /merci de vous identifier/i })
+		).toBeInTheDocument();
 		expect(await view.findByText('guinness')).toBeInTheDocument();
 		expect(view.getByRole('link', { name: /mot de passe oublié/i })).toHaveAttribute(
 			'href',
@@ -377,9 +386,7 @@ describe('login — session déjà ouverte', () => {
 
 		const { view, navigations } = await renderLogin({ session, storage });
 
-		await waitFor(() =>
-			expect(navigations).toEqual([{ hash: '#/home', replace: true }])
-		);
+		await waitFor(() => expect(navigations).toEqual([{ hash: '#/home', replace: true }]));
 		expect(view.queryByRole('form')).not.toBeInTheDocument();
 	});
 });

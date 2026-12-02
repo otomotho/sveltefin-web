@@ -39,7 +39,18 @@
 		"App.Description": "Static SPA skeleton for Sveltefin, a drop-in replacement for jellyfin-web.",
 		"App.MainNavigation": "Main navigation",
 		"App.SignInRequired": "Sign-in required",
-		"App.GoHome": "Go Home"
+		"App.GoHome": "Go Home",
+		"App.LoginErrorTitle": "Unable to sign in",
+		"App.LoginLoading": "Signing in…",
+		"App.LoginRecentUsers": "Recent users",
+		"App.LoginUseAccount": "Use account {0}",
+		"App.LoginServerLabel": "Server",
+		"App.LoginServerFallback": "Jellyfin server",
+		"App.LoginNoServer": "No server is configured. Add a server before signing in.",
+		"App.LoginAddServer": "Add a server",
+		"App.LoginPasswordPolicy": "The password does not meet the server password policy.",
+		"App.LoginUnknownError": "Sign-in failed. Please try again.",
+		"App.LoginSecondaryActions": "Sign-in actions"
 	},
 	"fr": {
 		"App.SkipToContent": "Aller au contenu",
@@ -81,6 +92,17 @@
 		"App.Description": "Squelette SPA statique de Sveltefin, remplacement drop-in de jellyfin-web.",
 		"App.MainNavigation": "Navigation principale",
 		"App.SignInRequired": "Connexion requise",
-		"App.GoHome": "Retour à l’accueil"
+		"App.GoHome": "Retour à l’accueil",
+		"App.LoginErrorTitle": "Connexion impossible",
+		"App.LoginLoading": "Connexion en cours…",
+		"App.LoginRecentUsers": "Utilisateurs récents",
+		"App.LoginUseAccount": "Utiliser le compte {0}",
+		"App.LoginServerLabel": "Serveur",
+		"App.LoginServerFallback": "Serveur Jellyfin",
+		"App.LoginNoServer": "Aucun serveur n’est configuré. Ajoutez un serveur avant de vous connecter.",
+		"App.LoginAddServer": "Ajouter un serveur",
+		"App.LoginPasswordPolicy": "Le mot de passe ne respecte pas la politique du serveur.",
+		"App.LoginUnknownError": "La connexion a échoué. Réessayez.",
+		"App.LoginSecondaryActions": "Actions de connexion"
 	}
 }

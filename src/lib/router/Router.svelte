@@ -4,6 +4,7 @@
 	import FallbackPlaceholder from './FallbackPlaceholder.svelte';
 	import HomePlaceholder from './HomePlaceholder.svelte';
 	import RoutePlaceholder from './RoutePlaceholder.svelte';
+	import LoginPage from '#lib/login/LoginPage.svelte';
 	import { resolveLocation, type Resolution } from './match.js';
 	import { ScrollMemory } from './scroll.js';
 
@@ -59,6 +60,8 @@
 {#if resolution.kind === 'route'}
 	{#if resolution.route.id === 'home'}
 		<HomePlaceholder />
+	{:else if resolution.route.id === 'login'}
+		<LoginPage query={Object.fromEntries(resolution.rawQuery.entries())} />
 	{:else}
 		<RoutePlaceholder {resolution} />
 	{/if}

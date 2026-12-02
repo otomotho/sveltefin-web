@@ -25,6 +25,9 @@
 	const mode = $derived(layout ?? observer.mode);
 
 	let activePath = $state(readPath());
+	// La connexion est un écran autonome dans la référence : ni bandeau ni drawer,
+	// le formulaire occupe tout l'écran.
+	const standalone = $derived(activePath === 'login');
 	let drawerOpen = $state(false);
 	let trigger = $state<HTMLButtonElement | null>(null);
 
@@ -69,11 +72,20 @@
 	{i18n.t('App.SkipToContent')}
 </a>
 
-<div class="shell" data-layout={mode}>
-	<AppHeader bind:trigger {mode} {activePath} {connection} {drawerOpen} onOpenDrawer={openDrawer} />
+<div class="shell" data-layout={mode} data-standalone={standalone}>
+	{#if !standalone}
+		<AppHeader
+			bind:trigger
+			{mode}
+			{activePath}
+			{connection}
+			{drawerOpen}
+			onOpenDrawer={openDrawer}
+		/>
 
-	{#if mode === 'mobile'}
-		<AppDrawer open={drawerOpen} onClose={closeDrawer} {activePath} {connection} />
+		{#if mode === 'mobile'}
+			<AppDrawer open={drawerOpen} onClose={closeDrawer} {activePath} {connection} />
+		{/if}
 	{/if}
 
 	<main id="main-content" class="main" tabindex="-1">

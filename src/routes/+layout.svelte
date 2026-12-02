@@ -6,7 +6,7 @@
 	import ConnectionRequired from '#lib/layout/ConnectionRequired.svelte';
 	import { guardAccessForHash } from '#lib/session/access.js';
 	import { setConnectionStore } from '#lib/session/connection.svelte.js';
-	import { createSessionStore } from '#lib/session/session.svelte.js';
+	import { getSessionStore } from '#lib/session/session.svelte.js';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -14,7 +14,7 @@
 	// Une seule session pour toute l'application ; le shell (header, drawer,
 	// garde) lit son store de connexion, donc les gardes public/user/admin
 	// portent sur l'état réel restauré depuis le stockage de credentials.
-	const session = createSessionStore();
+	const session = getSessionStore();
 	setConnectionStore(session.connection);
 
 	let hash = $state(typeof window === 'undefined' ? '' : window.location.hash);

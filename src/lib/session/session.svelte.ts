@@ -558,3 +558,21 @@ export class SessionStore {
 export function createSessionStore(options: CreateSessionOptions = {}): SessionStore {
 	return new SessionStore(options);
 }
+
+let defaultStore: SessionStore | null = null;
+
+/**
+ * Session applicative partagée : le layout et le futur formulaire (#52)
+ * doivent agir sur la même machine d'état, sinon un `login` laisserait le
+ * shell `signedOut`. Les tests et les aperçus créent leur instance via
+ * `createSessionStore()`.
+ */
+export function getSessionStore(options?: CreateSessionOptions): SessionStore {
+	defaultStore ??= createSessionStore(options);
+	return defaultStore;
+}
+
+/** Remplace la session par défaut (injection, tests) ; `null` réinitialise. */
+export function setSessionStore(store: SessionStore | null): void {
+	defaultStore = store;
+}

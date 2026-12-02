@@ -235,13 +235,6 @@
 	}
 
 	@media (min-width: 1920px) {
-		.library-page {
-			/* TV : la grille occupe la largeur, sans la colonne étroite du desktop. */
-			max-width: none;
-			padding-right: var(--space-64);
-			padding-left: var(--space-64);
-		}
-
 		.sort-select,
 		.order-button {
 			min-height: var(--control-tv);

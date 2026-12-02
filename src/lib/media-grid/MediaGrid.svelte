@@ -157,11 +157,4 @@
 			grid-template-columns: repeat(6, minmax(0, 1fr));
 		}
 	}
-
-	@media (min-width: 1920px) {
-		.grid {
-			grid-template-columns: repeat(8, minmax(0, 1fr));
-			gap: var(--space-32);
-		}
-	}
 </style>

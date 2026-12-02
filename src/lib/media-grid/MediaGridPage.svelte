@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 
-	import { createJellyfinApiClient, type JellyfinApiClient } from '#lib/api/index.js';
+	import { createJellyfinApiClient, type ItemSortBy, type JellyfinApiClient } from '#lib/api/index.js';
 	import {
 		defaultStorage,
 		getLastUsedServer,
@@ -40,7 +40,7 @@
 
 	const i18n = getI18nStore();
 	const session = getSessionStore();
-	const route = MEDIA_GRID_ROUTES[routeId];
+	const route = $derived(MEDIA_GRID_ROUTES[routeId]);
 
 	// Comme l'accueil : les injections ne sont lues qu'au montage, une session qui
 	// change ne reconstruit pas la grille sous le rendu.
@@ -70,10 +70,12 @@
 			prefsProp ?? createPrefsStore({ storage: storageLike, userId: resolvedUserId });
 		const sortPref = libraryViewPref(route.viewType, null, route.defaultSortBy);
 		const stored = prefsStore.get(sortPref);
-		const initialSort: MediaGridSort = {
-			sortBy: [...stored.SortBy],
-			sortOrder: stored.SortOrder
-		};
+		// Une valeur de préférence inconnue (version future, ancien écran) ne doit
+		// pas désynchroniser la liste déroulante et la requête.
+		const initialSort: MediaGridSort =
+			sortOptionId(stored.SortBy) === null
+				? { sortBy: route.defaultSortBy, sortOrder: stored.SortOrder }
+				: { sortBy: stored.SortBy as ItemSortBy[], sortOrder: stored.SortOrder };
 
 		const store = createMediaGridStore({
 			client: resolvedClient,
@@ -233,6 +235,13 @@
 	}
 
 	@media (min-width: 1920px) {
+		.library-page {
+			/* TV : la grille occupe la largeur, sans la colonne étroite du desktop. */
+			max-width: none;
+			padding-right: var(--space-64);
+			padding-left: var(--space-64);
+		}
+
 		.sort-select,
 		.order-button {
 			min-height: var(--control-tv);

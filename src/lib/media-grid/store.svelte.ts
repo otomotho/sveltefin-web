@@ -13,6 +13,7 @@
  */
 import type {
 	BaseItemDto,
+	ItemSortBy,
 	JellyfinApiClient,
 	LibraryApiGetItemsRequest
 } from '../api/index.js';
@@ -97,7 +98,7 @@ export class MediaGridStore {
 		return this.#sort;
 	}
 
-	get sortBy(): readonly string[] {
+	get sortBy(): readonly ItemSortBy[] {
 		return this.#sort.sortBy;
 	}
 
@@ -218,12 +219,14 @@ export class MediaGridStore {
 	}
 
 	#append(items: readonly BaseItemDto[]): void {
-		const seen = new Set(this.#items.map((item) => item.Id));
+		const seen = this.#items
+			.map((item) => item.Id)
+			.filter((id): id is string => typeof id === 'string');
 		const next = [...this.#items];
 
 		for (const item of items) {
-			if (item.Id && seen.has(item.Id)) continue;
-			if (item.Id) seen.add(item.Id);
+			if (item.Id && seen.includes(item.Id)) continue;
+			if (item.Id) seen.push(item.Id);
 			next.push(item);
 		}
 

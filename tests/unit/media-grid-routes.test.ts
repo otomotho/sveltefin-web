@@ -36,7 +36,7 @@ describe('routes de grille — paramètres de la référence', () => {
 
 	it('construit exactement la requête getItems des onglets de contenu de la référence', () => {
 		const request = buildMediaGridRequest(
-			getMediaGridRoute('movies'),
+			MEDIA_GRID_ROUTES.movies,
 			USER_ID,
 			{ sortBy: ['SortName'], sortOrder: 'Ascending' },
 			200
@@ -61,7 +61,7 @@ describe('routes de grille — paramètres de la référence', () => {
 
 	it('le tri secondaire de la référence suit le tri principal', () => {
 		const request = buildMediaGridRequest(
-			getMediaGridRoute('mixed'),
+			MEDIA_GRID_ROUTES.mixed,
 			USER_ID,
 			{
 				sortBy: ['ProductionYear', 'PremiereDate', 'SortName'],

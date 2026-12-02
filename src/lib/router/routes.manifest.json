@@ -1,0 +1,592 @@
+{
+	"reference": "jellyfin/jellyfin-web@6d967b1",
+	"description": "Table des routes hash du client. Les routes d'écran sont comptées par issue #5 (65) ; les routes auxiliaires couvrent l'index du dashboard et les deux pages hors application.",
+	"screens": [
+		{
+			"id": "forgotpassword",
+			"path": "forgotpassword",
+			"group": "public",
+			"access": "public",
+			"kind": "async",
+			"title": "Mot de passe oublié"
+		},
+		{
+			"id": "addserver",
+			"path": "addserver",
+			"group": "public",
+			"access": "public",
+			"kind": "legacy",
+			"title": "Ajouter un serveur"
+		},
+		{
+			"id": "selectserver",
+			"path": "selectserver",
+			"group": "public",
+			"access": "public",
+			"kind": "legacy",
+			"title": "Choisir un serveur"
+		},
+		{
+			"id": "login",
+			"path": "login",
+			"group": "public",
+			"access": "public",
+			"kind": "legacy",
+			"title": "Connexion",
+			"query": {
+				"serverid": "string",
+				"url": "string"
+			}
+		},
+		{
+			"id": "forgotpasswordpin",
+			"path": "forgotpasswordpin",
+			"group": "public",
+			"access": "public",
+			"kind": "legacy",
+			"title": "Réinitialisation par code PIN"
+		},
+		{
+			"id": "home",
+			"path": "home",
+			"group": "modern",
+			"access": "user",
+			"kind": "async",
+			"title": "Accueil"
+		},
+		{
+			"id": "homevideos",
+			"path": "homevideos",
+			"group": "modern",
+			"access": "user",
+			"kind": "async",
+			"title": "Vidéos personnelles"
+		},
+		{
+			"id": "livetv",
+			"path": "livetv",
+			"group": "modern",
+			"access": "user",
+			"kind": "async",
+			"title": "Télévision en direct"
+		},
+		{
+			"id": "movies",
+			"path": "movies",
+			"group": "modern",
+			"access": "user",
+			"kind": "async",
+			"title": "Films"
+		},
+		{
+			"id": "music",
+			"path": "music",
+			"group": "modern",
+			"access": "user",
+			"kind": "async",
+			"title": "Musique"
+		},
+		{
+			"id": "books",
+			"path": "books",
+			"group": "modern",
+			"access": "user",
+			"kind": "async",
+			"title": "Livres"
+		},
+		{
+			"id": "musicvideos",
+			"path": "musicvideos",
+			"group": "modern",
+			"access": "user",
+			"kind": "async",
+			"title": "Clips musicaux"
+		},
+		{
+			"id": "boxsets",
+			"path": "boxsets",
+			"group": "modern",
+			"access": "user",
+			"kind": "async",
+			"title": "Coffrets"
+		},
+		{
+			"id": "playlists",
+			"path": "playlists",
+			"group": "modern",
+			"access": "user",
+			"kind": "async",
+			"title": "Listes de lecture"
+		},
+		{
+			"id": "mixed",
+			"path": "mixed",
+			"group": "modern",
+			"access": "user",
+			"kind": "async",
+			"title": "Contenu mixte"
+		},
+		{
+			"id": "mypreferencesdisplay",
+			"path": "mypreferencesdisplay",
+			"group": "modern",
+			"access": "user",
+			"kind": "async",
+			"title": "Préférences d’affichage"
+		},
+		{
+			"id": "mypreferencesmenu",
+			"path": "mypreferencesmenu",
+			"group": "modern",
+			"access": "user",
+			"kind": "async",
+			"title": "Préférences"
+		},
+		{
+			"id": "quickconnect",
+			"path": "quickconnect",
+			"group": "modern",
+			"access": "user",
+			"kind": "async",
+			"title": "Connexion rapide",
+			"query": {
+				"enable": "boolean"
+			}
+		},
+		{
+			"id": "search",
+			"path": "search",
+			"group": "modern",
+			"access": "user",
+			"kind": "async",
+			"title": "Recherche",
+			"query": {
+				"query": "string",
+				"parentId": "string",
+				"collectionType": "string"
+			}
+		},
+		{
+			"id": "tv",
+			"path": "tv",
+			"group": "modern",
+			"access": "user",
+			"kind": "async",
+			"title": "Séries"
+		},
+		{
+			"id": "userprofile",
+			"path": "userprofile",
+			"group": "modern",
+			"access": "user",
+			"kind": "async",
+			"title": "Profil utilisateur"
+		},
+		{
+			"id": "details",
+			"path": "details",
+			"group": "legacy",
+			"access": "user",
+			"kind": "legacy",
+			"title": "Détails d’un élément",
+			"query": {
+				"id": "string",
+				"serverId": "string"
+			}
+		},
+		{
+			"id": "list",
+			"path": "list",
+			"group": "legacy",
+			"access": "user",
+			"kind": "legacy",
+			"title": "Liste",
+			"query": {
+				"id": "string",
+				"type": "string",
+				"parentId": "string",
+				"serverId": "string"
+			}
+		},
+		{
+			"id": "lyrics",
+			"path": "lyrics",
+			"group": "legacy",
+			"access": "user",
+			"kind": "legacy",
+			"title": "Paroles",
+			"query": {
+				"id": "string"
+			}
+		},
+		{
+			"id": "mypreferencescontrols",
+			"path": "mypreferencescontrols",
+			"group": "legacy",
+			"access": "user",
+			"kind": "legacy",
+			"title": "Préférences de contrôle"
+		},
+		{
+			"id": "mypreferenceshome",
+			"path": "mypreferenceshome",
+			"group": "legacy",
+			"access": "user",
+			"kind": "legacy",
+			"title": "Préférences d’accueil"
+		},
+		{
+			"id": "mypreferencesplayback",
+			"path": "mypreferencesplayback",
+			"group": "legacy",
+			"access": "user",
+			"kind": "legacy",
+			"title": "Préférences de lecture"
+		},
+		{
+			"id": "mypreferencessubtitles",
+			"path": "mypreferencessubtitles",
+			"group": "legacy",
+			"access": "user",
+			"kind": "legacy",
+			"title": "Préférences de sous-titres"
+		},
+		{
+			"id": "queue",
+			"path": "queue",
+			"group": "legacy",
+			"access": "user",
+			"kind": "legacy",
+			"title": "File de lecture"
+		},
+		{
+			"id": "video",
+			"path": "video",
+			"group": "video",
+			"access": "user",
+			"kind": "video",
+			"title": "Lecteur vidéo",
+			"query": {
+				"id": "string",
+				"mediaSourceId": "string",
+				"startPositionTicks": "number"
+			}
+		},
+		{
+			"id": "wizard-start",
+			"path": "wizard/start",
+			"group": "wizard",
+			"access": "wizard",
+			"kind": "legacy",
+			"title": "Assistant — démarrage"
+		},
+		{
+			"id": "wizard-user",
+			"path": "wizard/user",
+			"group": "wizard",
+			"access": "wizard",
+			"kind": "legacy",
+			"title": "Assistant — utilisateur"
+		},
+		{
+			"id": "wizard-library",
+			"path": "wizard/library",
+			"group": "wizard",
+			"access": "wizard",
+			"kind": "legacy",
+			"title": "Assistant — bibliothèques"
+		},
+		{
+			"id": "wizard-remoteaccess",
+			"path": "wizard/remoteaccess",
+			"group": "wizard",
+			"access": "wizard",
+			"kind": "legacy",
+			"title": "Assistant — accès distant"
+		},
+		{
+			"id": "wizard-settings",
+			"path": "wizard/settings",
+			"group": "wizard",
+			"access": "wizard",
+			"kind": "legacy",
+			"title": "Assistant — paramètres"
+		},
+		{
+			"id": "wizard-finish",
+			"path": "wizard/finish",
+			"group": "wizard",
+			"access": "wizard",
+			"kind": "legacy",
+			"title": "Assistant — fin"
+		},
+		{
+			"id": "dashboard-activity",
+			"path": "dashboard/activity",
+			"group": "dashboard",
+			"access": "admin",
+			"kind": "async",
+			"title": "Activité"
+		},
+		{
+			"id": "dashboard-backups",
+			"path": "dashboard/backups",
+			"group": "dashboard",
+			"access": "admin",
+			"kind": "async",
+			"title": "Sauvegardes"
+		},
+		{
+			"id": "dashboard-branding",
+			"path": "dashboard/branding",
+			"group": "dashboard",
+			"access": "admin",
+			"kind": "async",
+			"title": "Image de marque"
+		},
+		{
+			"id": "dashboard-devices",
+			"path": "dashboard/devices",
+			"group": "dashboard",
+			"access": "admin",
+			"kind": "async",
+			"title": "Appareils"
+		},
+		{
+			"id": "dashboard-settings",
+			"path": "dashboard/settings",
+			"group": "dashboard",
+			"access": "admin",
+			"kind": "async",
+			"title": "Paramètres du serveur"
+		},
+		{
+			"id": "dashboard-keys",
+			"path": "dashboard/keys",
+			"group": "dashboard",
+			"access": "admin",
+			"kind": "async",
+			"title": "Clés d’accès"
+		},
+		{
+			"id": "dashboard-libraries",
+			"path": "dashboard/libraries",
+			"group": "dashboard",
+			"access": "admin",
+			"kind": "async",
+			"title": "Bibliothèques"
+		},
+		{
+			"id": "dashboard-libraries-display",
+			"path": "dashboard/libraries/display",
+			"group": "dashboard",
+			"access": "admin",
+			"kind": "async",
+			"title": "Affichage des bibliothèques"
+		},
+		{
+			"id": "dashboard-libraries-metadata",
+			"path": "dashboard/libraries/metadata",
+			"group": "dashboard",
+			"access": "admin",
+			"kind": "async",
+			"title": "Métadonnées des bibliothèques"
+		},
+		{
+			"id": "dashboard-libraries-nfo",
+			"path": "dashboard/libraries/nfo",
+			"group": "dashboard",
+			"access": "admin",
+			"kind": "async",
+			"title": "Paramètres NFO"
+		},
+		{
+			"id": "dashboard-livetv",
+			"path": "dashboard/livetv",
+			"group": "dashboard",
+			"access": "admin",
+			"kind": "async",
+			"title": "Télévision en direct (administration)"
+		},
+		{
+			"id": "dashboard-livetv-recordings",
+			"path": "dashboard/livetv/recordings",
+			"group": "dashboard",
+			"access": "admin",
+			"kind": "async",
+			"title": "Enregistrements TV"
+		},
+		{
+			"id": "dashboard-logs",
+			"path": "dashboard/logs",
+			"group": "dashboard",
+			"access": "admin",
+			"kind": "async",
+			"title": "Journaux"
+		},
+		{
+			"id": "dashboard-logs-file",
+			"path": "dashboard/logs/:file",
+			"group": "dashboard",
+			"access": "admin",
+			"kind": "async",
+			"title": "Fichier de journal"
+		},
+		{
+			"id": "dashboard-networking",
+			"path": "dashboard/networking",
+			"group": "dashboard",
+			"access": "admin",
+			"kind": "async",
+			"title": "Réseau"
+		},
+		{
+			"id": "dashboard-playback-resume",
+			"path": "dashboard/playback/resume",
+			"group": "dashboard",
+			"access": "admin",
+			"kind": "async",
+			"title": "Reprise de lecture"
+		},
+		{
+			"id": "dashboard-playback-streaming",
+			"path": "dashboard/playback/streaming",
+			"group": "dashboard",
+			"access": "admin",
+			"kind": "async",
+			"title": "Diffusion"
+		},
+		{
+			"id": "dashboard-playback-transcoding",
+			"path": "dashboard/playback/transcoding",
+			"group": "dashboard",
+			"access": "admin",
+			"kind": "async",
+			"title": "Transcodage"
+		},
+		{
+			"id": "dashboard-playback-trickplay",
+			"path": "dashboard/playback/trickplay",
+			"group": "dashboard",
+			"access": "admin",
+			"kind": "async",
+			"title": "Trickplay"
+		},
+		{
+			"id": "dashboard-plugins",
+			"path": "dashboard/plugins",
+			"group": "dashboard",
+			"access": "admin",
+			"kind": "async",
+			"title": "Plugins"
+		},
+		{
+			"id": "dashboard-plugins-plugin",
+			"path": "dashboard/plugins/:pluginId",
+			"group": "dashboard",
+			"access": "admin",
+			"kind": "async",
+			"title": "Plugin",
+			"query": {
+				"tab": "string"
+			}
+		},
+		{
+			"id": "dashboard-plugins-repositories",
+			"path": "dashboard/plugins/repositories",
+			"group": "dashboard",
+			"access": "admin",
+			"kind": "async",
+			"title": "Dépôts de plugins"
+		},
+		{
+			"id": "dashboard-tasks",
+			"path": "dashboard/tasks",
+			"group": "dashboard",
+			"access": "admin",
+			"kind": "async",
+			"title": "Tâches planifiées"
+		},
+		{
+			"id": "dashboard-tasks-task",
+			"path": "dashboard/tasks/:id",
+			"group": "dashboard",
+			"access": "admin",
+			"kind": "async",
+			"title": "Tâche planifiée"
+		},
+		{
+			"id": "dashboard-users",
+			"path": "dashboard/users",
+			"group": "dashboard",
+			"access": "admin",
+			"kind": "async",
+			"title": "Utilisateurs"
+		},
+		{
+			"id": "dashboard-users-add",
+			"path": "dashboard/users/add",
+			"group": "dashboard",
+			"access": "admin",
+			"kind": "async",
+			"title": "Ajouter un utilisateur"
+		},
+		{
+			"id": "dashboard-users-tab",
+			"path": "dashboard/users/:userId/:tab",
+			"group": "dashboard",
+			"access": "admin",
+			"kind": "async",
+			"title": "Utilisateur"
+		},
+		{
+			"id": "dashboard-livetv-guide",
+			"path": "dashboard/livetv/guide",
+			"group": "dashboard-legacy",
+			"access": "admin",
+			"kind": "legacy",
+			"title": "Guide TV"
+		},
+		{
+			"id": "dashboard-livetv-tuner",
+			"path": "dashboard/livetv/tuner",
+			"group": "dashboard-legacy",
+			"access": "admin",
+			"kind": "legacy",
+			"title": "Tuner TV"
+		}
+	],
+	"auxiliary": [
+		{
+			"id": "dashboard",
+			"path": "dashboard",
+			"group": "auxiliary",
+			"access": "admin",
+			"kind": "index",
+			"title": "Tableau de bord"
+		},
+		{
+			"id": "metadata",
+			"path": "metadata",
+			"group": "auxiliary",
+			"access": "admin",
+			"kind": "legacy",
+			"title": "Éditeur de métadonnées",
+			"query": {
+				"id": "string"
+			}
+		},
+		{
+			"id": "configurationpage",
+			"path": "configurationpage",
+			"group": "auxiliary",
+			"access": "admin",
+			"kind": "server",
+			"title": "Configuration d’un plugin",
+			"query": {
+				"id": "string",
+				"name": "string"
+			}
+		}
+	]
+}

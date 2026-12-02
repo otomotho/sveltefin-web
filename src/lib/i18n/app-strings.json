@@ -115,6 +115,7 @@
 		"App.DetailsAge": "{0} years old",
 		"App.DetailsActions": "Actions",
 		"App.MusicQueueReady": "Playback queue ready ({0} items).",
+		"App.PlaylistQueueReady": "Playlist queue ready ({0} items).",
 		"App.SearchClear": "Clear search",
 		"App.SearchInitialTitle": "Start typing",
 		"App.SearchInitialHelp": "Results appear as you type."
@@ -235,6 +236,7 @@
 		"App.DetailsAge": "{0} ans",
 		"App.DetailsActions": "Actions",
 		"App.MusicQueueReady": "File de lecture prête ({0} éléments).",
+		"App.PlaylistQueueReady": "File de lecture de la playlist prête ({0} éléments).",
 		"App.SearchClear": "Effacer la recherche",
 		"App.SearchInitialTitle": "Commencez à taper",
 		"App.SearchInitialHelp": "Les résultats s’affichent au fil de la saisie."

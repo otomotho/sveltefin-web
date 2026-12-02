@@ -75,9 +75,7 @@ function servePlaylist(list: BaseItemDto[], requests: URL[]): void {
 	);
 }
 
-async function renderDetails(
-	spy: (request: PlaybackRequest) => void = () => {}
-) {
+async function renderDetails(spy: (request: PlaybackRequest) => void = () => {}) {
 	return renderWithProviders(DetailsPage, {
 		props: {
 			itemId: PLAYLIST_ID,
@@ -128,7 +126,7 @@ describe('page détails — playlist', () => {
 		const requests: PlaybackRequest[] = [];
 		const view = await renderDetails((request) => requests.push(request));
 
-		await view.findByTestId('playlist-item');
+		await view.findAllByTestId('playlist-item');
 		await fireEvent.click(view.getByRole('button', { name: 'Lire' }));
 
 		expect(requests).toEqual([
@@ -150,8 +148,8 @@ describe('page détails — playlist', () => {
 		const requests: PlaybackRequest[] = [];
 		const view = await renderDetails((request) => requests.push(request));
 
-		await view.findByTestId('playlist-item');
-		const playButtons = view.getAllByRole('button', { name: 'Tout lire à partir d'ici' });
+		await view.findAllByTestId('playlist-item');
+		const playButtons = view.getAllByRole('button', { name: "Tout lire à partir d'ici" });
 		expect(playButtons).toHaveLength(3);
 		await fireEvent.click(playButtons[2]!);
 
@@ -189,5 +187,18 @@ describe('page détails — playlist', () => {
 			await view.findByRole('heading', { level: 1, name: 'Soirée mixte' })
 		).toBeInTheDocument();
 		expect(await view.findByRole('alert')).toBeInTheDocument();
+	});
+
+	it('playlist supprimée entre la liste et le détail : erreur propre, pas d’écran blanc', async () => {
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/Items/${PLAYLIST_ID}`, () =>
+				HttpResponse.json({ message: 'missing' }, { status: 404 })
+			)
+		);
+
+		const view = await renderDetails();
+
+		expect(await view.findByRole('alert')).toBeInTheDocument();
+		expect(view.queryByTestId('playlist-item')).not.toBeInTheDocument();
 	});
 });

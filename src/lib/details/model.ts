@@ -59,7 +59,8 @@ export type DetailsSectionKind =
 	| 'similar'
 	| 'trailers'
 	| 'filmography'
-	| 'children';
+	| 'children'
+	| 'playlistItems';
 
 export interface DetailsSectionSpec {
 	readonly id: string;
@@ -108,6 +109,9 @@ export function detailsSections(item: BaseItemDto): DetailsSectionSpec[] {
 				{ id: 'filmography', kind: 'filmography', titleKey: 'App.DetailsFilmography' }
 			];
 		case 'playlist':
+			// Les éléments d'une playlist gardent l'ordre exact du serveur
+			// (`/Playlists/{id}/Items`) : jamais de tri alphabétique.
+			return [{ id: 'playlist', kind: 'playlistItems', titleKey: 'Items' }];
 		case 'boxset':
 			return [{ id: 'children', kind: 'children', titleKey: 'Items' }];
 		default:

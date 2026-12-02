@@ -10,6 +10,7 @@
 		audioStreams,
 		crewCredits,
 		detailsBackdrop,
+		detailsKind,
 		detailsLogo,
 		detailsPoster,
 		episodeCode,
@@ -29,7 +30,8 @@
 		actionPending,
 		trailerId,
 		onToggleFavorite,
-		onTogglePlayed
+		onTogglePlayed,
+		onPlay
 	}: {
 		item: BaseItemDto;
 		client: JellyfinApiClient | null;
@@ -39,6 +41,8 @@
 		trailerId?: string;
 		onToggleFavorite: () => void;
 		onTogglePlayed: () => void;
+		/** Playlist : « Lire » démarre la file locale au lieu d'ouvrir le lecteur. */
+		onPlay?: () => void;
 	} = $props();
 
 	const i18n = getI18nStore();
@@ -64,6 +68,7 @@
 	const showLogo = $derived(logoUrl !== null && !logoFailed);
 
 	const resumable = $derived(isResumable(item));
+	const isPlaylist = $derived(detailsKind(item) === 'playlist');
 	const playHref = $derived(playbackHref(item));
 	const trailerHrefValue = $derived(trailerId ? trailerHref(trailerId) : null);
 	const cast = $derived(topCast(item));
@@ -176,9 +181,15 @@
 				{/if}
 
 				<div class="actions" role="group" aria-label={i18n.t('App.DetailsActions')}>
-					<a class="action primary" href={playHref}>
-						{resumable ? i18n.t('ButtonResume') : i18n.t('Play')}
-					</a>
+					{#if isPlaylist}
+						<button class="action primary" type="button" onclick={() => onPlay?.()}>
+							{i18n.t('Play')}
+						</button>
+					{:else}
+						<a class="action primary" href={playHref}>
+							{resumable ? i18n.t('ButtonResume') : i18n.t('Play')}
+						</a>
+					{/if}
 					{#if trailerHrefValue}
 						<a class="action" href={trailerHrefValue}>{i18n.t('ButtonTrailer')}</a>
 					{/if}

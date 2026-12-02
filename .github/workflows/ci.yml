@@ -100,7 +100,7 @@ jobs:
 
           // Valeurs mesurées le 2026-12-02, +20 % (arrondi supérieur).
           const BASE = { js: 36747, css: 890 };
-          const BUDGET = { js: 44097, css: 1068 };
+          const BUDGET = { js: 30000, css: 1068 }; // TEMPORAIRE: preuve de porte rouge
           const html = readFileSync('build/index.html', 'utf8');
           const refs = new Set();
           for (const match of html.matchAll(/(?:href|src)="([^"]+)"/g)) refs.add(match[1]);

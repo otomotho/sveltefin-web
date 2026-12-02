@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { getI18nStore } from '#lib/i18n/runtime.js';
-	import MediaCard from '#lib/ui/media-card/MediaCard.svelte';
 	import type { CardShape } from '#lib/ui/media-card/image.js';
 	import Empty from '#lib/ui/states/Empty.svelte';
 	import ErrorState from '#lib/ui/states/ErrorState.svelte';
 	import Loading from '#lib/ui/states/Loading.svelte';
 
+	import MediaGridList from './MediaGridList.svelte';
 	import type { MediaGridStore } from './store.svelte.js';
 
 	let {
@@ -25,8 +25,6 @@
 	const i18n = getI18nStore();
 	const SKELETON_COUNT = 12;
 	const MORE_SKELETON_COUNT = 4;
-	const skeletons = Array.from({ length: SKELETON_COUNT }, (_, index) => index);
-	const moreSkeletons = Array.from({ length: MORE_SKELETON_COUNT }, (_, index) => index);
 
 	let sentinel = $state<HTMLElement | null>(null);
 
@@ -53,64 +51,44 @@
 	<div class="visually-hidden">
 		<Loading />
 	</div>
-	<ul class="grid" data-testid="media-grid-loading" aria-hidden="true">
-		{#each skeletons as index (index)}
-			<li data-testid="media-grid-skeleton">
-				<MediaCard skeleton {shape} />
-			</li>
-		{/each}
-	</ul>
+	<MediaGridList
+		skeletonCount={SKELETON_COUNT}
+		testId="media-grid-loading"
+		skeletonTestId="media-grid-skeleton"
+		ariaHidden
+		{shape}
+	/>
 {:else if grid.status === 'error'}
 	<ErrorState error={grid.error} headingLevel={2} onRetry={() => grid.retry()} />
 {:else if grid.status === 'empty'}
 	<Empty title={emptyTitle ?? i18n.t('MessageNoItemsAvailable')} headingLevel={2} />
 {:else}
-	<ul class="grid" data-testid="media-grid" aria-busy={grid.loadingMore}>
-		{#each grid.items as item, index (item.Id ?? index)}
-			<li data-testid="media-grid-item">
-				<MediaCard
-					{item}
-					{shape}
-					{baseUrl}
-					{accessToken}
-					link={item.Id ? `#/details?id=${encodeURIComponent(item.Id)}` : undefined}
-				/>
-			</li>
-		{/each}
-
-		{#if grid.loadingMore}
-			{#each moreSkeletons as index (index)}
-				<li data-testid="media-grid-skeleton-more" aria-hidden="true">
-					<MediaCard skeleton {shape} />
-				</li>
-			{/each}
-		{/if}
-	</ul>
+	<MediaGridList
+		items={grid.items}
+		{shape}
+		{baseUrl}
+		{accessToken}
+		testId="media-grid"
+		itemTestId="media-grid-item"
+		moreSkeletonCount={grid.loadingMore ? MORE_SKELETON_COUNT : 0}
+		ariaBusy={grid.loadingMore}
+	/>
 
 	{#if grid.pageError}
 		<div class="page-error" data-testid="media-grid-page-error">
 			<ErrorState error={grid.pageError} headingLevel={3} onRetry={() => grid.retryPage()} />
 		</div>
 	{:else if grid.hasMore}
-		<div class="sentinel" bind:this={sentinel} data-testid="media-grid-sentinel" aria-hidden="true"></div>
+		<div
+			class="sentinel"
+			bind:this={sentinel}
+			data-testid="media-grid-sentinel"
+			aria-hidden="true"
+		></div>
 	{/if}
 {/if}
 
 <style>
-	.grid {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: var(--space-16);
-		width: 100%;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.grid > :global(li) {
-		min-width: 0;
-	}
-
 	.page-error {
 		margin-top: var(--space-24);
 	}
@@ -131,30 +109,5 @@
 	.sentinel {
 		width: 100%;
 		height: 1px;
-	}
-
-	@media (min-width: 640px) {
-		.grid {
-			grid-template-columns: repeat(3, minmax(0, 1fr));
-			gap: var(--space-24);
-		}
-	}
-
-	@media (min-width: 768px) {
-		.grid {
-			grid-template-columns: repeat(4, minmax(0, 1fr));
-		}
-	}
-
-	@media (min-width: 1024px) {
-		.grid {
-			grid-template-columns: repeat(5, minmax(0, 1fr));
-		}
-	}
-
-	@media (min-width: 1280px) {
-		.grid {
-			grid-template-columns: repeat(6, minmax(0, 1fr));
-		}
 	}
 </style>

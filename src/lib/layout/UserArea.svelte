@@ -34,8 +34,23 @@
 	{:else if state.status === 'disconnected'}
 		<a class="sign-in" href="#/login">Se connecter</a>
 	{:else}
-		<span class="user-placeholder" aria-hidden="true"></span>
-		<span class="visually-hidden">État de connexion inconnu</span>
+		<span class="user-placeholder" role="img" aria-label="État de connexion inconnu">
+			<svg
+				viewBox="0 0 24 24"
+				width="20"
+				height="20"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="1.8"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+				focusable="false"
+			>
+				<circle cx="12" cy="8" r="4" />
+				<path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" />
+			</svg>
+		</span>
 	{/if}
 </div>
 
@@ -50,13 +65,13 @@
 	.avatar {
 		display: grid;
 		place-items: center;
-		width: var(--space-32);
-		height: var(--space-32);
+		width: var(--control-min);
+		height: var(--control-min);
 		flex: none;
 		border-radius: 50%;
 		background: var(--color-accent-soft);
 		color: var(--color-accent);
-		font-size: var(--font-size-12);
+		font-size: var(--font-size-14);
 		font-weight: var(--font-weight-bold);
 		line-height: 1;
 	}
@@ -96,15 +111,24 @@
 	}
 
 	.user-placeholder {
-		display: block;
-		width: var(--space-32);
-		height: var(--space-32);
-		border: 1px dashed var(--color-border);
+		display: grid;
+		place-items: center;
+		width: var(--control-min);
+		height: var(--control-min);
+		flex: none;
+		border: 1px solid var(--color-border);
 		border-radius: 50%;
 		background: var(--color-surface-raised);
+		color: var(--color-text-muted);
 	}
 
 	@media (min-width: 1920px) {
+		.avatar,
+		.user-placeholder {
+			width: var(--control-tv);
+			height: var(--control-tv);
+		}
+
 		.sign-in {
 			min-height: var(--control-tv);
 			padding: 0 var(--space-16);

@@ -83,7 +83,9 @@
 		align-items: center;
 		gap: var(--space-8);
 		width: 100%;
+		max-width: var(--content-max);
 		min-height: var(--header-height);
+		margin: 0 auto;
 		padding-right: max(var(--space-16), var(--safe-area-right));
 		padding-left: max(var(--space-16), var(--safe-area-left));
 	}

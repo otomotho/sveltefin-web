@@ -50,6 +50,14 @@ describe('AppShell — structure', () => {
 		expect(view.getByRole('link', { name: /se connecter/i })).toHaveAttribute('href', '#/login');
 	});
 
+	it('affiche une icône utilisateur nommée quand l’état de connexion est inconnu', () => {
+		const view = renderShell('desktop', createConnectionStore());
+
+		expect(
+			view.getByRole('img', { name: /état de connexion inconnu/i })
+		).toBeInTheDocument();
+	});
+
 	it('n’affiche le déclencheur du drawer qu’en mobile', () => {
 		const mobile = renderShell('mobile');
 		expect(mobile.getByRole('button', { name: /ouvrir le menu/i })).toBeInTheDocument();

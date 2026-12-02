@@ -129,6 +129,68 @@ test('le DOM rendu avec drawer ouvert passe html-validate sans erreur', async ({
 	expect(report.valid).toBe(true);
 });
 
+test('le bandeau s’aligne exactement sur la colonne de contenu', async ({ page }) => {
+	for (const viewport of [
+		{ width: 390, height: 844, left: 16 },
+		{ width: 1440, height: 900, left: 192 },
+		// Bords du conteneur border-box : (1920 − 1120) / 2 + 32 px de gouttière = 432.
+		// Un scrollbar classique de 8 px décale les deux colonnes ensemble à 428.
+		{ width: 1920, height: 1080, left: 432 }
+	]) {
+		await page.setViewportSize({ width: viewport.width, height: viewport.height });
+		await page.goto('/web/');
+		await page.waitForSelector('#hero-title');
+
+		// Mesure dans un seul snapshot : deux boundingBox successifs peuvent tomber de
+		// part et d'autre de l'apparition/disparition d'une barre de défilement.
+		const offsets = await page.evaluate(() => {
+			const x = (selector: string): number | null => {
+				const element = document.querySelector(selector);
+				return element ? element.getBoundingClientRect().x : null;
+			};
+
+			return {
+				menu: x('button[aria-label="Ouvrir le menu"]'),
+				brand: x('a.brand'),
+				hero: x('#hero-title')
+			};
+		});
+
+		// En mobile le premier élément du bandeau est le déclencheur du drawer ; en
+		// desktop/TV c'est la marque. Les deux doivent tomber sur la gouttière du contenu.
+		const anchor = viewport.width === 390 ? offsets.menu : offsets.brand;
+
+		expect(anchor, `bandeau à ${viewport.width}px`).toBeCloseTo(viewport.left, 0);
+		expect(offsets.hero, `contenu à ${viewport.width}px`).toBeCloseTo(viewport.left, 0);
+	}
+});
+
+test('le pied de page est ancré en bas de l’écran', async ({ page }) => {
+	for (const viewport of [
+		{ width: 1440, height: 900 },
+		{ width: 1920, height: 1080 }
+	]) {
+		await page.setViewportSize({ width: viewport.width, height: viewport.height });
+		await page.goto('/web/');
+
+		const footer = await page.locator('footer').boundingBox();
+		expect(footer).not.toBeNull();
+		expect(footer!.y + footer!.height).toBeGreaterThan(viewport.height - 64);
+	}
+});
+
+test('l’icône utilisateur inconnu est nommée et mesure au moins 44 px', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto('/web/');
+
+	const avatar = page.getByRole('img', { name: /état de connexion inconnu/i });
+	await expect(avatar).toBeVisible();
+
+	const box = await avatar.boundingBox();
+	expect(box?.width).toBeGreaterThanOrEqual(44);
+	expect(box?.height).toBeGreaterThanOrEqual(44);
+});
+
 test('aucun débordement horizontal du shell aux largeurs de référence', async ({ page }) => {
 	for (const width of [390, 768, 1024, 1440, 1920]) {
 		await page.setViewportSize({ width, height: 900 });

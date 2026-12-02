@@ -45,6 +45,9 @@
 
 <style>
 	.page {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
 		width: 100%;
 		max-width: var(--content-max);
 		margin: 0 auto;
@@ -81,6 +84,7 @@
 		grid-template-columns: 1fr;
 		gap: var(--space-16);
 		margin-top: var(--space-48);
+		margin-bottom: var(--space-48);
 	}
 
 	.card {
@@ -128,7 +132,7 @@
 		flex-wrap: wrap;
 		justify-content: space-between;
 		gap: var(--space-8) var(--space-24);
-		margin-top: var(--space-48);
+		margin-top: auto;
 		padding-top: var(--space-24);
 		border-top: 1px solid var(--color-border);
 		color: var(--color-text-muted);

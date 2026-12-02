@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 import { fireEvent } from '@testing-library/svelte';
 
-import MediaCard from '../../src/lib/home/MediaCard.svelte';
+import MediaCard from '../../src/lib/ui/media-card/MediaCard.svelte';
 import { makeItem, makeLibrary } from '../factories';
+import { cardImage, imageUrl } from '../../src/lib/ui/media-card/image.js';
 import { renderWithProviders } from '../helpers/render';
 
 describe('carte média', () => {
@@ -67,5 +68,26 @@ describe('carte média', () => {
 
 		expect(view.container.querySelector('img')).toBeNull();
 		expect(view.getByTestId('library-icon')).toBeInTheDocument();
+	});
+});
+
+
+describe('image de carte partagée', () => {
+	it('résout l’image parente et construit une URL traçable', () => {
+		const item = makeItem({
+			Id: 'ep-1',
+			SeriesId: 'series-1',
+			SeriesPrimaryImageTag: 'series-tag',
+			ImageTags: {}
+		});
+		const image = cardImage(item, 'portrait');
+		expect(image).toEqual({ id: 'series-1', type: 'Primary', tag: 'series-tag' });
+
+		const url = imageUrl('http://jellyfin.test/', 'token', image!, 'portrait');
+		expect(url).toContain('/Items/series-1/Images/Primary');
+		expect(url).toContain('fillWidth=240');
+		expect(url).toContain('fillHeight=360');
+		expect(url).toContain('tag=series-tag');
+		expect(url).toContain('api_key=token');
 	});
 });

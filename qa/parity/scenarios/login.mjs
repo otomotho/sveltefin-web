@@ -134,7 +134,9 @@ const login = {
 		},
 
 		sveltefin: {
-			homeReady: '#hero-title',
+			// #19 puis #104 : l'accueil n'est plus le placeholder `#hero-title`
+			// mais l'écran de sections. Ce marqueur existe dès l'état squelette.
+			homeReady: '[data-testid="home-page"]',
 			locators: {
 				username: '#login-username',
 				password: '#login-password',

@@ -71,21 +71,21 @@ résidu. Les erreurs sont écrites dans `report.md` (section `Erreur`) et dans l
 
 Le workflow `.github/workflows/parity.yml` est **`workflow_dispatch` uniquement** : GitHub
 exige le fichier sur la branche par défaut pour exposer le bouton « Run workflow ». Il devient
-donc déclenchable depuis l'onglet Actions après le merge sur `main` ; les PR l'activeront quand
-M2 aura un écran d'accueil comparable.
+donc déclenchable depuis l'onglet Actions après le merge sur `main` ; il joue `login` puis
+`home` et publie les deux rapports.
 
 ## Durées mesurées (2026-12-02, hôte `docker-hosts`)
 
-| Étape                                                                              | Mesure                                                             |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Build de la référence (`jellyfin-web@6d967b1`, `npm ci` + webpack)                 | **204 s** — une seule fois, image en cache ensuite                 |
-| Génération des fixtures ffmpeg                                                     | **77 s** — une seule fois, cache `~/.cache/sveltefin-parity/media` |
-| Build Sveltefin                                                                    | 3–4 s                                                              |
-| Démarrage serveur (Jellyfin `Healthy` + statiques)                                 | **24 s**                                                           |
-| Provisionnement à froid (wizard, 5 bibliothèques, scan 17 items, 3 comptes, états) | **37–42 s**                                                        |
-| Playwright (2 clients × 2 viewports, captures incluses)                            | **24–25 s**                                                        |
-| Arrêt + nettoyage + contrôle zéro résidu                                           | **5 s**                                                            |
-| **Run complet à chaud**                                                            | **~1 min 35 s à 1 min 45 s** (94 à 106 s selon l’hôte)             |
+| Étape                                                                              | Mesure                                                              |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Build de la référence (`jellyfin-web@6d967b1`, `npm ci` + webpack)                 | **204 s** — une seule fois, image en cache ensuite                  |
+| Génération des fixtures ffmpeg                                                     | **77 s** — une seule fois, cache `~/.cache/sveltefin-parity/media`  |
+| Build Sveltefin                                                                    | 3–4 s                                                               |
+| Démarrage serveur (Jellyfin `Healthy` + statiques)                                 | **24 s**                                                            |
+| Provisionnement à froid (wizard, 5 bibliothèques, scan 17 items, 3 comptes, états) | **37–42 s**                                                         |
+| Playwright (2 clients × 2 viewports, captures incluses)                            | **24–31 s** (`login` 24 s, `home` 31 s avec l’attente des sections) |
+| Arrêt + nettoyage + contrôle zéro résidu                                           | **5–6 s**                                                           |
+| **Run complet à chaud**                                                            | **~1 min 35 s à 1 min 50 s** (94 à 107 s selon le scénario)         |
 
 La cible « smoke < 3 min » est tenue même au premier run qui génère les fixtures
 (94 s + 77 s ≈ 2 min 51 s). Seule la construction de l'image de la référence (~204 s)
@@ -122,7 +122,37 @@ Pourquoi ces tolérances pour `login` :
   plusieurs fois. Le scénario `login` prouve « authentifier une fois, restaurer une fois » ;
   l'accueil complet sera comparé par le scénario `home` (M2). Un appel **absent** échoue.
 - **query ignorée** : les deux appels comparés n'en portent pas ; les query de l'accueil
-  seront comparées par `home`.
+  sont comparées par `home`.
+
+Pour `home` :
+
+```js
+sequence: [
+  { label: 'Views', method: 'GET', path: '/UserViews' },
+  { label: 'Resume', method: 'GET', path: '/UserItems/Resume' },
+  { label: 'NextUp', method: 'GET', path: '/Shows/NextUp' },
+  { label: 'Latest', method: 'GET', path: '/Items/Latest' }
+],
+ordered: true,
+dedupe: true,
+query: 'exact',
+status: true,
+masks: ['\\d{4}-\\d{2}-\\d{2}']
+```
+
+- **query exactes** : les 3 `Resume` (Video, Audio, Book) et les 5 `Latest` (une par vue,
+  `limit` 30 pour Music) sont comparés individuellement, query comprise. Un paramètre
+  manquant, un ordre différent ou un appel en trop échoue ;
+- **doublons fusionnés** : le harnais recharge la page après la capture pour prouver la
+  session ; les mêmes appels de sections repartent à l'identique. `dedupe` fusionne ces
+  répétitions de rechargement sans masquer un appel absent ni une query différente ;
+- **`nextUpDateCutoff` masqué** : la valeur est dérivée de l'horloge du navigateur
+  (« aujourd'hui − maxDays »). Le masque évite un faux échec au passage de minuit ; la
+  forme de la date est vérifiée par le reste de la query exacte ;
+- **périmètre** : seuls les endpoints de contenu sont comparés. Bootstrap, session,
+  QuickConnect, SyncPlay et `Playback/BitrateTest` appartiennent à `login` ou à la coquille ;
+  `GET /Users/{id}` n'est pas non plus dans `home`. Aucun alias de chemin n'est utilisé ici :
+  les deux clients appellent `/UserViews`.
 
 Un écart est rendu lisible ainsi (sortie réelle d'un test négatif) :
 
@@ -137,6 +167,21 @@ Seules les sondes déclarées sont extraites : titre du formulaire, libellés as
 champs, texte du bouton, hash après connexion. Le markup brut et les valeurs saisies ne
 sont jamais enregistrés. Les zones dynamiques seraient masquées par `masks` (regex →
 `<masked>`), appliquées aux textes DOM et aux chemins/query de la trace.
+
+Les extractions disponibles sont `text`, `label`, `value`, `attribute`, `title`, `url`,
+`texts` (liste des textes d'un sélecteur) et `count` (nombre d'éléments). `home` s'en sert
+pour comparer, sur les **sections visibles uniquement** :
+
+- la liste ordonnée des titres de sections (dont le libellé de tri « ajouts récents ») ;
+- le nombre de cartes par section (5 bibliothèques, puis 1/2/1/1/1 pour Books, Movies,
+  Music, Photos, Shows avec les fixtures) ;
+- la présence des liens de carte (11 ancres `#/…` au total).
+
+La référence laisse dans le DOM des sections vides avec le titre masqué (`:not(.hide)`
+les écarte) ; Sveltefin ne rend pas les sections vides. Le résultat visible est identique
+et c'est ce qui est comparé. L'administrateur QA n'a aucune reprise en cours : les sections
+Resume/NextUp sont donc vides et masquées des deux côtés, mais leurs appels API restent
+comparés.
 
 Les captures `before`/`after` (1440×900, 390×844) sont des **artefacts de preuve** : elles
 ne sont pas comparées pixel par pixel tant que les écrans Sveltefin n'ont pas le rendu de
@@ -154,10 +199,10 @@ rapport. Aucune requête externe ne quitte la machine.
 
 `qa/parity/scenarios/index.mjs` est le registre :
 
-| Scénario | Statut      | Rôle                                                                                             |
-| -------- | ----------- | ------------------------------------------------------------------------------------------------ |
-| `login`  | **active**  | formulaire (mêmes champs/labels), connexion admin, accueil, session persistée après rechargement |
-| `home`   | **pending** | accueil + bibliothèques, activé en M2 avec le premier écran réel                                 |
+| Scénario | Statut     | Rôle                                                                                             |
+| -------- | ---------- | ------------------------------------------------------------------------------------------------ |
+| `login`  | **active** | formulaire (mêmes champs/labels), connexion admin, accueil, session persistée après rechargement |
+| `home`   | **active** | accueil : titres/cartes des sections visibles, `Views` + `Resume` ×3 + `NextUp` + `Latest` ×5    |
 
 Un scénario `pending` est déclaré pour ne pas être silencieusement absent : `--list` l'affiche,
 le lancer explicitement sort en **code 2** avec sa raison, et un futur `--all` devra le sauter
@@ -220,10 +265,32 @@ Le même mécanisme couvre l'API : si un client cesse d'appeler `AuthenticateByN
 restaurer l'utilisateur, la longueur de séquence diffère et le diff affiche `null` côté
 manquant.
 
+Pour `home`, le test négatif injecte un écart d'ordre de sections côté Sveltefin :
+
+```sh
+cp src/lib/prefs/keys.ts /tmp/keys.ts.orig
+# échanger 'resume' et 'resumeaudio' dans DEFAULT_HOME_SECTIONS
+node qa/parity/run.mjs --scenario home --host thomo@10.50.20.12 --skip-fixtures
+# → ÉCHEC, diff section-titles + ordre des appels Resume
+cp /tmp/keys.ts.orig src/lib/prefs/keys.ts
+node qa/parity/run.mjs --scenario home --host thomo@10.50.20.12 --skip-fixtures
+# → PASS
+```
+
+Avec l'administrateur QA, `resume` et `resumeaudio` sont vides : l'inversion ne change pas
+les titres visibles, mais elle change l'**ordre des appels API** (`mediaTypes=Audio` avant
+`Video`), ce que la séquence stricte détecte. Pour un écart DOM visible, renommer un titre
+(`src/strings/fr.json`, clé `LatestFromLibrary`) fait échouer `section-titles` et le libellé
+de section correspondant.
+
 ## Limites connues
 
-- **Écrans** : l'accueil Sveltefin est un placeholder ; les captures after diffèrent donc
-  visuellement. `home` restera `pending` jusqu'au premier écran réel.
+- **Écrans** : les captures after restent des preuves visuelles, pas encore une comparaison
+  pixel par pixel. `home` compare en revanche la trace API et un DOM stable (titres,
+  nombre de cartes, liens) depuis #108.
+- **Sections vides** : l'administrateur QA n'a pas de reprise en cours ; les sections
+  Resume/NextUp sont vides et masquées des deux côtés. Leur rendu avec des éléments sera
+  couvert en jouant un scénario sur le compte `user` (états de reprise provisionnés).
 - **Comparaison DOM volontairement étroite** : uniquement les sondes déclarées. Un
   sélecteur cassé donne `missing: true` et échoue, jamais un silence.
 - **Alias et doublons** : déclarés dans le scénario et affichés dans les tolérances du

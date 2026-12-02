@@ -31,6 +31,25 @@ export async function snapshotDom(page, probes, client) {
 			continue;
 		}
 
+		// `texts` and `count` aggregate several elements: wait for the first one
+		// to be visible (the section is painted), then read the whole set. The
+		// scenario scopes the selector to visible sections so hidden duplicates
+		// never leak into the comparison.
+		if (probe.extract === 'texts' || probe.extract === 'count') {
+			const all = page.locator(selector);
+			try {
+				await all.first().waitFor({ state: 'visible', timeout: probe.timeout ?? 5_000 });
+			} catch {
+				snapshot[probe.id] = { missing: true, selector };
+				continue;
+			}
+			snapshot[probe.id] =
+				probe.extract === 'count'
+					? await all.count()
+					: (await all.allInnerTexts()).map(normalizeText);
+			continue;
+		}
+
 		const locator = page.locator(selector).first();
 		try {
 			await locator.waitFor({ state: 'visible', timeout: probe.timeout ?? 5_000 });

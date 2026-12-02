@@ -1,0 +1,114 @@
+[
+  {
+    "id": "backdropscreensaver",
+    "folder": "backdropScreensaver",
+    "name": "BackdropScreensaver",
+    "type": "screensaver",
+    "spec": "backdropScreensaver/plugin",
+    "source": "src/plugins/backdropScreensaver/plugin.js"
+  },
+  {
+    "id": "bookplayer",
+    "folder": "bookPlayer",
+    "name": "Book Player",
+    "type": "mediaplayer",
+    "spec": "bookPlayer/plugin",
+    "source": "src/plugins/bookPlayer/plugin.js"
+  },
+  {
+    "id": "chromecast",
+    "folder": "chromecastPlayer",
+    "name": "chromecastPlayer",
+    "type": "mediaplayer",
+    "spec": "chromecastPlayer/plugin",
+    "source": "src/plugins/chromecastPlayer/plugin.js"
+  },
+  {
+    "id": "comicsplayer",
+    "folder": "comicsPlayer",
+    "name": "Comics Player",
+    "type": "mediaplayer",
+    "spec": "comicsPlayer/plugin",
+    "source": "src/plugins/comicsPlayer/plugin.js"
+  },
+  {
+    "id": "htmlaudioplayer",
+    "folder": "htmlAudioPlayer",
+    "name": "Html Audio Player",
+    "type": "mediaplayer",
+    "spec": "htmlAudioPlayer/plugin",
+    "source": "src/plugins/htmlAudioPlayer/plugin.js"
+  },
+  {
+    "id": "htmlvideoplayer",
+    "folder": "htmlVideoPlayer",
+    "name": "Windows Video Player",
+    "type": "mediaplayer",
+    "spec": "htmlVideoPlayer/plugin",
+    "source": "src/plugins/htmlVideoPlayer/plugin.js"
+  },
+  {
+    "id": "logoscreensaver",
+    "folder": "logoScreensaver",
+    "name": "LogoScreensaver",
+    "type": "screensaver",
+    "spec": "logoScreensaver/plugin",
+    "source": "src/plugins/logoScreensaver/plugin.js"
+  },
+  {
+    "id": "pdfplayer",
+    "folder": "pdfPlayer",
+    "name": "PDF Player",
+    "type": "mediaplayer",
+    "spec": "pdfPlayer/plugin",
+    "source": "src/plugins/pdfPlayer/plugin.js"
+  },
+  {
+    "id": "photoplayer",
+    "folder": "photoPlayer",
+    "name": "Photo Player",
+    "type": "mediaplayer",
+    "spec": "photoPlayer/plugin",
+    "source": "src/plugins/photoPlayer/plugin.js"
+  },
+  {
+    "id": "playaccessvalidation",
+    "folder": "playAccessValidation",
+    "name": "Playback validation",
+    "type": "preplayintercept",
+    "spec": "playAccessValidation/plugin",
+    "source": "src/plugins/playAccessValidation/plugin.js"
+  },
+  {
+    "id": "remoteplayer",
+    "folder": "sessionPlayer",
+    "name": "Remote Control",
+    "type": "mediaplayer",
+    "spec": "sessionPlayer/plugin",
+    "source": "src/plugins/sessionPlayer/plugin.js"
+  },
+  {
+    "id": "stillWatching",
+    "folder": "stillWatching",
+    "name": "Still Watching",
+    "type": "preplayintercept",
+    "spec": "stillWatching/plugin",
+    "source": "src/plugins/stillWatching/plugin.ts"
+  },
+  {
+    "id": "syncplay",
+    "folder": "syncPlay",
+    "name": "SyncPlay Plugin",
+    "type": "syncplay",
+    "spec": "syncPlay/plugin",
+    "source": "src/plugins/syncPlay/plugin.ts"
+  },
+  {
+    "id": "youtubeplayer",
+    "folder": "youtubePlayer",
+    "name": "Youtube Player",
+    "type": "mediaplayer",
+    "spec": "youtubePlayer/plugin",
+    "source": "src/plugins/youtubePlayer/plugin.js"
+  }
+]

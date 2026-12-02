@@ -1,0 +1,1016 @@
+[
+  {
+    "path": "/addserver",
+    "category": "public",
+    "variants": [
+      {
+        "app": "legacy",
+        "kind": "legacy",
+        "category": "public",
+        "source": "src/apps/legacy/routes/legacyRoutes/public.ts:5",
+        "controller": "session/addServer/index"
+      },
+      {
+        "app": "modern",
+        "kind": "legacy",
+        "category": "public",
+        "source": "src/apps/modern/routes/legacyRoutes/public.ts:5",
+        "controller": "session/addServer/index"
+      }
+    ]
+  },
+  {
+    "path": "/books",
+    "category": "user",
+    "variants": [
+      {
+        "app": "modern",
+        "kind": "async",
+        "category": "user",
+        "source": "src/apps/modern/routes/asyncRoutes/user.ts:10"
+      }
+    ]
+  },
+  {
+    "path": "/boxsets",
+    "category": "user",
+    "variants": [
+      {
+        "app": "modern",
+        "kind": "async",
+        "category": "user",
+        "source": "src/apps/modern/routes/asyncRoutes/user.ts:12"
+      }
+    ]
+  },
+  {
+    "path": "/configurationpage",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "special",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/routes.tsx:15"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "async",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_asyncRoutes.ts:5"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard/activity",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "async",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_asyncRoutes.ts:6"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard/backups",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "async",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_asyncRoutes.ts:7"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard/branding",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "async",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_asyncRoutes.ts:8"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard/devices",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "async",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_asyncRoutes.ts:9"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard/keys",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "async",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_asyncRoutes.ts:11"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard/libraries",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "async",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_asyncRoutes.ts:12"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard/libraries/display",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "async",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_asyncRoutes.ts:13"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard/libraries/metadata",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "async",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_asyncRoutes.ts:14"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard/libraries/nfo",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "async",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_asyncRoutes.ts:15"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard/livetv",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "async",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_asyncRoutes.ts:16"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard/livetv/guide",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "legacy",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_legacyRoutes.ts:6",
+        "controller": "livetvguideprovider"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard/livetv/recordings",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "async",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_asyncRoutes.ts:17"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard/livetv/tuner",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "legacy",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_legacyRoutes.ts:13",
+        "controller": "livetvtuner"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard/logs",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "async",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_asyncRoutes.ts:18"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard/logs/:file",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "async",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_asyncRoutes.ts:19",
+        "page": "logs/file"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard/networking",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "async",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_asyncRoutes.ts:20"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard/playback/resume",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "async",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_asyncRoutes.ts:21"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard/playback/streaming",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "async",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_asyncRoutes.ts:22"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard/playback/transcoding",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "async",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_asyncRoutes.ts:23"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard/playback/trickplay",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "async",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_asyncRoutes.ts:24"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard/plugins",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "async",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_asyncRoutes.ts:25"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard/plugins/:pluginId",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "async",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_asyncRoutes.ts:26",
+        "page": "plugins/plugin"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard/plugins/repositories",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "async",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_asyncRoutes.ts:27"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard/settings",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "async",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_asyncRoutes.ts:10"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard/tasks",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "async",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_asyncRoutes.ts:28"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard/tasks/:id",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "async",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_asyncRoutes.ts:29",
+        "page": "tasks/task"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard/users",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "async",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_asyncRoutes.ts:30"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard/users/:userId/:tab",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "async",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_asyncRoutes.ts:32",
+        "page": "users/edit"
+      }
+    ]
+  },
+  {
+    "path": "/dashboard/users/add",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "async",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/_asyncRoutes.ts:31"
+      }
+    ]
+  },
+  {
+    "path": "/details",
+    "category": "user",
+    "variants": [
+      {
+        "app": "legacy",
+        "kind": "legacy",
+        "category": "user",
+        "source": "src/apps/legacy/routes/legacyRoutes/user.ts:5",
+        "controller": "itemDetails/index"
+      },
+      {
+        "app": "modern",
+        "kind": "legacy",
+        "category": "user",
+        "source": "src/apps/modern/routes/legacyRoutes/user.ts:5",
+        "controller": "itemDetails/index"
+      }
+    ]
+  },
+  {
+    "path": "/forgotpassword",
+    "category": "public",
+    "variants": [
+      {
+        "app": "legacy",
+        "kind": "async",
+        "category": "public",
+        "source": "src/apps/legacy/routes/asyncRoutes/public.ts:4",
+        "page": "session/forgotPassword"
+      },
+      {
+        "app": "modern",
+        "kind": "async",
+        "category": "public",
+        "source": "src/apps/modern/routes/asyncRoutes/public.ts:4",
+        "page": "session/forgotPassword"
+      }
+    ]
+  },
+  {
+    "path": "/forgotpasswordpin",
+    "category": "public",
+    "variants": [
+      {
+        "app": "legacy",
+        "kind": "legacy",
+        "category": "public",
+        "source": "src/apps/legacy/routes/legacyRoutes/public.ts:26",
+        "controller": "session/resetPassword/index"
+      },
+      {
+        "app": "modern",
+        "kind": "legacy",
+        "category": "public",
+        "source": "src/apps/modern/routes/legacyRoutes/public.ts:26",
+        "controller": "session/resetPassword/index"
+      }
+    ]
+  },
+  {
+    "path": "/home",
+    "category": "user",
+    "variants": [
+      {
+        "app": "legacy",
+        "kind": "legacy",
+        "category": "user",
+        "source": "src/apps/legacy/routes/legacyRoutes/user.ts:90",
+        "controller": "home"
+      },
+      {
+        "app": "modern",
+        "kind": "async",
+        "category": "user",
+        "source": "src/apps/modern/routes/asyncRoutes/user.ts:5"
+      }
+    ]
+  },
+  {
+    "path": "/homevideos",
+    "category": "user",
+    "variants": [
+      {
+        "app": "modern",
+        "kind": "async",
+        "category": "user",
+        "source": "src/apps/modern/routes/asyncRoutes/user.ts:6"
+      }
+    ]
+  },
+  {
+    "path": "/list",
+    "category": "user",
+    "variants": [
+      {
+        "app": "legacy",
+        "kind": "legacy",
+        "category": "user",
+        "source": "src/apps/legacy/routes/legacyRoutes/user.ts:11",
+        "controller": "list"
+      },
+      {
+        "app": "modern",
+        "kind": "legacy",
+        "category": "user",
+        "source": "src/apps/modern/routes/legacyRoutes/user.ts:11",
+        "controller": "list"
+      }
+    ]
+  },
+  {
+    "path": "/livetv",
+    "category": "user",
+    "variants": [
+      {
+        "app": "legacy",
+        "kind": "legacy",
+        "category": "user",
+        "source": "src/apps/legacy/routes/legacyRoutes/user.ts:17",
+        "controller": "livetv/livetvsuggested"
+      },
+      {
+        "app": "modern",
+        "kind": "async",
+        "category": "user",
+        "source": "src/apps/modern/routes/asyncRoutes/user.ts:7"
+      }
+    ]
+  },
+  {
+    "path": "/login",
+    "category": "public",
+    "variants": [
+      {
+        "app": "legacy",
+        "kind": "legacy",
+        "category": "public",
+        "source": "src/apps/legacy/routes/legacyRoutes/public.ts:19",
+        "controller": "session/login/index"
+      },
+      {
+        "app": "modern",
+        "kind": "legacy",
+        "category": "public",
+        "source": "src/apps/modern/routes/legacyRoutes/public.ts:19",
+        "controller": "session/login/index"
+      }
+    ]
+  },
+  {
+    "path": "/lyrics",
+    "category": "user",
+    "variants": [
+      {
+        "app": "legacy",
+        "kind": "legacy",
+        "category": "user",
+        "source": "src/apps/legacy/routes/legacyRoutes/user.ts:23",
+        "controller": "lyrics"
+      },
+      {
+        "app": "modern",
+        "kind": "legacy",
+        "category": "user",
+        "source": "src/apps/modern/routes/legacyRoutes/user.ts:17",
+        "controller": "lyrics"
+      }
+    ]
+  },
+  {
+    "path": "/metadata",
+    "category": "admin",
+    "variants": [
+      {
+        "app": "dashboard",
+        "kind": "special",
+        "category": "admin",
+        "source": "src/apps/dashboard/routes/routes.tsx:14"
+      }
+    ]
+  },
+  {
+    "path": "/mixed",
+    "category": "user",
+    "variants": [
+      {
+        "app": "modern",
+        "kind": "async",
+        "category": "user",
+        "source": "src/apps/modern/routes/asyncRoutes/user.ts:14"
+      }
+    ]
+  },
+  {
+    "path": "/movies",
+    "category": "user",
+    "variants": [
+      {
+        "app": "legacy",
+        "kind": "legacy",
+        "category": "user",
+        "source": "src/apps/legacy/routes/legacyRoutes/user.ts:96",
+        "controller": "movies/moviesrecommended"
+      },
+      {
+        "app": "modern",
+        "kind": "async",
+        "category": "user",
+        "source": "src/apps/modern/routes/asyncRoutes/user.ts:8"
+      }
+    ]
+  },
+  {
+    "path": "/music",
+    "category": "user",
+    "variants": [
+      {
+        "app": "legacy",
+        "kind": "legacy",
+        "category": "user",
+        "source": "src/apps/legacy/routes/legacyRoutes/user.ts:29",
+        "controller": "music/musicrecommended"
+      },
+      {
+        "app": "modern",
+        "kind": "async",
+        "category": "user",
+        "source": "src/apps/modern/routes/asyncRoutes/user.ts:9"
+      }
+    ]
+  },
+  {
+    "path": "/musicvideos",
+    "category": "user",
+    "variants": [
+      {
+        "app": "modern",
+        "kind": "async",
+        "category": "user",
+        "source": "src/apps/modern/routes/asyncRoutes/user.ts:11"
+      }
+    ]
+  },
+  {
+    "path": "/mypreferencescontrols",
+    "category": "user",
+    "variants": [
+      {
+        "app": "legacy",
+        "kind": "legacy",
+        "category": "user",
+        "source": "src/apps/legacy/routes/legacyRoutes/user.ts:35",
+        "controller": "user/controls/index"
+      },
+      {
+        "app": "modern",
+        "kind": "legacy",
+        "category": "user",
+        "source": "src/apps/modern/routes/legacyRoutes/user.ts:23",
+        "controller": "user/controls/index"
+      }
+    ]
+  },
+  {
+    "path": "/mypreferencesdisplay",
+    "category": "user",
+    "variants": [
+      {
+        "app": "legacy",
+        "kind": "legacy",
+        "category": "user",
+        "source": "src/apps/legacy/routes/legacyRoutes/user.ts:41",
+        "controller": "user/display/index"
+      },
+      {
+        "app": "modern",
+        "kind": "async",
+        "category": "user",
+        "source": "src/apps/modern/routes/asyncRoutes/user.ts:15",
+        "page": "user/display"
+      }
+    ]
+  },
+  {
+    "path": "/mypreferenceshome",
+    "category": "user",
+    "variants": [
+      {
+        "app": "legacy",
+        "kind": "legacy",
+        "category": "user",
+        "source": "src/apps/legacy/routes/legacyRoutes/user.ts:47",
+        "controller": "user/home/index"
+      },
+      {
+        "app": "modern",
+        "kind": "legacy",
+        "category": "user",
+        "source": "src/apps/modern/routes/legacyRoutes/user.ts:29",
+        "controller": "user/home/index"
+      }
+    ]
+  },
+  {
+    "path": "/mypreferencesmenu",
+    "category": "user",
+    "variants": [
+      {
+        "app": "legacy",
+        "kind": "async",
+        "category": "user",
+        "source": "src/apps/legacy/routes/asyncRoutes/user.ts:4",
+        "page": "user/settings"
+      },
+      {
+        "app": "modern",
+        "kind": "async",
+        "category": "user",
+        "source": "src/apps/modern/routes/asyncRoutes/user.ts:16",
+        "page": "user/settings"
+      }
+    ]
+  },
+  {
+    "path": "/mypreferencesplayback",
+    "category": "user",
+    "variants": [
+      {
+        "app": "legacy",
+        "kind": "legacy",
+        "category": "user",
+        "source": "src/apps/legacy/routes/legacyRoutes/user.ts:53",
+        "controller": "user/playback/index"
+      },
+      {
+        "app": "modern",
+        "kind": "legacy",
+        "category": "user",
+        "source": "src/apps/modern/routes/legacyRoutes/user.ts:35",
+        "controller": "user/playback/index"
+      }
+    ]
+  },
+  {
+    "path": "/mypreferencessubtitles",
+    "category": "user",
+    "variants": [
+      {
+        "app": "legacy",
+        "kind": "legacy",
+        "category": "user",
+        "source": "src/apps/legacy/routes/legacyRoutes/user.ts:59",
+        "controller": "user/subtitles/index"
+      },
+      {
+        "app": "modern",
+        "kind": "legacy",
+        "category": "user",
+        "source": "src/apps/modern/routes/legacyRoutes/user.ts:41",
+        "controller": "user/subtitles/index"
+      }
+    ]
+  },
+  {
+    "path": "/playlists",
+    "category": "user",
+    "variants": [
+      {
+        "app": "modern",
+        "kind": "async",
+        "category": "user",
+        "source": "src/apps/modern/routes/asyncRoutes/user.ts:13"
+      }
+    ]
+  },
+  {
+    "path": "/queue",
+    "category": "user",
+    "variants": [
+      {
+        "app": "legacy",
+        "kind": "legacy",
+        "category": "user",
+        "source": "src/apps/legacy/routes/legacyRoutes/user.ts:81",
+        "controller": "playback/queue/index"
+      },
+      {
+        "app": "modern",
+        "kind": "legacy",
+        "category": "user",
+        "source": "src/apps/modern/routes/legacyRoutes/user.ts:47",
+        "controller": "playback/queue/index"
+      }
+    ]
+  },
+  {
+    "path": "/quickconnect",
+    "category": "user",
+    "variants": [
+      {
+        "app": "legacy",
+        "kind": "async",
+        "category": "user",
+        "source": "src/apps/legacy/routes/asyncRoutes/user.ts:5",
+        "page": "quickConnect"
+      },
+      {
+        "app": "modern",
+        "kind": "async",
+        "category": "user",
+        "source": "src/apps/modern/routes/asyncRoutes/user.ts:17",
+        "page": "quickConnect"
+      }
+    ]
+  },
+  {
+    "path": "/search",
+    "category": "user",
+    "variants": [
+      {
+        "app": "legacy",
+        "kind": "async",
+        "category": "user",
+        "source": "src/apps/legacy/routes/asyncRoutes/user.ts:6",
+        "page": "search"
+      },
+      {
+        "app": "modern",
+        "kind": "async",
+        "category": "user",
+        "source": "src/apps/modern/routes/asyncRoutes/user.ts:18"
+      }
+    ]
+  },
+  {
+    "path": "/selectserver",
+    "category": "public",
+    "variants": [
+      {
+        "app": "legacy",
+        "kind": "legacy",
+        "category": "public",
+        "source": "src/apps/legacy/routes/legacyRoutes/public.ts:12",
+        "controller": "session/selectServer/index"
+      },
+      {
+        "app": "modern",
+        "kind": "legacy",
+        "category": "public",
+        "source": "src/apps/modern/routes/legacyRoutes/public.ts:12",
+        "controller": "session/selectServer/index"
+      }
+    ]
+  },
+  {
+    "path": "/tv",
+    "category": "user",
+    "variants": [
+      {
+        "app": "legacy",
+        "kind": "legacy",
+        "category": "user",
+        "source": "src/apps/legacy/routes/legacyRoutes/user.ts:65",
+        "controller": "shows/tvrecommended"
+      },
+      {
+        "app": "modern",
+        "kind": "async",
+        "category": "user",
+        "source": "src/apps/modern/routes/asyncRoutes/user.ts:19",
+        "page": "shows"
+      }
+    ]
+  },
+  {
+    "path": "/userprofile",
+    "category": "user",
+    "variants": [
+      {
+        "app": "legacy",
+        "kind": "async",
+        "category": "user",
+        "source": "src/apps/legacy/routes/asyncRoutes/user.ts:7",
+        "page": "user/userprofile"
+      },
+      {
+        "app": "modern",
+        "kind": "async",
+        "category": "user",
+        "source": "src/apps/modern/routes/asyncRoutes/user.ts:20",
+        "page": "user/userprofile"
+      }
+    ]
+  },
+  {
+    "path": "/video",
+    "category": "user",
+    "variants": [
+      {
+        "app": "legacy",
+        "kind": "legacy",
+        "category": "user",
+        "source": "src/apps/legacy/routes/legacyRoutes/user.ts:71",
+        "controller": "playback/video/index"
+      },
+      {
+        "app": "modern",
+        "kind": "special",
+        "category": "user",
+        "source": "src/apps/modern/routes/routes.tsx:30"
+      }
+    ]
+  },
+  {
+    "path": "/wizard/finish",
+    "category": "wizard",
+    "variants": [
+      {
+        "app": "wizard",
+        "kind": "legacy",
+        "category": "wizard",
+        "source": "src/apps/wizard/routes/routes.tsx:20",
+        "controller": "finish/index"
+      }
+    ]
+  },
+  {
+    "path": "/wizard/library",
+    "category": "wizard",
+    "variants": [
+      {
+        "app": "wizard",
+        "kind": "legacy",
+        "category": "wizard",
+        "source": "src/apps/wizard/routes/routes.tsx:28",
+        "controller": "library"
+      }
+    ]
+  },
+  {
+    "path": "/wizard/remoteaccess",
+    "category": "wizard",
+    "variants": [
+      {
+        "app": "wizard",
+        "kind": "legacy",
+        "category": "wizard",
+        "source": "src/apps/wizard/routes/routes.tsx:12",
+        "controller": "remote/index"
+      }
+    ]
+  },
+  {
+    "path": "/wizard/settings",
+    "category": "wizard",
+    "variants": [
+      {
+        "app": "wizard",
+        "kind": "legacy",
+        "category": "wizard",
+        "source": "src/apps/wizard/routes/routes.tsx:36",
+        "controller": "settings/index"
+      }
+    ]
+  },
+  {
+    "path": "/wizard/start",
+    "category": "wizard",
+    "variants": [
+      {
+        "app": "wizard",
+        "kind": "legacy",
+        "category": "wizard",
+        "source": "src/apps/wizard/routes/routes.tsx:44",
+        "controller": "start/index"
+      }
+    ]
+  },
+  {
+    "path": "/wizard/user",
+    "category": "wizard",
+    "variants": [
+      {
+        "app": "wizard",
+        "kind": "legacy",
+        "category": "wizard",
+        "source": "src/apps/wizard/routes/routes.tsx:52",
+        "controller": "user/index"
+      }
+    ]
+  }
+]

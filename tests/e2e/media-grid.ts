@@ -1,23 +1,9 @@
 import type { Page } from '@playwright/test';
-import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models';
 
 export const GRID_MATRIX_ID = '7a6b5c4d3e2f10908172a3b4c5d6e7f8';
-
-const ARTWORK_DIR = join(
-	dirname(fileURLToPath(import.meta.url)),
-	'..',
-	'..',
-	'qa',
-	'fixtures',
-	'artwork',
-	'e2e'
-);
-
-const GRID_ARTWORK_DIR = join(ARTWORK_DIR, 'grid');
 
 export type GridRoute = 'movies' | 'mixed' | 'homevideos';
 
@@ -62,6 +48,44 @@ const ITEMS: Record<GridRoute, BaseItemDto[]> = {
 	homevideos: gridItems('homevideos')
 };
 
+const TITLES = new Map<string, string>();
+for (const items of Object.values(ITEMS)) {
+	for (const item of items) {
+		if (item.Id) TITLES.set(item.Id, item.Name ?? item.Id);
+	}
+}
+
+function escapeXml(value: string): string {
+	return value
+		.replaceAll('&', '&amp;')
+		.replaceAll('<', '&lt;')
+		.replaceAll('>', '&gt;')
+		.replaceAll('"', '&quot;')
+		.replaceAll("'", '&apos;');
+}
+
+/**
+ * Affiche SVG à la volée : teinte dérivée du hash de l'Id (même logique HSL
+ * que `make-artwork.py`), titre de l'item. Aucun PNG par item dans le repo.
+ */
+function svgArtwork(itemId: string): string {
+	const digest = createHash('sha256').update(itemId).digest();
+	const hue = (((digest[0] ?? 0) << 8) | (digest[1] ?? 0)) % 360;
+	const title = escapeXml((TITLES.get(itemId) ?? itemId).toUpperCase());
+
+	return `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="360" viewBox="0 0 240 360">
+		<defs>
+			<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+				<stop offset="0" stop-color="hsl(${hue} 68% 18%)"/>
+				<stop offset="1" stop-color="hsl(${(hue + 32) % 360} 58% 68%)"/>
+			</linearGradient>
+		</defs>
+		<rect width="240" height="360" fill="url(#bg)"/>
+		<path d="M0 360 L240 0 L240 108 L0 360 Z" fill="hsl(${(hue + 180) % 360} 62% 92%)" opacity="0.55"/>
+		<text x="120" y="190" text-anchor="middle" font-family="ui-monospace, monospace" font-size="28" font-weight="700" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke">${title}</text>
+	</svg>`;
+}
+
 function routeForRequest(includeTypes: string): GridRoute {
 	if (includeTypes === 'Video') return 'homevideos';
 	if (includeTypes.includes('Series')) return 'mixed';
@@ -75,8 +99,6 @@ function routeForRequest(includeTypes: string): GridRoute {
  * vraie page : `/Items` sans `parentId`, une page de 100, `TotalRecordCount`.
  */
 export async function mockMediaGridRoutes(page: Page): Promise<void> {
-	const fallbackArtwork = readFileSync(join(ARTWORK_DIR, 'the-matrix.png'));
-
 	await page.route((url) => url.pathname === '/Items', (route) => {
 		const url = new URL(route.request().url());
 		const includeTypes = url.searchParams.getAll('includeItemTypes').join(',');
@@ -96,14 +118,16 @@ export async function mockMediaGridRoutes(page: Page): Promise<void> {
 		});
 	});
 
-	// Une affiche par item : `make-artwork.py` génère `grid/<Id>.png` avec le
-	// titre et une teinte dérivés du nom, comme le provisioning QA.
-	await page.route('**/Items/*/Images/**', (route) => {
-		const itemId = /\/Items\/([^/]+)\/Images\//.exec(new URL(route.request().url()).pathname)?.[1];
-		const candidate = itemId ? join(GRID_ARTWORK_DIR, `${itemId}.png`) : '';
-		const body = candidate && existsSync(candidate) ? readFileSync(candidate) : fallbackArtwork;
+	await page.route('**/Items/*/Images/Primary*', (route) => {
+		const itemId = /\/Items\/([^/]+)\/Images\/Primary/.exec(
+			new URL(route.request().url()).pathname
+		)?.[1];
 
-		return route.fulfill({ status: 200, contentType: 'image/png', body });
+		return route.fulfill({
+			status: 200,
+			contentType: 'image/svg+xml',
+			body: svgArtwork(itemId ?? 'unknown')
+		});
 	});
 }
 

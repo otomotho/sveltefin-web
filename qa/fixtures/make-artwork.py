@@ -130,10 +130,9 @@ def poster(path, w, h, title):
 
 QA = Path('qa/fixtures/artwork/qa')
 E2E = Path('qa/fixtures/artwork/e2e')
-GRID = E2E/'grid'
-GRID.mkdir(parents=True, exist_ok=True)
 
-# Une affiche par item : le titre pilote la teinte, le nom de fichier suit l'item.
+# Une affiche par item de la bibliothèque QA, nommée d'après son titre.
+# Les grilles e2e génèrent leurs visuels à la volée (SVG), aucun PNG par item.
 specs = [
  (QA,400,600,'Aurora Drift'),
  (QA,400,600,'Harbor Lights'),
@@ -147,15 +146,6 @@ specs = [
  (E2E,600,600,'Random Access Memories'),
 ]
 
-# Affiches de la grille e2e : un fichier par item paginé, nommé par son Id.
 for directory, width, height, title in specs:
     poster(directory/f'{slugify(title)}.png', width, height, title)
-
-for route, count, label in (
-    ('movies', 250, 'Film'),
-    ('mixed', 150, 'Mixte'),
-    ('homevideos', 120, 'Video'),
-):
-    for index in range(count):
-        poster(GRID/f'{route}-{index:03d}.png', 240, 360, f'{label} {index}')
-print(f'{len(specs) + 520} affiches générées')
+print(f'{len(specs)} affiches générées')

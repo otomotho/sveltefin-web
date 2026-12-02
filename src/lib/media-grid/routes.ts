@@ -84,6 +84,38 @@ export function getMediaGridRoute(id: string | null | undefined): MediaGridRoute
 	return null;
 }
 
+export interface MediaGridSortOption {
+	readonly id: string;
+	/** Libellé du catalogue Jellyfin (mêmes options que `SortButton`). */
+	readonly labelKey: string;
+	readonly sortBy: readonly ItemSortBy[];
+}
+
+/** Les quatre tris de base demandés : nom, année, date d'ajout, note. */
+export const MEDIA_GRID_SORT_OPTIONS: readonly MediaGridSortOption[] = [
+	{ id: 'name', labelKey: 'Name', sortBy: ['SortName'] },
+	{
+		id: 'releaseDate',
+		labelKey: 'OptionReleaseDate',
+		sortBy: ['ProductionYear', 'PremiereDate', 'SortName']
+	},
+	{ id: 'dateAdded', labelKey: 'OptionDateAdded', sortBy: ['DateCreated', 'SortName'] },
+	{
+		id: 'communityRating',
+		labelKey: 'OptionCommunityRating',
+		sortBy: ['CommunityRating', 'SortName']
+	}
+];
+
+export function sortOptionId(sortBy: readonly string[]): string | null {
+	const option = MEDIA_GRID_SORT_OPTIONS.find(
+		(candidate) =>
+			candidate.sortBy.length === sortBy.length &&
+			candidate.sortBy.every((value, index) => value === sortBy[index])
+	);
+	return option?.id ?? null;
+}
+
 export interface MediaGridQuery {
 	readonly includeItemTypes: readonly BaseItemKind[];
 	readonly recursive: boolean;

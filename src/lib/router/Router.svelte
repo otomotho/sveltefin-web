@@ -6,6 +6,7 @@
 	import FallbackPlaceholder from './FallbackPlaceholder.svelte';
 	import DetailsPage from '#lib/details/DetailsPage.svelte';
 	import HomePage from '#lib/home/HomePage.svelte';
+	import MediaGridPage from '#lib/media-grid/MediaGridPage.svelte';
 	import RoutePlaceholder from './RoutePlaceholder.svelte';
 	import LoginPage from '#lib/login/LoginPage.svelte';
 	import { resolveLocation, type Resolution } from './match.js';
@@ -76,6 +77,12 @@
 				<LoginPage query={Object.fromEntries(resolution.rawQuery.entries())} />
 			{:else if resolution.route.id === 'details'}
 				<DetailsPage itemId={String(resolution.query.id ?? '')} />
+			{:else if resolution.route.id === 'movies'}
+				<MediaGridPage routeId="movies" />
+			{:else if resolution.route.id === 'mixed'}
+				<MediaGridPage routeId="mixed" />
+			{:else if resolution.route.id === 'homevideos'}
+				<MediaGridPage routeId="homevideos" />
 			{:else}
 				<RoutePlaceholder {resolution} />
 			{/if}

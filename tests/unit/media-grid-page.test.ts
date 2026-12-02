@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { fireEvent } from '@testing-library/svelte';
+import { fireEvent, waitFor } from '@testing-library/svelte';
 import { http, HttpResponse } from 'msw';
 
 import { createJellyfinApiClient, type BaseItemDto } from '../../src/lib/api/index.js';
@@ -83,6 +83,7 @@ describe('page de grille', () => {
 		expect(
 			await mixed.findByRole('heading', { level: 1, name: 'Films et séries mélangés' })
 		).toBeInTheDocument();
+		await mixed.findAllByTestId('home-card');
 		expect(mixedRequests[0]!.searchParams.getAll('includeItemTypes').join(',')).toBe(
 			'Movie,Series'
 		);
@@ -91,6 +92,7 @@ describe('page de grille', () => {
 		serve(items(1), videoRequests);
 		const videos = await renderPage('homevideos');
 		expect(await videos.findByRole('heading', { level: 1, name: 'Vidéos' })).toBeInTheDocument();
+		await videos.findAllByTestId('home-card');
 		expect(videoRequests[0]!.searchParams.getAll('includeItemTypes').join(',')).toBe('Video');
 	});
 
@@ -101,10 +103,10 @@ describe('page de grille', () => {
 		const view = await renderPage('movies', storage);
 		await view.findAllByTestId('home-card');
 
-		const select = view.getByLabelText('Trier');
+		const select = view.getByRole('combobox', { name: 'Trier' });
 		await fireEvent.change(select, { target: { value: 'dateAdded' } });
 
-		expect(requests).toHaveLength(2);
+		await waitFor(() => expect(requests).toHaveLength(2));
 		const last = requests.at(-1)!;
 		expect(last.searchParams.get('startIndex')).toBe('0');
 		expect(last.searchParams.getAll('sortBy').join(',')).toBe('DateCreated,SortName');
@@ -122,7 +124,9 @@ describe('page de grille', () => {
 
 		await fireEvent.click(view.getByRole('button', { name: /croissant/i }));
 
-		expect(requests.at(-1)!.searchParams.getAll('sortOrder').join(',')).toBe('Descending');
+		await waitFor(() =>
+			expect(requests.at(-1)!.searchParams.getAll('sortOrder').join(',')).toBe('Descending')
+		);
 		expect(view.getByRole('button', { name: /décroissant/i })).toBeInTheDocument();
 	});
 

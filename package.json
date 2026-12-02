@@ -23,6 +23,8 @@
 		"test:coverage": "bun test --conditions browser --coverage",
 		"test:e2e": "node ./node_modules/@playwright/test/cli.js test",
 		"parity:report": "node scripts/parity-inventory.mjs",
+		"parity": "node qa/parity/run.mjs",
+		"parity:list": "node qa/parity/run.mjs --list",
 		"prepare": "svelte-kit sync || echo ''"
 	},
 	"dependencies": {

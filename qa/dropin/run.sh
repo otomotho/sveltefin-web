@@ -150,11 +150,23 @@ if (config) {
 		problems.push('config.json: includeCorsCredentials doit être false');
 	}
 	if (config.multiserver !== false) problems.push('config.json: multiserver doit être false');
-	const themeIds = Array.isArray(config.themes)
-		? config.themes.map((theme) => theme.id).sort().join(',')
-		: '';
-	if (themeIds !== 'dark,light') {
-		problems.push(`config.json: thèmes ${themeIds || '(aucun)'} (attendu dark,light)`);
+	// Invariants structurels, pas une liste figée : le catalogue de thèmes grandit
+	// (10 thèmes depuis #14) et une assertion en dur dérive silencieusement.
+	const themes = Array.isArray(config.themes) ? config.themes : [];
+	if (!themes.length) problems.push('config.json: themes doit être un tableau non vide');
+	const themeIds = themes.map((theme) => theme.id);
+	if (themeIds.some((id) => typeof id !== 'string' || id.length === 0)) {
+		problems.push('config.json: un thème sans id');
+	}
+	if (new Set(themeIds).size !== themeIds.length) {
+		problems.push(`config.json: ids de thème dupliqués (${themeIds.join(',')})`);
+	}
+	for (const requiredTheme of ['dark', 'light']) {
+		if (!themeIds.includes(requiredTheme)) problems.push(`config.json: thème ${requiredTheme} absent`);
+	}
+	const defaultThemes = themes.filter((theme) => theme.default === true);
+	if (defaultThemes.length !== 1) {
+		problems.push(`config.json: ${defaultThemes.length} thème(s) par défaut (attendu 1)`);
 	}
 	for (const key of ['menuLinks', 'servers', 'plugins']) {
 		if (!Array.isArray(config[key])) problems.push(`config.json: ${key} doit être un tableau`);
@@ -341,7 +353,13 @@ missing = required - config.keys()
 assert not missing, f"clés manquantes: {sorted(missing)}"
 assert config["includeCorsCredentials"] is False
 assert config["multiserver"] is False
-assert sorted(theme.get("id") for theme in config["themes"]) == ["dark", "light"]
+themes = config["themes"]
+assert isinstance(themes, list) and themes, "themes doit etre une liste non vide"
+ids = [theme.get("id") for theme in themes]
+assert all(isinstance(i, str) and i for i in ids), "id de theme invalide"
+assert len(set(ids)) == len(ids), "ids de theme dupliques"
+assert {"dark", "light"} <= set(ids), "dark/light absents"
+assert sum(1 for theme in themes if theme.get("default") is True) == 1, "un seul theme par defaut"
 assert config["menuLinks"] == [] and config["servers"] == [] and config["plugins"] == []
 PY
 

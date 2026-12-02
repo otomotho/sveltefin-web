@@ -90,9 +90,15 @@ body {
 	column-fill: auto;
 }
 
+/*
+ * Largeur de lecture exprimée en rem, pas en ch : ch dépend de la police de
+ * l'élément, donc un titre en 1,6em obtenait une mesure plus large que le corps
+ * et partait collé au bord. rem garde titres et paragraphes dans la même
+ * colonne, à toutes les tailles de police.
+ */
 #reader-content > * {
 	box-sizing: border-box;
-	max-width: 70ch;
+	max-width: min(48rem, 100%);
 	margin-right: auto;
 	margin-left: auto;
 	padding-right: var(--reader-pad);

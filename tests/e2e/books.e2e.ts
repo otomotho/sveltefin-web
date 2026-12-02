@@ -22,7 +22,8 @@ function watchConsole(page: import('@playwright/test').Page): {
 	page.on('pageerror', (error) => pageErrors.push(error.message));
 	page.on('request', (request) => {
 		const url = request.url();
-		if (!url.startsWith('http://127.0.0.1:4173/')) externalRequests.push(url);
+		const host = url.startsWith('http') ? new URL(url).hostname : '';
+		if (host !== '127.0.0.1' && host !== 'localhost') externalRequests.push(url);
 	});
 
 	return { consoleErrors, pageErrors, externalRequests };
@@ -112,9 +113,39 @@ test('lecteur : table des matières, taille de police, thème et focus', async (
 		.poll(() => page.evaluate(() => document.activeElement?.textContent?.trim() ?? ''))
 		.toMatch(/Retour|Fermer/);
 
+	const frame = page.frameLocator('[data-testid="book-reader-page"]');
+	await expect(frame.locator('h1').first()).toBeVisible();
+
+	// Le titre est dans la même colonne que le corps, pas collé au bord.
+	const alignment = await frame.locator('#reader-content').evaluate((main) => {
+		const heading = main.querySelector('h1');
+		const paragraph = main.querySelector('p');
+		if (!heading || !paragraph) return null;
+		return {
+			heading: heading.getBoundingClientRect().x,
+			paragraph: paragraph.getBoundingClientRect().x
+		};
+	});
+	expect(alignment).not.toBeNull();
+	expect(Math.abs(alignment!.heading - alignment!.paragraph)).toBeLessThan(1);
+
+	// Ouvrir le sommaire ne change ni la largeur de l'iframe ni la page lue :
+	// le panneau est en surimpression, pas une colonne qui repagine le livre.
+	const frameBefore = await page.getByTestId('book-reader-page').boundingBox();
+	const progressBefore = await page
+		.getByTestId('book-reader-progress')
+		.evaluate((element) => [element.getAttribute('data-chapter-index'), element.getAttribute('data-page')]);
+
 	await page.getByTestId('book-reader').getByRole('button', { name: 'Sommaire' }).click();
 	const toc = page.getByTestId('book-reader-toc');
 	await expect(toc).toBeVisible();
+	const frameAfter = await page.getByTestId('book-reader-page').boundingBox();
+	const progressAfter = await page
+		.getByTestId('book-reader-progress')
+		.evaluate((element) => [element.getAttribute('data-chapter-index'), element.getAttribute('data-page')]);
+	expect(frameAfter?.width).toBe(frameBefore?.width);
+	expect(progressAfter).toEqual(progressBefore);
+
 	await toc.getByRole('button', { name: 'Chapitre 3 — La reprise' }).click();
 	await expect(toc).toBeHidden();
 	await expect(page.getByTestId('book-reader-progress')).toHaveAttribute(
@@ -122,7 +153,6 @@ test('lecteur : table des matières, taille de police, thème et focus', async (
 		'2'
 	);
 
-	const frame = page.frameLocator('[data-testid="book-reader-page"]');
 	const paragraph = frame.locator('p').first();
 	const sizeBefore = await paragraph.evaluate((element) => getComputedStyle(element).fontSize);
 	await page.getByTestId('book-reader').getByRole('button', { name: 'Plus grand' }).click();

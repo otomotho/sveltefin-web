@@ -7,7 +7,6 @@ const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.m
 const tokens = read('../../src/lib/styles/tokens.css');
 const appCss = read('../../src/app.css');
 const page = read('../../src/routes/+page.svelte');
-const pageCss = read('../../src/lib/styles/page.css');
 const layout = read('../../src/routes/+layout.svelte');
 
 describe('tokens de design', () => {
@@ -53,8 +52,8 @@ describe('styles globaux', () => {
 });
 
 describe('composants sans couleur en dur', () => {
-	it('la page, ses styles et le layout n’utilisent que des tokens', () => {
-		for (const source of [page, pageCss, layout]) {
+	it('la page et le layout n’utilisent que des tokens', () => {
+		for (const source of [page, layout]) {
 			expect(source).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
 			expect(source).not.toMatch(/\brgba?\(/);
 			expect(source).not.toMatch(/\bhsla?\(/);

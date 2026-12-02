@@ -111,3 +111,215 @@
 		<p>Build statique · SSR désactivé · hash routing à venir</p>
 	</footer>
 </div>
+
+<style>
+	.shell {
+		display: flex;
+		flex-direction: column;
+		min-height: 100vh;
+		min-height: 100dvh;
+	}
+
+	.topbar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-16);
+		width: 100%;
+		max-width: var(--content-max);
+		margin: 0 auto;
+		padding: var(--space-16) var(--space-16) 0;
+	}
+
+	.brand {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-12);
+		min-width: 0;
+	}
+
+	.brand-mark {
+		display: grid;
+		place-items: center;
+		width: var(--space-32);
+		height: var(--space-32);
+		border-radius: var(--radius-sm);
+		background: var(--color-accent);
+		color: var(--color-on-accent);
+		font-size: var(--font-size-16);
+		font-weight: var(--font-weight-bold);
+		line-height: 1;
+		flex: none;
+	}
+
+	.brand-name {
+		font-size: var(--font-size-20);
+		font-weight: var(--font-weight-bold);
+		letter-spacing: -0.01em;
+	}
+
+	.theme-toggle {
+		display: grid;
+		place-items: center;
+		width: var(--control-min);
+		height: var(--control-min);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-sm);
+		background: var(--color-surface);
+		color: var(--color-text);
+		cursor: pointer;
+		transition:
+			background-color var(--transition-fast),
+			border-color var(--transition-fast),
+			color var(--transition-fast);
+	}
+
+	.theme-toggle:hover {
+		background: var(--color-surface-raised);
+		border-color: var(--color-accent);
+	}
+
+	.page {
+		flex: 1;
+		width: 100%;
+		max-width: var(--content-max);
+		margin: 0 auto;
+		padding: var(--space-48) var(--space-16) var(--space-32);
+	}
+
+	.eyebrow {
+		margin: 0 0 var(--space-12);
+		color: var(--color-accent);
+		font-size: var(--font-size-12);
+		font-weight: var(--font-weight-bold);
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+	}
+
+	h1 {
+		margin: 0;
+		max-width: 20ch;
+		font-size: var(--font-size-32);
+		line-height: var(--line-height-tight);
+		letter-spacing: -0.02em;
+		text-wrap: balance;
+	}
+
+	.lede {
+		max-width: 62ch;
+		margin: var(--space-16) 0 0;
+		color: var(--color-text-muted);
+		font-size: var(--font-size-20);
+	}
+
+	.cards {
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: var(--space-16);
+		margin-top: var(--space-48);
+	}
+
+	.card {
+		min-width: 0;
+		padding: var(--space-24);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-md);
+		background: var(--color-surface);
+		box-shadow: var(--shadow-card);
+	}
+
+	.card-index {
+		display: block;
+		margin-bottom: var(--space-24);
+		color: var(--color-accent);
+		font-size: var(--font-size-12);
+		font-variant-numeric: tabular-nums;
+		font-weight: var(--font-weight-bold);
+		letter-spacing: 0.08em;
+	}
+
+	.card h2 {
+		margin: 0 0 var(--space-8);
+		font-size: var(--font-size-20);
+		line-height: var(--line-height-tight);
+	}
+
+	.card p {
+		margin: 0;
+		color: var(--color-text-muted);
+		font-size: var(--font-size-14);
+		overflow-wrap: break-word;
+	}
+
+	.card code {
+		padding: 0 var(--space-4);
+		border-radius: var(--space-4);
+		background: var(--color-accent-soft);
+		color: var(--color-text);
+		font-size: var(--font-size-12);
+	}
+
+	.footer {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: var(--space-8) var(--space-24);
+		width: 100%;
+		max-width: var(--content-max);
+		margin: 0 auto;
+		padding: var(--space-24) var(--space-16) var(--space-32);
+		border-top: 1px solid var(--color-border);
+		color: var(--color-text-muted);
+		font-size: var(--font-size-12);
+	}
+
+	.footer p {
+		margin: 0;
+	}
+
+	@media (min-width: 640px) {
+		.topbar {
+			padding-right: var(--space-24);
+			padding-left: var(--space-24);
+		}
+
+		.page {
+			padding-top: var(--space-64);
+			padding-right: var(--space-24);
+			padding-left: var(--space-24);
+		}
+
+		h1 {
+			font-size: var(--font-size-40);
+		}
+
+		.footer {
+			padding-right: var(--space-24);
+			padding-left: var(--space-24);
+		}
+	}
+
+	@media (min-width: 768px) {
+		.cards {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: var(--space-24);
+		}
+	}
+
+	@media (min-width: 1024px) {
+		.topbar {
+			padding-right: var(--space-32);
+			padding-left: var(--space-32);
+		}
+
+		.page {
+			padding-right: var(--space-32);
+			padding-left: var(--space-32);
+		}
+
+		.footer {
+			padding-right: var(--space-32);
+			padding-left: var(--space-32);
+		}
+	}
+</style>

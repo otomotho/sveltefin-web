@@ -1,6 +1,5 @@
 <script lang="ts">
 	import '../app.css';
-	import '../lib/styles/page.css';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();

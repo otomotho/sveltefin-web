@@ -9,12 +9,25 @@ import { SveltePlugin } from 'bun-plugin-svelte';
 
 GlobalRegistrator.register();
 
-plugin(
-	SveltePlugin({
-		forceSide: 'client',
-		development: true
-	})
-);
+// bun-plugin-svelte compile les <style> scoped en modules CSS virtuels du namespace
+// `bun-svelte`, mais `onLoad` de Bun n'accepte pas le loader `css` sous `bun test`.
+// Un chargeur enregistré avant le plugin neutralise ces modules en JS vide : le scoping
+// reste produit par le build/dev, et le CSS est couvert par Playwright.
+const sveltePlugin = SveltePlugin({
+	forceSide: 'client',
+	development: true
+});
+
+plugin({
+	name: 'bun-svelte-empty-css',
+	setup(build) {
+		build.onLoad({ filter: /\.css$/, namespace: 'bun-svelte' }, () => ({
+			contents: '',
+			loader: 'js'
+		}));
+		sveltePlugin.setup(build);
+	}
+});
 
 // Import après plugin() : sinon les modules .svelte.js de Testing Library sont chargés
 // avant que bun-plugin-svelte puisse compiler leurs runes.

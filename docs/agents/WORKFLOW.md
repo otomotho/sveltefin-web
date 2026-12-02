@@ -91,6 +91,21 @@ qu'il voit : texte coupé, débordement, alignement, focus invisible. Le relecte
 ouvre ensuite et applique `docs/DESIGN.md` comme critère d'acceptation. Une capture absente
 rend la PR incomplète ; un défaut visible la fait refuser, même si la CI est verte.
 
+## 2 ter. Étendre la couche API (autorisé, encadré)
+
+`src/lib/api/` est **notre** code. Une PR qui a besoin d'un endpoint absent l'ajoute de
+façon **additive** dans la même PR :
+
+- même pipeline `run()` (trace, timeout, `AbortSignal`, erreurs discriminées) ;
+- appels SDK typés (`getLibraryApi`, `getShowApi`…), pas de chemin réécrit à la main ;
+- tests MSW sur les paramètres exacts et la trace ;
+- ajout documenté dans la PR (« +N lignes, même pipeline »).
+
+L'interdiction porte sur les **contournements** — SDK ou `fetch`/`axios` hors de
+`src/lib/api/` — pas sur la croissance de la couche. Pas besoin d'issue prérequis : #11
+(`getPublicSystemInfo`), #12 (`logoutSession`) et #19 (resume/next-up/latest) suivent ce
+chemin.
+
 ## 3. Revue (le LLM merge)
 
 Avant tout merge, dans cet ordre :

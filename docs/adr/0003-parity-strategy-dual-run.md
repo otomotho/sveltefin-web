@@ -23,6 +23,15 @@ Trois niveaux de preuve, du moins cher au plus cher :
 Une issue n'est « parité » que si les trois niveaux pertinents passent. Un screenshot qui
 ressemble à la référence sans trace API identique ne vaut rien.
 
+## Règle bloquante
+
+Aucune PR qui touche `src/` n'est mergée sans le scénario **dual-run** correspondant :
+le même parcours joué sur `jellyfin-web` puis sur notre build, contre le même serveur, avec
+la trace API et les captures attachées à la PR. Un test unitaire seul, un screenshot seul ou
+une case cochée ne tiennent pas lieu de preuve de parité. Si une issue ne peut pas encore
+avoir de scénario (brique interne sans écran), la PR doit l'expliquer et livrer à la place
+un test de non-régression qui sera branché au harnais à l'issue suivante.
+
 ## Conséquences
 
 - Un `docker-compose.qa.yml` unique lance : serveur Jellyfin + fixtures + référence +

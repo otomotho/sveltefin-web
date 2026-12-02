@@ -17,7 +17,7 @@ issues:
 
       ## Protocole
       Dans Docker, sur `docker-hosts` (10.50.20.12), jamais sur le poste :
-      - même source : SvelteKit 2.70.4 + Svelte 5, une grille filtrable, 200 tests de logique, 3 tests de composant ;
+      - même source : SvelteKit 3.4.1 + Svelte 5, une grille filtrable, 200 tests de logique, 3 tests de composant ;
       - variante A : `node:24-bookworm` + `npm ci` + `vitest run` ;
       - variante B : `oven/bun:1.4.5` + `bun install --frozen-lockfile` + `bun test` (plugin `bun-plugin-svelte` 0.0.6) ;
       - 3 exécutions à froid, conteneurs neufs.
@@ -32,7 +32,7 @@ issues:
       - [ ] Aucune installation persistante sur le poste ; tout est jetable
 
   - key: m0-02
-    title: "M0: scaffold SvelteKit 2.70.4 + Svelte 5 en SPA statique"
+    title: "M0: scaffold SvelteKit 3.4.1 + Svelte 5 en SPA statique"
     labels: [area/tooling, type/chore]
     depends_on: [m0-01]
     body: |
@@ -40,7 +40,7 @@ issues:
       Le squelette sur lequel tout le reste se greffe, avec les portes qui échouent déjà.
 
       ## Périmètre
-      `@sveltejs/kit@2.70.4`, `svelte@5`, `vite@8`, TypeScript strict, `adapter-static`
+      `@sveltejs/kit@3.4.1`, `svelte@5`, `vite@8`, TypeScript strict, `adapter-static`
       (`fallback: index.html`), `ssr = false` global, ESLint + Prettier + `svelte-check`,
       `src/app.html` minimal, scripts `check/lint/test/build/dev`.
 

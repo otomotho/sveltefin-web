@@ -1,6 +1,6 @@
 # Plan d'action — sveltefin-web
 
-> Objet : réimplémenter `jellyfin-web` à parité fonctionnelle 1:1 en SvelteKit 2 + Svelte 5,
+> Objet : réimplémenter `jellyfin-web` à parité fonctionnelle 1:1 en SvelteKit 3 + Svelte 5,
 > en remplacement drop-in du dossier `/web` d'un conteneur Jellyfin / Ferrofin, en TDD,
 > avec toutes les actions (build, tests, QA Playwright) exécutées dans Docker.
 
@@ -128,7 +128,7 @@ Règles :
 ## 5. Première vague (ordre d'exécution)
 
 1. `M0: benchmark toolchain — Vite/Vitest vs Bun 1.4.5` → ADR-0002.
-2. `M0: scaffold SvelteKit 2.70.4 + Svelte 5 SPA`.
+2. `M0: scaffold SvelteKit 3.4.1 + Svelte 5 SPA`.
 3. `M0: hash router + table de routes`.
 4. `M0: contrat de build drop-in`.
 5. `M0: générateur d'inventaire de parité`.

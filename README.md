@@ -1,6 +1,6 @@
 # sveltefin-web
 
-**A drop-in replacement for `jellyfin-web`: same features, same hash routes, same HTTP API, built with SvelteKit 2 and Svelte 5.**
+**A drop-in replacement for `jellyfin-web`: same features, same hash routes, same HTTP API, built with SvelteKit 3 and Svelte 5.**
 
 Goal: point a Jellyfin (or Ferrofin) container's `/web` at this build and get the same
 client, screen for screen, with `1:1` parity measured against the reference — not
@@ -17,7 +17,7 @@ Playwright scenario against a real server.
 | Reference | [`jellyfin/jellyfin-web`](https://github.com/jellyfin/jellyfin-web) `master` @ `6d967b1` (2026-12-01) |
 | Reference size | 1 232 files, ~147k LOC in `src/`, 4 apps, 14 client plugins |
 | Parity target | **108 API methods**, **65 screens/routes**, 109 locales, 10 themes |
-| Stack | SvelteKit 2.70.4 · Svelte 5 · TypeScript strict · Vite 8 · Vitest 5 · Playwright |
+| Stack | SvelteKit 3.4.1 · Svelte 5 · TypeScript strict · Vite 8 · Vitest 5 · Playwright |
 | Delivery | Static SPA mounted at `/web`, hash routing, droppable into `jellyfin/jellyfin` or `mangoleaf/ferrofin` |
 | Licence | GPL-2.0-or-later (compatible with `jellyfin-web`) |
 

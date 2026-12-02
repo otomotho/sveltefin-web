@@ -18,6 +18,7 @@ const BACKLOG_DIR = join(ROOT, 'backlog');
 const args = process.argv.slice(2);
 const DRY = args.includes('--dry-run');
 const PARSE_ONLY = args.includes('--parse-only');
+const UPDATE = args.includes('--update');
 const ONLY = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
 
 /* ------------------------------------------------------------------ parsing */
@@ -138,6 +139,11 @@ const gh = (argsIn, input) =>
 	execFileSync('gh', argsIn, { cwd: ROOT, encoding: 'utf8', input }).trim();
 const ghJson = (argsIn) => JSON.parse(gh(argsIn));
 
+// Stable identity: an issue is matched by this HTML comment, so renaming an issue
+// in the backlog never creates a duplicate.
+const KEY_RE = /^<!-- backlog-key: ([\w-]+) -->\n\n/;
+const keyTag = (key) => `<!-- backlog-key: ${key} -->\n\n`;
+
 function ensureLabels(labels) {
 	const existing = new Set(
 		ghJson(['label', 'list', '--limit', '200', '--json', 'name']).map((l) => l.name)
@@ -197,7 +203,14 @@ function existingIssues() {
 		'--json',
 		'number,title,body'
 	]);
-	return new Map(list.map((i) => [i.title, i]));
+	const byTitle = new Map();
+	const byKey = new Map();
+	for (const issue of list) {
+		byTitle.set(issue.title, issue);
+		const m = issue.body.match(KEY_RE);
+		if (m) byKey.set(m[1], issue);
+	}
+	return { byTitle, byKey };
 }
 
 function createIssue(issue, milestoneTitle) {
@@ -206,7 +219,7 @@ function createIssue(issue, milestoneTitle) {
 		return -1;
 	}
 	const bodyFile = join(ROOT, '.git', 'backlog-body.md');
-	writeFileSync(bodyFile, issue.body);
+	writeFileSync(bodyFile, keyTag(issue.key) + issue.body);
 	const out = gh([
 		'issue',
 		'create',
@@ -235,6 +248,24 @@ function appendDependencies(number, deps, map) {
 	const bodyFile = join(ROOT, '.git', 'backlog-body.md');
 	writeFileSync(bodyFile, body);
 	gh(['issue', 'edit', String(number), '--body-file', bodyFile]);
+}
+
+function updateBody(number, issue) {
+	const current = ghJson(['issue', 'view', String(number), '--json', 'body']).body;
+	const marker = '\n\n---\n**Bloquée par :** ';
+	const base = current.replace(KEY_RE, '').split(marker)[0].trimEnd();
+	if (base === issue.body.trimEnd() && KEY_RE.test(current)) return false;
+	const deps = current.includes(marker) ? marker + current.split(marker)[1] : '';
+	const body = keyTag(issue.key) + issue.body.trimEnd() + deps;
+	const bodyFile = join(ROOT, '.git', 'backlog-body.md');
+	writeFileSync(bodyFile, body);
+	if (DRY) {
+		console.log(`[dry] issue edit #${number} body`);
+		return true;
+	}
+	gh(['issue', 'edit', String(number), '--body-file', bodyFile]);
+	console.log(`issue updated: #${number} ${issue.title}`);
+	return true;
 }
 
 /* -------------------------------------------------------------------- main */
@@ -285,15 +316,16 @@ ensureLabels([
 	])
 ]);
 
-const existing = existingIssues();
+const { byTitle, byKey } = existingIssues();
 const map = new Map();
 
 for (const { milestone, issues } of parsed) {
 	ensureMilestone(milestone);
 	for (const issue of issues) {
-		const found = existing.get(issue.title);
+		const found = byKey.get(issue.key) ?? byTitle.get(issue.title);
 		if (found) {
 			map.set(issue.key, found.number);
+			if (UPDATE) updateBody(found.number, issue);
 			continue;
 		}
 		map.set(issue.key, createIssue(issue, milestone.title));

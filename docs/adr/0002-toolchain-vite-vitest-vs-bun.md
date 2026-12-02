@@ -19,7 +19,7 @@
 
 ## Protocole de mesure
 
-Même source (`SvelteKit 2.70.4`, Svelte 5.59.2, une grille + 200 tests de logique +
+Même source (`SvelteKit 3.4.1`, Svelte 5.59.2, une grille + 200 tests de logique +
 3 tests de composant), deux conteneurs, 3 exécutions, machine à froid :
 
 1. `npm ci` (node:24-bookworm) vs `bun install --frozen-lockfile` (oven/bun:1.4.5)

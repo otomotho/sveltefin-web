@@ -109,6 +109,29 @@ export default ts.config(
 		}
 	},
 	{
+		// Aucune couleur en dur dans les composants : tout passe par les tokens et les
+		// feuilles `src/themes/*.css`. Le test `theme-catalog` couvre le CSS des Svelte.
+		files: ['src/**/*.ts', 'src/**/*.js', 'src/**/*.svelte'],
+		ignores: [
+			'src/themes/**',
+			'src/lib/theme/themes.ts',
+			'src/lib/theme/contrast.ts'
+		],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector: 'Literal[value=/^#(?:[0-9a-fA-F]{3,8})$/]',
+					message: 'Couleur en dur interdite : utilise un token de thème.'
+				},
+				{
+					selector: 'Literal[value=/^(?:rgb|rgba|hsl|hsla)\\(/]',
+					message: 'Couleur en dur interdite : utilise un token de thème.'
+				}
+			]
+		}
+	},
+	{
 		// Navigation du shell : liens hash du routeur #3, pas de route SvelteKit à résoudre.
 		files: ['src/lib/layout/**/*.svelte'],
 		rules: {

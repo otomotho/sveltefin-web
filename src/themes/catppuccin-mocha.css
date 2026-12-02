@@ -1,0 +1,19 @@
+/*
+ * Catppuccin Mocha — référence : src/themes/_catppuccin/_theme.scss (palette par défaut).
+ * Accent et focus : sapphire (#74c7ec).
+ */
+[data-theme='catppuccin-mocha'] {
+	color-scheme: dark;
+
+	--color-bg: #1e1e2e;
+	--color-surface: #181825;
+	--color-surface-raised: #11111b;
+	--color-border: rgba(255, 255, 255, 0.12);
+	--color-text: #cdd6f4;
+	--color-text-muted: #bac2de;
+	--color-accent: #74c7ec;
+	--color-accent-soft: rgba(0, 164, 220, 0.2);
+	--color-on-accent: rgba(0, 0, 0, 0.87);
+	--color-focus: #74c7ec;
+	--shadow-card: 0 18px 40px rgb(0 0 0 / 35%);
+}

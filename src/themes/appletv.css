@@ -1,0 +1,20 @@
+/*
+ * Apple TV — référence : src/themes/appletv/theme.scss (commit 6d967b1).
+ * Les en-têtes utilisent #bcbcbc ; les surfaces translucides de la référence
+ * reposent sur le fond #d5e9f2.
+ */
+[data-theme='appletv'] {
+	color-scheme: light;
+
+	--color-bg: #d5e9f2;
+	--color-surface: #eaeaea;
+	--color-surface-raised: #bcbcbc;
+	--color-border: rgba(0, 0, 0, 0.158);
+	--color-text: rgba(0, 0, 0, 0.87);
+	--color-text-muted: rgba(0, 0, 0, 0.87);
+	--color-accent: #00a4dc;
+	--color-accent-soft: rgba(0, 164, 220, 0.2);
+	--color-on-accent: rgba(0, 0, 0, 0.87);
+	--color-focus: #00a4dc;
+	--shadow-card: 0 18px 40px rgb(0 0 0 / 16%);
+}

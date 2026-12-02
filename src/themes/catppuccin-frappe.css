@@ -1,0 +1,19 @@
+/*
+ * Catppuccin Frappe — référence : src/themes/_catppuccin/_theme.scss + frappe/theme.scss.
+ * Accent et focus : sapphire (#85c1dc) comme la référence.
+ */
+[data-theme='catppuccin-frappe'] {
+	color-scheme: dark;
+
+	--color-bg: #303446;
+	--color-surface: #292c3c;
+	--color-surface-raised: #232634;
+	--color-border: rgba(255, 255, 255, 0.12);
+	--color-text: #c6d0f5;
+	--color-text-muted: #b5bfe2;
+	--color-accent: #85c1dc;
+	--color-accent-soft: rgba(0, 164, 220, 0.2);
+	--color-on-accent: rgba(0, 0, 0, 0.87);
+	--color-focus: #85c1dc;
+	--shadow-card: 0 18px 40px rgb(0 0 0 / 35%);
+}

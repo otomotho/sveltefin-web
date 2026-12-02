@@ -4,6 +4,7 @@
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 	import MediaCard from '#lib/ui/media-card/MediaCard.svelte';
 	import type { CardShape } from '#lib/ui/media-card/image.js';
+	import Empty from '#lib/ui/states/Empty.svelte';
 	import ErrorState from '#lib/ui/states/ErrorState.svelte';
 
 	import { episodeCode, isUnaired, playbackHref, trailerHref } from './model.js';
@@ -13,21 +14,34 @@
 		section,
 		client,
 		currentItemId,
-		onRetry
+		onRetry,
+		onPlayItem
 	}: {
 		section: DetailsSectionState;
 		client: JellyfinApiClient | null;
 		currentItemId?: string;
 		onRetry: (key: string) => void;
+		/** Playlist uniquement : démarre la file à l'index de la ligne cliquée. */
+		onPlayItem?: (index: number) => void;
 	} = $props();
 
 	const i18n = getI18nStore();
 
-	const visible = $derived(section.status !== 'ready' || section.items.length > 0);
+	// Une playlist vide garde sa section visible : l'utilisateur doit voir
+	// « aucun article » plutôt qu'un écran sans section.
+	const visible = $derived(
+		section.status !== 'ready' ||
+			section.items.length > 0 ||
+			section.spec.kind === 'playlistItems'
+	);
 	const skeletonIndexes = $derived(Array.from({ length: 6 }, (_, index) => index));
 
 	function isList(): boolean {
-		return section.spec.kind === 'episodes' || section.spec.kind === 'tracks';
+		return (
+			section.spec.kind === 'episodes' ||
+			section.spec.kind === 'tracks' ||
+			section.spec.kind === 'playlistItems'
+		);
 	}
 
 	function cardShape(item: BaseItemDto): CardShape {
@@ -51,6 +65,15 @@
 		const number = item.IndexNumber;
 		if (disc && disc > 1 && number) return `${disc}.${number}`;
 		return number ? String(number) : '';
+	}
+
+	/** Contexte d'un élément de playlist : série, album ou artiste (référence). */
+	function playlistMeta(item: BaseItemDto): string {
+		if (item.Type === 'Audio') {
+			return item.AlbumArtists?.map((artist) => artist.Name).filter(Boolean).join(', ') || item.Album || '';
+		}
+
+		return item.SeriesName ?? '';
 	}
 </script>
 
@@ -143,6 +166,38 @@
 					</li>
 				{/each}
 			</ul>
+		{:else if section.spec.kind === 'playlistItems'}
+			{#if section.items.length === 0}
+				<Empty title={i18n.t('MessageNoItemsAvailable')} headingLevel={3} />
+			{:else}
+				<ol class="playlist-list" data-testid="playlist-items">
+					{#each section.items as item, index (item.Id ?? index)}
+						<li class="playlist-row" data-testid="playlist-item">
+							<span class="playlist-index" aria-hidden="true">{index + 1}</span>
+							<span class="playlist-body">
+								<a
+									class="playlist-title"
+									href={`#/details?id=${encodeURIComponent(item.Id ?? '')}`}
+								>
+									{item.Name}
+								</a>
+								{#if playlistMeta(item)}
+									<span class="playlist-meta">{playlistMeta(item)}</span>
+								{/if}
+							</span>
+							<span class="playlist-duration">{duration(item)}</span>
+							<button
+								class="playlist-play"
+								type="button"
+								aria-label={i18n.t('PlayAllFromHere')}
+								onclick={() => onPlayItem?.(index)}
+							>
+								<span aria-hidden="true">▶</span>
+							</button>
+						</li>
+					{/each}
+				</ol>
+			{/if}
 		{:else}
 			<ul class="card-grid">
 				{#each section.items as item, index (item.Id ?? index)}
@@ -208,7 +263,8 @@
 
 	.track-list,
 	.episode-list,
-	.trailer-list {
+	.trailer-list,
+	.playlist-list {
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-4);
@@ -218,7 +274,8 @@
 	}
 
 	.track-row,
-	.trailer-row {
+	.trailer-row,
+	.playlist-row {
 		display: grid;
 		grid-template-columns: var(--space-32) 1fr auto;
 		gap: var(--space-12);
@@ -228,6 +285,65 @@
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-sm);
 		background: var(--color-surface);
+	}
+
+	.playlist-row {
+		grid-template-columns: var(--space-32) 1fr auto auto;
+	}
+
+	.playlist-index {
+		color: var(--color-text-muted);
+		font-size: var(--font-size-14);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.playlist-body {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
+		min-width: 0;
+	}
+
+	.playlist-title {
+		color: var(--color-text);
+		font-size: var(--font-size-14);
+		font-weight: var(--font-weight-medium);
+		text-decoration: none;
+		overflow-wrap: anywhere;
+	}
+
+	.playlist-title:hover {
+		color: var(--color-accent-text);
+		text-decoration: underline;
+	}
+
+	.playlist-meta,
+	.playlist-duration {
+		color: var(--color-text-muted);
+		font-size: var(--font-size-12);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.playlist-play {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: var(--control-min);
+		height: var(--control-min);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-sm);
+		background: var(--color-surface-raised);
+		color: var(--color-text);
+		cursor: pointer;
+	}
+
+	.playlist-play:hover {
+		border-color: var(--color-accent);
+	}
+
+	.playlist-play:focus-visible {
+		outline: 2px solid var(--color-focus);
+		outline-offset: 2px;
 	}
 
 	.trailer-row {

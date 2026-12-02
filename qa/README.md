@@ -10,10 +10,17 @@ Tout tourne sur l'hôte Docker `thomo@10.50.20.12` (le Mac n'a pas Docker). Seul
 
 | Fichier | Rôle |
 |---|---|
-| `docker-compose.qa.yml` | Jellyfin `12.4.20261026-211555` (tag exact), port loopback, config/cache jetables, médias en lecture seule, healthcheck, générateur de fixtures en one-shot |
+| `docker-compose.qa.yml` | Jellyfin `12.4.20261026-211555` (build 12.4 du 2026-10-26, épinglé par digest), port loopback, config/cache jetables, médias en lecture seule, healthcheck, générateur de fixtures en one-shot |
 | `fixtures/make-media.sh` | génère toute la médiathèque avec ffmpeg (aucun contenu sous copyright), exécuté avec l'UID de l'hôte (`QA_UID`) pour que le nettoyage ne demande pas de sudo |
 | `provision.mjs` | wizard, bibliothèques, scan, 3 utilisateurs, états, écrit `ids.json` (Node ≥ 18, zéro dépendance) |
 | `ids.json` | **généré, non versionné** : IDs réels des bibliothèques/items/utilisateurs + identifiants de test |
+
+Images épinglées (tag **et** digest, pour une cible de parité immuable) :
+
+| Image | Digest |
+|---|---|
+| `jellyfin/jellyfin:12.4.20261026-211555` (build 12.4 du 2026-10-26) | `sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771` |
+| `linuxserver/ffmpeg:9.0.2` | `sha256:6570e68912d840b3923fc9e9e396af4b88199a19dad44b53ff117d80a90babf5` |
 
 Médiathèque produite (8,8 Mio au total, 17 items indexés) :
 
@@ -70,9 +77,15 @@ ssh thomo@10.50.20.12 'rm -rf ~/sveltefin-qa'
 pkill -f 'ssh -f -N -L 18096:127.0.0.1:8096' || true
 rm -f qa/ids.json
 
-# 7. Vérifier qu'il ne reste rien
-ssh thomo@10.50.20.12 'docker ps -a --filter name=sveltefin-qa; docker volume ls --filter name=sveltefin-qa; test ! -e ~/sveltefin-qa && echo host-clean'
+# 7. Vérifier qu'il ne reste rien (noms de conteneurs générés par Compose :
+#    filtrer par label de projet, pas par nom de conteneur)
+ssh thomo@10.50.20.12 'docker ps -a --filter label=com.docker.compose.project=sveltefin-qa; docker volume ls --filter label=com.docker.compose.project=sveltefin-qa; docker network ls --filter label=com.docker.compose.project=sveltefin-qa; test ! -e ~/sveltefin-qa && echo host-clean'
 ```
+
+`container_name` n'est volontairement pas fixé : Compose nomme les conteneurs d'après le
+projet (`sveltefin-qa-jellyfin-1`, etc.). Pour faire tourner deux stacks en parallèle sur
+le même hôte, donner un projet et un port distincts à chacune — par exemple
+`docker compose -p qa-12 ...` avec `QA_PORT=8097` — et nettoyer avec la même option `-p`.
 
 Le port est publié sur `127.0.0.1` uniquement (`QA_BIND`, `QA_PORT` surchargeables).
 Pour un accès LAN ponctuel : `QA_BIND=0.0.0.0`, mais les identifiants de test sont

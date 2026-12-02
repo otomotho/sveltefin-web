@@ -10,7 +10,7 @@
 //   node scripts/sync-backlog.mjs --only m0
 
 import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ROOT = new URL('..', import.meta.url).pathname;
@@ -353,9 +353,11 @@ for (const { issues } of parsed) {
 }
 
 mkdirSync(join(ROOT, 'parity'), { recursive: true });
-writeFileSync(
-	join(ROOT, 'parity', 'issues.json'),
-	JSON.stringify(Object.fromEntries([...map].sort()), null, 2) + '\n'
+const mapPath = join(ROOT, 'parity', 'issues.json');
+const previous = existsSync(mapPath) ? JSON.parse(readFileSync(mapPath, 'utf8')) : {};
+const merged = Object.fromEntries(
+	[...new Map([...Object.entries(previous), ...map].sort((a, b) => a[0].localeCompare(b[0])))]
 );
+writeFileSync(mapPath, JSON.stringify(merged, null, 2) + '\n');
 console.log(`mapping written to parity/issues.json (${map.size} entries)`);
 if (DRY) console.log('dry run: nothing was created');

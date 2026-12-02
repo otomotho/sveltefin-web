@@ -1,25 +1,28 @@
 <script lang="ts">
+	import { getI18nStore } from '#lib/i18n/runtime.js';
+
 	let { path, hash }: { path: string; hash: string } = $props();
+
+	const i18n = getI18nStore();
 </script>
 
 <main class="fallback-page" data-testid="route-fallback">
-	<p class="eyebrow">Navigation</p>
-	<h1>Route introuvable</h1>
+	<p class="eyebrow">{i18n.t('HeaderNavigation')}</p>
+	<h1>{i18n.t('App.RouteNotFound')}</h1>
 	<p class="lede">
-		Aucune entrée de la table ne correspond à <code>{hash}</code>. L’URL a été conservée pour que le
-		lien reste partageable.
+		{i18n.t('App.FallbackHelpPrefix')} <code>{hash}</code>. {i18n.t('App.FallbackHelpSuffix')}
 	</p>
 	<dl class="route-facts">
 		<div>
-			<dt>Hash demandé</dt>
+			<dt>{i18n.t('App.RequestedHash')}</dt>
 			<dd><code>{hash}</code></dd>
 		</div>
 		<div>
-			<dt>Chemin normalisé</dt>
-			<dd><code>{path.length > 0 ? path : '(racine)'}</code></dd>
+			<dt>{i18n.t('App.NormalizedPath')}</dt>
+			<dd><code>{path.length > 0 ? path : i18n.t('App.Root')}</code></dd>
 		</div>
 	</dl>
-	<a class="home-link" href="#/home">Retour à l’accueil</a>
+	<a class="home-link" href="#/home">{i18n.t('App.GoHome')}</a>
 </main>
 
 <style>

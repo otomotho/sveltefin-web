@@ -6,13 +6,10 @@ import {
 	formatDuration,
 	formatNumber,
 	formatRating,
-	formatSize,
-	setI18nStore
+	formatSize
 } from '#lib/i18n/index.js';
 
-afterEach(() => {
-	setI18nStore(null);
-});
+afterEach(() => {});
 
 describe('nombres et dates', () => {
 	it('formate les nombres selon la locale', () => {

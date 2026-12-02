@@ -1,10 +1,16 @@
-<section class="state" role="status" aria-label="Chargement de la session">
+<script lang="ts">
+	import { getI18nStore } from '#lib/i18n/runtime.js';
+
+	const i18n = getI18nStore();
+</script>
+
+<section class="state" role="status" aria-label={i18n.t('App.LoadingSession')}>
 	<div class="skeleton" aria-hidden="true">
 		<span class="line line-title"></span>
 		<span class="line"></span>
 		<span class="line line-short"></span>
 	</div>
-	<p class="visually-hidden">Chargement de la session…</p>
+	<p class="visually-hidden">{i18n.t('App.LoadingSession')}</p>
 </section>
 
 <style>

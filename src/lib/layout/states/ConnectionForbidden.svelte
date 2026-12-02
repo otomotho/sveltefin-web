@@ -1,11 +1,14 @@
+<script lang="ts">
+	import { getI18nStore } from '#lib/i18n/runtime.js';
+
+	const i18n = getI18nStore();
+</script>
+
 <section class="state" aria-labelledby="connection-forbidden-title">
-	<p class="eyebrow">Accès</p>
-	<h1 id="connection-forbidden-title">Accès réservé</h1>
-	<p class="lede">
-		Cette section est réservée aux administrateurs du serveur. Votre session ne dispose pas des
-		droits nécessaires.
-	</p>
-	<a class="state-action" href="#/home">Retour à l’accueil</a>
+	<p class="eyebrow">{i18n.t('TabAccess')}</p>
+	<h1 id="connection-forbidden-title">{i18n.t('App.AccessDenied')}</h1>
+	<p class="lede">{i18n.t('App.AccessDeniedHelp')}</p>
+	<a class="state-action" href="#/home">{i18n.t('App.GoHome')}</a>
 </section>
 
 <style>

@@ -4,6 +4,7 @@
 // se réexécute après `setLocale()`, sans rechargement de page. Chaque locale est chargée
 // par `import()` dynamique (chunk séparé) ; seule la locale active et `en-us` sont chargées.
 
+import { appStringsFor } from './app-strings.js';
 import { applyDocumentDirection } from './direction.js';
 import * as intl from './format.js';
 import {
@@ -203,8 +204,11 @@ export class I18nStore {
 			this.#safeLoad(FALLBACK_LOCALE)
 		]);
 
-		this.#fallback = fallback;
-		this.#catalog = normalized === FALLBACK_LOCALE ? fallback : active;
+		// Les chaînes propres à Sveltefin (états de connexion, lien d'évitement) complètent
+		// les catalogues Jellyfin sans jamais modifier les fichiers de la référence.
+		this.#fallback = { ...fallback, ...appStringsFor(FALLBACK_LOCALE) };
+		this.#catalog =
+			normalized === FALLBACK_LOCALE ? this.#fallback : { ...active, ...appStringsFor(normalized) };
 		this.#locale = normalized;
 		this.#missing = [];
 	}
@@ -246,15 +250,4 @@ export class I18nStore {
 
 export function createI18nStore(options: I18nStoreOptions = {}): I18nStore {
 	return new I18nStore(options);
-}
-
-let defaultStore = createI18nStore();
-
-export function getI18nStore(): I18nStore {
-	return defaultStore;
-}
-
-/** Remplace le store (application ou tests) ; `null` réinitialise. */
-export function setI18nStore(store: I18nStore | null): void {
-	defaultStore = store ?? createI18nStore();
 }

@@ -2,6 +2,7 @@
 	import { tick } from 'svelte';
 
 	import type { ConnectionStore } from '#lib/session/connection.svelte.js';
+	import { getI18nStore } from '#lib/i18n/runtime.js';
 
 	import { getFocusableElements, trapTabKey } from './focus-trap.js';
 	import NavLinks from './NavLinks.svelte';
@@ -20,6 +21,7 @@
 	} = $props();
 
 	let panel = $state<HTMLDivElement | null>(null);
+	const i18n = getI18nStore();
 
 	// À l'ouverture : verrouille le fond, déplace le focus dans le dialogue. Le nettoyage
 	// restaure le défilement quand le drawer se ferme ou est démonté.
@@ -57,7 +59,7 @@
 			class="scrim"
 			type="button"
 			tabindex="-1"
-			aria-label="Fermer le menu"
+			aria-label={i18n.t('MenuClose')}
 			data-testid="drawer-scrim"
 			onclick={onClose}
 		></button>
@@ -73,8 +75,13 @@
 			onkeydown={handleKeydown}
 		>
 			<div class="drawer-header">
-				<h2 class="drawer-title" id="drawer-title">Menu principal</h2>
-				<button class="icon-button" type="button" aria-label="Fermer le menu" onclick={onClose}>
+				<h2 class="drawer-title" id="drawer-title">{i18n.t('App.MainMenu')}</h2>
+				<button
+					class="icon-button"
+					type="button"
+					aria-label={i18n.t('MenuClose')}
+					onclick={onClose}
+				>
 					<svg
 						viewBox="0 0 24 24"
 						width="22"

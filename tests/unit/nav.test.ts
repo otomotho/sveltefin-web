@@ -4,12 +4,12 @@ import { NAV_ITEMS, isPathActive } from '#lib/layout/nav.js';
 
 describe('navigation principale', () => {
 	it('expose les cinq entrées de la référence, dans l’ordre', () => {
-		expect(NAV_ITEMS.map((item) => item.label)).toEqual([
-			'Accueil',
-			'Films',
-			'Séries',
-			'Musique',
-			'Recherche'
+		expect(NAV_ITEMS.map((item) => item.labelKey)).toEqual([
+			'Home',
+			'Movies',
+			'Shows',
+			'TabMusic',
+			'Search'
 		]);
 		expect(NAV_ITEMS.map((item) => item.href)).toEqual([
 			'#/home',

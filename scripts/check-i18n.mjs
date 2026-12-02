@@ -3,14 +3,12 @@
  * Contrôle CI de l'i18n.
  *
  * 1. chaque clé littérale utilisée par `src/**` (`t('Clé')`, `$t('Clé')`) existe dans
- *    `src/strings/en-us.json` — une clé manquante casse la CI, pas l'écran ;
+ *    `src/strings/en-us.json` ou dans la surcouche `src/lib/i18n/app-strings.json` ;
  * 2. chaque catalogue de `src/strings/` n'ajoute pas de clé inconnue et ne contient pas de
  *    valeur vide (les traductions partielles restent permises : elles retombent sur en-us) ;
- * 3. aucun texte visible en dur dans un composant hors liste héritée du shell.
- *
- * Les fichiers du shell existants sont antérieurs à l'i18n et hors périmètre de l'issue #15
- * (« ne pas toucher aux composants du shell ») : ils sont explicitement listés pour que la
- * garde bloque seulement les nouveaux composants.
+ * 3. chaque clé de la surcouche applicative est préfixée `App.`, non vide et sans collision
+ *    avec les clés Weblate de la référence ;
+ * 4. aucun texte visible en dur dans un composant : tout libellé passe par `t()`.
  *
  * Usage : node scripts/check-i18n.mjs [--quiet]
  */
@@ -21,24 +19,7 @@ import { fileURLToPath } from 'node:url';
 export const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 export const STRINGS_DIR = join(REPO_ROOT, 'src/strings');
 export const SOURCE_DIR = join(REPO_ROOT, 'src');
-
-/** Fichiers visibles dans le shell avant l'issue #15 — à vider quand le shell sera traduit. */
-export const LEGACY_HARDCODED_ALLOWLIST = new Set([
-	'src/lib/layout/AppDrawer.svelte',
-	'src/lib/layout/AppHeader.svelte',
-	'src/lib/layout/AppShell.svelte',
-	'src/lib/layout/ConnectionRequired.svelte',
-	'src/lib/layout/NavLinks.svelte',
-	'src/lib/layout/UserArea.svelte',
-	'src/lib/layout/states/ConnectionForbidden.svelte',
-	'src/lib/layout/states/ConnectionLoading.svelte',
-	'src/lib/layout/states/ConnectionSignedOut.svelte',
-	'src/lib/router/FallbackPlaceholder.svelte',
-	'src/lib/router/HomePlaceholder.svelte',
-	'src/lib/router/RoutePlaceholder.svelte',
-	'src/routes/+layout.svelte',
-	'src/routes/+page.svelte'
-]);
+export const APP_STRINGS_FILE = join(REPO_ROOT, 'src/lib/i18n/app-strings.json');
 
 const SOURCE_EXTENSIONS = new Set(['.svelte', '.ts', '.js']);
 // `t(` / `$t(` mais pas `it(` ni `split(` : la lettre précédente doit être un séparateur.
@@ -54,23 +35,49 @@ export function extractUsedKeys(source) {
 	return [...keys];
 }
 
+/**
+ * Retire les expressions Svelte `{…}` (y compris imbriquées) avant l'analyse des nœuds
+ * texte : un `>` ou un `<` dans une expression ne doit pas casser la détection.
+ */
+function stripSvelteExpressions(source) {
+	let output = '';
+	let depth = 0;
+
+	for (const char of source) {
+		if (char === '{') {
+			if (depth === 0) output += ' ';
+			depth += 1;
+			continue;
+		}
+		if (char === '}' && depth > 0) {
+			depth -= 1;
+			continue;
+		}
+		if (depth === 0) output += char;
+	}
+
+	return output;
+}
+
 /** Textes visibles écrits en dur (nœuds texte et attributs accessibles). */
 export function findHardcodedText(source) {
-	const withoutBlocks = source
-		.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
-		.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
-		.replace(/<!--[\s\S]*?-->/g, '');
+	const markup = stripSvelteExpressions(
+		source
+			.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+			.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
+			.replace(/<!--[\s\S]*?-->/g, '')
+	);
 
 	const findings = [];
 
-	for (const match of withoutBlocks.matchAll(/>([^<]*)</g)) {
-		const text = match[1].replace(/\{[^}]*\}/g, '').trim();
+	for (const match of markup.matchAll(/>([^<]*)</g)) {
+		const text = match[1].trim();
 		if (/[A-Za-zÀ-ÿ]/.test(text)) findings.push({ kind: 'text', value: text });
 	}
 
-	for (const match of withoutBlocks.matchAll(LITERAL_ATTRIBUTE)) {
+	for (const match of markup.matchAll(LITERAL_ATTRIBUTE)) {
 		const value = match[2].trim();
-		if (value && !value.includes('{') && /[A-Za-zÀ-ÿ]/.test(value)) {
+		if (value && /[A-Za-zÀ-ÿ]/.test(value)) {
 			findings.push({ kind: 'attribute', name: match[1], value });
 		}
 	}
@@ -96,6 +103,15 @@ export function missingKeys(usedKeys, catalog) {
 	return usedKeys.filter((key) => !Object.hasOwn(catalog, key));
 }
 
+function readJson(path, label, errors) {
+	try {
+		return JSON.parse(readFileSync(path, 'utf8'));
+	} catch (error) {
+		errors.push(`${label} illisible : ${error.message}`);
+		return null;
+	}
+}
+
 /**
  * Vérifie le dépôt. Retourne `{ ok, errors, stats }` sans lever : les tests et la CLI
  * peuvent l'appeler sur le vrai dépôt ou sur une fixture.
@@ -105,16 +121,22 @@ export function checkI18n(root = REPO_ROOT) {
 	const sourceDir = join(root, 'src');
 	const errors = [];
 
-	let enUs;
-	try {
-		enUs = JSON.parse(readFileSync(join(stringsDir, 'en-us.json'), 'utf8'));
-	} catch (error) {
+	const enUs = readJson(join(stringsDir, 'en-us.json'), 'en-us.json', errors);
+	if (!enUs) {
 		return {
 			ok: false,
-			errors: [`en-us.json illisible : ${error.message}`],
-			stats: { locales: 0, keys: 0, usedKeys: 0, hardcoded: 0 }
+			errors,
+			stats: { locales: 0, keys: 0, appKeys: 0, usedKeys: 0, hardcoded: 0 }
 		};
 	}
+
+	const appStrings = readJson(
+		join(root, 'src/lib/i18n/app-strings.json'),
+		'app-strings.json',
+		errors
+	);
+	const appEn = appStrings?.['en-us'] ?? {};
+	const appEnKeys = new Set(Object.keys(appEn));
 
 	const localeFiles = readdirSync(stringsDir)
 		.filter((name) => name.endsWith('.json'))
@@ -122,14 +144,9 @@ export function checkI18n(root = REPO_ROOT) {
 	const enKeys = new Set(Object.keys(enUs));
 
 	for (const file of localeFiles) {
-		let catalog;
-		try {
-			catalog = JSON.parse(readFileSync(join(stringsDir, file), 'utf8'));
-		} catch (error) {
-			errors.push(`${file} : JSON invalide (${error.message})`);
-			continue;
-		}
-		if (catalog === null || Array.isArray(catalog) || typeof catalog !== 'object') {
+		const catalog = readJson(join(stringsDir, file), file, errors);
+		if (!catalog) continue;
+		if (Array.isArray(catalog) || typeof catalog !== 'object') {
 			errors.push(`${file} : objet attendu`);
 			continue;
 		}
@@ -137,6 +154,22 @@ export function checkI18n(root = REPO_ROOT) {
 			if (!enKeys.has(key)) errors.push(`${file} : clé inconnue « ${key} »`);
 			if (typeof value !== 'string' || value.trim().length === 0) {
 				errors.push(`${file} : valeur vide pour « ${key} »`);
+			}
+		}
+	}
+
+	for (const [key, value] of Object.entries(appEn)) {
+		if (!key.startsWith('App.')) errors.push(`app-strings.json : clé hors préfixe App. « ${key} »`);
+		if (enKeys.has(key)) errors.push(`app-strings.json : collision avec la référence « ${key} »`);
+		if (typeof value !== 'string' || value.trim().length === 0) {
+			errors.push(`app-strings.json : valeur vide pour « ${key} »`);
+		}
+	}
+	for (const [locale, catalog] of Object.entries(appStrings ?? {})) {
+		if (locale === 'en-us') continue;
+		for (const key of Object.keys(catalog)) {
+			if (!appEnKeys.has(key)) {
+				errors.push(`app-strings.json : clé « ${key} » absente de en-us (${locale})`);
 			}
 		}
 	}
@@ -152,8 +185,8 @@ export function checkI18n(root = REPO_ROOT) {
 	for (const [path, keys] of used) {
 		for (const key of keys) {
 			allUsed.add(key);
-			if (!enKeys.has(key)) {
-				errors.push(`${relative(root, path)} : clé absente de en-us « ${key} »`);
+			if (!enKeys.has(key) && !appEnKeys.has(key)) {
+				errors.push(`${relative(root, path)} : clé absente des catalogues « ${key} »`);
 			}
 		}
 	}
@@ -162,7 +195,6 @@ export function checkI18n(root = REPO_ROOT) {
 	for (const path of collectSourceFiles(sourceDir)) {
 		if (!path.endsWith('.svelte')) continue;
 		const repositoryPath = relative(root, path).split(sep).join('/');
-		if (LEGACY_HARDCODED_ALLOWLIST.has(repositoryPath)) continue;
 		const findings = findHardcodedText(readFileSync(path, 'utf8'));
 		for (const finding of findings) {
 			hardcoded += 1;
@@ -178,6 +210,7 @@ export function checkI18n(root = REPO_ROOT) {
 		stats: {
 			locales: localeFiles.length,
 			keys: enKeys.size,
+			appKeys: appEnKeys.size,
 			usedKeys: allUsed.size,
 			hardcoded
 		}
@@ -191,8 +224,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 		process.exitCode = 1;
 	} else if (!process.argv.includes('--quiet')) {
 		console.log(
-			`i18n OK : ${report.stats.locales} locales, ${report.stats.keys} clés, ` +
-				`${report.stats.usedKeys} utilisées, ${report.stats.hardcoded} texte(s) en dur`
+			`i18n OK : ${report.stats.locales} locales, ${report.stats.keys} clés + ` +
+				`${report.stats.appKeys} applicatives, ${report.stats.usedKeys} utilisées, ` +
+				`${report.stats.hardcoded} texte(s) en dur`
 		);
 	}
 }

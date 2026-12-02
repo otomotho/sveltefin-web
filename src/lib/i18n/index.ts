@@ -1,6 +1,8 @@
 // API publique de l'i18n.
 //
-// `src/lib/i18n/index.js` est l'unique point d'import des composants :
+// Les composants importent `getI18nStore()` depuis `runtime.js` (module minuscule du
+// bundle initial). Ce module complet est chargé par `+layout.ts` avant le premier rendu :
+// store, catalogues, formats et surcouche applicative.
 //
 //   const i18n = getI18nStore();
 //   i18n.t('Items');
@@ -9,6 +11,10 @@
 //
 // Le catalogue n'est jamais embarqué en entier : `setLocale()` déclenche un `import()`
 // dynamique de la seule locale demandée.
+
+import { registerI18nStore } from './runtime.js';
+import { createI18nStore } from './store.svelte.js';
+import type { I18nStore as I18nStoreInstance } from './store.svelte.js';
 
 export type {
 	Catalog,
@@ -38,14 +44,20 @@ export {
 
 export { loadCatalog, loadLocaleFile } from './locales.generated.js';
 
+export { APP_FALLBACK_LOCALE, APP_STRINGS, appStringsFor } from './app-strings.js';
+
 export { applyDocumentDirection } from './direction.js';
 
 export { formatDate, formatDuration, formatNumber, formatRating, formatSize } from './format.js';
 
-export {
-	I18nStore,
-	createI18nStore,
-	getI18nStore,
-	pluralCategory,
-	setI18nStore
-} from './store.svelte.js';
+export { I18nStore, createI18nStore, pluralCategory } from './store.svelte.js';
+export { getI18nStore } from './runtime.js';
+
+let defaultStore = createI18nStore();
+registerI18nStore(defaultStore);
+
+/** Remplace le store (application ou tests) ; `null` réinitialise. */
+export function setI18nStore(store: I18nStoreInstance | null): void {
+	defaultStore = store ?? createI18nStore();
+	registerI18nStore(defaultStore);
+}

@@ -11,7 +11,7 @@ test.describe('locale RTL', () => {
 		await expect(page.locator('html')).toHaveAttribute('lang', 'ar-sa');
 		await expect(page.locator('body')).toHaveAttribute('dir', 'rtl');
 
-		await page.getByRole('button', { name: /ouvrir le menu/i }).click();
+		await page.locator('button[aria-controls="app-drawer"]').click();
 
 		const drawer = page.locator('#app-drawer');
 		await expect(drawer).toBeVisible();
@@ -30,7 +30,7 @@ test.describe('locale LTR', () => {
 		await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
 		await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
 
-		await page.getByRole('button', { name: /ouvrir le menu/i }).click();
+		await page.locator('button[aria-controls="app-drawer"]').click();
 
 		const drawer = page.locator('#app-drawer');
 		await expect(drawer).toBeVisible();

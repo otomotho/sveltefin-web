@@ -33,6 +33,13 @@ plugin({
 // avant que bun-plugin-svelte puisse compiler leurs runes.
 const { cleanup } = await import('@testing-library/svelte');
 
+// Locale française par défaut des tests : les composants du shell passent désormais par
+// t(), et les assertions existantes décrivent l'interface française de la référence.
+const { createI18nStore, setI18nStore } = await import('#lib/i18n/index.js');
+const testI18n = createI18nStore();
+await testI18n.setLocale('fr', { persist: false });
+setI18nStore(testI18n);
+
 expect.extend(matchers);
 
 // happy-dom annonce une préférence clair par défaut : les tests fixent le système sombre.

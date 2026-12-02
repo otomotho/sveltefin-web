@@ -4,12 +4,10 @@ import {
 	RTL_LANGUAGES,
 	applyDocumentDirection,
 	createI18nStore,
-	isRtlLocale,
-	setI18nStore
+	isRtlLocale
 } from '#lib/i18n/index.js';
 
 afterEach(() => {
-	setI18nStore(null);
 	document.documentElement.removeAttribute('dir');
 	document.documentElement.removeAttribute('lang');
 	document.body?.removeAttribute('dir');

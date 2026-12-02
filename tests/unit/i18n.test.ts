@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { tick } from 'svelte';
 
-import { createI18nStore, setI18nStore, type Catalog } from '#lib/i18n/index.js';
+import { createI18nStore, getI18nStore, setI18nStore, type Catalog } from '#lib/i18n/index.js';
 import I18nWitness from '../fixtures/I18nWitness.svelte';
 import { renderWithProviders } from '../helpers/render';
+
+const previousStore = getI18nStore();
 
 const CATALOGS: Record<string, Catalog> = {
 	'en-us': {
@@ -36,7 +38,7 @@ function makeStore() {
 }
 
 afterEach(() => {
-	setI18nStore(null);
+	setI18nStore(previousStore);
 	document.documentElement.removeAttribute('dir');
 	document.documentElement.removeAttribute('lang');
 	document.body?.removeAttribute('dir');

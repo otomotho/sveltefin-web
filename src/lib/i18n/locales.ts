@@ -9,8 +9,12 @@ export { LOCALE_FILES, SUPPORTED_LOCALES, normalizeLocaleName };
 
 export const FALLBACK_LOCALE = 'en-us';
 
-/** Clé de stockage local de la préférence de langue (issue #15). */
-export const LOCALE_STORAGE_KEY = 'sveltefin.locale';
+/**
+ * Clé de stockage de la langue, identique à `jellyfin-web` : `userSettings.language()`
+ * écrit `language` via `appSettings` (`#getKey` ajoute seulement un préfixe utilisateur
+ * quand une session existe). La valeur est la chaîne de locale brute, sans JSON.
+ */
+export const LOCALE_STORAGE_KEY = 'language';
 
 /** Langues RTL de la référence, testées sur la sous-étiquette primaire. */
 export const RTL_LANGUAGES = ['ar', 'fa', 'he', 'ur'] as const;

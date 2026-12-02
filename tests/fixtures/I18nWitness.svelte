@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { getI18nStore } from '#lib/i18n/index.js';
+	import { getI18nStore } from '#lib/i18n/runtime.js';
 
 	const i18n = getI18nStore();
 </script>

@@ -1,0 +1,93 @@
+import { expect, test } from '@playwright/test';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { messagesOf, createHtmlValidator } from '../helpers/html';
+
+const BUILD_INDEX = 'build/index.html';
+const SCREENSHOTS = 'qa/visual/home';
+
+test('le build statique se charge sous /web sans requête externe', async ({ page }) => {
+	const consoleErrors: string[] = [];
+	const pageErrors: string[] = [];
+	const externalRequests: string[] = [];
+
+	page.on('console', (message) => {
+		if (message.type() === 'error') consoleErrors.push(message.text());
+	});
+	page.on('pageerror', (error) => pageErrors.push(error.message));
+	page.on('request', (request) => {
+		const url = request.url();
+		if (!url.startsWith('http://127.0.0.1:4173/web/')) externalRequests.push(url);
+	});
+
+	await page.goto('/web/');
+
+	await expect(page).toHaveTitle(/Sveltefin — Squelette/);
+	await expect(
+		page.getByRole('heading', { level: 1, name: /squelette prêt pour la parité/i })
+	).toBeVisible();
+
+	expect(consoleErrors).toEqual([]);
+	expect(pageErrors).toEqual([]);
+	expect(externalRequests).toEqual([]);
+});
+
+test('le DOM rendu passe html-validate sans erreur', async ({ page }) => {
+	await page.goto('/web/');
+
+	const report = await createHtmlValidator().validateString(await page.content());
+
+	expect(messagesOf(report)).toEqual([]);
+	expect(report.valid).toBe(true);
+});
+
+test('les assets du fallback sont relatifs', () => {
+	const index = readFileSync(BUILD_INDEX, 'utf8');
+
+	expect(index).not.toMatch(/(?:src|href)="\/(?!\/)/);
+	expect(index).not.toMatch(/import\("\/_app\//);
+	expect(index).toMatch(/href="_app\//);
+});
+
+test('le thème se bascule au clavier et reste focus visible', async ({ page }) => {
+	await page.goto('/web/');
+
+	const toggle = page.getByRole('button', { name: /thème/i });
+	await page.keyboard.press('Tab');
+	await expect(toggle).toBeFocused();
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+	await page.keyboard.press('Enter');
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+	await expect(toggle).toHaveAccessibleName(/thème sombre/i);
+});
+
+test.describe('captures de la porte visuelle', () => {
+	const viewports = [
+		{ name: 'mobile-390x844', width: 390, height: 844 },
+		{ name: 'desktop-1440x900', width: 1440, height: 900 },
+		{ name: 'tv-1920x1080', width: 1920, height: 1080 }
+	];
+
+	mkdirSync(SCREENSHOTS, { recursive: true });
+
+	for (const viewport of viewports) {
+		test(`${viewport.name}`, async ({ page }) => {
+			await page.setViewportSize({ width: viewport.width, height: viewport.height });
+			await page.goto('/web/');
+			await expect(
+				page.getByRole('heading', { level: 1, name: /squelette prêt pour la parité/i })
+			).toBeVisible();
+
+			await page.screenshot({ path: `${SCREENSHOTS}/${viewport.name}.png` });
+		});
+	}
+
+	test('focus-clavier-1440x900', async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.goto('/web/');
+		await page.keyboard.press('Tab');
+		await expect(page.getByRole('button', { name: /thème/i })).toBeFocused();
+
+		await page.screenshot({ path: `${SCREENSHOTS}/focus-clavier-1440x900.png` });
+	});
+});

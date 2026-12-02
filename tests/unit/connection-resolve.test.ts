@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test';
+import { MINIMUM_VERSION } from '@jellyfin/sdk/lib/versions';
 import { http, HttpResponse } from 'msw';
 import {
 	ConnectionMode,
@@ -50,6 +51,12 @@ function configOf(...urls: string[]) {
 
 afterEach(() => {
 	server.resetHandlers();
+});
+
+describe('résolution — version minimale', () => {
+	it('suit MINIMUM_VERSION du SDK au lieu d’un littéral local', () => {
+		expect(MIN_SERVER_VERSION).toBe(MINIMUM_VERSION);
+	});
 });
 
 describe('résolution — ordre config → NativeShell → manuel', () => {

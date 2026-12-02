@@ -152,6 +152,8 @@ async function renderView(browser, screen, view) {
 			address: origin
 		});
 
+		await screen.prepare?.(page, { origin, ids, state: view.state });
+		await screen.before?.[view.state]?.(page, { origin, ids });
 		await screen.open(page, { origin, ids });
 		const act = screen.states[view.state];
 		if (!act) throw new Error(`état inconnu : ${view.state}`);
@@ -197,7 +199,15 @@ async function renderView(browser, screen, view) {
 				paragraph.appendChild(defect);
 			});
 		}
-		await writeFile(domPath, await page.content(), 'utf8');
+		// The image URLs carry the session token in `api_key` (an <img> cannot
+		// send the X-Emby-Token header). Artifacts are shared: mask it, exactly
+		// like the parity trace does.
+		const rendered = await page.content();
+		await writeFile(
+			domPath,
+			rendered.replace(/([?&]api_key=)[^&"']+/g, '$1<masked>'),
+			'utf8'
+		);
 	} catch (error) {
 		result.error = String(error?.stack || error?.message || error);
 	} finally {
@@ -310,7 +320,10 @@ async function compareAll(browser, views) {
 			} else {
 				view.comparison = {
 					status: 'missing',
-					message: `baseline absente : qa/visual/baselines/${view.screen}/${view.view}.png`
+					message:
+						`baseline absente : qa/visual/baselines/${view.screen}/${view.view}.png\n` +
+						`lancer : node qa/visual/run.mjs --screen ${view.screen} --view ${view.view} ` +
+						'--update-baselines --reason "<justification>"'
 				};
 			}
 			continue;

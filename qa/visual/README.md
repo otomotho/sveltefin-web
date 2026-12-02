@@ -8,7 +8,7 @@ référence) contre un serveur Jellyfin jetable, capture chaque écran déclaré
 ```text
 qa/visual/
   run.mjs                 # orchestrateur (build, stack, rendu, validation, rapport)
-  screens/                # registre : login (active), home (pending #19)
+  screens/                # registre : login (active), home (active)
   container/render.mjs    # Playwright + diff, exécuté DANS l'image épinglée
   baselines/<écran>/<vue>.png
   report/index.html       # rapport généré (gitignoré)
@@ -94,13 +94,41 @@ signale une erreur, une erreur console inattendue apparaît, ou un résidu subsi
 | `erreur-1440x900` | 1440 × 900 | mauvais mot de passe (401 réel) |
 | `focus-clavier-1440x900` | 1440 × 900 | `Tab` jusqu'au champ mot de passe |
 
-`home` est déclaré **`pending`** : #19 (vraie page d'accueil) est encore ouverte sur `main`.
-Le registre l'affiche, `--screen home` sort en code 2 avec la raison, et aucun run ne le
-compte comme vert. Il passera en `active` avec ses propres vues en même temps que #19.
+`qa/visual/screens/home.mjs` déclare l'écran `home` (actif, #19 mergée en #104). Chaque vue
+se connecte par le vrai formulaire au compte **`user`** provisionné : il porte les états
+reprise / vu / favori, donc les sections « Continuer de regarder » et « À suivre » sont
+réellement exercées (le compte admin n'a pas d'historique et les laisserait vides).
 
-Ajouter un écran : créer `screens/<id>.mjs` avec `{ id, title, status, open, states, views,
-masks?, expectedConsole? }`, l'importer dans `screens/index.mjs`, puis générer ses baselines
-avec la procédure ci-dessous.
+Les tuiles de bibliothèque sont un cas à part : Jellyfin choisit **une affiche aléatoire
+d'un item de la bibliothèque** à chaque serveur froid, et le tag change. Ce n'est pas notre
+rendu, donc le harnais remplace l'image servie par une affiche de fixture stable (une par
+bibliothèque) ; si le serveur répond 404, le 404 est conservé et c'est notre icône de repli
+qui est capturée. Les affiches des médias, elles, restent celles du serveur (contenu
+déterministe, tag variable sans effet sur les pixels).
+
+| Vue | Taille | État |
+|---|---|---|
+| `initial-390x844` | 390 × 844 | sections chargées |
+| `initial-1440x900` | 1440 × 900 | sections chargées |
+| `initial-1920x1080` | 1920 × 1080 | sections chargées |
+| `chargement-1440x900` | 1440 × 900 | squelette (`UserViews` tenu 3 s) |
+| `vide-1440x900` | 1440 × 900 | aucune bibliothèque (`UserViews` vide) |
+| `erreur-390x844` | 390 × 844 | une section en erreur (500 réel intercepté) |
+| `erreur-1440x900` | 1440 × 900 | une section en erreur (500 réel intercepté) |
+| `focus-clavier-1440x900` | 1440 × 900 | `Tab` jusqu'à la première carte |
+
+Les deux écrans sont actifs ; `--list` affiche leur statut et leurs vues. Un écran déclaré
+`pending` (contrat du registre, comme le harnais de parité) sort en **code 2** avec sa
+raison : il n'est jamais compté vert par omission.
+
+Ajouter un écran :
+
+1. créer `screens/<id>.mjs` avec `{ id, title, status, before?, open, states, views,
+   masks?, expectedConsole? }` ;
+2. l'importer et l'enregistrer dans **`screens/index.mjs`** (c'est l'entrée qui rend
+   l'écran visible du registre) ;
+3. lancer **un run de génération** (`--update-baselines --reason "…"`) : sans baseline
+   versionnée, le run suivant échoue avec le chemin exact à produire.
 
 ## Seuils de diff
 
@@ -136,10 +164,10 @@ node qa/visual/run.mjs --host thomo@10.50.20.12 \
 #    relire les nouvelles images, puis commiter baselines + code ensemble.
 ```
 
-`--update-baselines` sans `--reason` échoue. Un run de mise à jour qui laisse une vue
-invalide (HTML, console) **n'écrit aucune baseline** (« baselines NON mises à jour » dans la
-sortie). Le relecteur exige la raison dans le corps de PR : « la baseline a changé » sans
-justification est un refus.
+`--update-baselines` sans `--reason` échoue. **Aucune baseline ne se met à jour sans
+`--reason`**, et un run de mise à jour qui laisse une vue invalide (HTML, console) **n'écrit
+aucune baseline** (« baselines NON mises à jour » dans la sortie). Le relecteur exige la
+raison dans le corps de PR : « la baseline a changé » sans justification est un refus.
 
 ## Preuves négatives (rejouées à chaque évolution de la porte)
 
@@ -164,7 +192,7 @@ node qa/visual/run.mjs --host thomo@10.50.20.12 --view initial-1440x900
 # → PASS, diff 0 %
 ```
 
-## Porte CI
+## Porte CI — appliquée en revue
 
 `.github/workflows/visual.yml` tourne sur les PR qui touchent `src/**`, `static/**`,
 `qa/visual/**` (et les fichiers QA dont dépend le rendu), en `pull_request` et
@@ -172,16 +200,22 @@ node qa/visual/run.mjs --host thomo@10.50.20.12 --view initial-1440x900
 local, l'image Playwright est téléchargée puis réutilisée. Le rapport et les diff sont
 publiés en artefact (`visual-report`).
 
-La porte n'est **bloquante** que si la protection de branche déclare le check
-`visual (captures + HTML + diff)` comme requis — la CI ne peut pas s'auto-déclarer requise.
+**Le check `visual (captures + HTML + diff)` échoue la PR, mais n'est pas un merge-blocker
+GitHub dans ce dépôt** : rendre un check requis passe par la protection de branche, qui
+n'est pas disponible ici (dépôt **public sans GitHub Pro**). La porte est donc **appliquée
+en revue** : un check rouge ou une absence de captures pour un écran livré bloque le merge
+humain, même si l'interface GitHub laisse le bouton actif. Cette limite est assumée, pas
+contournée.
 
 ## Limites
 
-- **Écrans** : seul `login` est actif ; `home` attend #19.
-- **États** : `chargement` tient la vraie requête d'authentification ouverte 3 s ; ce n'est
-  pas une mesure de performance, seulement une capture de l'état occupé.
-- **Pas de connexion authentifiée** : les vues actuelles partent d'une session vide. Les
-  écrans authentifiés (home) utiliseront le vrai compte admin provisionné, comme la parité.
+- **Écrans** : `login` et `home` sont actifs et couverts aux trois breakpoints + états.
+- **États** : `chargement` tient la vraie requête d'authentification (login) ou `UserViews`
+  (home) ouverte 3 s ; ce n'est pas une mesure de performance, seulement une capture de
+  l'état occupé.
+- **Connexion authentifiée** : `home` se connecte par le vrai formulaire au compte admin
+  provisionné ; le jeton est masqué dans les DOM archivés (`api_key=<masked>`) avant
+  écriture, comme la trace de parité.
 - **Diff pixel** : sensible au déplacement global (voulu), aveugle à un changement de
   sémantique invisible (un `aria-label` faux sans impact visuel) — couvert par
   `html-validate`, axe et les tests unitaires, pas par l'image.

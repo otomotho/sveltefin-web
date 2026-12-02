@@ -18,7 +18,7 @@
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"lint": "eslint .",
 		"format": "prettier --write .",
-		"test": "bun test --conditions browser --path-ignore-patterns='bench/**'",
+		"test": "bun test --conditions browser",
 		"test:e2e": "node ./node_modules/@playwright/test/cli.js test",
 		"prepare": "svelte-kit sync || echo ''"
 	},

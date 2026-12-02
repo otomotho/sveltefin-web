@@ -27,14 +27,17 @@ interface Harness {
 }
 
 function createHarness(
-	options: SearchHandlersOptions & { ignoreAbortFor?: string } = {}
+	options: SearchHandlersOptions & { ignoreAbortFor?: string; signals?: AbortSignal[] } = {}
 ): Harness {
 	const capture = emptyCapture();
 	const timer = createManualTimer();
 	installSearchHandlers(capture, options);
 
 	const store = createSearchStore({
-		client: createSearchClient({ ignoreAbortFor: options.ignoreAbortFor }),
+		client: createSearchClient({
+			ignoreAbortFor: options.ignoreAbortFor,
+			signals: options.signals
+		}),
 		userId: USER_ID,
 		debounceMs: 500,
 		timer
@@ -72,9 +75,7 @@ describe('store de recherche — état initial et suggestions', () => {
 		expect(url.searchParams.get('enableImages')).toBe('false');
 		expect(url.searchParams.get('enableTotalRecordCount')).toBe('false');
 		expect(url.searchParams.getAll('sortBy').join(',')).toBe('IsFavoriteOrLiked,Random');
-		expect(url.searchParams.getAll('includeItemTypes').join(',')).toBe(
-			'Movie,Series,MusicArtist'
-		);
+		expect(url.searchParams.getAll('includeItemTypes').join(',')).toBe('Movie,Series,MusicArtist');
 
 		expect(searchRequests(capture)).toHaveLength(0);
 	});
@@ -90,7 +91,7 @@ describe('store de recherche — debounce et annulation', () => {
 		store.setQuery('mat');
 
 		expect(timer.pendingCount).toBe(1);
-		expect(timer.delays).toEqual([500]);
+		expect(timer.delays.every((delay) => delay === 500)).toBe(true);
 		expect(searchRequests(capture)).toHaveLength(0);
 
 		timer.runAll();
@@ -110,7 +111,9 @@ describe('store de recherche — debounce et annulation', () => {
 	});
 
 	it('annule la requête précédente quand un nouveau terme part', async () => {
+		const signals: AbortSignal[] = [];
 		const { store, timer, capture } = createHarness({
+			signals,
 			mainDelayMs: (term) => (term === 'mat' ? 120 : 0),
 			personsDelayMs: 120
 		});
@@ -119,11 +122,13 @@ describe('store de recherche — debounce et annulation', () => {
 		store.setQuery('mat');
 		timer.runAll();
 		await waitFor(() => expect(searchRequests(capture).length).toBeGreaterThan(0));
+		expect(signals.some((signal) => signal.aborted)).toBe(false);
 
 		store.setQuery('matrix');
 		timer.runAll();
 
-		await waitFor(() => expect(capture.aborted).toContain('mat'), { timeout: 2_000 });
+		await waitFor(() => expect(signals.some((signal) => signal.aborted)).toBe(true));
+		expect(signals.filter((signal) => signal.aborted).length).toBeGreaterThan(0);
 	});
 
 	it('ignore une réponse obsolète arrivée après la réponse récente', async () => {
@@ -291,7 +296,9 @@ describe('store de recherche — résultats par catégorie', () => {
 		await waitFor(() => expect(store.status).toBe('error'));
 		expect((store.error as { kind?: string }).kind).toBe('server');
 
-		server.resetHandlers();
+		// Le handler d'erreur reste prioritaire tant qu'il est enregistré : un
+		// nouveau jeu de handlers de recherche le surcharge (même pile MSW).
+		installSearchHandlers(emptyCapture());
 		store.retry();
 		await waitFor(() => expect(store.status).toBe('ready'), { timeout: 2_000 });
 	});

@@ -26,6 +26,7 @@ export interface SearchCapture {
 }
 
 export interface SearchHandlersOptions {
+	readonly suggestions?: unknown;
 	readonly main?: (term: string) => unknown;
 	readonly mainDelayMs?: (term: string) => number;
 	readonly persons?: unknown;
@@ -40,6 +41,8 @@ export interface SearchClientOptions {
 	 * réponse obsolète réellement reçue, que le store doit jeter.
 	 */
 	readonly ignoreAbortFor?: string;
+	/** Reçoit les `AbortSignal` passés à chaque appel, pour vérifier l'annulation. */
+	readonly signals?: AbortSignal[];
 }
 
 export function createSearchClient(
@@ -53,22 +56,32 @@ export function createSearchClient(
 	});
 
 	const term = overrides.ignoreAbortFor;
-	if (!term) return client;
+	const signals = overrides.signals;
+
+	function record(options: { signal?: AbortSignal } | undefined): void {
+		if (signals && options?.signal) signals.push(options.signal);
+	}
 
 	return {
 		...client,
-		getItems: (params, options) =>
-			params?.searchTerm === term
+		getItems: (params, options) => {
+			record(options);
+			return params?.searchTerm === term && term
 				? client.getItems(params, { signal: undefined })
-				: client.getItems(params, options),
-		getPersons: (params, options) =>
-			params?.searchTerm === term
+				: client.getItems(params, options);
+		},
+		getPersons: (params, options) => {
+			record(options);
+			return params?.searchTerm === term && term
 				? client.getPersons(params, { signal: undefined })
-				: client.getPersons(params, options),
-		getStudios: (params, options) =>
-			params?.searchTerm === term
+				: client.getPersons(params, options);
+		},
+		getStudios: (params, options) => {
+			record(options);
+			return params?.searchTerm === term && term
 				? client.getStudios(params, { signal: undefined })
-				: client.getStudios(params, options)
+				: client.getStudios(params, options);
+		}
 	};
 }
 
@@ -82,7 +95,7 @@ export function installSearchHandlers(
 			capture.urls.push(url);
 
 			const term = url.searchParams.get('searchTerm');
-			if (!term) return HttpResponse.json(suggestionsResponse);
+			if (!term) return HttpResponse.json(options.suggestions ?? suggestionsResponse);
 
 			request.signal?.addEventListener('abort', () => capture.aborted.push(term));
 
@@ -102,9 +115,7 @@ export function installSearchHandlers(
 			if (options.personsDelayMs) await delay(options.personsDelayMs);
 
 			const artists = url.searchParams.getAll('personTypes').join(',').length > 0;
-			return HttpResponse.json(
-				options.persons ?? (artists ? artistsResponse : peopleResponse)
-			);
+			return HttpResponse.json(options.persons ?? (artists ? artistsResponse : peopleResponse));
 		}),
 		http.get(`${JELLYFIN_ORIGIN}/Studios`, async ({ request }) => {
 			capture.urls.push(new URL(request.url));

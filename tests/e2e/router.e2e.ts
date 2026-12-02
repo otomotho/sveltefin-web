@@ -32,12 +32,14 @@ test.describe('routeur hash', () => {
 	});
 
 	test('résout une route avec query typée', async ({ page }) => {
-		await page.goto('/web/#/search?query=abc&parentId=srv');
+		// `#/search` est désormais un écran réel (#27) : la query typée est
+		// vérifiée sur une route encore en attente d'implémentation.
+		await page.goto('/web/#/list?id=abc&parentId=srv');
 
 		const placeholder = page.getByTestId('route-placeholder');
-		await expect(placeholder).toHaveAttribute('data-route-id', 'search');
-		await expect(placeholder.getByRole('heading', { level: 1 })).toHaveText('Recherche');
-		await expect(placeholder.getByText('query=abc')).toBeVisible();
+		await expect(placeholder).toHaveAttribute('data-route-id', 'list');
+		await expect(placeholder.getByRole('heading', { level: 1 })).toHaveText('Liste');
+		await expect(placeholder.getByText('id=abc')).toBeVisible();
 		await expect(placeholder.getByText('parentId=srv')).toBeVisible();
 	});
 
@@ -116,7 +118,10 @@ test.describe('routeur hash', () => {
 			if (request.resourceType() === 'document') documentRequests.push(request.url());
 		});
 
-		await page.getByRole('link', { name: /accueil/i }).first().click();
+		await page
+			.getByRole('link', { name: /accueil/i })
+			.first()
+			.click();
 
 		await expect(page).toHaveURL(/#\/home$/);
 		await expect(page.getByTestId('home-page')).toBeVisible();

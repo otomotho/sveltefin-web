@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { fireEvent, waitFor } from '@testing-library/svelte';
+import { fireEvent, waitFor, within } from '@testing-library/svelte';
 import { http, HttpResponse } from 'msw';
 
 import SearchPage from '../../src/lib/search/SearchPage.svelte';
@@ -72,15 +72,8 @@ describe('écran de recherche — état initial', () => {
 	});
 
 	it('explique l’état initial quand aucune suggestion n’est disponible', async () => {
-		const { view } = await renderPage({ handlers: { persons: undefined } });
+		const { view } = await renderPage({ handlers: { suggestions: emptySearchResponse } });
 
-		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/Items`, () =>
-				HttpResponse.json({ Items: [], TotalRecordCount: 0, StartIndex: 0 })
-			)
-		);
-
-		view.getByRole('searchbox');
 		expect(await view.findByRole('heading', { level: 2, name: 'Commencez à taper' })).toBeVisible();
 	});
 });
@@ -99,11 +92,13 @@ describe('écran de recherche — résultats', () => {
 		expect(view.getByRole('heading', { level: 2, name: 'Séries' })).toBeVisible();
 		expect(view.getByRole('heading', { level: 2, name: 'Personnes' })).toBeVisible();
 
-		const movie = view.getByRole('link', { name: /The Matrix$/ });
+		const movies = within(view.getByTestId('search-grid-Movies'));
+		const movie = movies.getByRole('link', { name: /The Matrix/ });
 		expect(movie).toHaveAttribute('href', '#/details?id=search-movie');
 
 		// Une personne mène à sa fiche (`#/details`, type Person).
-		const person = view.getByRole('link', { name: /Keanu Reeves/ });
+		const people = within(view.getByTestId('search-grid-People'));
+		const person = people.getByRole('link', { name: /Keanu Reeves/ });
 		expect(person).toHaveAttribute('href', '#/details?id=search-person');
 
 		expect(window.location.hash).toContain('query=matrix');
@@ -143,10 +138,9 @@ describe('écran de recherche — résultats', () => {
 		expect(
 			await view.findByRole('heading', { level: 2, name: /Aucun résultat trouvé pour/ })
 		).toBeVisible();
-		expect(view.getByRole('link', { name: 'Réessayez avec une recherche globale' })).toHaveAttribute(
-			'href',
-			'#/search?query=zzz'
-		);
+		expect(
+			view.getByRole('link', { name: 'Réessayez avec une recherche globale' })
+		).toHaveAttribute('href', '#/search?query=zzz');
 	});
 
 	it('affiche l’erreur et relance la recherche avec le bouton Réessayer', async () => {

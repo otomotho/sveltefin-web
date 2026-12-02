@@ -72,10 +72,12 @@ test('grille → détail → retrait d’un item → retour, zéro erreur consol
 
 	await page.getByRole('button', { name: 'Supprimer de la collection' }).first().click();
 	await expect(page.getByRole('link', { name: 'The Matrix' })).toHaveCount(0);
-	expect(requests.removes[0]).toEqual({
-		pathname: `/Collections/${BOXSET_ID}/Items`,
-		ids: [BOXSET_MATRIX_ID]
-	});
+	await expect
+		.poll(() => requests.removes[0])
+		.toEqual({
+			pathname: `/Collections/${BOXSET_ID}/Items`,
+			ids: [BOXSET_MATRIX_ID]
+		});
 
 	await page.goBack();
 	await expect(page).toHaveURL(/#\/boxsets$/);

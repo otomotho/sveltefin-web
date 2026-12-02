@@ -296,4 +296,17 @@ test.describe('porte visuelle', () => {
 
 		await page.screenshot({ path: `${SCREENSHOTS}/serie-1440x900.png` });
 	});
+
+	for (const viewport of viewports) {
+		test(`page saison ${viewport.name}`, async ({ page }) => {
+			await page.setViewportSize({ width: viewport.width, height: viewport.height });
+			await page.goto(`/web/#/details?id=${SHOWS_SEASON_ID}`);
+			await expect(page.getByRole('heading', { level: 1, name: 'Saison 1' })).toBeVisible();
+			await expect(page.getByText('À venir')).toBeVisible();
+			await page.waitForLoadState('networkidle');
+			await page.waitForTimeout(200);
+
+			await page.screenshot({ path: `${SCREENSHOTS}/saison-${viewport.name}.png` });
+		});
+	}
 });

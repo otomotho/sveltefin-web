@@ -16,16 +16,23 @@ import type {
 	BaseItemDtoQueryResult,
 	PlaybackInfoResponse,
 	PublicSystemInfo,
-	UserDto
+	UserDto,
+	UserItemDataDto
 } from '@jellyfin/sdk/lib/generated-client/models';
 import type {
 	LibraryApiGetItemRequest,
 	LibraryApiGetItemsRequest,
 	LibraryApiGetLatestMediaRequest,
-	LibraryApiGetResumeItemsRequest
+	LibraryApiGetLocalTrailersRequest,
+	LibraryApiGetResumeItemsRequest,
+	LibraryApiGetSimilarItemsRequest
 } from '@jellyfin/sdk/lib/generated-client/api/library-api';
 import type { MediaInfoApiGetPlaybackInfoRequest } from '@jellyfin/sdk/lib/generated-client/api/media-info-api';
-import type { ShowApiGetNextUpRequest } from '@jellyfin/sdk/lib/generated-client/api/show-api';
+import type {
+	ShowApiGetEpisodesRequest,
+	ShowApiGetNextUpRequest,
+	ShowApiGetSeasonsRequest
+} from '@jellyfin/sdk/lib/generated-client/api/show-api';
 import type { UserViewApiGetUserViewsRequest } from '@jellyfin/sdk/lib/generated-client/api/user-view-api';
 import {
 	getAuthenticationApi,
@@ -35,7 +42,8 @@ import {
 	getSystemApi,
 	getUserApi,
 	getUserViewApi,
-	getSessionApi
+	getSessionApi,
+	getUserDataApi
 } from '@jellyfin/sdk/lib/utils/api/index.js';
 import { ApiRequestError, normalizeApiError } from './errors.js';
 import { sanitizeQuery, type ApiTraceEntry, type ApiTraceSink } from './trace.js';
@@ -48,7 +56,7 @@ const DEFAULT_CLIENT_INFO: ClientInfo = { name: 'sveltefin-web', version: '0.0.0
 const DEFAULT_TIMEOUT_MS = 30_000;
 const DEFAULT_MAX_RETRIES = 2;
 const DEFAULT_RETRY_DELAY_MS = 200;
-const IDEMPOTENT_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+const IDEMPOTENT_METHODS = new Set(['GET', 'HEAD', 'OPTIONS', 'DELETE']);
 
 export interface ApiRetryOptions {
 	/** Nombre de réessais après l'essaie initial. `0` désactive le retry. */
@@ -123,10 +131,49 @@ export interface JellyfinApiClient {
 		params?: Omit<MediaInfoApiGetPlaybackInfoRequest, 'itemId'>,
 		options?: ApiRequestOptions
 	): Promise<PlaybackInfoResponse>;
+	/** `GET /Items/{id}/Similar` — médias similaires (12 par défaut côté appelant). */
+	getSimilarItems(
+		itemId: string,
+		params?: Omit<LibraryApiGetSimilarItemsRequest, 'itemId'>,
+		options?: ApiRequestOptions
+	): Promise<BaseItemDtoQueryResult>;
+	/** `GET /Shows/{id}/Seasons` — saisons d'une série. */
+	getSeasons(
+		seriesId: string,
+		params?: Omit<ShowApiGetSeasonsRequest, 'seriesId'>,
+		options?: ApiRequestOptions
+	): Promise<BaseItemDtoQueryResult>;
+	/** `GET /Shows/{id}/Episodes` — épisodes d'une série ou d'une saison. */
+	getEpisodes(
+		seriesId: string,
+		params?: Omit<ShowApiGetEpisodesRequest, 'seriesId'>,
+		options?: ApiRequestOptions
+	): Promise<BaseItemDtoQueryResult>;
+	/** `GET /Items/{id}/LocalTrailers` — bandes-annonces locales (tableau nu). */
+	getLocalTrailers(
+		itemId: string,
+		params?: Omit<LibraryApiGetLocalTrailersRequest, 'itemId'>,
+		options?: ApiRequestOptions
+	): Promise<BaseItemDto[]>;
+	/** `POST|DELETE /UserFavoriteItems/{id}` — favori de l'utilisateur courant. */
+	setFavorite(
+		itemId: string,
+		userId: string,
+		favorite: boolean,
+		options?: ApiRequestOptions
+	): Promise<UserItemDataDto>;
+	/** `POST|DELETE /UserPlayedItems/{id}` — vu/non vu, avec date au marquage. */
+	setPlayed(
+		itemId: string,
+		userId: string,
+		played: boolean,
+		datePlayed?: string,
+		options?: ApiRequestOptions
+	): Promise<UserItemDataDto>;
 }
 
 interface Operation<T> {
-	readonly method: 'GET' | 'POST';
+	readonly method: 'GET' | 'POST' | 'DELETE';
 	readonly path: string;
 	readonly query?: object;
 	readonly send: (signal?: AbortSignal) => Promise<AxiosResponse<T>>;
@@ -405,6 +452,86 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 					path: `/Items/${encodeSegment(itemId)}/PlaybackInfo`,
 					query: params,
 					send: (signal) => getMediaInfoApi(api).getPlaybackInfo({ itemId, ...params }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getSimilarItems(itemId, params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: `/Items/${encodeSegment(itemId)}/Similar`,
+					query: params,
+					send: (signal) => getLibraryApi(api).getSimilarItems({ itemId, ...params }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getSeasons(seriesId, params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: `/Shows/${encodeSegment(seriesId)}/Seasons`,
+					query: params,
+					send: (signal) => getShowApi(api).getSeasons({ seriesId, ...params }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getEpisodes(seriesId, params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: `/Shows/${encodeSegment(seriesId)}/Episodes`,
+					query: params,
+					send: (signal) => getShowApi(api).getEpisodes({ seriesId, ...params }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getLocalTrailers(itemId, params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: `/Items/${encodeSegment(itemId)}/LocalTrailers`,
+					query: params,
+					send: (signal) => getLibraryApi(api).getLocalTrailers({ itemId, ...params }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		setFavorite(itemId, userId, favorite, requestOptions) {
+			return run(
+				{
+					method: favorite ? 'POST' : 'DELETE',
+					path: `/UserFavoriteItems/${encodeSegment(itemId)}`,
+					query: { userId },
+					send: (signal) =>
+						favorite
+							? getUserDataApi(api).markFavoriteItem({ itemId, userId }, { signal })
+							: getUserDataApi(api).unmarkFavoriteItem({ itemId, userId }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		setPlayed(itemId, userId, played, datePlayed, requestOptions) {
+			const query = played && datePlayed ? { userId, datePlayed } : { userId };
+
+			return run(
+				{
+					method: played ? 'POST' : 'DELETE',
+					path: `/UserPlayedItems/${encodeSegment(itemId)}`,
+					query,
+					send: (signal) =>
+						played
+							? getUserDataApi(api).markPlayedItem({ itemId, userId, datePlayed }, { signal })
+							: getUserDataApi(api).markUnplayedItem({ itemId, userId }, { signal })
 				},
 				requestOptions
 			);

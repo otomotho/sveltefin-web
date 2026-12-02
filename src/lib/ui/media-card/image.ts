@@ -6,14 +6,19 @@
  * dimensions demandées correspondent à la géométrie réservée par la carte :
  * l'image ne provoque donc pas de reflow.
  */
-import type { BaseItemDto } from '../api/index.js';
+import type { BaseItemDto } from '../../api/index.js';
 
 export type CardShape = 'backdrop' | 'portrait' | 'square';
 
 export interface CardImage {
 	readonly id: string;
-	readonly type: 'Primary' | 'Backdrop' | 'Thumb';
+	readonly type: 'Primary' | 'Backdrop' | 'Thumb' | 'Logo';
 	readonly tag: string | undefined;
+}
+
+export interface ImageSize {
+	readonly width: number;
+	readonly height: number;
 }
 
 function primaryImage(item: BaseItemDto): CardImage | null {
@@ -77,14 +82,28 @@ export function imageUrl(
 	image: CardImage,
 	shape: CardShape
 ): string {
-	const { width, height } = IMAGE_SIZES[shape];
+	return imageUrlFor(baseUrl, accessToken, image, IMAGE_SIZES[shape]);
+}
+
+/**
+ * URL d'image pour une taille explicite (backdrop, logo, affiche d'en-tête).
+ * Même construction que les cartes : `api_key` parce qu'une balise `img` ne
+ * peut pas porter l'en-tête `X-Emby-Token`.
+ */
+export function imageUrlFor(
+	baseUrl: string,
+	accessToken: string | undefined,
+	image: CardImage,
+	size: ImageSize,
+	quality = 90
+): string {
 	const url = new URL(
 		`${baseUrl.replace(/\/+$/, '')}/Items/${encodeURIComponent(image.id)}/Images/${image.type}`
 	);
 
-	url.searchParams.set('fillWidth', String(width));
-	url.searchParams.set('fillHeight', String(height));
-	url.searchParams.set('quality', '90');
+	url.searchParams.set('fillWidth', String(size.width));
+	url.searchParams.set('fillHeight', String(size.height));
+	url.searchParams.set('quality', String(quality));
 	if (image.tag) url.searchParams.set('tag', image.tag);
 	if (accessToken) url.searchParams.set('api_key', accessToken);
 

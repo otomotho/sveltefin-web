@@ -4,6 +4,7 @@
 	import RouteBoundary from '#lib/ui/states/RouteBoundary.svelte';
 
 	import FallbackPlaceholder from './FallbackPlaceholder.svelte';
+	import DetailsPage from '#lib/details/DetailsPage.svelte';
 	import HomePage from '#lib/home/HomePage.svelte';
 	import RoutePlaceholder from './RoutePlaceholder.svelte';
 	import LoginPage from '#lib/login/LoginPage.svelte';
@@ -73,6 +74,8 @@
 				<HomePage />
 			{:else if resolution.route.id === 'login'}
 				<LoginPage query={Object.fromEntries(resolution.rawQuery.entries())} />
+			{:else if resolution.route.id === 'details'}
+				<DetailsPage itemId={String(resolution.query.id ?? '')} />
 			{:else}
 				<RoutePlaceholder {resolution} />
 			{/if}

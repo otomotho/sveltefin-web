@@ -1,0 +1,345 @@
+/**
+ * État de la page détails : item, sections par type, favori et vu.
+ *
+ * L'item est chargé en une requête ; les sections partent ensuite en parallèle
+ * et échouent indépendamment (une section vide ou en erreur ne casse pas la
+ * page). Les écritures favori/vu sont optimistes : l'état bascule tout de suite,
+ * puis revient en arrière si le serveur refuse.
+ */
+import type { BaseItemDto, ItemFields, JellyfinApiClient } from '../api/index.js';
+import { ApiRequestError } from '../api/index.js';
+import {
+	detailsSections,
+	type DetailsSectionKind,
+	type DetailsSectionSpec
+} from './model.js';
+
+export type DetailsApi = Pick<
+	JellyfinApiClient,
+	| 'getItem'
+	| 'getItems'
+	| 'getNextUp'
+	| 'getSimilarItems'
+	| 'getSeasons'
+	| 'getEpisodes'
+	| 'getLocalTrailers'
+	| 'setFavorite'
+	| 'setPlayed'
+>;
+
+export type DetailsStatus = 'idle' | 'loading' | 'ready' | 'error';
+export type DetailsSectionStatus = 'idle' | 'loading' | 'ready' | 'error';
+
+export interface DetailsSectionState {
+	readonly key: string;
+	readonly spec: DetailsSectionSpec;
+	readonly status: DetailsSectionStatus;
+	readonly items: readonly BaseItemDto[];
+	readonly error: unknown;
+}
+
+export interface CreateDetailsStoreOptions {
+	readonly client: DetailsApi | null;
+	readonly userId: string | null;
+	readonly itemId: string;
+	/** Horloge injectable pour `datePlayed` (tests). */
+	readonly now?: () => Date;
+}
+
+const SECTION_FIELDS: ItemFields[] = [
+	'ItemCounts',
+	'PrimaryImageAspectRatio',
+	'CanDelete',
+	'Overview'
+];
+
+function withStatus(
+	sections: readonly DetailsSectionState[],
+	index: number,
+	patch: Partial<Omit<DetailsSectionState, 'key' | 'spec'>>
+): DetailsSectionState[] {
+	return sections.map((section, current) =>
+		current === index ? { ...section, ...patch } : section
+	);
+}
+
+export class DetailsStore {
+	readonly #client: DetailsApi | null;
+	readonly #userId: string | null;
+	readonly #itemId: string;
+	readonly #now: () => Date;
+
+	#status = $state.raw<DetailsStatus>('idle');
+	#error = $state.raw<unknown>(null);
+	#item = $state.raw<BaseItemDto | null>(null);
+	#sections = $state.raw<DetailsSectionState[]>([]);
+	#favorite = $state(false);
+	#played = $state(false);
+	#actionError = $state.raw<unknown>(null);
+	#actionPending = $state(false);
+	#loadPromise: Promise<void> | null = null;
+
+	constructor(options: CreateDetailsStoreOptions) {
+		this.#client = options.client;
+		this.#userId = options.userId;
+		this.#itemId = options.itemId;
+		// Horloge injectable, jamais un état réactif.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		this.#now = options.now ?? (() => new Date());
+	}
+
+	get status(): DetailsStatus {
+		return this.#status;
+	}
+
+	get error(): unknown {
+		return this.#error;
+	}
+
+	get item(): BaseItemDto | null {
+		return this.#item;
+	}
+
+	get sections(): readonly DetailsSectionState[] {
+		return this.#sections;
+	}
+
+	get favorite(): boolean {
+		return this.#favorite;
+	}
+
+	get played(): boolean {
+		return this.#played;
+	}
+
+	get actionError(): unknown {
+		return this.#actionError;
+	}
+
+	get actionPending(): boolean {
+		return this.#actionPending;
+	}
+
+	async load(): Promise<void> {
+		if (this.#loadPromise) return this.#loadPromise;
+		this.#loadPromise = this.#load().finally(() => {
+			this.#loadPromise = null;
+		});
+		return this.#loadPromise;
+	}
+
+	async retry(): Promise<void> {
+		this.#status = 'idle';
+		await this.load();
+	}
+
+	async retrySection(key: string): Promise<void> {
+		const index = this.#sections.findIndex((section) => section.key === key);
+		if (index < 0) return;
+
+		await this.#loadSection(index);
+	}
+
+	async toggleFavorite(): Promise<void> {
+		const client = this.#client;
+		const userId = this.#userId;
+		if (!client || !userId || !this.#item || this.#actionPending) return;
+
+		const previous = this.#favorite;
+		const next = !previous;
+		this.#favorite = next;
+		this.#actionError = null;
+		this.#actionPending = true;
+
+		try {
+			const result = await client.setFavorite(this.#item.Id ?? this.#itemId, userId, next);
+			this.#favorite = result.IsFavorite ?? next;
+		} catch (caught) {
+			this.#favorite = previous;
+			this.#actionError = caught;
+		} finally {
+			this.#actionPending = false;
+		}
+	}
+
+	async togglePlayed(): Promise<void> {
+		const client = this.#client;
+		const userId = this.#userId;
+		if (!client || !userId || !this.#item || this.#actionPending) return;
+
+		const previous = this.#played;
+		const next = !previous;
+		this.#played = next;
+		this.#actionError = null;
+		this.#actionPending = true;
+
+		try {
+			const result = await client.setPlayed(
+				this.#item.Id ?? this.#itemId,
+				userId,
+				next,
+				next ? this.#now().toISOString() : undefined
+			);
+			this.#played = result.Played ?? next;
+		} catch (caught) {
+			this.#played = previous;
+			this.#actionError = caught;
+		} finally {
+			this.#actionPending = false;
+		}
+	}
+
+	async #load(): Promise<void> {
+		const client = this.#client;
+		const userId = this.#userId;
+
+		if (!client || !userId || !this.#itemId) {
+			this.#status = 'error';
+			this.#error = null;
+			this.#sections = [];
+			return;
+		}
+
+		this.#status = 'loading';
+		this.#error = null;
+		this.#item = null;
+		this.#sections = [];
+
+		let item: BaseItemDto;
+		try {
+			item = await client.getItem(this.#itemId, { userId });
+		} catch (caught) {
+			this.#status = 'error';
+			this.#error = caught;
+			return;
+		}
+
+		this.#item = item;
+		this.#favorite = item.UserData?.IsFavorite === true;
+		this.#played = item.UserData?.Played === true;
+
+		const specs = detailsSections(item);
+		this.#sections = specs.map((spec, index) => ({
+			key: `${index}:${spec.id}`,
+			spec,
+			status: 'idle',
+			items: [],
+			error: null
+		}));
+
+		await Promise.all(specs.map((_, index) => this.#loadSection(index)));
+		this.#status = 'ready';
+	}
+
+	async #loadSection(index: number): Promise<void> {
+		const client = this.#client;
+		const item = this.#item;
+		const section = this.#sections[index];
+		const userId = this.#userId;
+		if (!client || !item || !section || !userId) return;
+
+		this.#sections = withStatus(this.#sections, index, {
+			status: 'loading',
+			error: null
+		});
+
+		try {
+			const items = await this.#fetchSection(client, item, userId, section.spec.kind);
+			this.#sections = withStatus(this.#sections, index, { status: 'ready', items });
+		} catch (caught) {
+			this.#sections = withStatus(this.#sections, index, {
+				status: 'error',
+				error: caught
+			});
+		}
+	}
+
+	async #fetchSection(
+		client: DetailsApi,
+		item: BaseItemDto,
+		userId: string,
+		kind: DetailsSectionKind
+	): Promise<BaseItemDto[]> {
+		switch (kind) {
+			case 'trailers':
+				if ((item.LocalTrailerCount ?? 0) === 0 && !item.RemoteTrailers?.length) return [];
+				return client.getLocalTrailers(item.Id ?? this.#itemId, { userId });
+			case 'similar':
+				return (
+					await client.getSimilarItems(item.Id ?? this.#itemId, {
+						userId,
+						limit: 12,
+						fields: ['PrimaryImageAspectRatio', 'CanDelete']
+					})
+				).Items ?? [];
+			case 'seasons':
+				return (
+					await client.getSeasons(item.Id ?? this.#itemId, {
+						userId,
+						fields: SECTION_FIELDS
+					})
+				).Items ?? [];
+			case 'nextup':
+				return (
+					await client.getNextUp({
+						seriesId: item.Id ?? this.#itemId,
+						userId,
+						limit: 24,
+						fields: ['PrimaryImageAspectRatio']
+					})
+				).Items ?? [];
+			case 'episodes': {
+				const seriesId = item.SeriesId;
+				const seasonId = item.Type === 'Season' ? item.Id : item.SeasonId;
+				if (!seriesId) return [];
+				return (
+					await client.getEpisodes(seriesId, {
+						userId,
+						seasonId: seasonId ?? undefined,
+						fields: SECTION_FIELDS
+					})
+				).Items ?? [];
+			}
+			case 'tracks':
+				return (
+					await client.getItems({
+						userId,
+						parentId: item.Id ?? this.#itemId,
+						sortBy: ['ParentIndexNumber', 'IndexNumber', 'SortName'],
+						fields: SECTION_FIELDS
+					})
+				).Items ?? [];
+			case 'filmography':
+				return (
+					await client.getItems({
+						userId,
+						personIds: [item.Id ?? this.#itemId],
+						recursive: true,
+						includeItemTypes: ['Movie', 'Series'],
+						sortBy: ['PremiereDate', 'ProductionYear', 'SortName'],
+						sortOrder: ['Descending'],
+						limit: 24,
+						fields: ['PrimaryImageAspectRatio']
+					})
+				).Items ?? [];
+			case 'children':
+				return (
+					await client.getItems({
+						userId,
+						parentId: item.Id ?? this.#itemId,
+						sortBy: ['SortName'],
+						fields: SECTION_FIELDS
+					})
+				).Items ?? [];
+		}
+	}
+}
+
+export function createDetailsStore(options: CreateDetailsStoreOptions): DetailsStore {
+	return new DetailsStore(options);
+}
+
+/** Convertit un échec de chargement en `ApiRequestError` lisible par `ErrorState`. */
+export function detailsError(error: unknown, itemId: string): unknown {
+	return error ?? new ApiRequestError('notFound', `/Items/${itemId}`);
+}

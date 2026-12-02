@@ -1,9 +1,13 @@
 <script lang="ts">
-	import { onMount, tick, type Snippet } from 'svelte';
+	import { onMount, tick, untrack, type Snippet } from 'svelte';
 
 	import { normalizeHash } from '#lib/router/normalize.js';
 	import { getConnectionStore, type ConnectionStore } from '#lib/session/connection.svelte.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
+	import { NetworkStatus } from '#lib/ui/states/network.svelte.js';
+	import OfflineBanner from '#lib/ui/states/OfflineBanner.svelte';
+	import { ServiceWorkerUpdates } from '#lib/ui/states/service-worker.svelte.js';
+	import UpdateBanner from '#lib/ui/states/UpdateBanner.svelte';
 
 	import AppDrawer from './AppDrawer.svelte';
 	import AppHeader from './AppHeader.svelte';
@@ -13,16 +17,24 @@
 	let {
 		children,
 		layout,
-		connection = getConnectionStore()
+		connection = getConnectionStore(),
+		basePath = '/'
 	}: {
 		children: Snippet;
 		layout?: LayoutMode;
 		connection?: ConnectionStore;
+		/** Base de montage (`$app/paths.base`) pour l'URL absolue du service worker. */
+		basePath?: string;
 	} = $props();
 
 	const i18n = getI18nStore();
 	const observer = new LayoutObserver();
 	const mode = $derived(layout ?? observer.mode);
+	const network = new NetworkStatus();
+	const updates = new ServiceWorkerUpdates({ baseUrl: untrack(() => basePath) });
+	const production = Boolean(
+		(import.meta as ImportMeta & { env?: { PROD?: boolean } }).env?.PROD
+	);
 
 	let activePath = $state(readPath());
 	// La connexion est un écran autonome dans la référence : ni bandeau ni drawer,
@@ -37,6 +49,8 @@
 
 	onMount(() => {
 		const stopObserver = observer.start();
+		const stopNetwork = network.start();
+		if (production) void updates.start();
 
 		const onHashChange = (): void => {
 			activePath = readPath();
@@ -45,6 +59,7 @@
 
 		return () => {
 			stopObserver();
+			stopNetwork();
 			window.removeEventListener('hashchange', onHashChange);
 		};
 	});
@@ -82,10 +97,17 @@
 			{drawerOpen}
 			onOpenDrawer={openDrawer}
 		/>
+	{/if}
 
-		{#if mode === 'mobile'}
-			<AppDrawer open={drawerOpen} onClose={closeDrawer} {activePath} {connection} />
-		{/if}
+	<OfflineBanner online={network.online} />
+	<UpdateBanner
+		available={updates.status === 'available'}
+		onUpdate={() => updates.apply()}
+		onDismiss={() => updates.dismiss()}
+	/>
+
+	{#if !standalone && mode === 'mobile'}
+		<AppDrawer open={drawerOpen} onClose={closeDrawer} {activePath} {connection} />
 	{/if}
 
 	<main id="main-content" class="main" tabindex="-1">

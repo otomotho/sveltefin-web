@@ -37,13 +37,20 @@ export type {
 	ImageType,
 	ItemFields,
 	MediaType,
-	UserDto
+	UserDto,
+	UserItemDataDto
 } from '@jellyfin/sdk/lib/generated-client/models';
 export type {
 	LibraryApiGetItemRequest,
 	LibraryApiGetItemsRequest,
 	LibraryApiGetLatestMediaRequest,
-	LibraryApiGetResumeItemsRequest
+	LibraryApiGetLocalTrailersRequest,
+	LibraryApiGetResumeItemsRequest,
+	LibraryApiGetSimilarItemsRequest
 } from '@jellyfin/sdk/lib/generated-client/api/library-api';
-export type { ShowApiGetNextUpRequest } from '@jellyfin/sdk/lib/generated-client/api/show-api';
+export type {
+	ShowApiGetEpisodesRequest,
+	ShowApiGetNextUpRequest,
+	ShowApiGetSeasonsRequest
+} from '@jellyfin/sdk/lib/generated-client/api/show-api';
 export type { UserViewApiGetUserViewsRequest } from '@jellyfin/sdk/lib/generated-client/api/user-view-api';

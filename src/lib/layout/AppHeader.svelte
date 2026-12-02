@@ -51,9 +51,10 @@
 			</button>
 		{/if}
 
-		<a class="brand" href="#/home" aria-label="Sveltefin — accueil">
+		<a class="brand" href="#/home">
 			<span class="brand-mark" aria-hidden="true">S</span>
 			<span class="brand-name">Sveltefin</span>
+			<span class="visually-hidden">— accueil</span>
 		</a>
 
 		{#if mode !== 'mobile'}

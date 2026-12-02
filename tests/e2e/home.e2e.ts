@@ -73,9 +73,15 @@ test('le thème se bascule au clavier et reste focus visible', async ({ page }) 
 
 	const toggle = page.getByRole('button', { name: /thème/i });
 	await expect(toggle).toBeVisible();
-	await page.keyboard.press('Tab');
-	await expect(toggle).toBeFocused();
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+	// Le bandeau précède le bouton dans l'ordre de tabulation : on l'atteint au clavier,
+	// pas par programme, pour vérifier le focus visible réel.
+	for (let index = 0; index < 12; index += 1) {
+		await page.keyboard.press('Tab');
+		if (await toggle.evaluate((element) => element === document.activeElement)) break;
+	}
+	await expect(toggle).toBeFocused();
 
 	await page.keyboard.press('Enter');
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
@@ -123,7 +129,11 @@ test.describe('captures de la porte visuelle', () => {
 		await page.goto('/web/');
 		const toggle = page.getByRole('button', { name: /thème/i });
 		await expect(toggle).toBeVisible();
-		await page.keyboard.press('Tab');
+
+		for (let index = 0; index < 12; index += 1) {
+			await page.keyboard.press('Tab');
+			if (await toggle.evaluate((element) => element === document.activeElement)) break;
+		}
 		await expect(toggle).toBeFocused();
 
 		await page.screenshot({ path: `${SCREENSHOTS}/focus-clavier-1440x900.png` });

@@ -59,6 +59,7 @@ trap cleanup EXIT INT TERM
 
 log "== Hôte Docker: ${HOST}"
 ssh_run 'docker --version' >/dev/null || fail "SSH ou Docker indisponible sur ${HOST}"
+ssh_run 'command -v python3 >/dev/null' || fail "python3 requis sur ${HOST} pour valider le JSON servi"
 
 if [ "${DROPIN_SKIP_BUILD:-0}" = "1" ]; then
 	log "== Build: réutilisé (DROPIN_SKIP_BUILD=1)"
@@ -81,6 +82,8 @@ fi
 grep -q 'href="_app/' "$BUILD/index.html" || fail "les assets _app ne sont pas relatifs dans index.html"
 grep -q 'import("\./_app/' "$BUILD/index.html" || fail "l'import SvelteKit n'est pas relatif dans index.html"
 [ -f "$BUILD/favicon.svg" ] || fail "favicon.svg absent de build/"
+[ -f "$BUILD/config.json" ] || fail "config.json absent de build/ (source: static/config.json)"
+[ -f "$BUILD/manifest.json" ] || fail "manifest.json absent de build/ (source: static/manifest.json)"
 
 # Crawl every relative reference in index.html and in the JS/CSS bundles. A
 # removed chunk is a broken runtime request even when it is no longer listed in
@@ -120,16 +123,73 @@ for (const file of files) {
 	}
 }
 
-if (missing.size > 0) {
-	console.error([...missing].join('\n'));
+const problems = [...missing];
+const readJson = (name) => {
+	try {
+		return JSON.parse(readFileSync(join(root, name), 'utf8'));
+	} catch (error) {
+		problems.push(`${name}: JSON invalide (${error.message})`);
+		return null;
+	}
+};
+
+const config = readJson('config.json');
+if (config) {
+	const required = ['includeCorsCredentials', 'multiserver', 'themes', 'menuLinks', 'servers', 'plugins'];
+	for (const key of required) {
+		if (!(key in config)) problems.push(`config.json: clé ${key} absente`);
+	}
+	if (config.includeCorsCredentials !== false) {
+		problems.push('config.json: includeCorsCredentials doit être false');
+	}
+	if (config.multiserver !== false) problems.push('config.json: multiserver doit être false');
+	const themeIds = Array.isArray(config.themes)
+		? config.themes.map((theme) => theme.id).sort().join(',')
+		: '';
+	if (themeIds !== 'dark,light') {
+		problems.push(`config.json: thèmes ${themeIds || '(aucun)'} (attendu dark,light)`);
+	}
+	for (const key of ['menuLinks', 'servers', 'plugins']) {
+		if (!Array.isArray(config[key])) problems.push(`config.json: ${key} doit être un tableau`);
+		else if (config[key].length !== 0) {
+			problems.push(`config.json: ${key} doit être vide (aucune fausse config)`);
+		}
+	}
+}
+
+const manifest = readJson('manifest.json');
+if (manifest) {
+	for (const key of ['name', 'start_url', 'display', 'theme_color', 'icons']) {
+		if (!(key in manifest)) problems.push(`manifest.json: clé ${key} absente`);
+	}
+	if (manifest.display !== 'standalone') problems.push('manifest.json: display doit être standalone');
+	if (typeof manifest.start_url !== 'string' || manifest.start_url.startsWith('/')) {
+		problems.push('manifest.json: start_url doit être relative');
+	}
+	if (typeof manifest.theme_color !== 'string' || !manifest.theme_color.startsWith('#')) {
+		problems.push('manifest.json: theme_color doit être une couleur #rrggbb');
+	}
+	if (!Array.isArray(manifest.icons) || manifest.icons.length === 0) {
+		problems.push('manifest.json: icons doit être un tableau non vide');
+	} else {
+		for (const icon of manifest.icons) {
+			if (typeof icon.src !== 'string' || icon.src.startsWith('/')) {
+				problems.push('manifest.json: chaque icône doit avoir un src relatif');
+			}
+		}
+	}
+}
+
+if (problems.length > 0) {
+	console.error(problems.join('\n'));
 	process.exit(1);
 }
 NODE
 then
-	fail "références relatives cassées dans build/ (voir ci-dessus)"
+	fail "build/ invalide (références, config.json ou manifest.json — voir ci-dessus)"
 fi
 
-log "   build/index.html: relatif, ${index_count} index, références présentes"
+log "   build/: index.html relatif, config.json + manifest.json valides, références présentes"
 log "   cibles:"
 log "     jellyfin ${JELLYFIN_IMAGE}"
 log "     ferrofin ${FERROFIN_VERSION} ${FERROFIN_IMAGE}"
@@ -257,8 +317,44 @@ if grep -q '__sveltekit' "$tmp/body"; then
 	fail "le fallback SPA intercepte /web/configurationpage"
 fi
 
+# 4. Runtime config and PWA manifest: with /web replaced by a volume, the
+#    server's own files disappear, so these are part of the drop-in contract.
+expect 200 "$base/web/config.json"
+cp "$tmp/body" "$tmp/config.json"
+expect 200 "$base/web/manifest.json"
+cp "$tmp/body" "$tmp/manifest.json"
+
+python3 - "$tmp/config.json" <<'PY' || fail "config.json invalide"
+import json
+import sys
+
+config = json.load(open(sys.argv[1], encoding="utf-8"))
+required = {"includeCorsCredentials", "multiserver", "themes", "menuLinks", "servers", "plugins"}
+missing = required - config.keys()
+assert not missing, f"clés manquantes: {sorted(missing)}"
+assert config["includeCorsCredentials"] is False
+assert config["multiserver"] is False
+assert sorted(theme.get("id") for theme in config["themes"]) == ["dark", "light"]
+assert config["menuLinks"] == [] and config["servers"] == [] and config["plugins"] == []
+PY
+
+python3 - "$tmp/manifest.json" <<'PY' || fail "manifest.json invalide"
+import json
+import sys
+
+manifest = json.load(open(sys.argv[1], encoding="utf-8"))
+for key in ("name", "start_url", "display", "theme_color", "icons"):
+    assert key in manifest, f"clé {key} absente"
+assert manifest["display"] == "standalone"
+assert not manifest["start_url"].startswith("/"), "start_url doit être relative"
+assert manifest["theme_color"].startswith("#"), "theme_color doit être une couleur"
+assert isinstance(manifest["icons"], list) and manifest["icons"]
+for icon in manifest["icons"]:
+    assert not icon["src"].startswith("/"), "icône absolue"
+PY
+
 elapsed=$(( $(date +%s) - started ))
-printf 'PASS %-9s port %-5s démarrage %2ss  %2s fichiers (%2s _app)  configurationpage %-7s  total %ss\n' \
+printf 'PASS %-9s port %-5s démarrage %2ss  %2s fichiers (%2s _app)  configurationpage %-7s  config+manifest OK  total %ss\n' \
 	"$TARGET" "$port" "$startup" "$files" "$app_files" "$CONFIG_PAGE" "$elapsed"
 REMOTE
 }

@@ -8,6 +8,16 @@ web d'une image Jellyfin ou Ferrofin, sans serveur de dev et sans préfixe absol
 depuis l'hôte Docker. Docker n'existe pas sur le Mac : tout ce qui touche aux conteneurs
 passe par SSH vers `thomo@10.50.20.12`.
 
+Le build embarque aussi les deux fichiers que le serveur fournissait dans son propre
+`/web` et qui disparaissent quand on remplace le dossier :
+
+| Fichier | Source | Contenu |
+|---|---|---|
+| `config.json` | `static/config.json` | schéma runtime de la référence : `includeCorsCredentials: false`, `multiserver: false`, thèmes `dark`/`light` seulement, `menuLinks`/`servers`/`plugins` vides |
+| `manifest.json` | `static/manifest.json` | PWA : nom, `start_url` relative (`./`), `display: standalone`, `theme_color`, icône `favicon.svg` |
+
+`src/app.html` référence le manifest en chemin relatif (`href="manifest.json"`).
+
 ## Images épinglées
 
 | Serveur | Image | Version | Digest |
@@ -32,7 +42,8 @@ preuve ne bouge pas.
 
 - Node ≥ 22 et les dépendances installées dans le worktree (`npm install` ou `bun install`) ;
 - clé SSH sans mot de passe vers l'hôte Docker (`thomo@10.50.20.12`) ;
-- Docker 27+ sur cet hôte (les images sont téléchargées si absentes).
+- Docker 27+ et `python3` sur cet hôte (validation JSON côté serveur ; les images sont
+  téléchargées si absentes).
 
 ## Commande
 
@@ -56,21 +67,25 @@ qu'il ne reste rien (`docker ps/volume/network ls --filter label=sveltefin.dropi
 ## Ce qui est vérifié
 
 1. **Build local** : un seul `index.html`, aucun `href="/…"`, `src="/…"` ni `import("/…")`,
-   et toutes les références relatives (HTML + imports JS/CSS, y compris les chunks
-   dynamiques) existent dans `build/`.
+   toutes les références relatives (HTML + imports JS/CSS, y compris les chunks dynamiques)
+   existent dans `build/`, et `config.json`/`manifest.json` sont présents, JSON valides et
+   conformes au schéma attendu (thèmes `dark`/`light`, tableaux vides, `start_url` relative).
 2. **Conteneurs** : config/cache/data jetables, `build/` monté sur `/web:ro`, port publié
    en loopback sur un port éphémère, `JELLYFIN_WEB_DIR=/web` ou `FERROFIN_WEB_DIR=/web`,
    exécution avec l'UID SSH pour que le nettoyage ne demande pas `sudo`. Attente de
    `/web/` **et** `/health` en 200 (120 s max).
 3. **Shell applicatif** : `GET /web/` → 200, contient `__sveltekit` et le fallback
    `_app/immutable/entry/start…`, sans chemin absolu ; `GET /web` redirige vers `/web/`.
-4. **Assets** : chaque fichier de `build/` (16 fichiers, dont 14 sous `_app/`) répond 200
-   sous `/web/…` — JS, CSS, favicon, `version.json`.
-5. **Page de configuration serveur** : `GET /web/configurationpage?name=AudioDb` → 200 et
+4. **Assets** : chaque fichier de `build/` (18 fichiers, dont 14 sous `_app/`) répond 200
+   sous `/web/…` — JS, CSS, favicon, `version.json`, `config.json`, `manifest.json`.
+5. **Config runtime et PWA** : `GET /web/config.json` et `GET /web/manifest.json` → 200,
+   JSON revalidé **dans le conteneur** (clés présentes, valeurs attendues, aucune fausse
+   config).
+6. **Page de configuration serveur** : `GET /web/configurationpage?name=AudioDb` → 200 et
    HTML de page de plugin (la page intégrée existe dans les deux images). Un nom inconnu
    doit renvoyer **404 généré par le serveur** et non le fallback SPA, sinon le script
    échoue.
-6. **Zéro résidu** après le run.
+7. **Zéro résidu** après le run.
 
 `AudioDb` est un plugin intégré aux deux images ; avec un nom inexistant les deux serveurs
 renvoient volontairement 404 (documenté côté Jellyfin). Le test positif utilise donc une
@@ -80,15 +95,15 @@ page réellement présente, et le test négatif vérifie que ce 404 ne vient pas
 
 ```text
 == jellyfin
-PASS jellyfin  port 32775 démarrage 15s  16 fichiers (14 _app)  configurationpage AudioDb  total 16s
+PASS jellyfin  port 32781 démarrage 16s  18 fichiers (14 _app)  configurationpage AudioDb  config+manifest OK  total 17s
 
 == ferrofin
-PASS ferrofin  port 32776 démarrage  3s  16 fichiers (14 _app)  configurationpage AudioDb  total 3s
+PASS ferrofin  port 32782 démarrage  2s  18 fichiers (14 _app)  configurationpage AudioDb  config+manifest OK  total 3s
 
 Nettoyage: 0 conteneur, 0 volume, 0 réseau, 0 répertoire
 ```
 
-Jellyfin à froid prend ~15 s (migrations SQLite + démarrage Kestrel) ; Ferrofin ~3 s.
+Jellyfin à froid prend 15 à 18 s (migrations SQLite + démarrage Kestrel) ; Ferrofin ~3 s.
 Les ports sont éphémères et ne quittent pas le loopback de l'hôte.
 
 ## Test négatif (le script doit échouer)
@@ -104,6 +119,22 @@ mv /tmp/start.bak "$asset"
 Attendu : `exit=1`, avec la liste des références cassées (`index.html → _app/immutable/…`),
 puis le nettoyage. Le crawl couvre aussi les chunks qui ne sont référencés que par la table
 `__vite__mapDeps` ou par un import JS.
+
+Fichier de contrat manquant — les deux cas doivent aussi sortir en `exit=1` :
+
+```sh
+npm run build
+mv build/config.json /tmp/config.bak
+DROPIN_SKIP_BUILD=1 qa/dropin/run.sh; echo "exit=$?"   # FAIL: config.json absent
+mv /tmp/config.bak build/config.json
+
+mv build/manifest.json /tmp/manifest.bak
+DROPIN_SKIP_BUILD=1 qa/dropin/run.sh; echo "exit=$?"   # FAIL: manifest.json absent
+mv /tmp/manifest.bak build/manifest.json
+```
+
+Un `plugins` non vide dans `config.json` est également refusé (`config.json: plugins doit
+être vide`) : le harnais ne laisse pas passer une fausse config.
 
 ## Variante manuelle : volume monté
 
@@ -175,10 +206,13 @@ d'environnement.
 - **Pages de plugins** : aucune extension tierce n'est installée. On teste la page intégrée
   `AudioDb` ; un nom inconnu renvoie 404 côté serveur (comportement documenté de Jellyfin),
   ce que le script distingue explicitement d'un fallback SPA.
-- **`config.json` / `manifest.json`** : le scaffold actuel ne les émet pas encore. Le
-  harnais vérifie tous les fichiers réellement produits par `build/` et les références
-  qu'ils contiennent ; dès que ces fichiers seront ajoutés au scaffold, ils seront
-  vérifiés automatiquement (aucune liste blanche).
+- **Contenu de `config.json`** : volontairement limité à la réalité du scaffold — deux
+  thèmes (`dark`/`light`), aucun `menuLink`, aucun serveur, aucun plugin. Les thèmes
+  supplémentaires arrivent en M1-05 et le système de plugins en M7-03 ; le harnais refusera
+  une config qui les annonce avant qu'ils existent.
+- **`manifest.json`** : une seule icône, `favicon.svg` (`sizes: any`, SVG). Les icônes PNG
+  192/512 pourront être ajoutées avec le travail PWA ; le harnais vérifie déjà que chaque
+  `src` reste relatif.
 - **Ports** : éphémères, en loopback uniquement ; rien n'est exposé au LAN.
 - **CI** : le câblage GitHub Actions est l'issue #8 (`dropin.yml`). Ce script est le point
   d'entrée que le workflow appellera.

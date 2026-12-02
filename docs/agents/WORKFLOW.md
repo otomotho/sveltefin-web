@@ -27,6 +27,9 @@ cd /Users/thomo/Documents/sveltefin-web.wt/12-search-hints
 ```
 
 - Le worktree porte la branche `feat/<issue>-<slug>`, créée depuis `origin/main`.
+- Au démarrage : `scripts/issue-start.sh <issue> <slug>` pose le label `status/in-progress`
+  et commente l'issue. Sans ça, un milestone reste à 0 % (GitHub ne compte que les issues
+  fermées) et personne ne voit que le travail a commencé.
 - **Un seul agent par worktree.** Deux issues = deux worktrees, jamais deux sur la même.
 - Les dépendances (`node_modules`) et les artefacts sont locaux au worktree : on n'installe
   jamais depuis le checkout partagé.

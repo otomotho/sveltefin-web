@@ -156,7 +156,7 @@ test('retour demandé : ?returnUrl= reprend la route après authentification', a
 	await fillAndSubmit(page);
 
 	await expect(page).toHaveURL(/#\/movies$/);
-	await expect(page.getByTestId('route-placeholder')).toHaveAttribute('data-route-id', 'movies');
+	await expect(page.getByTestId('media-grid-page')).toHaveAttribute('data-route-id', 'movies');
 });
 
 test('hash précédent : la garde conserve la route bloquée dans le lien de connexion', async ({

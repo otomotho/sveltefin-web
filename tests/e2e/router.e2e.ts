@@ -20,7 +20,7 @@ test.describe('routeur hash', () => {
 
 		await expect(page).toHaveURL(/#\/movies$/);
 		await expect(
-			page.getByTestId('route-placeholder').getByRole('heading', { level: 1, name: 'Films' })
+			page.getByTestId('media-grid-page').getByRole('heading', { level: 1, name: 'Films' })
 		).toBeVisible();
 	});
 
@@ -28,7 +28,7 @@ test.describe('routeur hash', () => {
 		await page.goto('/web/#/movies.html');
 
 		await expect(page).toHaveURL(/#\/movies$/);
-		await expect(page.getByTestId('route-placeholder')).toHaveAttribute('data-route-id', 'movies');
+		await expect(page.getByTestId('media-grid-page')).toHaveAttribute('data-route-id', 'movies');
 	});
 
 	test('résout une route avec query typée', async ({ page }) => {
@@ -94,18 +94,18 @@ test.describe('routeur hash', () => {
 		await page.evaluate(() => {
 			window.location.hash = '#/movies';
 		});
-		await expect(page.getByTestId('route-placeholder')).toHaveAttribute('data-route-id', 'movies');
+		await expect(page.getByTestId('media-grid-page')).toHaveAttribute('data-route-id', 'movies');
 
 		await page.evaluate(() => window.history.back());
 		await expect(page.getByTestId('home-page')).toBeVisible();
 
 		await page.evaluate(() => window.history.forward());
-		await expect(page.getByTestId('route-placeholder')).toHaveAttribute('data-route-id', 'movies');
+		await expect(page.getByTestId('media-grid-page')).toHaveAttribute('data-route-id', 'movies');
 	});
 
 	test('ne recharge pas le document sur une navigation interne', async ({ page }) => {
 		await page.goto('/web/#/movies');
-		await expect(page.getByTestId('route-placeholder')).toBeVisible();
+		await expect(page.getByTestId('media-grid-page')).toBeVisible();
 
 		await page.evaluate(() => {
 			(window as unknown as { __sveltefinMarker?: string }).__sveltefinMarker = 'kept';
@@ -116,7 +116,7 @@ test.describe('routeur hash', () => {
 			if (request.resourceType() === 'document') documentRequests.push(request.url());
 		});
 
-		await page.getByRole('link', { name: /retour à l’accueil/i }).click();
+		await page.getByRole('link', { name: /accueil/i }).first().click();
 
 		await expect(page).toHaveURL(/#\/home$/);
 		await expect(page.getByTestId('home-page')).toBeVisible();
@@ -155,7 +155,7 @@ test.describe('routeur hash', () => {
 		await page.evaluate(() => {
 			window.location.hash = '#/movies';
 		});
-		await expect(page.getByTestId('route-placeholder')).toHaveAttribute('data-route-id', 'movies');
+		await expect(page.getByTestId('media-grid-page')).toHaveAttribute('data-route-id', 'movies');
 
 		await page.evaluate(() => window.history.back());
 		await expect(page.getByTestId('home-page')).toBeVisible();

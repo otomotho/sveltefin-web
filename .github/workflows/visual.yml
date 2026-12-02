@@ -1,0 +1,87 @@
+# Porte visuelle (issue #82) — captures reproductibles, DOM valide, diff borné.
+#
+# Tourne sur les PR qui touchent un écran ou le harnais. Le runner GitHub a
+# Docker : le serveur Jellyfin jetable, notre build et le navigateur tournent en
+# local. Le rendu se fait dans l'image Playwright épinglée par digest
+# (linux/amd64), la même que celle utilisée pour générer les baselines : c'est
+# ce qui rend la comparaison pixel significative.
+#
+# Le check « visual (captures + HTML + diff) » doit être déclaré requis dans la
+# protection de branche pour être bloquant.
+
+name: Visual
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'static/**'
+      - 'qa/visual/**'
+      - 'qa/docker-compose.qa.yml'
+      - 'qa/provision.mjs'
+      - 'qa/parity/**'
+      - '.github/workflows/visual.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: visual-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  BUN_VERSION: 1.4.5
+  NODE_VERSION: '24'
+
+jobs:
+  visual:
+    name: visual (captures + HTML + diff)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+      - run: bun install --frozen-lockfile
+
+      # La médiathèque ne sert pas encore au login, mais le serveur la scanne :
+      # la garder en cache évite 77 s au premier run d'un nouvel agent.
+      - name: Cache médiathèque de fixtures
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/sveltefin-parity/media
+          key: visual-media-${{ hashFiles('qa/fixtures/make-media.sh') }}
+
+      - name: Porte visuelle
+        # Jamais tolérant : un diff, un HTML invalide ou une baseline absente
+        # doivent faire échouer la PR.
+        continue-on-error: false
+        run: node qa/visual/run.mjs
+
+      - name: Rapport et diffs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-report
+          path: |
+            qa/visual/report/
+            qa/visual/artifacts/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Résidus en cas d'échec
+        if: failure()
+        run: |
+          docker ps -a --filter label=com.docker.compose.project --format '{{.Names}} {{.Status}}' || true
+          docker volume ls --filter label=com.docker.compose.project || true

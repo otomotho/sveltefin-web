@@ -119,6 +119,22 @@ export interface JellyfinApiClient {
 		password: string,
 		options?: ApiRequestOptions
 	): Promise<AuthenticationResult>;
+	/**
+	 * `POST /QuickConnect/Authorize?code=…&userId=…` — approuve une demande
+	 * initiée par un autre appareil (TV, application). `userId` désigne le
+	 * compte sous lequel cet appareil sera connecté ; absent, le serveur prend
+	 * l'utilisateur du jeton.
+	 */
+	authorizeQuickConnect(
+		code: string,
+		userId?: string,
+		options?: ApiRequestOptions
+	): Promise<boolean>;
+	/**
+	 * `GET /Users` — comptes du serveur (administrateur uniquement). Sert au
+	 * sélecteur d'utilisateur de l'autorisation QuickConnect.
+	 */
+	getUsers(options?: ApiRequestOptions): Promise<UserDto[]>;
 	getItems(
 		params?: LibraryApiGetItemsRequest,
 		options?: ApiRequestOptions
@@ -509,6 +525,32 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 
 			setAccessToken(result.AccessToken);
 			return result;
+		},
+
+		authorizeQuickConnect(code, userId, requestOptions) {
+			const query = userId ? { code, userId } : { code };
+
+			return run(
+				{
+					method: 'POST',
+					path: '/QuickConnect/Authorize',
+					query,
+					send: (signal) =>
+						getAuthenticationApi(api).authorizeQuickConnect({ code, userId }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getUsers(requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/Users',
+					send: (signal) => getUserApi(api).getUsers({}, { signal })
+				},
+				requestOptions
+			);
 		},
 
 		getItems(params = {}, requestOptions) {

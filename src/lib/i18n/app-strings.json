@@ -161,7 +161,12 @@
 		"App.Breadcrumb": "Breadcrumb",
 		"App.SelectionCount": "{0} selected",
 		"App.ClearSelection": "Clear selection",
-		"App.SelectItem": "Select {0}"
+		"App.SelectItem": "Select {0}",
+		"App.QuickConnectAuthorizing": "Authorizing…",
+		"App.QuickConnectErrorTitle": "Unable to authorize",
+		"App.QuickConnectAuthorizeError": "The authorization failed. Please try again.",
+		"App.QuickConnectUserError": "The selected user is not available.",
+		"App.QuickConnectDisabledTitle": "Quick connect unavailable"
 	},
 	"fr": {
 		"App.SkipToContent": "Aller au contenu",
@@ -325,6 +330,11 @@
 		"App.Breadcrumb": "Fil d’Ariane",
 		"App.SelectionCount": "{0} sélectionné(s)",
 		"App.ClearSelection": "Effacer la sélection",
-		"App.SelectItem": "Sélectionner {0}"
+		"App.SelectItem": "Sélectionner {0}",
+		"App.QuickConnectAuthorizing": "Autorisation en cours…",
+		"App.QuickConnectErrorTitle": "Autorisation impossible",
+		"App.QuickConnectAuthorizeError": "L’autorisation a échoué. Réessayez.",
+		"App.QuickConnectUserError": "L’utilisateur sélectionné n’est pas disponible.",
+		"App.QuickConnectDisabledTitle": "Connexion rapide indisponible"
 	}
 }

@@ -619,7 +619,9 @@
 
 		td {
 			display: grid;
-			grid-template-columns: 110px minmax(0, 1fr);
+			/* Le libellé prend sa largeur utile (« DATE DE PUBLICATION ») sans
+			   empiéter sur la valeur : une largeur fixe débordait à 390 px. */
+			grid-template-columns: auto minmax(0, 1fr);
 			gap: var(--space-8);
 			padding: 0;
 			overflow: visible;

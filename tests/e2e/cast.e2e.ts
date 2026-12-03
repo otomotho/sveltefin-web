@@ -223,7 +223,11 @@ async function revealOsd(page: Page): Promise<void> {
 
 async function openCastMenu(page: Page): Promise<void> {
 	await revealOsd(page);
-	await page.getByTestId('cast-button').click();
+	const button = page.getByTestId('cast-button');
+	await expect(button).toBeVisible();
+	await expect(button).toHaveAttribute('aria-label', 'Caster');
+	await expect(button).toHaveAttribute('aria-pressed', 'false');
+	await button.click();
 	await expect(page.getByTestId('cast-menu')).toBeVisible();
 }
 
@@ -279,6 +283,11 @@ test('le SDK Google n’est demandé qu’à l’ouverture du menu Cast', async 
 	expect(log.requests.filter((url) => url === CAST_SDK_URL)).toHaveLength(0);
 	expect(log.external.filter((url) => !url.startsWith('data:'))).toHaveLength(0);
 
+	// Le bouton Cast est présent dans le build de production, dans l'OSD.
+	await revealOsd(page);
+	await expect(page.getByTestId('cast-button')).toBeVisible();
+	await capture(page, 'osd-bouton-cast', SIZES);
+
 	await openCastMenu(page);
 	await expect(page.getByTestId('cast-device')).toBeVisible();
 
@@ -314,6 +323,15 @@ test('recherche, connexion, lecture, commandes et reprise locale', async ({ page
 	await page.evaluate(() => window.__castMock.releaseInit?.());
 	await expect(page.getByTestId('cast-device')).toBeVisible();
 	await connectReceiver(page);
+
+	// Session connectée : le bouton de l'OSD est actif et rouvre le menu.
+	await page.getByTestId('cast-close').click();
+	await revealOsd(page);
+	const castButton = page.getByTestId('cast-button');
+	await expect(castButton).toHaveAttribute('aria-pressed', 'true');
+	await capture(page, 'osd-actif', SIZES);
+	await castButton.click();
+	await expect(page.getByTestId('cast-menu')).toBeVisible();
 
 	// PlayNow : stubs d'items et adresse locale du serveur (origine loopback).
 	await expect

@@ -22,11 +22,14 @@
 	data-testid="cast-button"
 	aria-label={label ?? i18n.t('App.CastButton')}
 	aria-pressed={active}
+	title={label ?? i18n.t('App.CastButton')}
 	{onclick}
 >
+	<!-- Icône Cast canonique : écran + ondes concentriques, distincte de PiP. -->
 	<svg viewBox="0 0 24 24" aria-hidden="true">
-		<path d="M2 8.5V6a2 2 0 012-2h16a2 2 0 012 2v12a2 2 0 01-2 2h-6" />
-		<path d="M2 12.5a7.5 7.5 0 017.5 7.5M2 16.5a3.5 3.5 0 013.5 3.5M2.5 20.5h.01" />
+		<path class="screen" d="M3 5h18v14h-7" />
+		<path class="wave" d="M2 21h2a2 2 0 00-2-2v2zM2 17v2a4 4 0 014 4h2a6 6 0 00-6-6z" />
+		<path class="wave" d="M2 12v3h3a3 3 0 00-3-3zM2 7v3a8 8 0 018 8h3A11 11 0 002 7z" />
 	</svg>
 </button>
 
@@ -47,16 +50,25 @@
 
 	.cast-button.active {
 		color: var(--color-osd-accent);
+		background: var(--color-osd-hover);
 	}
 
 	.cast-button svg {
 		width: var(--space-24);
 		height: var(--space-24);
+	}
+
+	.cast-button .screen {
 		fill: none;
 		stroke: currentColor;
 		stroke-width: 2;
 		stroke-linecap: round;
 		stroke-linejoin: round;
+	}
+
+	.cast-button .wave {
+		fill: currentColor;
+		stroke: none;
 	}
 
 	.cast-button:hover {

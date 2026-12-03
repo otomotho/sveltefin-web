@@ -180,6 +180,7 @@
 	let castMenuOpen = $state(false);
 	/** Vrai quand le receiver possède la lecture : le lecteur local est démonté. */
 	let casting = $state(false);
+	let castConnected = $state(false);
 	let castDeviceName = $state<string | null>(null);
 	let castReceiverId = $state(DEFAULT_CAST_RECEIVER_ID);
 	/** Identité serveur pour les messages Cast, chargée une fois à la connexion. */
@@ -877,6 +878,7 @@
 
 	function handleCastSnapshot(snapshot: CastSnapshot): void {
 		castDeviceName = snapshot.deviceName;
+		castConnected = snapshot.connection === 'connected';
 		// Seul un média réellement actif bascule la page en mode cast : un
 		// `Stop` sur une session connectée ne doit pas démonter le lecteur local.
 		const activeMedia =
@@ -1125,7 +1127,7 @@
 					onSelectAudio={(index) => void changeAudio(index)}
 					onSelectSubtitle={(index) => void changeSubtitle(index)}
 					onNextEpisode={startNextEpisode}
-					castActive={casting}
+					castActive={casting || castConnected}
 					onCast={() => (castMenuOpen = true)}
 					onClose={closePlayer}
 				/>

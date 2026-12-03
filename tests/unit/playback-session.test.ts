@@ -94,6 +94,26 @@ describe('session de lecture — une seule sortie média', () => {
 		expect(session.active).toBe('audio');
 	});
 
+	it('le cast prend la main sur la vidéo locale, puis lui rend', () => {
+		const session = new PlaybackSession();
+		let pausedForCast = 0;
+		session.register('video', () => {
+			pausedForCast += 1;
+		});
+		session.register('cast', () => undefined);
+
+		session.claim('video');
+		session.claim('cast');
+		expect(pausedForCast).toBe(1);
+		expect(session.active).toBe('cast');
+
+		// Retour au lecteur local après déconnexion du receiver.
+		session.release('cast');
+		expect(session.active).toBeNull();
+		session.claim('video');
+		expect(session.active).toBe('video');
+	});
+
 	it('getPlaybackSession rend toujours la même instance', () => {
 		expect(getPlaybackSession()).toBe(getPlaybackSession());
 	});

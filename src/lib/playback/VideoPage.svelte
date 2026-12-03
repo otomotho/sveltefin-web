@@ -48,6 +48,15 @@
 		type TrackSelection
 	} from '#lib/playback/index.js';
 	import { getPlaybackSession } from './playback-session.svelte.js';
+	import {
+		CAST_TICKS_PER_SECOND,
+		CastController,
+		DEFAULT_CAST_RECEIVER_ID,
+		resolveCastServerAddress,
+		type CastSenderContext,
+		type CastSnapshot
+	} from './cast.js';
+	import CastMenu from './CastMenu.svelte';
 	import { selectSubtitleIndex } from './subtitles.js';
 	import {
 		createPrefsStore,
@@ -166,6 +175,19 @@
 	/** Session SyncPlay de la page (#41), `null` sans client API. */
 	let syncPlay = $state<SyncPlayMachine | null>(null);
 	let syncPlayOpen = $state(false);
+	/** Contrôleur Cast (#40), créé au montage ; le SDK n'est chargé qu'à l'ouverture. */
+	let castController = $state.raw<CastController | null>(null);
+	let castMenuOpen = $state(false);
+	/** Vrai quand le receiver possède la lecture : le lecteur local est démonté. */
+	let casting = $state(false);
+	let castDeviceName = $state<string | null>(null);
+	let castReceiverId = $state(DEFAULT_CAST_RECEIVER_ID);
+	/** Identité serveur pour les messages Cast, chargée une fois à la connexion. */
+	let castServerInfo = $state.raw<{
+		serverId: string | null;
+		serverVersion: string | null;
+		localAddress: string | null;
+	} | null>(null);
 	/** Conteneur du lecteur : cible du plein écran et des gestes. */
 	let playerShell = $state<HTMLElement | null>(null);
 	/** Épisode suivant résolu à l'avance, pour le bouton « suivant » de l'OSD. */
@@ -411,9 +433,13 @@
 		const user = await client.getCurrentUser();
 		// La référence lit `User.Configuration` (sous-titres, enchaînement) sur
 		// l'utilisateur ; ces préférences `userConfig` ne vivent pas en localStorage.
-		prefsStore.hydrateUserConfiguration(
-			(user.Configuration ?? {}) as Readonly<Record<string, unknown>>
-		);
+		const configuration = (user.Configuration ?? {}) as Readonly<Record<string, unknown>>;
+		prefsStore.hydrateUserConfiguration(configuration);
+		// Le receiver Jellyfin est choisi par l'utilisateur (`CastReceiverId`) ;
+		// le serveur renvoie `F007D354` (Stable) par défaut.
+		const receiver = configuration.CastReceiverId;
+		castReceiverId =
+			typeof receiver === 'string' && receiver.length > 0 ? receiver : DEFAULT_CAST_RECEIVER_ID;
 		currentPolicy = user.Policy ?? null;
 		return currentPolicy;
 	}
@@ -739,9 +765,140 @@
 		getPlaybackSession().claim('video');
 	}
 
+	// ---- Cast Chromecast (#40) ----
+	/** Contexte exact des messages du sender, lu au moment de l'envoi. */
+	function buildCastContext(): CastSenderContext {
+		const client = resolvedClient;
+		return {
+			userId: resolvedUserId ?? '',
+			deviceId: resolvedDeviceId ?? '',
+			accessToken: client?.accessToken ?? null,
+			serverAddress: client
+				? resolveCastServerAddress(client.baseUrl, castServerInfo?.localAddress ?? null)
+				: '',
+			serverId: castServerInfo?.serverId ?? null,
+			serverVersion: castServerInfo?.serverVersion ?? null,
+			maxBitrate: prefsStore.get(prefs.chromecastBitrate) ?? null
+		};
+	}
+
+	/**
+	 * `/System/Info/Public` n'est demandé qu'au premier cast : il fournit l'Id,
+	 * la version et `LocalAddress`, que la référence lit sur son client.
+	 */
+	async function ensureCastServerInfo(): Promise<void> {
+		if (castServerInfo) return;
+		const client = resolvedClient;
+		if (!client) {
+			castServerInfo = { serverId: null, serverVersion: null, localAddress: null };
+			return;
+		}
+
+		try {
+			const info = await client.getPublicSystemInfo();
+			castServerInfo = {
+				serverId: info.Id ?? null,
+				serverVersion: info.Version ?? null,
+				localAddress: info.LocalAddress ?? null
+			};
+		} catch {
+			castServerInfo = { serverId: null, serverVersion: null, localAddress: null };
+		}
+	}
+
+	/** Position locale à transmettre au receiver, en ticks. */
+	function castStartPosition(): number {
+		const fromMedia =
+			mediaElement !== null
+				? Math.round(mediaElement.currentTime * CAST_TICKS_PER_SECOND)
+				: 0;
+		return Math.max(0, currentReporter?.positionTicks || fromMedia || initialPositionTicks);
+	}
+
+	/**
+	 * Connexion réussie : la page envoie `PlayNow` avec le contexte et la
+	 * position locale. Le receiver négocie lui-même son URL de flux.
+	 */
+	async function startCast(): Promise<void> {
+		const controller = castController;
+		const current = item;
+		if (!controller || !current) return;
+
+		await ensureCastServerInfo();
+		controller.loadMedia({
+			items: [
+				{
+					Id: current.Id,
+					ServerId: current.ServerId ?? castServerInfo?.serverId ?? null,
+					Name: current.Name,
+					Type: current.Type,
+					MediaType: current.MediaType,
+					IsFolder: current.IsFolder
+				}
+			],
+			startPositionTicks: castStartPosition(),
+			mediaSourceId: decision?.mediaSourceId ?? null,
+			audioStreamIndex: decision?.audioIndex ?? null,
+			subtitleStreamIndex: decision?.subtitleIndex ?? null,
+			startIndex: 0
+		});
+	}
+
+	/**
+	 * Le receiver joue : il possède la lecture. La vidéo locale est démontée et
+	 * son reporter reçoit `Stopped` ; aucun contrôle reste actif en double.
+	 */
+	function enterCastMode(): void {
+		if (casting) return;
+
+		const position = castStartPosition();
+		casting = true;
+		castMenuOpen = true;
+		getPlaybackSession().claim('cast');
+
+		const reporter = currentReporter;
+		if (reporter) void reporter.stop(position);
+		status = 'stopped';
+	}
+
+	/** Retour au lecteur local à la position du receiver (arrêt ou session perdue). */
+	async function resumeAfterCast(positionTicks: number): Promise<void> {
+		const wasCasting = casting;
+		casting = false;
+		castMenuOpen = false;
+		getPlaybackSession().release('cast');
+
+		if (!wasCasting) return;
+
+		initialPositionTicks = Math.max(0, positionTicks);
+		activeStartTicks = positionTicks > 0 ? positionTicks : null;
+		await load();
+	}
+
+	function handleCastSnapshot(snapshot: CastSnapshot): void {
+		castDeviceName = snapshot.deviceName;
+		if (
+			snapshot.connection === 'connected' &&
+			snapshot.media !== 'none' &&
+			snapshot.media !== 'loading'
+		) {
+			enterCastMode();
+		}
+	}
+
+	function closeCastMenu(): void {
+		castMenuOpen = false;
+	}
+
 	// L'arbitre connaît la page tant qu'elle est montée, même avant lecture :
-	// une musique lancée pendant la négociation doit pouvoir l'arrêter.
-	$effect(() => getPlaybackSession().register('video', () => stopForAudio()));
+	// une musique lancée pendant la négociation doit pouvoir l'arrêter. Pendant
+	// un cast, c'est le receiver qui possède la sortie : ne pas rétrograder.
+	$effect(() =>
+		getPlaybackSession().register('video', () => {
+			if (casting) return;
+			stopForAudio();
+		})
+	);
 
 	// L'écran de veille (#42) a besoin de savoir si une vidéo joue réellement :
 	// `isPlayingVideo() && !paused()` dans la référence (screensavermanager.js:129).
@@ -806,39 +963,55 @@
 	onMount(() => {
 		void load();
 
-		const client = resolvedClient;
-		if (!client) return;
-
-		const player: SyncPlayPlayer = {
-			pause: () => mediaElement?.pause(),
-			unpause: () => {
-				void mediaElement?.play().catch(() => undefined);
-			},
-			seek: (positionTicks) => {
-				if (mediaElement) mediaElement.currentTime = positionTicks / TICKS_PER_MILLISECOND;
-			},
-			next: () => startNextEpisode(),
-			stop: () => closePlayer(),
-			getPositionTicks: () =>
-				Math.round((mediaElement?.currentTime ?? 0) * TICKS_PER_MILLISECOND),
-			isPlaying: () => Boolean(mediaElement && !mediaElement.paused && !mediaElement.ended)
-		};
-
-		const machine = new SyncPlayMachine({
-			transport: createSyncPlayTransport(client),
-			player
+		const cast = new CastController({
+			applicationId: () => castReceiverId,
+			getContext: buildCastContext,
+			isOnline: () => typeof navigator === 'undefined' || navigator.onLine !== false,
+			onSnapshot: handleCastSnapshot,
+			onDisconnect: (position, reason) => {
+				if (reason === 'receiver') void resumeAfterCast(position);
+			}
 		});
-		syncPlay = machine;
+		castController = cast;
+
+		const client = resolvedClient;
+		let machine: SyncPlayMachine | null = null;
+
+		if (client) {
+			const player: SyncPlayPlayer = {
+				pause: () => mediaElement?.pause(),
+				unpause: () => {
+					void mediaElement?.play().catch(() => undefined);
+				},
+				seek: (positionTicks) => {
+					if (mediaElement) mediaElement.currentTime = positionTicks / TICKS_PER_MILLISECOND;
+				},
+				next: () => startNextEpisode(),
+				stop: () => closePlayer(),
+				getPositionTicks: () =>
+					Math.round((mediaElement?.currentTime ?? 0) * TICKS_PER_MILLISECOND),
+				isPlaying: () => Boolean(mediaElement && !mediaElement.paused && !mediaElement.ended)
+			};
+
+			machine = new SyncPlayMachine({
+				transport: createSyncPlayTransport(client),
+				player
+			});
+			syncPlay = machine;
+		}
 
 		return () => {
-			machine.dispose();
+			machine?.dispose();
 			syncPlay = null;
+			cast.dispose();
+			castController = null;
 		};
 	});
 
 	onDestroy(() => {
 		getPlaybackSession().setVideoPlaying(false);
 		getPlaybackSession().release('video');
+		getPlaybackSession().release('cast');
 
 		const reporter = currentReporter;
 		if (reporter) void reporter.stop(reporter.positionTicks);
@@ -867,7 +1040,25 @@
 			/>
 		</div>
 	{:else if status === 'stopped'}
-		<div class="state-block" data-testid="video-stopped"></div>
+		<div class="state-block" data-testid="video-stopped">
+			{#if casting && !castMenuOpen}
+				<div class="cast-mode" data-testid="cast-mode">
+					<p class="cast-mode-text">
+						{i18n.t('App.CastActiveBanner', [
+							castDeviceName ?? i18n.t('App.CastDeviceGoogleCast')
+						])}
+					</p>
+					<button
+						type="button"
+						class="cast-mode-button"
+						data-testid="cast-reopen"
+						onclick={() => (castMenuOpen = true)}
+					>
+						{i18n.t('App.CastReopen')}
+					</button>
+				</div>
+			{/if}
+		</div>
 	{:else if decision && item}
 		<div class="player-shell" bind:this={playerShell} data-testid="player-shell">
 			{#if decision.mode === 'transcode'}
@@ -932,6 +1123,8 @@
 					onSelectAudio={(index) => void changeAudio(index)}
 					onSelectSubtitle={(index) => void changeSubtitle(index)}
 					onNextEpisode={startNextEpisode}
+					castActive={casting}
+					onCast={() => (castMenuOpen = true)}
 					onClose={closePlayer}
 				/>
 			{/if}
@@ -954,6 +1147,17 @@
 			{/if}
 		</div>
 	{/if}
+
+	<CastMenu
+		controller={castController}
+		open={castMenuOpen}
+		title={item?.Name ?? null}
+		seekBackSeconds={skipBackSeconds}
+		seekForwardSeconds={skipForwardSeconds}
+		onClose={closeCastMenu}
+		onConnect={startCast}
+		onStop={(position) => resumeAfterCast(position)}
+	/>
 
 	<StillWatchingDialog
 		open={stillWatchingOpen}
@@ -1005,6 +1209,35 @@
 	.state-block {
 		width: 100%;
 		padding: var(--space-32) var(--space-16);
+	}
+
+	.cast-mode {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--space-12);
+		text-align: center;
+	}
+
+	.cast-mode-text {
+		margin: 0;
+		color: var(--color-text-muted);
+	}
+
+	.cast-mode-button {
+		min-height: var(--control-min);
+		padding: var(--space-8) var(--space-16);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-sm);
+		background: var(--color-surface-raised);
+		color: var(--color-text);
+		font: inherit;
+		cursor: pointer;
+	}
+
+	.cast-mode-button:focus-visible {
+		outline: 3px solid var(--color-accent);
+		outline-offset: 2px;
 	}
 
 	/* Cible du plein écran et des gestes de l'OSD ; le média définit sa hauteur.

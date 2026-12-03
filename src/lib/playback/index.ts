@@ -316,3 +316,36 @@ export {
 	SYNC_PLAY_TICKS_PER_SECOND,
 	createSyncPlayTransport
 } from './syncplay-transport.js';
+
+export {
+	CAST_MESSAGE_NAMESPACE,
+	CAST_SDK_URL,
+	CAST_TICKS_PER_SECOND,
+	CastController,
+	CastNotConnectedError,
+	CastSdkLoadError,
+	DEFAULT_CAST_RECEIVER_ID,
+	buildCastMessage,
+	buildCastPlayMessage,
+	loadCastSdk,
+	resolveCastServerAddress,
+	type CastApi,
+	type CastConnectionState,
+	type CastControllerOptions,
+	type CastDisconnectReason,
+	type CastError,
+	type CastErrorKind,
+	type CastEvent,
+	type CastItemStub,
+	type CastMediaState,
+	type CastMediaStatus,
+	type CastMessage,
+	type CastPlayOptions,
+	type CastPlayerState,
+	type CastSdkLoadErrorKind,
+	type CastSdkState,
+	type CastSenderContext,
+	type CastSession,
+	type CastSnapshot,
+	type LoadCastSdkOptions
+} from './cast.js';

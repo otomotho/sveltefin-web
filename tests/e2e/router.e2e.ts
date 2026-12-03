@@ -52,11 +52,14 @@ test.describe('routeur hash', () => {
 	});
 
 	test('résout un paramètre de route et l’affiche', async ({ page }) => {
-		await page.goto('/web/#/dashboard/logs/server.log');
+		// `#/dashboard/logs/:file` est désormais un écran réel (#62) : le paramètre
+		// est vérifié sur une route encore en attente.
+		await page.goto('/web/#/dashboard/users/abc/profile');
 
 		const placeholder = page.getByTestId('dashboard-page');
-		await expect(placeholder).toHaveAttribute('data-route-id', 'dashboard-logs-file');
-		await expect(placeholder.getByText('file=server.log')).toBeVisible();
+		await expect(placeholder).toHaveAttribute('data-route-id', 'dashboard-users-tab');
+		await expect(placeholder.getByText('userId=abc')).toBeVisible();
+		await expect(placeholder.getByText('tab=profile')).toBeVisible();
 	});
 
 	test('résout l’index du dashboard', async ({ page }) => {

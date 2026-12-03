@@ -5,7 +5,6 @@ import { join } from 'node:path';
 import { createHtmlValidator, messagesOf } from '../helpers/html';
 import { signInWithFixture } from './session';
 
-const ORIGIN = 'http://127.0.0.1:4173';
 const SCREENSHOTS = join('qa', 'visual', 'logs');
 
 const LOG_NAME = 'log_20261203.log';

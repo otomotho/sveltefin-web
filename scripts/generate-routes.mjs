@@ -5,6 +5,10 @@
 //   node scripts/generate-routes.mjs           # écrit le fichier
 //   node scripts/generate-routes.mjs --check   # échoue si le fichier a dérivé
 //
+// Vérifie aussi la couverture des écrans (issue #124) : chaque route d'écran doit être
+// enregistrée dans `SCREEN_REGISTRY` (src/lib/router/screens.ts) ou déclarée dans
+// `SCREEN_PLACEHOLDERS`. `--check` échoue avec la liste des routes orphelines.
+//
 // Aucune dépendance : Node 22+ (fs, path, url).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -13,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const manifestPath = join(here, '..', 'src', 'lib', 'router', 'routes.manifest.json');
 const outputPath = join(here, '..', 'src', 'lib', 'router', 'routes.ts');
+const screensPath = join(here, '..', 'src', 'lib', 'router', 'screens.ts');
 
 const EXPECTED_SCREEN_COUNT = 65;
 const EXPECTED_AUXILIARY_COUNT = 3;
@@ -72,6 +77,87 @@ function assertRoute(route, section, index) {
 			if (!QUERY_TYPES.includes(type)) fail(`${label}.query.${key} a un type inconnu « ${type} »`);
 		}
 	}
+}
+
+// Couverture des écrans (issue #124) : chaque route du manifeste doit être soit dans
+// `SCREEN_REGISTRY` (écran livré), soit dans `SCREEN_PLACEHOLDERS` (rendu placeholder).
+//
+// `screens.ts` est lu sans l'exécuter (Node ne charge pas le TypeScript) : on extrait
+// les clés du registre et les chaînes du tableau, dans un format volontairement stable
+// (une entrée par ligne, indentation d'une tabulation).
+const REGISTRY_START = 'export const SCREEN_REGISTRY';
+const PLACEHOLDERS_START = 'export const SCREEN_PLACEHOLDERS';
+
+function failScreens(message) {
+	throw new Error(`screens.ts invalide : ${message}`);
+}
+
+function screenSection(source, startToken, openChar, endToken) {
+	const start = source.indexOf(startToken);
+	if (start === -1) failScreens(`section « ${startToken} » introuvable`);
+	const open = source.indexOf(openChar, start);
+	if (open === -1) failScreens(`ouverture de « ${startToken} » introuvable`);
+	const end = source.indexOf(endToken, open);
+	if (end === -1) failScreens(`fermeture de « ${startToken} » introuvable`);
+	return source.slice(open + 1, end);
+}
+
+function loadScreenCoverage() {
+	let source;
+	try {
+		source = readFileSync(screensPath, 'utf8');
+	} catch {
+		failScreens(`fichier introuvable (${screensPath})`);
+	}
+
+	const registryBlock = screenSection(source, REGISTRY_START, '{', '} as const satisfies');
+	const placeholdersBlock = screenSection(source, PLACEHOLDERS_START, '[', '] as const satisfies');
+
+	const registry = [...registryBlock.matchAll(/^\t([a-z][a-z0-9-]*):/gm)].map((match) => match[1]);
+	const placeholders = [...placeholdersBlock.matchAll(/^\t'([a-z][a-z0-9-]*)'/gm)].map(
+		(match) => match[1]
+	);
+
+	for (const [label, ids] of [
+		['SCREEN_REGISTRY', registry],
+		['SCREEN_PLACEHOLDERS', placeholders]
+	]) {
+		const duplicate = ids.find((id, index) => ids.indexOf(id) !== index);
+		if (duplicate) failScreens(`${label} répète « ${duplicate} »`);
+	}
+
+	return { registry, placeholders };
+}
+
+function checkScreenCoverage(manifest) {
+	const { registry, placeholders } = loadScreenCoverage();
+	const screenIds = new Set(manifest.screens.map((route) => route.id));
+
+	const unknown = [...registry, ...placeholders].filter((id) => !screenIds.has(id));
+	if (unknown.length > 0) {
+		failScreens(`identifiants absents du manifeste : ${unknown.join(', ')}`);
+	}
+
+	const both = registry.filter((id) => placeholders.includes(id));
+	if (both.length > 0) {
+		failScreens(`identifiants à la fois écran et placeholder : ${both.join(', ')}`);
+	}
+
+	const orphans = manifest.screens
+		.map((route) => route.id)
+		.filter((id) => !registry.includes(id) && !placeholders.includes(id));
+	if (orphans.length > 0) {
+		console.error('Routes d’écran sans entrée de registre ni placeholder :');
+		for (const id of orphans) console.error(`  - ${id}`);
+		console.error(
+			'Ajoute l’écran dans SCREEN_REGISTRY (src/lib/router/screens.ts) ou déclare-le dans SCREEN_PLACEHOLDERS.'
+		);
+		process.exit(1);
+	}
+
+	console.log(
+		`couverture des écrans : ${registry.length} livrés, ${placeholders.length} placeholders, ${manifest.screens.length} routes.`
+	);
 }
 
 function loadManifest() {
@@ -214,6 +300,7 @@ export const ROUTE_COUNT = ROUTES.length;
 }
 
 const manifest = loadManifest();
+checkScreenCoverage(manifest);
 const rendered = render(manifest);
 
 if (process.argv.includes('--check')) {

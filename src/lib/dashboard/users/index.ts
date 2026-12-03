@@ -1,0 +1,47 @@
+// Point d'entrée des écrans utilisateurs du dashboard (#56).
+
+export {
+	accessFormFromPolicy,
+	administratorCount,
+	applyAccessForm,
+	applyParentalForm,
+	applyProfileForm,
+	canDeleteUser,
+	canDemoteAdministrator,
+	DEFAULT_USER_TAB,
+	filterUsers,
+	formatBitrateLimit,
+	formatLastSeen,
+	groupParentalRatings,
+	isAdministrator,
+	isLastAdministrator,
+	isUserTab,
+	parentalFormFromPolicy,
+	parseBitrateLimit,
+	parseUserTab,
+	passwordChangePayload,
+	passwordResetPayload,
+	profileFormFromUser,
+	resolveMaxRatingIndex,
+	SCHEDULE_DAYS,
+	UNRATED_ITEM_OPTIONS,
+	USER_TAB_LABEL_KEYS,
+	USER_TABS,
+	userTabHref,
+	validatePasswordChange,
+	type AccessForm,
+	type ParentalForm,
+	type PasswordValidation,
+	type ProfileForm,
+	type UserTab
+} from './model.js';
+export {
+	createUsersStore,
+	UsersStore,
+	type AddUserDraft,
+	type CreateUserAccess,
+	type CreateUserResult,
+	type CreateUsersStoreOptions,
+	type RemoveUserResult,
+	type UsersStatus
+} from './store.svelte.js';

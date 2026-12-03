@@ -127,6 +127,9 @@ describe('page des appareils', () => {
 		const row = await view.findByRole('row', { name: /Salon/ });
 		expect(within(row).getByText('Jellyfin Web 10.11.0')).toBeInTheDocument();
 		expect(within(row).getByText('Alice')).toBeInTheDocument();
+		const avatar = within(row).getByTestId('user-avatar');
+		expect(avatar.getAttribute('style')).toContain('--avatar-size: 28px');
+		expect(within(row).getByTestId('user-avatar-initials')).toHaveTextContent('A');
 		const time = row.querySelector('time');
 		expect(time).toHaveAttribute('datetime', '2026-12-03T10:00:00.0000000Z');
 

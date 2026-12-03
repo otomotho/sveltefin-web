@@ -4,7 +4,6 @@ import type { DeviceInfoDto } from '#lib/api/index.js';
 import {
 	DEVICES_PAGE_SIZE,
 	deviceApp,
-	deviceInitial,
 	deviceDisplayName,
 	filterDevices,
 	hasNameChanged,
@@ -80,11 +79,5 @@ describe('modèle des appareils', () => {
 		expect(pageRange(0, 3, 120)).toEqual({ start: 1, end: 3 });
 		expect(pageRange(25, 3, 120)).toEqual({ start: 26, end: 28 });
 		expect(pageRange(0, 0, 0)).toEqual({ start: 0, end: 0 });
-	});
-
-	it('replie un nom absent sur l’initiale de secours', () => {
-		expect(deviceInitial('Alice')).toBe('A');
-		expect(deviceInitial('')).toBe('?');
-		expect(deviceInitial(undefined)).toBe('?');
 	});
 });

@@ -122,12 +122,6 @@ export function formatDeviceDate(value: string | undefined, locale: string): str
 	}).format(date);
 }
 
-/** Initiale de secours pour l'avatar de l'utilisateur. */
-export function deviceInitial(name: string | undefined): string {
-	const initial = name?.trim().charAt(0);
-	return initial ? initial.toLocaleUpperCase() : '?';
-}
-
 /** L'appareil courant ne peut pas être supprimé (action désactivée). */
 export function isCurrentDevice(device: DeviceInfoDto, currentDeviceId: string | null): boolean {
 	return Boolean(currentDeviceId && device.Id && device.Id === currentDeviceId);

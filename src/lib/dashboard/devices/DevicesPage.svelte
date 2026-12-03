@@ -2,9 +2,10 @@
 	/* eslint-disable svelte/no-navigation-without-resolve -- liens hash du routeur de la référence */
 	import { onDestroy, onMount, untrack } from 'svelte';
 
-	import type { DeviceInfoDto, JellyfinApiClient } from '#lib/api/index.js';
+	import type { DeviceInfoDto, JellyfinApiClient, UserDto } from '#lib/api/index.js';
 	import DashboardShell from '#lib/dashboard/DashboardShell.svelte';
 	import ConfirmDialog from '#lib/dashboard/plugins/ConfirmDialog.svelte';
+	import UserAvatar from '#lib/dashboard/users/UserAvatar.svelte';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 	import type { MatchedResolution } from '#lib/router/match.js';
 	import { getSessionStore } from '#lib/session/session.svelte.js';
@@ -17,7 +18,6 @@
 		DEVICES_PAGE_SIZE,
 		EMPTY_DEVICE_FILTERS,
 		deviceApp,
-		deviceInitial,
 		deviceDisplayName,
 		filterDevices,
 		formatDeviceDate,
@@ -41,11 +41,13 @@
 	const i18n = getI18nStore();
 	const session = getSessionStore();
 
+	const resolvedClient = untrack(() =>
+		clientProp !== undefined ? clientProp : resolveDevicesClient()
+	);
 	const store = untrack(() => {
-		const client = clientProp !== undefined ? clientProp : resolveDevicesClient();
 		const currentDeviceId =
 			currentDeviceIdProp !== undefined ? currentDeviceIdProp : session.deviceId;
-		return createDevicesStore({ client, currentDeviceId });
+		return createDevicesStore({ client: resolvedClient, currentDeviceId });
 	});
 
 	let filters = $state<DeviceFilters>({ ...EMPTY_DEVICE_FILTERS });
@@ -132,6 +134,12 @@
 
 	function userProfileHref(device: DeviceInfoDto): string {
 		return `#/dashboard/users/${device.LastUserId}/profile`;
+	}
+
+	/** Utilisateur complet si `getUsers` le connaît, sinon le minimum DTO. */
+	function avatarUser(device: DeviceInfoDto): UserDto {
+		const known = device.LastUserId ? store.usersById[device.LastUserId] : undefined;
+		return known ?? { Id: device.LastUserId ?? undefined, Name: device.LastUserName };
 	}
 </script>
 
@@ -386,16 +394,12 @@
 													href={userProfileHref(device)}
 													aria-label={i18n.t('App.DevicesUserProfile', [device.LastUserName])}
 												>
-													<span class="avatar" aria-hidden="true">
-														{deviceInitial(device.LastUserName)}
-													</span>
+													<UserAvatar user={avatarUser(device)} client={resolvedClient} size={28} />
 													<span class="user-name">{device.LastUserName}</span>
 												</a>
 											{:else}
 												<span class="user">
-													<span class="avatar" aria-hidden="true">
-														{deviceInitial(device.LastUserName)}
-													</span>
+													<UserAvatar user={avatarUser(device)} client={resolvedClient} size={28} />
 													<span class="user-name">{device.LastUserName}</span>
 												</span>
 											{/if}
@@ -851,19 +855,6 @@
 
 	.user:hover .user-name {
 		text-decoration: underline;
-	}
-
-	.avatar {
-		display: inline-grid;
-		place-items: center;
-		flex: none;
-		width: 28px;
-		height: 28px;
-		border-radius: 50%;
-		background: var(--color-accent-soft);
-		color: var(--color-accent-text);
-		font-size: var(--font-size-12);
-		font-weight: var(--font-weight-bold);
 	}
 
 	.user-name {

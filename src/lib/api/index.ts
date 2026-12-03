@@ -10,7 +10,8 @@ export {
 	type ApiRequestOptions,
 	type ApiRetryOptions,
 	type CreateApiClientOptions,
-	type JellyfinApiClient
+	type JellyfinApiClient,
+	type PlaybackProgressReport
 } from './client.js';
 export { ApiRequestError, isApiError, normalizeApiError, type ApiErrorKind } from './errors.js';
 export { fetchLocalJson, type FetchLocalJsonOptions } from './local.js';
@@ -61,6 +62,10 @@ export type {
 	PlaybackErrorCode,
 	PlaybackInfoDto,
 	PlaybackInfoResponse,
+	PlaybackProgressInfo,
+	PlaybackStartInfo,
+	PlaybackStopInfo,
+	PlayMethod,
 	ProfileCondition,
 	QueryFilters,
 	QueryFiltersLegacy,

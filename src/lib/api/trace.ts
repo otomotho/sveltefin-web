@@ -25,7 +25,7 @@ export interface ApiTraceEntry {
 
 export type ApiTraceSink = (entry: ApiTraceEntry) => void;
 
-const SENSITIVE_KEY = /token|api[_-]?key|password|secret/i;
+const SENSITIVE_KEY = /token|api[_-]?key|password|secret|positionticks/i;
 
 function toQueryValue(value: unknown): ApiTraceQueryValue | undefined {
 	if (value === undefined || value === null) return undefined;

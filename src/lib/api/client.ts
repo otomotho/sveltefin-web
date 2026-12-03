@@ -23,6 +23,9 @@ import type {
 	LocalizationOption,
 	PlaybackInfoResponse,
 	PlaybackInfoDto,
+	PlaybackProgressInfo,
+	PlaybackStartInfo,
+	PlaybackStopInfo,
 	PublicSystemInfo,
 	QueryFilters,
 	QueryFiltersLegacy,
@@ -111,6 +114,14 @@ export interface CreateApiClientOptions {
 
 export interface ApiRequestOptions {
 	readonly signal?: AbortSignal;
+}
+
+/**
+ * `PlaybackProgressInfo` du SDK 1.0.2 ne déclare pas `EventName`, alors que le
+ * serveur l'accepte (`pause`, `unpause`, `seek`, `timeupdate`). Additif local.
+ */
+export interface PlaybackProgressReport extends PlaybackProgressInfo {
+	readonly EventName?: string;
 }
 
 export interface JellyfinApiClient {
@@ -335,6 +346,22 @@ export interface JellyfinApiClient {
 		datePlayed?: string,
 		options?: ApiRequestOptions
 	): Promise<UserItemDataDto>;
+	/**
+	 * `POST /Sessions/Playing` — démarrage de lecture (#36).
+	 * La position et les métadonnées voyagent dans le corps, jamais dans la
+	 * query : la trace ne peut donc pas les exposer.
+	 */
+	reportPlaybackStart(info: PlaybackStartInfo, options?: ApiRequestOptions): Promise<void>;
+	/** `POST /Sessions/Playing/Progress` — progression et changements d'état. */
+	reportPlaybackProgress(
+		info: PlaybackProgressReport,
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/**
+	 * `POST /Sessions/Playing/Stopped` — arrêt avec `PositionTicks`.
+	 * C'est le serveur qui en déduit la reprise et le statut « vu ».
+	 */
+	reportPlaybackStopped(info: PlaybackStopInfo, options?: ApiRequestOptions): Promise<void>;
 	/**
 	 * `GET /Startup/Configuration` — configuration du premier lancement.
 	 * Ces endpoints sont publics tant que l'assistant n'est pas terminé ; le
@@ -1036,11 +1063,50 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 							? getUserDataApi(api).markPlayedItem({ itemId, userId, datePlayed }, { signal })
 							: getUserDataApi(api).markUnplayedItem({ itemId, userId }, { signal })
 				},
-				requestOptions
-			);
-		},
+					requestOptions
+				);
+			},
 
-		getStartupConfiguration(requestOptions) {
+			reportPlaybackStart(info, requestOptions) {
+				return run(
+					{
+						method: 'POST',
+						path: '/Sessions/Playing',
+						send: (signal) =>
+							getSessionApi(api).reportPlaybackStart({ playbackStartInfo: info }, { signal })
+					},
+					requestOptions
+				);
+			},
+
+			reportPlaybackProgress(info, requestOptions) {
+				return run(
+					{
+						method: 'POST',
+						path: '/Sessions/Playing/Progress',
+						send: (signal) =>
+							getSessionApi(api).reportPlaybackProgress(
+								{ playbackProgressInfo: info },
+								{ signal }
+							)
+					},
+					requestOptions
+				);
+			},
+
+			reportPlaybackStopped(info, requestOptions) {
+				return run(
+					{
+						method: 'POST',
+						path: '/Sessions/Playing/Stopped',
+						send: (signal) =>
+							getSessionApi(api).reportPlaybackStopped({ playbackStopInfo: info }, { signal })
+					},
+					requestOptions
+				);
+			},
+
+			getStartupConfiguration(requestOptions) {
 			return run(
 				{
 					method: 'GET',

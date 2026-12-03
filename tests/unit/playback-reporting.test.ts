@@ -9,13 +9,13 @@ import {
 	playedThresholdReached,
 	secondsToTicks,
 	type PlaybackReporterClient,
-	type PlaybackProgressInfo,
+	type PlaybackProgressReport,
 	type ProgressScheduler
 } from '#lib/playback/index.js';
 
 interface Recorded {
 	method: 'start' | 'progress' | 'stopped';
-	info: PlaybackStartInfo | PlaybackProgressInfo | PlaybackStopInfo;
+	info: PlaybackStartInfo | PlaybackProgressReport | PlaybackStopInfo;
 }
 
 function recordingClient(): PlaybackReporterClient & { calls: Recorded[] } {
@@ -249,7 +249,7 @@ describe('attachement au média — événements comme la référence', () => {
 
 		const events = client.calls
 			.filter((call) => call.method === 'progress')
-			.map((call) => (call.info as PlaybackProgressInfo).EventName);
+			.map((call) => (call.info as PlaybackProgressReport).EventName);
 		expect(events).toEqual(['pause', 'unpause', 'seek']);
 		expect(client.calls[0]!.method).toBe('start');
 

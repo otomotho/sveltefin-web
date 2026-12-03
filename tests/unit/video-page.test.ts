@@ -121,10 +121,10 @@ function useApi(options: {
 			recorded.playbackInfo.push((await request.json()) as Record<string, unknown>);
 			return HttpResponse.json(options.playbackInfo ?? directResponse());
 		}),
-		http.get(
-			`${JELLYFIN_ORIGIN}/Shows/:seriesId/Episodes`,
-			() => HttpResponse.json({ Items: options.episodes ?? [], TotalRecordCount: 0 })
-		),
+		http.get(`${JELLYFIN_ORIGIN}/Shows/:seriesId/Episodes`, ({ request }) => {
+			recorded.requests.push(request.url);
+			return HttpResponse.json({ Items: options.episodes ?? [], TotalRecordCount: 0 });
+		}),
 		http.post(`${JELLYFIN_ORIGIN}/Sessions/Playing`, recordSession('/Sessions/Playing')),
 		http.post(
 			`${JELLYFIN_ORIGIN}/Sessions/Playing/Progress`,
@@ -260,7 +260,7 @@ const EPISODE_1: BaseItemDto = {
 	ParentIndexNumber: 1,
 	IndexNumber: 1,
 	RunTimeTicks: 12_000_000_000,
-	UserData: { PlaybackPositionTicks: 0, Played: false }
+	UserData: { PlaybackPositionTicks: 0, Played: false, Key: 'episode-1' }
 };
 
 const EPISODE_2: BaseItemDto = {
@@ -273,7 +273,7 @@ const EPISODE_2: BaseItemDto = {
 	ParentIndexNumber: 1,
 	IndexNumber: 2,
 	RunTimeTicks: 12_000_000_000,
-	UserData: { PlaybackPositionTicks: 0, Played: false }
+	UserData: { PlaybackPositionTicks: 0, Played: false, Key: 'episode-2' }
 };
 
 function renderPageWithPrefs(
@@ -299,7 +299,10 @@ describe('page vidéo — reprise et reporting (#36)', () => {
 	it('reprend à UserData.PlaybackPositionTicks quand la query n’impose rien', async () => {
 		const resumeTicks = 10_800_000_000; // 45 % de 24 s
 		const recorded = useApi({
-			item: { ...item, UserData: { ...item.UserData, PlaybackPositionTicks: resumeTicks } }
+			item: {
+				...item,
+				UserData: { PlaybackPositionTicks: resumeTicks, Played: false, Key: ITEM_ID }
+			}
 		});
 		const view = await renderPage();
 
@@ -314,7 +317,11 @@ describe('page vidéo — reprise et reporting (#36)', () => {
 		const recorded = useApi({
 			item: {
 				...item,
-				UserData: { ...item.UserData, PlaybackPositionTicks: 10_800_000_000 }
+				UserData: {
+					PlaybackPositionTicks: 10_800_000_000,
+					Played: false,
+					Key: ITEM_ID
+				}
 			}
 		});
 		await renderPage({ startPositionTicks: 3_000_000_000 });

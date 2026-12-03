@@ -4,6 +4,11 @@
 
 	import { resolveDirectPlayback } from './direct.js';
 	import type { PlaybackDecision } from './decision.js';
+	import {
+		attachPlaybackReporting,
+		PlaybackReporter,
+		type PlaybackReportingConfig
+	} from './reporting.js';
 
 	type MediaKind = 'video' | 'audio';
 
@@ -11,7 +16,8 @@
 		decision,
 		kind = 'video',
 		autoplay = true,
-		startPositionTicks = undefined
+		startPositionTicks = undefined,
+		reporting = null
 	}: {
 		decision: PlaybackDecision;
 		/** Balise native à monter ; `video` par défaut. */
@@ -20,6 +26,8 @@
 		autoplay?: boolean;
 		/** Position de reprise en ticks Jellyfin (100 ns). */
 		startPositionTicks?: number | null;
+		/** Reporting `Sessions/Playing*` (#36) ; absent en test unitaire. */
+		reporting?: PlaybackReportingConfig | null;
 	} = $props();
 
 	const i18n = getI18nStore();
@@ -32,6 +40,19 @@
 	let attempt = $state(0);
 	/** Dernière source montée : une nouvelle décision repart d'un état propre. */
 	let loadedSrc: string | null = null;
+	let mediaElement = $state<HTMLMediaElement | null>(null);
+
+	// Un reporter par élément : le démontage/remplacement envoie `Stopped` avec
+	// la position courante et coupe le timer (#36).
+	$effect(() => {
+		const element = mediaElement;
+		const config = reporting;
+		if (!element || !config) return;
+
+		const reporter = new PlaybackReporter(config);
+
+		return attachPlaybackReporting(element, reporter, { onEnded: config.onEnded });
+	});
 
 	const label = $derived(
 		kind === 'audio' ? i18n.t('App.PlaybackAudioLabel') : i18n.t('App.PlaybackVideoLabel')
@@ -112,6 +133,7 @@
 		{#key `${source.src}#${attempt}`}
 			<svelte:element
 				this={kind}
+				bind:this={mediaElement}
 				data-testid="direct-media"
 				class="media"
 				src={source.src}

@@ -147,7 +147,8 @@ async function injectCastSdk(options: LoadCastSdkOptions): Promise<CastApi> {
 
 	if (!doc || !win) throw new CastSdkLoadError('unavailable');
 
-	const existing = win.chrome?.cast;
+	const browser = win;
+	const existing = browser.chrome?.cast;
 	if (existing) {
 		if (existing.isAvailable === false) throw new CastSdkLoadError('unavailable');
 		return existing;
@@ -185,17 +186,17 @@ async function injectCastSdk(options: LoadCastSdkOptions): Promise<CastApi> {
 			settled = true;
 			cleanup();
 			script.remove();
-			delete win.__onGCastApiAvailable;
+			delete browser.__onGCastApiAvailable;
 			reject(new CastSdkLoadError(kind));
 		}
 
 		// Contrat du SDK : le script appelle ce callback quand l'API est prête.
-		win.__onGCastApiAvailable = (available: boolean): void => {
+		browser.__onGCastApiAvailable = (available: boolean): void => {
 			if (!available) {
 				fail('unavailable');
 				return;
 			}
-			const api = win.chrome?.cast;
+			const api = browser.chrome?.cast;
 			if (api) succeed(api);
 			else fail('unavailable');
 		};
@@ -203,7 +204,7 @@ async function injectCastSdk(options: LoadCastSdkOptions): Promise<CastApi> {
 		script.addEventListener('error', onError);
 		// Certains navigateurs posent `chrome.cast` sans invoquer le callback.
 		script.addEventListener('load', () => {
-			const api = win.chrome?.cast;
+			const api = browser.chrome?.cast;
 			if (api) succeed(api);
 		});
 

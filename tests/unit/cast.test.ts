@@ -11,6 +11,7 @@ import {
 	resolveCastServerAddress,
 	type CastApi,
 	type CastEvent,
+	type CastItemStub,
 	type CastMediaStatus,
 	type CastSenderContext,
 	type CastSession
@@ -45,12 +46,7 @@ class FakeSession implements CastSession {
 		this.media = media;
 	}
 
-	sendMessage(
-		namespace: string,
-		message: string,
-		onSuccess?: () => void,
-		_onError?: (error?: unknown) => void
-	): void {
+	sendMessage(namespace: string, message: string, onSuccess?: () => void): void {
 		this.sent.push({ namespace, message: JSON.parse(message) as Record<string, unknown> });
 		onSuccess?.();
 	}
@@ -67,7 +63,7 @@ class FakeSession implements CastSession {
 		this.#updateListeners.push(listener);
 	}
 
-	stop(onSuccess?: () => void, _onError?: (error?: unknown) => void): void {
+	stop(onSuccess?: () => void): void {
 		this.stopped = true;
 		this.emitAlive(false);
 		onSuccess?.();
@@ -137,11 +133,7 @@ class FakeCastApi {
 		this.session = session;
 	}
 
-	initialize(
-		apiConfig: unknown,
-		onSuccess: () => void,
-		_onError: (error?: unknown) => void
-	): void {
+	initialize(apiConfig: unknown, onSuccess: () => void): void {
 		this.initializeCalls += 1;
 		this.config = apiConfig as FakeApiConfig;
 		onSuccess();
@@ -350,7 +342,7 @@ describe('cast — connexion et messages de la référence', () => {
 					// Champs que la référence retire explicitement du stub.
 					RunTimeTicks: 24_000_000_000,
 					UserData: { Played: false }
-				}
+				} as CastItemStub & Record<string, unknown>
 			],
 			startPositionTicks: 125_000_000,
 			mediaSourceId: 'ms-1',

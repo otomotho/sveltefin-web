@@ -144,7 +144,7 @@
 
 {#if open}
 	<div class="cast-backdrop">
-		<section
+		<div
 			class="cast-panel"
 			role="dialog"
 			aria-modal="true"
@@ -301,7 +301,7 @@
 					<p class="help">{i18n.t('App.CastNoDevicesHelp')}</p>
 				</div>
 			{/if}
-		</section>
+		</div>
 	</div>
 {/if}
 

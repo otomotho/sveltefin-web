@@ -174,7 +174,9 @@ describe('CastMenu — états honnêtes sans matériel', () => {
 				title: 'Harbor Lights',
 				seekBackSeconds: 10,
 				seekForwardSeconds: 30,
-				onStop: (positionTicks: number) => stopped.push(positionTicks)
+				onStop: (positionTicks: number) => {
+					stopped.push(positionTicks);
+				}
 			}
 		});
 

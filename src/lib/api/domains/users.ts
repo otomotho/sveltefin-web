@@ -1,0 +1,196 @@
+/**
+ * Domaine « utilisateurs » : comptes, politiques, mots de passe, image et
+ * fournisseurs d'authentification.
+ */
+import type {
+	NameIdPair,
+	UpdateUserPassword,
+	UserDto,
+	UserPolicy
+} from '@jellyfin/sdk/lib/generated-client/models';
+import {
+	getAuthenticationApi,
+	getImageApi,
+	getUserApi
+} from '@jellyfin/sdk/lib/utils/api/index.js';
+import type { ApiContext, ApiRequestOptions } from '../types.js';
+import { encodeSegment } from '../types.js';
+
+export interface CreateUserRequest {
+	/** Nom du compte (`CreateUserByName.Name`). */
+	readonly name: string;
+	/** Mot de passe initial ; vide/absent laisse le compte sans mot de passe. */
+	readonly password?: string;
+}
+
+export interface UsersDomain {
+	/**
+	 * `GET /Users` — comptes du serveur (administrateur uniquement). Sert au
+	 * sélecteur d'utilisateur de l'autorisation QuickConnect.
+	 */
+	getUsers(options?: ApiRequestOptions): Promise<UserDto[]>;
+	/** `GET /Users/{id}` — un compte, politique et configuration incluses. */
+	getUser(userId: string, options?: ApiRequestOptions): Promise<UserDto>;
+	/**
+	 * `POST /Users/New` — crée un compte par nom (#56). Le serveur applique sa
+	 * politique par défaut ; l'écran d'ajout envoie ensuite une politique.
+	 */
+	createUser(request: CreateUserRequest, options?: ApiRequestOptions): Promise<UserDto>;
+	/** `DELETE /Users/{id}` — supprime un compte (le serveur refuse le dernier admin). */
+	deleteUser(userId: string, options?: ApiRequestOptions): Promise<void>;
+	/** `POST /Users/{id}` — renomme/met à jour le `UserDto` complet. */
+	updateUser(userId: string, userDto: UserDto, options?: ApiRequestOptions): Promise<void>;
+	/** `POST /Users/{id}/Policy` — remplace la politique d'accès du compte. */
+	updateUserPolicy(
+		userId: string,
+		userPolicy: UserPolicy,
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/**
+	 * `POST /Users/{id}/Password` — change (`CurrentPw`/`NewPw`) ou réinitialise
+	 * (`ResetPassword: true`) le mot de passe, même corps que `UserPasswordForm`.
+	 */
+	updateUserPassword(
+		userId: string,
+		password: UpdateUserPassword,
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/**
+	 * URL de l'image primaire d'un compte, construite par le SDK (`ImageUrlsApi`)
+	 * pour que l'écran n'ait jamais à assembler un chemin. Même comportement que
+	 * `getUserImageUrl` de la référence : `undefined` sans identifiant.
+	 */
+	getUserImageUrl(user: UserDto, params?: { readonly width?: number }): string | undefined;
+	/** `GET /Auth/Providers` — fournisseurs d'authentification installés. */
+	getAuthProviders(options?: ApiRequestOptions): Promise<NameIdPair[]>;
+	/** `GET /Auth/PasswordResetProviders` — fournisseurs de réinitialisation. */
+	getPasswordResetProviders(options?: ApiRequestOptions): Promise<NameIdPair[]>;
+}
+
+export function createUsersDomain({ api, run }: ApiContext): UsersDomain {
+	return {
+		getUsers(requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/Users',
+					send: (signal) => getUserApi(api).getUsers({}, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getUser(userId, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: `/Users/${encodeSegment(userId)}`,
+					send: (signal) => getUserApi(api).getUserById({ userId }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		createUser(request, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/Users/New',
+					send: (signal) =>
+						getUserApi(api).createUserByName(
+							{
+								createUserByName: {
+									Name: request.name,
+									Password: request.password || null
+								}
+							},
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+		},
+
+		deleteUser(userId, requestOptions) {
+			return run(
+				{
+					method: 'DELETE',
+					path: `/Users/${encodeSegment(userId)}`,
+					send: (signal) => getUserApi(api).deleteUser({ userId }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		updateUser(userId, userDto, requestOptions) {
+			const query = { userId };
+
+			return run(
+				{
+					method: 'POST',
+					// Le SDK 1.0.2 envoie `POST /Users?userId=…` (paramètre de query,
+					// comme la référence) et non `POST /Users/{id}`.
+					path: '/Users',
+					query,
+					send: (signal) => getUserApi(api).updateUser({ userId, userDto }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		updateUserPolicy(userId, userPolicy, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: `/Users/${encodeSegment(userId)}/Policy`,
+					send: (signal) => getUserApi(api).updateUserPolicy({ userId, userPolicy }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		updateUserPassword(userId, password, requestOptions) {
+			const query = { userId };
+
+			return run(
+				{
+					method: 'POST',
+					// Idem : `POST /Users/Password?userId=…` dans le SDK 1.0.2.
+					path: '/Users/Password',
+					query,
+					send: (signal) =>
+						getUserApi(api).updateUserPassword({ userId, updateUserPassword: password }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getUserImageUrl(user, params = {}) {
+			return getImageApi(api).getUserImageUrl(user, params);
+		},
+
+		getAuthProviders(requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/Auth/Providers',
+					send: (signal) => getAuthenticationApi(api).getAuthProviders({ signal })
+				},
+				requestOptions
+			);
+		},
+
+		getPasswordResetProviders(requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/Auth/PasswordResetProviders',
+					send: (signal) => getAuthenticationApi(api).getPasswordResetProviders({ signal })
+				},
+				requestOptions
+			);
+		}
+	};
+}
+
+export type { NameIdPair, UpdateUserPassword, UserDto, UserPolicy };

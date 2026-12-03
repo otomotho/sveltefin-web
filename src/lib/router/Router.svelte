@@ -5,9 +5,10 @@
 
 	import FallbackPlaceholder from './FallbackPlaceholder.svelte';
 	import RoutePlaceholder from './RoutePlaceholder.svelte';
+	import ScreenHost from './ScreenHost.svelte';
 	import ScrollRestore from './ScrollRestore.svelte';
 	import { resolveLocation, type Resolution } from './match.js';
-	import { getScreenEntry, renderScreen } from './screens.js';
+	import { getScreenEntry } from './screens.js';
 	import { ScrollMemory } from './scroll.js';
 
 	const scrollMemory = new ScrollMemory();
@@ -79,15 +80,10 @@
 		{:else if resolution.kind === 'route'}
 			{@const screen = getScreenEntry(resolution.route.id)}
 			{#if screen}
-				<!-- Écran enregistré dans `screens.ts` : chargement à la demande, puis rendu
-				     avec les props dérivées de la résolution. Ajouter un écran ne touche pas
-				     ce fichier. -->
-				{#await screen.load() then loaded}
-					{@const Screen = renderScreen(loaded)}
-					{@const screenProps = screen.props?.({ resolution }) ?? {}}
-					<Screen {...screenProps} />
-					<ScrollRestore y={scrollTarget} />
-				{/await}
+				<!-- Écran enregistré dans `screens.ts` : chargement à la demande, attente,
+				     erreur et reprise gérées par `ScreenHost`. Ajouter un écran ne touche
+				     pas ce fichier. -->
+				<ScreenHost entry={screen} {resolution} {scrollTarget} />
 			{:else}
 				<!-- Placeholder explicite : route d'écran pas encore livrée (`SCREEN_PLACEHOLDERS`)
 				     ou route auxiliaire non-écran (`dashboard`, `metadata`, `configurationpage`).

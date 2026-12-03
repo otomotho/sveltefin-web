@@ -64,8 +64,30 @@ export function parsePublicServerInfo(raw: unknown): PublicServerInfo | null {
 
 export type ServerProbe = (url: string) => Promise<unknown>;
 
+// Ni Axios ni les navigateurs n'exposent un code TLS normalisé dans tous les cas :
+// la cause (`self-signed certificate`, `CERT_HAS_EXPIRED`, …) et le code Node
+// (`ERR_CERT_AUTHORITY_INVALID`, `UNABLE_TO_VERIFY_LEAF_SIGNATURE`, …) sont les
+// seuls signaux stables.
+const CERTIFICATE_PATTERN = /certificate|certificat|CERT_|ERR_CERT|self[- ]signed|\bSSL\b|\bTLS\b/i;
+
+function certificateText(caught: unknown): string {
+	if (isApiError(caught)) return `${caught.causeText ?? ''} ${caught.message}`;
+	if (caught instanceof Error) {
+		const code = (caught as Error & { code?: unknown }).code;
+		return `${typeof code === 'string' ? code : ''} ${caught.message}`;
+	}
+
+	return '';
+}
+
+/** Un refus de certificat TLS, distinct d'un hôte injoignable (DNS, timeout…). */
+export function isCertificateFailure(caught: unknown): boolean {
+	return CERTIFICATE_PATTERN.test(certificateText(caught));
+}
+
 function toValidationError(caught: unknown, url: string): ServerValidationError {
 	if (caught instanceof ServerValidationError) return caught;
+	if (isCertificateFailure(caught)) return new ServerValidationError('certificate', url);
 
 	if (isApiError(caught)) {
 		const status = caught.status;

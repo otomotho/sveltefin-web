@@ -57,6 +57,8 @@ export const SCREEN_REGISTRY = {
 		load: () => import('#lib/login/LoginPage.svelte'),
 		props: ({ resolution }) => ({ query: Object.fromEntries(resolution.rawQuery.entries()) })
 	},
+	addserver: { load: () => import('#lib/servers/AddServerPage.svelte') },
+	selectserver: { load: () => import('#lib/servers/SelectServerPage.svelte') },
 	home: { load: () => import('#lib/home/HomePage.svelte') },
 	homevideos: mediaGrid('homevideos'),
 	movies: mediaGrid('movies'),
@@ -98,8 +100,6 @@ export const SCREEN_REGISTRY = {
  */
 export const SCREEN_PLACEHOLDERS = [
 	'forgotpassword',
-	'addserver',
-	'selectserver',
 	'forgotpasswordpin',
 	'livetv',
 	'mypreferencesdisplay',

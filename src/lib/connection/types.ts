@@ -70,7 +70,7 @@ export interface ServerCandidate {
 
 /** Motifs d'échec distincts, décidables sans lire le message. */
 export type ConnectionFailureKind =
-	'unreachable' | 'not-jellyfin' | 'version-too-old' | 'id-mismatch';
+	'unreachable' | 'not-jellyfin' | 'version-too-old' | 'id-mismatch' | 'certificate';
 
 export class ServerValidationError extends Error {
 	readonly kind: ConnectionFailureKind;
@@ -105,6 +105,8 @@ function describeFailure(kind: ConnectionFailureKind, url: string, version?: str
 			return `Version Jellyfin trop ancienne (${version ?? 'inconnue'}) sur ${url}`;
 		case 'id-mismatch':
 			return `L'identifiant du serveur ne correspond pas à ${url}`;
+		case 'certificate':
+			return `Le certificat TLS de ${url} n'est pas reconnu`;
 	}
 }
 

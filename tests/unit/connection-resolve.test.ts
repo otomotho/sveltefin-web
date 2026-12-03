@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test';
 import { MINIMUM_VERSION } from '@jellyfin/sdk/lib/versions';
 import { http, HttpResponse } from 'msw';
+import { ApiRequestError } from '../../src/lib/api/index.js';
 import {
 	ConnectionMode,
 	MIN_SERVER_VERSION,
@@ -203,6 +204,38 @@ describe('résolution — erreurs de validation distinctes', () => {
 		]);
 		expect(result.failures[3].error).toBeInstanceOf(ServerValidationError);
 		expect(result.failures[3].error.version).toBe('10.9.9');
+	});
+
+	it('classe un refus de certificat TLS comme certificate, pas unreachable', async () => {
+		const certificateProbe = () =>
+			Promise.reject(
+				new ApiRequestError('network', '/System/Info/Public', {
+					causeText: 'self-signed certificate in certificate chain'
+				})
+			);
+		await expect(validateServer(ALPHA, certificateProbe)).rejects.toMatchObject({
+			kind: 'certificate',
+			url: ALPHA
+		});
+
+		// Les erreurs natives portent un code TLS plutôt qu'un texte lisible.
+		const codeProbe = () =>
+			Promise.reject(
+				Object.assign(new Error('write EPROTO'), { code: 'ERR_CERT_AUTHORITY_INVALID' })
+			);
+		await expect(validateServer(ALPHA, codeProbe)).rejects.toMatchObject({
+			kind: 'certificate'
+		});
+	});
+
+	it('une panne réseau ordinaire reste unreachable', async () => {
+		const networkProbe = () =>
+			Promise.reject(
+				new ApiRequestError('network', '/System/Info/Public', { causeText: 'Network Error' })
+			);
+		await expect(validateServer(ALPHA, networkProbe)).rejects.toMatchObject({
+			kind: 'unreachable'
+		});
 	});
 
 	it('accepte exactement la version minimale du SDK', async () => {

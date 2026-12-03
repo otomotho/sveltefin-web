@@ -164,6 +164,37 @@ export {
 
 export { nextEpisodeOf, nextEpisodePlaybackRequest, resolveNextEpisode } from './next-episode.js';
 
+export {
+	CLICK_DELAY_MS,
+	OSD_HIDE_DELAY_MS,
+	PLAYBACK_RATES,
+	POINTER_MOVE_THRESHOLD_PX,
+	VOLUME_STEP_PERCENT,
+	chapterAt,
+	chapterMarkers,
+	formatPlaybackTime,
+	nextChapterTicks,
+	percentOf,
+	pickTrickplayInfo,
+	previousChapterTicks,
+	sliderToVolume,
+	trickplayTile,
+	trickplayUrl,
+	volumeToSlider,
+	type ChapterMarker,
+	type TrickplayChoice,
+	type TrickplayTile
+} from './osd.js';
+
+export {
+	PlayerOsdController,
+	createPlayerOsdController,
+	defaultOsdScheduler,
+	type OsdMenu,
+	type OsdScheduler,
+	type PlayerOsdOptions
+} from './osd.svelte.js';
+
 export type {
 	PlaybackProgressReport,
 	PlaybackStartInfo,

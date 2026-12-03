@@ -714,6 +714,22 @@ const staticPrefs = {
 		defaultValue: 30000,
 		min: 0
 	}),
+	/**
+	 * Volume du lecteur, mémorisé comme `appSettings.volume` de la référence
+	 * (`src/components/htmlMediaHelper.js:8`). Valeur native du `<video>` (0-1),
+	 * appliquée à la création du lecteur puis à chaque changement.
+	 */
+	volume: {
+		key: 'volume',
+		scope: 'app',
+		target: 'none',
+		defaultValue: 1,
+		read: (raw: string | null): number => {
+			const parsed = Number.parseFloat(raw ?? '');
+			return Number.isFinite(parsed) && parsed >= 0 && parsed <= 1 ? parsed : 1;
+		},
+		write: (value: number): string => String(value)
+	},
 	stillWatchingPrompt: stringPref({
 		key: 'stillWatchingPrompt',
 		target: 'none',

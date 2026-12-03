@@ -24,7 +24,8 @@
 		itemId = null,
 		baseUrl = '',
 		accessToken = null,
-		prefsStore = null
+		prefsStore = null,
+		onMediaElement = undefined
 	}: {
 		decision: PlaybackDecision;
 		/** Balise native à monter ; `video` par défaut. */
@@ -41,6 +42,8 @@
 		baseUrl?: string;
 		accessToken?: string | null;
 		prefsStore?: Pick<PrefsStore, 'get' | 'set'> | null;
+		/** Expose l'élément média monté (OSD #37) ; `null` au démontage. */
+		onMediaElement?: (element: HTMLMediaElement | null) => void;
 	} = $props();
 
 	const i18n = getI18nStore();
@@ -78,6 +81,13 @@
 	const reasons = $derived(
 		resolution.status === 'unavailable' ? resolution.reasons.join(', ') : ''
 	);
+
+	// L'OSD (#37) pilote cet élément : il doit le connaître avant l'utilisateur
+	// et le perdre quand la source change (nouvelle clé `{#key}`).
+	$effect(() => {
+		onMediaElement?.(mediaElement);
+		return () => onMediaElement?.(null);
+	});
 
 	// Changer de décision remet le lecteur dans son état initial ; l'ancien
 	// élément est démonté par la clé `decision.url` du bloc média.

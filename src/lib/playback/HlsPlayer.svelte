@@ -37,7 +37,8 @@
 		itemId = null,
 		baseUrl = '',
 		accessToken = null,
-		prefsStore = null
+		prefsStore = null,
+		onMediaElement = undefined
 	}: {
 		decision: PlaybackDecision;
 		/** Balise média à monter ; `video` pour le HLS vidéo. */
@@ -60,6 +61,8 @@
 		baseUrl?: string;
 		accessToken?: string | null;
 		prefsStore?: Pick<PrefsStore, 'get' | 'set'> | null;
+		/** Expose l'élément média monté (OSD #37) ; `null` au démontage. */
+		onMediaElement?: (element: HTMLMediaElement | null) => void;
 	} = $props();
 
 	const i18n = getI18nStore();
@@ -92,6 +95,12 @@
 	let attempt = $state(0);
 	let mediaElement = $state<HTMLMediaElement | null>(null);
 	const recovery = new HlsRecoveryController();
+
+	// L'OSD (#37) pilote cet élément : il le reçoit dès le montage.
+	$effect(() => {
+		onMediaElement?.(mediaElement);
+		return () => onMediaElement?.(null);
+	});
 
 	// Reporting natif branché sur les événements du média (le HLS natif et
 	// hls.js alimentent le même `<video>`). Le reporter de la page est réutilisé

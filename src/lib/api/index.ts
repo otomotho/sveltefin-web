@@ -12,6 +12,8 @@ export {
 	type CreateApiClientOptions,
 	type JellyfinApiClient,
 	type PlaybackProgressReport,
+	type RemoveVirtualFolderRequest,
+	type RenameVirtualFolderRequest,
 	type SyncPlaySocketHandlers
 } from './client.js';
 export { ApiRequestError, isApiError, normalizeApiError, type ApiErrorKind } from './errors.js';
@@ -55,12 +57,14 @@ export type {
 	ItemFields,
 	ItemFilter,
 	ItemSortBy,
+	LibraryOptions,
 	LocalizationOption,
 	MediaProtocol,
 	MediaSourceInfo,
 	MediaStream,
 	MediaStreamProtocol,
 	MediaType,
+	MetadataConfiguration,
 	NameValuePair,
 	ParentalRating,
 	PersonKind,
@@ -78,6 +82,7 @@ export type {
 	ReadyRequestDto,
 	SendCommand,
 	SeriesStatus,
+	ServerConfiguration,
 	SortOrder,
 	StartupConfigurationDto,
 	StartupUserDto,
@@ -90,9 +95,10 @@ export type {
 	UserItemDataDto,
 	UtcTimeResponse,
 	VideoType,
-	VirtualFolderInfo
+	VirtualFolderInfo,
+	XbmcMetadataOptions
 } from '@jellyfin/sdk/lib/generated-client/models';
-export { CollectionTypeOptions } from '@jellyfin/sdk/lib/generated-client/models';
+export { CollectionTypeOptions, ImageResolution } from '@jellyfin/sdk/lib/generated-client/models';
 export type {
 	LibraryApiGetItemRequest,
 	LibraryApiGetItemsRequest,

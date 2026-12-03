@@ -35,6 +35,7 @@ import type {
 	QueryFiltersLegacy,
 	ReadyRequestDto,
 	SendCommand,
+	ServerConfiguration,
 	StartupConfigurationDto,
 	StartupUserDto,
 	UserDto,
@@ -94,6 +95,7 @@ import {
 	getSyncPlayApi
 } from '@jellyfin/sdk/lib/utils/api/index.js';
 import { OutboundWebSocketMessageType } from '@jellyfin/sdk/lib/websocket/index.js';
+import { MetadataRefreshMode } from '@jellyfin/sdk/lib/generated-client/models';
 import { ApiRequestError, normalizeApiError } from './errors.js';
 import { sanitizeQuery, type ApiTraceEntry, type ApiTraceSink } from './trace.js';
 
@@ -457,6 +459,40 @@ export interface JellyfinApiClient {
 		request: AddVirtualFolderRequest,
 		options?: ApiRequestOptions
 	): Promise<void>;
+	/** `DELETE /Library/VirtualFolders` — retire une médiathèque (le contenu disque reste). */
+	removeVirtualFolder(
+		request: RemoveVirtualFolderRequest,
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/** `POST /Library/VirtualFolders/Name` — renomme une médiathèque. */
+	renameVirtualFolder(
+		request: RenameVirtualFolderRequest,
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/**
+	 * `POST /Items/{itemId}/Refresh` — scanne une médiathèque.
+	 * Modes `Default` comme la boîte de dialogue de la référence (`refreshdialog`).
+	 */
+	scanLibrary(itemId: string, options?: ApiRequestOptions): Promise<void>;
+	/** `GET /System/Configuration` — configuration serveur complète (admin). */
+	getConfiguration(options?: ApiRequestOptions): Promise<ServerConfiguration>;
+	/** `POST /System/Configuration` — écrit la configuration serveur complète. */
+	updateConfiguration(
+		configuration: ServerConfiguration,
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/**
+	 * `GET /System/Configuration/{key}` — configuration nommée (`metadata`,
+	 * `xbmcmetadata`…). Le SDK type la réponse `File` alors qu'Axios la décode
+	 * déjà en JSON : le cast est porté par cette seule fonction générique.
+	 */
+	getNamedConfiguration<T>(key: string, options?: ApiRequestOptions): Promise<T>;
+	/** `POST /System/Configuration/{key}` — écrit une configuration nommée. */
+	updateNamedConfiguration(
+		key: string,
+		body: unknown,
+		options?: ApiRequestOptions
+	): Promise<void>;
 	/** `GET /GetUtcTime` — horloge serveur (ping d'offset SyncPlay). */
 	getUtcTime(options?: ApiRequestOptions): Promise<UtcTimeResponse>;
 	/** `GET /SyncPlay/List` — groupes disponibles. */
@@ -503,6 +539,17 @@ export interface AddVirtualFolderRequest {
 	readonly paths: readonly string[];
 	readonly refreshLibrary: boolean;
 	readonly options: AddVirtualFolderDto['LibraryOptions'];
+}
+
+export interface RemoveVirtualFolderRequest {
+	readonly name: string;
+	readonly refreshLibrary: boolean;
+}
+
+export interface RenameVirtualFolderRequest {
+	readonly name: string;
+	readonly newName: string;
+	readonly refreshLibrary: boolean;
 }
 
 function encodeSegment(value: string): string {
@@ -1400,6 +1447,123 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 							},
 							{ signal }
 						)
+				},
+				requestOptions
+			);
+		},
+
+		removeVirtualFolder(request, requestOptions) {
+			return run(
+				{
+					method: 'DELETE',
+					path: '/Library/VirtualFolders',
+					query: { name: request.name, refreshLibrary: request.refreshLibrary },
+					send: (signal) =>
+						getLibraryStructureApi(api).removeVirtualFolder(
+							{ name: request.name, refreshLibrary: request.refreshLibrary },
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+		},
+
+		renameVirtualFolder(request, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/Library/VirtualFolders/Name',
+					query: {
+						name: request.name,
+						newName: request.newName,
+						refreshLibrary: request.refreshLibrary
+					},
+					send: (signal) =>
+						getLibraryStructureApi(api).renameVirtualFolder(
+							{
+								name: request.name,
+								newName: request.newName,
+								refreshLibrary: request.refreshLibrary
+							},
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+		},
+
+		scanLibrary(itemId, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: `/Items/${encodeSegment(itemId)}/Refresh`,
+					query: {
+						metadataRefreshMode: MetadataRefreshMode.Default,
+						imageRefreshMode: MetadataRefreshMode.Default
+					},
+					send: (signal) =>
+						getLibraryApi(api).refreshItem(
+							{
+								itemId,
+								metadataRefreshMode: MetadataRefreshMode.Default,
+								imageRefreshMode: MetadataRefreshMode.Default
+							},
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+		},
+
+		getConfiguration(requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/System/Configuration',
+					send: (signal) => getSystemApi(api).getConfiguration({ signal })
+				},
+				requestOptions
+			);
+		},
+
+		updateConfiguration(configuration, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/System/Configuration',
+					send: (signal) =>
+						getSystemApi(api).updateConfiguration(
+							{ serverConfiguration: configuration },
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+		},
+
+		async getNamedConfiguration<T>(key: string, requestOptions?: ApiRequestOptions): Promise<T> {
+			const data = await run<unknown>(
+				{
+					method: 'GET',
+					path: `/System/Configuration/${encodeSegment(key)}`,
+					send: (signal) =>
+						getSystemApi(api).getNamedConfiguration({ key }, { signal }) as unknown as Promise<
+							AxiosResponse<unknown>
+						>
+				},
+				requestOptions
+			);
+
+			return data as T;
+		},
+
+		updateNamedConfiguration(key, body, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: `/System/Configuration/${encodeSegment(key)}`,
+					send: (signal) =>
+						getSystemApi(api).updateNamedConfiguration({ key, body }, { signal })
 				},
 				requestOptions
 			);

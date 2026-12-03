@@ -297,7 +297,20 @@
 		"App.CastDisconnect": "Disconnect",
 		"App.CastActiveBanner": "Casting on {0}",
 		"App.CastReopen": "Open the Cast menu",
-		"App.CastErrorTitle": "Google Cast unavailable"
+		"App.CastErrorTitle": "Google Cast unavailable",
+		"App.LibrariesEmptyTitle": "No libraries",
+		"App.LibrariesEmptyHelp": "Create a library to start indexing your media.",
+		"App.LibrariesName": "Name",
+		"App.LibrariesType": "Content type",
+		"App.LibrariesPath": "Folder",
+		"App.LibrariesAdd": "Add",
+		"App.LibrariesDelete": "Delete {0}",
+		"App.LibrariesRename": "Rename {0}",
+		"App.LibrariesRenameSubmit": "Rename",
+		"App.LibrariesConfirmDelete": "Confirm deletion",
+		"App.LibrariesInvalidDuration": "Enter a positive whole number of seconds (0 disables generation).",
+		"App.LibrariesSaveError": "The settings could not be saved.",
+		"App.LibrariesActionError": "The action could not be completed."
 	},
 	"fr": {
 		"App.SkipToContent": "Aller au contenu",
@@ -597,6 +610,19 @@
 		"App.CastDisconnect": "Déconnecter",
 		"App.CastActiveBanner": "Cast en cours sur {0}",
 		"App.CastReopen": "Ouvrir le menu Cast",
-		"App.CastErrorTitle": "Google Cast indisponible"
+		"App.CastErrorTitle": "Google Cast indisponible",
+		"App.LibrariesEmptyTitle": "Aucune médiathèque",
+		"App.LibrariesEmptyHelp": "Créez une médiathèque pour commencer à indexer vos médias.",
+		"App.LibrariesName": "Nom",
+		"App.LibrariesType": "Type de contenu",
+		"App.LibrariesPath": "Dossier",
+		"App.LibrariesAdd": "Ajouter",
+		"App.LibrariesDelete": "Supprimer {0}",
+		"App.LibrariesRename": "Renommer {0}",
+		"App.LibrariesRenameSubmit": "Renommer",
+		"App.LibrariesConfirmDelete": "Confirmer la suppression",
+		"App.LibrariesInvalidDuration": "Saisissez une durée entière positive (0 pour désactiver).",
+		"App.LibrariesSaveError": "Les paramètres n’ont pas pu être enregistrés.",
+		"App.LibrariesActionError": "L’action n’a pas pu être effectuée."
 	}
 }

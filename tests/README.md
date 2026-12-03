@@ -5,6 +5,28 @@ dans `tests/bun-preload.ts`). `bun run test:coverage` ajoute le rapport de
 couverture. Aucun test ne touche le réseau : MSW intercepte `fetch` et échoue sur
 tout appel non déclaré.
 
+## Harnais e2e (Playwright)
+
+`bun run test:e2e` démarre deux serveurs (voir `playwright.config.ts`) :
+
+- le build statique servi par `tests/serve-static.ts` sur le port 4173. C'est un
+  serveur `node:http` asynchrone : `python3 -m http.server` ne traite qu'une
+  requête à la fois et saturait sous parallélisme maximal (#139) ;
+- un serveur de dev Vite sur 4174 pour les états internes `#/_states`.
+
+Les ports sont partagés par tous les worktrees. La readiness du serveur statique
+porte l'identité du worktree (`/__e2e/ready?worktree=…`) : Playwright ne réutilise
+que le serveur de ce checkout. Si le port appartient à un autre worktree, le
+pré-contrôle échoue avant le build en donnant le pid à arrêter. Le serveur répond
+404 explicitement sur un fichier absent (aucun fallback SPA : le routage est en
+hash).
+
+Pour répéter la suite et vérifier l'absence de `ERR_CONNECTION_REFUSED` :
+
+```sh
+node tests/e2e-repeat.ts --runs 20
+```
+
 ## Ajouter un handler MSW
 
 Les handlers par défaut servent les fixtures de `tests/fixtures/api/`. Pour un

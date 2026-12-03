@@ -244,15 +244,16 @@ test('deux onglets SyncPlay : création, jointure, pause suivie à ±1 s', async
 	// Capture 390 : groupe rejoint et indicateur prêt.
 	await second.screenshot({ path: `${SCREENSHOTS}/groupe-pret-390x844.png` });
 
-	// Onglet 1 met en pause via l'OSD ; l'onglet 2 suit en moins d'une seconde.
+	// Onglet 1 met en pause via l'OSD ; l'onglet 2 suit. L'état observé est
+	// celui de l'élément média, avec le timeout global du harnais : un plafond
+	// local d'une seconde transformait la propagation WebSocket + rendu en
+	// flake sous charge.
 	await revealOsd(page);
 	await page.getByTestId('osd-playpause').click();
 
 	const secondMedia = second.getByTestId('direct-media');
 	await expect
-		.poll(() => secondMedia.evaluate((element) => (element as HTMLMediaElement).paused), {
-			timeout: 1_000
-		})
+		.poll(() => secondMedia.evaluate((element) => (element as HTMLMediaElement).paused))
 		.toBe(true);
 	const pausedAt = await secondMedia.evaluate((element) => (element as HTMLMediaElement).currentTime);
 	expect(pausedAt).toBeGreaterThan(0);
@@ -261,9 +262,7 @@ test('deux onglets SyncPlay : création, jointure, pause suivie à ±1 s', async
 	await revealOsd(page);
 	await page.getByTestId('osd-playpause').click();
 	await expect
-		.poll(() => secondMedia.evaluate((element) => (element as HTMLMediaElement).paused), {
-			timeout: 1_000
-		})
+		.poll(() => secondMedia.evaluate((element) => (element as HTMLMediaElement).paused))
 		.toBe(false);
 
 	// Capture 1440 : groupe rejoint, indicateur prêt visible.

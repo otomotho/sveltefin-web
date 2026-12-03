@@ -27,7 +27,9 @@ function watchPage(page: import('@playwright/test').Page): {
 	page.on('request', (request) => {
 		const url = request.url();
 		requests.push(url);
-		const host = url.startsWith('http') ? new URL(url).hostname : '';
+		// `blob:` (pages CBZ/PDF) et `data:` restent locaux : pas un appel externe.
+		if (!/^https?:/i.test(url)) return;
+		const host = new URL(url).hostname;
 		if (host !== '127.0.0.1' && host !== 'localhost') externalRequests.push(url);
 	});
 	page.on('response', (response) => {

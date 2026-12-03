@@ -1,3 +1,7 @@
+import { createHash } from 'node:crypto';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import { defineConfig, devices } from '@playwright/test';
 
 // Ports surchargeables : plusieurs worktrees peuvent tourner en parallèle sur la
@@ -6,12 +10,25 @@ const PORT = Number(process.env.PLAYWRIGHT_PORT ?? 4173);
 // Serveur de dev : la démonstration `#/_states` n'existe qu'en DEV.
 const DEV_PORT = Number(process.env.PLAYWRIGHT_DEV_PORT ?? 4174);
 
+// Les ports sont partagés par tous les worktrees : la readiness porte l'identité
+// du worktree (même calcul dans `tests/serve-static.ts`) pour ne jamais
+// réutiliser le serveur d'un autre checkout.
+const WORKTREE_ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)));
+const WORKTREE_IDENTITY = createHash('sha256').update(WORKTREE_ROOT).digest('hex').slice(0, 16);
+
 export default defineConfig({
 	testDir: './tests/e2e',
 	testMatch: '**/*.e2e.ts',
 	fullyParallel: true,
+	// 5 s est trop court quand cinq workers se partagent une machine chargée :
+	// un module compilé à froid peut dépasser la fenêtre sans qu'aucune
+	// assertion ne soit en cause. Aucune vérification n'est retirée.
+	expect: { timeout: 10_000 },
 	forbidOnly: Boolean(process.env.CI),
 	retries: process.env.CI ? 2 : 0,
+	// Aucun plafond de workers ajouté : le défaut Playwright (50 % des cœurs)
+	// suffit à saturer l'ancien serveur ; le serveur statique le sert sans refus.
+	// Au-delà, seuls le CPU local et les timeouts de rendu saturent.
 	reporter: [['list'], ['html', { open: 'never' }]],
 	use: {
 		baseURL: `http://127.0.0.1:${PORT}`,
@@ -23,17 +40,28 @@ export default defineConfig({
 	},
 	webServer: [
 		{
-			// Build statique servi par un simple serveur de fichiers : parcours production.
-			command: `node ./node_modules/vite/bin/vite.js build && node scripts/relativize-fallback.mjs && node scripts/generate-sw.mjs && rm -rf .e2e-site && mkdir -p .e2e-site/web && cp -R build/. .e2e-site/web/ && python3 -m http.server ${PORT} --directory .e2e-site`,
-			url: `http://127.0.0.1:${PORT}/web/`,
+			// Build statique servi par `tests/serve-static.ts` (Node asynchrone :
+			// `python3 -m http.server` mono-requête saturait sous parallélisme, #139).
+			// Le pré-contrôle échoue avant le build si le port appartient à un autre worktree.
+			command: `node tests/serve-static.ts --check --port ${PORT} && node ./node_modules/vite/bin/vite.js build && node scripts/relativize-fallback.mjs && node scripts/generate-sw.mjs && rm -rf .e2e-site && mkdir -p .e2e-site/web && cp -R build/. .e2e-site/web/ && node tests/serve-static.ts --root .e2e-site --port ${PORT}`,
+			url: `http://127.0.0.1:${PORT}/__e2e/ready?worktree=${WORKTREE_IDENTITY}`,
+			// Réutilisation locale tolérée, mais uniquement le serveur de CE worktree
+			// (l'URL de readiness est propre au worktree). Jamais en CI.
 			reuseExistingServer: !process.env.CI,
+			// SIGTERM au groupe puis SIGKILL : sans ça Playwright SIGKILLe le shell
+			// seul et laisse les enfants `node` tenir les ports entre deux runs.
+			gracefulShutdown: { signal: 'SIGTERM', timeout: 1_000 },
 			timeout: 120_000
 		},
 		{
-			// Serveur de dev pour les états internes (`#/_states`), disponibles en DEV seulement.
+			// Serveur de dev pour les états internes (`#/_states`), disponibles en DEV
+			// seulement. La readiness porte aussi l'identité du worktree (plugin de
+			// `vite.config.ts`) : jamais le vite d'un autre checkout. `--strictPort`
+			// rend le conflit de port explicite au lieu d'en choisir un autre.
 			command: `node ./node_modules/vite/bin/vite.js dev --host 127.0.0.1 --port ${DEV_PORT} --strictPort`,
-			url: `http://127.0.0.1:${DEV_PORT}/web/`,
+			url: `http://127.0.0.1:${DEV_PORT}/__e2e/dev-ready?worktree=${WORKTREE_IDENTITY}`,
 			reuseExistingServer: !process.env.CI,
+			gracefulShutdown: { signal: 'SIGTERM', timeout: 1_000 },
 			timeout: 120_000
 		}
 	],

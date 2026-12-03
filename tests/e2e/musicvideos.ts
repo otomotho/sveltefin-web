@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto';
 
 import type { BaseItemDto, BaseItemDtoQueryResult } from '@jellyfin/sdk/lib/generated-client/models';
 
+import { mockGridFilterRoutes } from './media-grid';
+
 export const MUSIC_VIDEO_ID = 'mv-blinding-lights';
 export const MUSIC_VIDEO_NAME = 'Blinding Lights';
 
@@ -101,6 +103,7 @@ function svgArtwork(itemId: string): string {
  * fiches (`/Items/{autre id}`) retombent sur `mockDetailsRoutes`.
  */
 export async function mockMusicVideoRoutes(page: Page): Promise<void> {
+	await mockGridFilterRoutes(page);
 	const json = (
 		route: import('@playwright/test').Route,
 		body: unknown,

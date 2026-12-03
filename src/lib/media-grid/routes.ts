@@ -26,6 +26,7 @@ import type {
 	SortOrder
 } from '../api/index.js';
 import type { CardShape } from '../ui/media-card/image.js';
+import { buildFiltersQuery, type MediaGridFilters } from './filters.js';
 
 export type MediaGridRouteId =
 	| 'tv'
@@ -237,13 +238,17 @@ export function sortOptionId(
 export interface MediaGridQuery {
 	readonly includeItemTypes: readonly BaseItemKind[];
 	readonly recursive: boolean;
+	/** `topParentId` du hash : limite la requête à une bibliothèque. */
+	readonly parentId?: string;
 }
 
 export function buildMediaGridRequest(
 	route: MediaGridQuery,
 	userId: string,
 	sort: MediaGridSort,
-	startIndex: number
+	startIndex: number,
+	filters?: MediaGridFilters,
+	parentId: string | null | undefined = route.parentId
 ): LibraryApiGetItemsRequest {
 	return {
 		userId,
@@ -252,6 +257,8 @@ export function buildMediaGridRequest(
 		fields: [...MEDIA_GRID_FIELDS],
 		imageTypeLimit: 1,
 		enableImageTypes: [...MEDIA_GRID_IMAGE_TYPES],
+		...buildFiltersQuery(filters),
+		...(parentId ? { parentId } : {}),
 		sortBy: [...sort.sortBy],
 		sortOrder: [sort.sortOrder],
 		limit: GRID_PAGE_SIZE,

@@ -6,6 +6,8 @@ import type { Page } from '@playwright/test';
 
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models';
 
+import { mockGridFilterRoutes } from './media-grid';
+
 export const BOOK_ID = 'b00c1d2e3f405162738495a6b7c8d9e0';
 export const BOOK_TITLE = 'Le Petit Serveur';
 
@@ -97,6 +99,10 @@ export async function mockBooksRoutes(
 			body: download === 'corrupt' ? Buffer.from('ceci nest pas un epub') : readFileSync(EPUB_FIXTURE)
 		});
 	});
+
+	// Après les routes catch-all ci-dessus : `/Items/Filters` ne doit pas être
+	// pris pour `/Items/{id}`.
+	await mockGridFilterRoutes(page);
 }
 
 /** Amène l'écran à la fiche du livre puis ouvre le lecteur. */

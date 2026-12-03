@@ -16,6 +16,14 @@ const ROUTE_CONFIG: Record<
 	homevideos: { itemType: 'Video', count: 120, prefix: 'Vidéo' }
 };
 
+const GENRES = ['Action', 'Drame', 'Comédie'];
+const OFFICIAL_RATINGS = ['PG-13', 'R'];
+const STUDIOS = [{ Id: 'studio-warner', Name: 'Warner Bros.' }];
+const PEOPLE = [
+	{ Id: 'person-keanu', Name: 'Keanu Reeves', Type: 'Actor' },
+	{ Id: 'person-carrie', Name: 'Carrie-Anne Moss', Type: 'Actor' }
+] as NonNullable<BaseItemDto['People']>;
+
 function gridItems(route: GridRoute): BaseItemDto[] {
 	const { itemType, count, prefix } = ROUTE_CONFIG[route];
 
@@ -27,6 +35,10 @@ function gridItems(route: GridRoute): BaseItemDto[] {
 				Type: 'Movie',
 				MediaType: 'Video',
 				ProductionYear: 1999,
+				Genres: ['Action', 'Science Fiction'],
+				OfficialRating: 'R',
+				Studios: STUDIOS,
+				People: PEOPLE,
 				ImageTags: { Primary: 'matrix-tag' }
 			};
 		}
@@ -37,6 +49,10 @@ function gridItems(route: GridRoute): BaseItemDto[] {
 			Type: itemType,
 			MediaType: 'Video',
 			ProductionYear: 2000 + (index % 20),
+			Genres: [GENRES[index % GENRES.length]!],
+			OfficialRating: OFFICIAL_RATINGS[index % OFFICIAL_RATINGS.length]!,
+			Studios: STUDIOS,
+			People: PEOPLE,
 			ImageTags: { Primary: `${route}-tag-${index}` }
 		};
 	});
@@ -92,31 +108,125 @@ function routeForRequest(includeTypes: string): GridRoute {
 	return 'movies';
 }
 
+function values(url: URL, key: string): string[] {
+	return url.searchParams
+		.getAll(key)
+		.flatMap((value) => value.split(','))
+		.filter(Boolean);
+}
+
+function filterItems(items: BaseItemDto[], url: URL): BaseItemDto[] {
+	const genres = values(url, 'genres');
+	const ratings = values(url, 'officialRatings');
+	const years = values(url, 'years').map(Number);
+	const studioIds = values(url, 'studioIds');
+	const personIds = values(url, 'personIds');
+
+	return items.filter((item) => {
+		if (genres.length > 0 && !genres.some((genre) => item.Genres?.includes(genre))) return false;
+		if (ratings.length > 0 && !ratings.includes(item.OfficialRating ?? '')) return false;
+		if (years.length > 0 && !years.includes(item.ProductionYear ?? 0)) return false;
+		if (
+			studioIds.length > 0 &&
+			!studioIds.some((studioId) => item.Studios?.some((studio) => studio.Id === studioId))
+		) {
+			return false;
+		}
+		if (
+			personIds.length > 0 &&
+			!personIds.some((personId) => item.People?.some((person) => person.Id === personId))
+		) {
+			return false;
+		}
+		return true;
+	});
+}
+
+/** Routes de filtres (`/Items/Filters`, `/Items/Filters2`, `/Studios`, `/Persons`). */
+export async function mockGridFilterRoutes(page: Page): Promise<void> {
+	await page.route(
+		(url) => url.pathname === '/Items/Filters',
+		(route) =>
+			route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({
+					Genres: GENRES,
+					OfficialRatings: OFFICIAL_RATINGS,
+					Tags: ['noir'],
+					Years: [1999, ...Array.from({ length: 20 }, (_, index) => 2000 + index)]
+				})
+			})
+	);
+
+	await page.route(
+		(url) => url.pathname === '/Items/Filters2',
+		(route) =>
+			route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({
+					Genres: GENRES.map((name, index) => ({ Id: `genre-${index}`, Name: name })),
+					Tags: ['noir'],
+					AudioLanguages: [{ Name: 'eng', Value: 'English' }],
+					SubtitleLanguages: [{ Name: 'fra', Value: 'French' }]
+				})
+			})
+	);
+
+	await page.route(
+		(url) => url.pathname === '/Studios',
+		(route) =>
+			route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({ Items: STUDIOS, TotalRecordCount: STUDIOS.length })
+			})
+	);
+
+	await page.route(
+		(url) => url.pathname === '/Persons',
+		(route) =>
+			route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({ Items: PEOPLE, TotalRecordCount: PEOPLE.length })
+			})
+	);
+}
+
 /**
  * Grille paginée pour les tests e2e et la porte visuelle.
  *
  * Les requêtes sont servies par route demandée dans l'URL courante, comme la
  * vraie page : `/Items` sans `parentId`, une page de 100, `TotalRecordCount`.
+ * Les filtres (`genres`, `officialRatings`, `years`, `studioIds`, `personIds`)
+ * sont appliqués aux fixtures, comme le ferait le serveur.
  */
 export async function mockMediaGridRoutes(page: Page): Promise<void> {
-	await page.route((url) => url.pathname === '/Items', (route) => {
-		const url = new URL(route.request().url());
-		const includeTypes = url.searchParams.getAll('includeItemTypes').join(',');
-		const key = routeForRequest(includeTypes);
-		const items = ITEMS[key];
-		const startIndex = Number(url.searchParams.get('startIndex') ?? '0');
-		const limit = Number(url.searchParams.get('limit') ?? '100');
+	await page.route(
+		(url) => url.pathname === '/Items',
+		(route) => {
+			const url = new URL(route.request().url());
+			const includeTypes = url.searchParams.getAll('includeItemTypes').join(',');
+			const key = routeForRequest(includeTypes);
+			const items = filterItems(ITEMS[key], url);
+			const startIndex = Number(url.searchParams.get('startIndex') ?? '0');
+			const limit = Number(url.searchParams.get('limit') ?? '100');
 
-		return route.fulfill({
-			status: 200,
-			contentType: 'application/json',
-			body: JSON.stringify({
-				Items: items.slice(startIndex, startIndex + limit),
-				TotalRecordCount: items.length,
-				StartIndex: startIndex
-			})
-		});
-	});
+			return route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({
+					Items: items.slice(startIndex, startIndex + limit),
+					TotalRecordCount: items.length,
+					StartIndex: startIndex
+				})
+			});
+		}
+	);
+
+	await mockGridFilterRoutes(page);
 
 	await page.route('**/Items/*/Images/Primary*', (route) => {
 		const itemId = /\/Items\/([^/]+)\/Images\/Primary/.exec(

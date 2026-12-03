@@ -18,6 +18,11 @@
  */
 
 import { THEME_STORAGE_KEY, isThemePreference } from '../theme/index.js';
+import {
+	MEDIA_GRID_FILTER_KEYS,
+	countActiveFilters,
+	type MediaGridFilters
+} from '../media-grid/filters.js';
 
 export type PrefScope = 'app' | 'user';
 export type PrefTarget = 'none' | 'customPrefs' | 'userConfig';
@@ -37,7 +42,10 @@ export interface PrefDefinition<T> {
 }
 
 /** Clé `localStorage` réelle, préfixée seulement si la préférence est utilisateur. */
-export function storageKeyFor<T>(pref: PrefDefinition<T>, userId: string | null | undefined): string {
+export function storageKeyFor<T>(
+	pref: PrefDefinition<T>,
+	userId: string | null | undefined
+): string {
 	if (pref.scope === 'user' && userId) return `${userId}-${pref.key}`;
 	return pref.key;
 }
@@ -111,9 +119,7 @@ function numberPref(options: NumberOptions): PrefDefinition<number> {
 	};
 }
 
-function numberOrNullPref(
-	options: BaseOptions<number | null>
-): PrefDefinition<number | null> {
+function numberOrNullPref(options: BaseOptions<number | null>): PrefDefinition<number | null> {
 	return {
 		...base(options),
 		read: (raw) => {
@@ -150,9 +156,7 @@ function stringPref(options: StringOptions): PrefDefinition<string | null> {
 	};
 }
 
-function stringArrayPref(
-	options: BaseOptions<string[]>
-): PrefDefinition<string[]> {
+function stringArrayPref(options: BaseOptions<string[]>): PrefDefinition<string[]> {
 	return {
 		...base(options),
 		read: (raw) => {
@@ -242,7 +246,14 @@ export const LAYOUT_MODES = [
 	'tv'
 ] as const;
 
-export const SUBTITLE_TEXT_SIZES = ['smaller', 'small', '', 'large', 'larger', 'extralarge'] as const;
+export const SUBTITLE_TEXT_SIZES = [
+	'smaller',
+	'small',
+	'',
+	'large',
+	'larger',
+	'extralarge'
+] as const;
 export const SUBTITLE_TEXT_WEIGHTS = ['normal', 'bold'] as const;
 export const SUBTITLE_STYLING = ['Auto', 'Custom', 'Native'] as const;
 export const SUBTITLE_DROP_SHADOWS = ['none', 'raised', 'depressed', 'uniform', ''] as const;
@@ -342,9 +353,7 @@ function normalizeSubtitleAppearance(value: unknown): SubtitleAppearance {
 				? value.textBackground
 				: DEFAULT_SUBTITLE_APPEARANCE.textBackground,
 		textColor:
-			typeof value.textColor === 'string'
-				? value.textColor
-				: DEFAULT_SUBTITLE_APPEARANCE.textColor,
+			typeof value.textColor === 'string' ? value.textColor : DEFAULT_SUBTITLE_APPEARANCE.textColor,
 		verticalPosition: position
 	};
 }
@@ -399,12 +408,38 @@ export function landingPref(idForLanding: string): PrefDefinition<string | null>
 
 /**
  * Objet stocké par `useLocalStorage` dans la référence
- * (`libraryViewSettings`) : seuls le tri et l'ordre sont dans le périmètre de
- * #20, les filtres et l'état d'URL restent #29.
+ * (`libraryViewSettings`) : tri, ordre et filtres. L’`StartIndex` reste dans
+ * l’URL (#29), pas dans la préférence.
  */
 export interface LibraryViewSettings {
 	SortBy: string[];
 	SortOrder: 'Ascending' | 'Descending';
+	Filters?: MediaGridFilters;
+}
+
+function normalizeFilters(value: unknown): MediaGridFilters | undefined {
+	if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined;
+
+	const record = value as Record<string, unknown>;
+	const filters: MediaGridFilters = {};
+
+	for (const key of MEDIA_GRID_FILTER_KEYS) {
+		const raw = record[key];
+		if (!Array.isArray(raw)) continue;
+
+		const values =
+			key === 'Years'
+				? raw
+						.map((entry) => (typeof entry === 'number' ? entry : Number(entry)))
+						.filter((entry): entry is number => Number.isInteger(entry))
+				: raw.filter((entry): entry is string => typeof entry === 'string');
+
+		if (values.length > 0) {
+			(filters as Record<string, unknown>)[key] = values;
+		}
+	}
+
+	return countActiveFilters(filters) > 0 ? filters : undefined;
 }
 
 /**
@@ -432,10 +467,12 @@ export function libraryViewPref(
 			? record.SortBy.filter((entry): entry is string => typeof entry === 'string')
 			: [];
 		const sortOrder = record.SortOrder === 'Descending' ? 'Descending' : 'Ascending';
+		const filters = normalizeFilters(record.Filters);
 
 		return {
 			SortBy: sortBy.length > 0 ? sortBy : [...fallback.SortBy],
-			SortOrder: sortOrder
+			SortOrder: sortOrder,
+			...(filters ? { Filters: filters } : {})
 		};
 	};
 
@@ -663,7 +700,12 @@ const staticPrefs = {
 		target: 'none',
 		defaultValue: false
 	}),
-	enableHi10p: booleanPref({ key: 'enableHi10p', scope: 'app', target: 'none', defaultValue: false }),
+	enableHi10p: booleanPref({
+		key: 'enableHi10p',
+		scope: 'app',
+		target: 'none',
+		defaultValue: false
+	}),
 	disableVbrAudio: booleanPref({
 		key: 'disableVbrAudio',
 		scope: 'app',

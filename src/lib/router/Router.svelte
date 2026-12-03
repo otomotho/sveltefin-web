@@ -61,7 +61,14 @@
 		}
 
 		window.addEventListener('hashchange', onHashChange);
-		return () => window.removeEventListener('hashchange', onHashChange);
+		// Les entrées créées par `history.pushState` (filtres d'une grille) ne
+		// déclenchent pas `hashchange` en revenant : `popstate` couvre le retour
+		// arrière et le retour avant sur tous les types d'entrée.
+		window.addEventListener('popstate', onHashChange);
+		return () => {
+			window.removeEventListener('hashchange', onHashChange);
+			window.removeEventListener('popstate', onHashChange);
+		};
 	});
 </script>
 

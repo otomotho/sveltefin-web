@@ -38,13 +38,20 @@ export type {
 	CollectionType,
 	ImageType,
 	ItemFields,
+	ItemFilter,
 	ItemSortBy,
 	MediaSourceInfo,
 	MediaStream,
 	MediaType,
+	NameValuePair,
+	PersonKind,
+	QueryFilters,
+	QueryFiltersLegacy,
+	SeriesStatus,
 	SortOrder,
 	UserDto,
-	UserItemDataDto
+	UserItemDataDto,
+	VideoType
 } from '@jellyfin/sdk/lib/generated-client/models';
 export type {
 	LibraryApiGetItemRequest,
@@ -55,6 +62,10 @@ export type {
 	LibraryApiGetSimilarItemsRequest
 } from '@jellyfin/sdk/lib/generated-client/api/library-api';
 export type { PersonApiGetPersonsRequest } from '@jellyfin/sdk/lib/generated-client/api/person-api';
+export type {
+	FilterApiGetQueryFiltersLegacyRequest,
+	FilterApiGetQueryFiltersRequest
+} from '@jellyfin/sdk/lib/generated-client/api/filter-api';
 export type { PlaylistApiGetPlaylistItemsRequest } from '@jellyfin/sdk/lib/generated-client/api/playlist-api';
 export type { GenreApiGetGenresRequest } from '@jellyfin/sdk/lib/generated-client/api/genre-api';
 export type { InstantMixApiGetInstantMixFromItemRequest } from '@jellyfin/sdk/lib/generated-client/api/instant-mix-api';

@@ -44,6 +44,9 @@ expect.extend(matchers);
 
 // happy-dom annonce une préférence clair par défaut : les tests fixent le système sombre.
 beforeEach(() => {
+	// Chaque test part d'une URL sans hash : les écrans qui lisent `location.hash`
+	// (connexion, grilles) ne dépendent pas de l'ordre des fichiers de test.
+	window.location.hash = '';
 	window.matchMedia = ((query: string) => ({
 		matches: false,
 		media: query,

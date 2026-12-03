@@ -18,6 +18,8 @@ import type {
 	ItemSortBy,
 	PlaybackInfoResponse,
 	PublicSystemInfo,
+	QueryFilters,
+	QueryFiltersLegacy,
 	UserDto,
 	UserItemDataDto
 } from '@jellyfin/sdk/lib/generated-client/models';
@@ -29,6 +31,10 @@ import type {
 	LibraryApiGetResumeItemsRequest,
 	LibraryApiGetSimilarItemsRequest
 } from '@jellyfin/sdk/lib/generated-client/api/library-api';
+import type {
+	FilterApiGetQueryFiltersLegacyRequest,
+	FilterApiGetQueryFiltersRequest
+} from '@jellyfin/sdk/lib/generated-client/api/filter-api';
 import type { MediaInfoApiGetPlaybackInfoRequest } from '@jellyfin/sdk/lib/generated-client/api/media-info-api';
 import type { PersonApiGetPersonsRequest } from '@jellyfin/sdk/lib/generated-client/api/person-api';
 import type { PlaylistApiGetPlaylistItemsRequest } from '@jellyfin/sdk/lib/generated-client/api/playlist-api';
@@ -44,6 +50,7 @@ import type { UserViewApiGetUserViewsRequest } from '@jellyfin/sdk/lib/generated
 import {
 	getAuthenticationApi,
 	getCollectionApi,
+	getFilterApi,
 	getGenreApi,
 	getInstantMixApi,
 	getLibraryApi,
@@ -115,6 +122,19 @@ export interface JellyfinApiClient {
 		params?: LibraryApiGetItemsRequest,
 		options?: ApiRequestOptions
 	): Promise<BaseItemDtoQueryResult>;
+	/**
+	 * `GET /Items/Filters` — filtres legacy (genres, tags, classifications,
+	 * années) de l'onglet, comme `useQueryFiltersLegacy` de la référence.
+	 */
+	getQueryFiltersLegacy(
+		params?: FilterApiGetQueryFiltersLegacyRequest,
+		options?: ApiRequestOptions
+	): Promise<QueryFiltersLegacy>;
+	/** `GET /Items/Filters2` — filtres modernes (langues audio/sous-titres). */
+	getQueryFilters(
+		params?: FilterApiGetQueryFiltersRequest,
+		options?: ApiRequestOptions
+	): Promise<QueryFilters>;
 	/**
 	 * `GET /Items` limité aux albums de musique.
 	 * Même pipeline que `getItems` ; `includeItemTypes` et `recursive` par défaut.
@@ -469,6 +489,30 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 					path: '/Items',
 					query: params,
 					send: (signal) => getLibraryApi(api).getItems(params, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getQueryFiltersLegacy(params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/Items/Filters',
+					query: params,
+					send: (signal) => getFilterApi(api).getQueryFiltersLegacy(params, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getQueryFilters(params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/Items/Filters2',
+					query: params,
+					send: (signal) => getFilterApi(api).getQueryFilters(params, { signal })
 				},
 				requestOptions
 			);

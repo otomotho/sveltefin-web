@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto';
 
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models';
 
+import { mockGridFilterRoutes } from './media-grid';
+
 export const SHOWS_SERIES_ID = '5e4d3c2b1a09182736455463728190a1';
 export const SHOWS_SEASON_ID = 'shows-season-1';
 export const SHOWS_EPISODE_ID = 'shows-episode-1';
@@ -141,6 +143,7 @@ function page(items: BaseItemDto[], startIndex: number, limit: number) {
  * sur le 404 des affiches inconnues de l'accueil.
  */
 export async function mockShowsRoutes(pageRef: Page): Promise<void> {
+	await mockGridFilterRoutes(pageRef);
 	const json = (
 		route: import('@playwright/test').Route,
 		body: unknown,
@@ -201,6 +204,9 @@ export async function mockShowsRoutes(pageRef: Page): Promise<void> {
 			body: svgArtwork(itemId ?? 'unknown')
 		});
 	});
+	// Ré-enregistré en dernier : le catch-all `/Items/{id}` ci-dessus matche
+	// aussi `/Items/Filters` et `/Items/Filters2`.
+	await mockGridFilterRoutes(pageRef);
 }
 
 function routeIdOf(route: import('@playwright/test').Route): string {

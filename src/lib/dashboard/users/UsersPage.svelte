@@ -138,9 +138,6 @@
 										<a class="name" href={userTabHref(user.Id ?? '', 'profile')}>
 											{user.Name}
 										</a>
-										{#if user.Policy?.IsAdministrator}
-											<span class="badge">{i18n.t('App.UsersAdminBadge')}</span>
-										{/if}
 										{#if lastSeen(user)}
 											<span class="seen">{lastSeen(user)}</span>
 										{/if}
@@ -149,6 +146,7 @@
 									<details class="card-menu">
 										<summary
 											class="menu-button"
+											data-testid="user-menu"
 											aria-label={i18n.t('App.UsersActions', [user.Name ?? ''])}
 										>
 											<span aria-hidden="true">⋮</span>
@@ -182,6 +180,12 @@
 										</ul>
 									</details>
 								</div>
+
+								{#if user.Policy?.IsAdministrator}
+									<span class="badge" data-testid="user-admin-badge">
+										{i18n.t('App.UsersAdminBadge')}
+									</span>
+								{/if}
 
 								{#if !deletable}
 									<p class="uf-help card-note">{i18n.t('App.UsersLastAdminHelp')}</p>
@@ -298,7 +302,9 @@
 
 	.badge {
 		align-self: flex-start;
+		max-width: 100%;
 		padding: 0 var(--space-8);
+		white-space: nowrap;
 		border-radius: var(--radius-sm);
 		background: var(--color-accent-soft);
 		color: var(--color-accent-text);
@@ -317,6 +323,7 @@
 	.card-menu {
 		position: relative;
 		flex: none;
+		flex-shrink: 0;
 	}
 
 	.menu-button {

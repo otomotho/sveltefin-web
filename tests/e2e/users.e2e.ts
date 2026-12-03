@@ -317,6 +317,48 @@ test.describe('utilisateurs — serveur simulé', () => {
 		expect(pageErrors).toEqual([]);
 	});
 
+	test('le badge administrateur ne chevauche pas le menu, aux deux largeurs', async ({ page }) => {
+		await mockUsers(page);
+
+		function intersects(
+			a: { x: number; y: number; width: number; height: number },
+			b: { x: number; y: number; width: number; height: number }
+		): boolean {
+			return (
+				a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+			);
+		}
+
+		for (const viewport of [
+			{ width: 390, height: 844 },
+			{ width: 1440, height: 900 }
+		]) {
+			await page.setViewportSize(viewport);
+			// Une query différente force un rendu neuf entre les deux largeurs.
+			await page.goto(`/web/?overlap=${viewport.width}#/dashboard/users`);
+			await expect(page.getByTestId('user-card')).toHaveCount(3);
+
+			const card = page.getByTestId('user-card').filter({ hasText: 'Camille' });
+			const badgeBox = await card.getByTestId('user-admin-badge').boundingBox();
+			const menuBox = await card.getByTestId('user-menu').boundingBox();
+			const nameBox = await card.getByRole('link', { name: 'Camille' }).boundingBox();
+			const cardBox = await card.boundingBox();
+
+			expect(badgeBox, `badge absent à ${viewport.width}px`).not.toBeNull();
+			expect(menuBox, `menu absent à ${viewport.width}px`).not.toBeNull();
+			expect(nameBox, `nom absent à ${viewport.width}px`).not.toBeNull();
+			expect(cardBox).not.toBeNull();
+
+			expect(
+				intersects(badgeBox!, menuBox!),
+				`badge et menu se chevauchent à ${viewport.width}px`
+			).toBe(false);
+			// Le nom reste dans la carte, et le badge tient sur une ligne.
+			expect(nameBox!.x + nameBox!.width).toBeLessThanOrEqual(cardBox!.x + cardBox!.width + 1);
+			expect(badgeBox!.height).toBeLessThan(30);
+		}
+	});
+
 	test('crée un utilisateur avec ses accès puis ouvre son profil', async ({ page }) => {
 		const mock = await mockUsers(page);
 

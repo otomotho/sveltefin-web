@@ -13,6 +13,7 @@
 	import { resolveUsersClient } from './client.js';
 	import { consumeUsersSaved } from './feedback.svelte.js';
 	import { formatLastSeen, filterUsers, canDeleteUser, userTabHref } from './index.js';
+	import UserAvatar from './UserAvatar.svelte';
 	import { createUsersStore } from './store.svelte.js';
 	import './forms.css';
 
@@ -79,134 +80,118 @@
 
 <DashboardShell {resolution}>
 	<div data-testid="users-page" data-route-id={resolution.route.id}>
-	{#if store.status === 'idle' || store.status === 'loading'}
-		<Loading variant="cards" cards={4} />
-	{:else if store.status === 'error'}
-		<ErrorState
-			headingLevel={2}
-			title={i18n.t('HeaderUsers')}
-			message={i18n.t('App.UsersLoadError')}
-			onRetry={() => store.load()}
-		/>
-	{:else}
-		<div class="users">
-			{#if savedNotice}
-				<p class="uf-notice" role="status">{i18n.t('SettingsSaved')}</p>
-			{/if}
+		{#if store.status === 'idle' || store.status === 'loading'}
+			<Loading variant="cards" cards={4} />
+		{:else if store.status === 'error'}
+			<ErrorState
+				headingLevel={2}
+				title={i18n.t('HeaderUsers')}
+				message={i18n.t('App.UsersLoadError')}
+				onRetry={() => store.load()}
+			/>
+		{:else}
+			<div class="users">
+				{#if savedNotice}
+					<p class="uf-notice" role="status">{i18n.t('SettingsSaved')}</p>
+				{/if}
 
-			{#if actionMessage}
-				<p class="uf-error" role="alert">{actionMessage}</p>
-			{/if}
+				{#if actionMessage}
+					<p class="uf-error" role="alert">{actionMessage}</p>
+				{/if}
 
-			<div class="toolbar">
-				<div class="search">
-					<label class="uf-label" for="users-search">{i18n.t('App.UsersSearchLabel')}</label>
-					<input
-						id="users-search"
-						class="uf-input"
-						type="search"
-						placeholder={i18n.t('App.UsersSearchPlaceholder')}
-						bind:value={query}
-					/>
+				<div class="toolbar">
+					<div class="search">
+						<label class="uf-label" for="users-search">{i18n.t('App.UsersSearchLabel')}</label>
+						<input
+							id="users-search"
+							class="uf-input"
+							type="search"
+							placeholder={i18n.t('App.UsersSearchPlaceholder')}
+							bind:value={query}
+						/>
+					</div>
+
+					<a class="uf-button primary add-user" href="#/dashboard/users/add">
+						{i18n.t('ButtonAddUser')}
+					</a>
 				</div>
 
-				<a class="uf-button primary add-user" href="#/dashboard/users/add">
-					{i18n.t('ButtonAddUser')}
-				</a>
-			</div>
+				{#if store.users.length === 0}
+					<Empty
+						title={i18n.t('App.UsersEmptyTitle')}
+						description={i18n.t('App.UsersEmptyHelp')}
+						actionLabel={i18n.t('ButtonAddUser')}
+						actionHref="#/dashboard/users/add"
+						headingLevel={2}
+					/>
+				{:else if visibleUsers.length === 0}
+					<p class="no-match" role="status">{i18n.t('App.UsersNoMatch', [query.trim()])}</p>
+				{:else}
+					<ul class="user-grid">
+						{#each visibleUsers as user (user.Id)}
+							{@const deletable = canDeleteUser(user.Id ?? '', store.users)}
+							<li class="user-card" data-testid="user-card">
+								<div class="card-head">
+									<UserAvatar {user} client={resolvedClient} size={64} />
 
-			{#if store.users.length === 0}
-				<Empty
-					title={i18n.t('App.UsersEmptyTitle')}
-					description={i18n.t('App.UsersEmptyHelp')}
-					actionLabel={i18n.t('ButtonAddUser')}
-					actionHref="#/dashboard/users/add"
-					headingLevel={2}
-				/>
-			{:else if visibleUsers.length === 0}
-				<p class="no-match" role="status">{i18n.t('App.UsersNoMatch', [query.trim()])}</p>
-			{:else}
-				<ul class="user-grid">
-					{#each visibleUsers as user (user.Id)}
-						{@const deletable = canDeleteUser(user.Id ?? '', store.users)}
-						{@const imageUrl = user.PrimaryImageTag
-						? resolvedClient?.getUserImageUrl(user, { width: 192 })
-						: undefined}
-						<li class="user-card" data-testid="user-card">
-							<div class="card-head">
-								{#if imageUrl}
-									<img
-										class="avatar"
-										src={imageUrl}
-										alt=""
-										width="96"
-										height="96"
-										loading="lazy"
-									/>
-								{:else}
-									<span class="avatar fallback" aria-hidden="true">
-										{(user.Name ?? '?').slice(0, 1).toLocaleUpperCase()}
-									</span>
-								{/if}
+									<div class="identity">
+										<a class="name" href={userTabHref(user.Id ?? '', 'profile')}>
+											{user.Name}
+										</a>
+										{#if user.Policy?.IsAdministrator}
+											<span class="badge">{i18n.t('App.UsersAdminBadge')}</span>
+										{/if}
+										{#if lastSeen(user)}
+											<span class="seen">{lastSeen(user)}</span>
+										{/if}
+									</div>
 
-								<div class="identity">
-									<a class="name" href={userTabHref(user.Id ?? '', 'profile')}>
-										{user.Name}
-									</a>
-									{#if user.Policy?.IsAdministrator}
-										<span class="badge">{i18n.t('App.UsersAdminBadge')}</span>
-									{/if}
-									{#if lastSeen(user)}
-										<span class="seen">{lastSeen(user)}</span>
-									{/if}
+									<details class="card-menu">
+										<summary
+											class="menu-button"
+											aria-label={i18n.t('App.UsersActions', [user.Name ?? ''])}
+										>
+											<span aria-hidden="true">⋮</span>
+										</summary>
+										<ul class="menu-list">
+											<li>
+												<a href={userTabHref(user.Id ?? '', 'profile')}>
+													{i18n.t('ButtonEditUser')}
+												</a>
+											</li>
+											<li>
+												<a href={userTabHref(user.Id ?? '', 'access')}>
+													{i18n.t('ButtonLibraryAccess')}
+												</a>
+											</li>
+											<li>
+												<a href={userTabHref(user.Id ?? '', 'parentalcontrol')}>
+													{i18n.t('ButtonParentalControl')}
+												</a>
+											</li>
+											<li>
+												<button
+													type="button"
+													class="menu-delete"
+													disabled={!deletable || store.busy}
+													onclick={() => askDelete(user)}
+												>
+													{i18n.t('Delete')}
+												</button>
+											</li>
+										</ul>
+									</details>
 								</div>
 
-								<details class="card-menu">
-									<summary
-										class="menu-button"
-										aria-label={i18n.t('App.UsersActions', [user.Name ?? ''])}
-									>
-										<span aria-hidden="true">⋮</span>
-									</summary>
-									<ul class="menu-list">
-										<li>
-											<a href={userTabHref(user.Id ?? '', 'profile')}>
-												{i18n.t('ButtonEditUser')}
-											</a>
-										</li>
-										<li>
-											<a href={userTabHref(user.Id ?? '', 'access')}>
-												{i18n.t('ButtonLibraryAccess')}
-											</a>
-										</li>
-										<li>
-											<a href={userTabHref(user.Id ?? '', 'parentalcontrol')}>
-												{i18n.t('ButtonParentalControl')}
-											</a>
-										</li>
-										<li>
-											<button
-												type="button"
-												class="menu-delete"
-												disabled={!deletable || store.busy}
-												onclick={() => askDelete(user)}
-											>
-												{i18n.t('Delete')}
-											</button>
-										</li>
-									</ul>
-								</details>
-							</div>
-
-							{#if !deletable}
-								<p class="uf-help">{i18n.t('App.UsersLastAdminHelp')}</p>
-							{/if}
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</div>
-	{/if}
+								{#if !deletable}
+									<p class="uf-help card-note">{i18n.t('App.UsersLastAdminHelp')}</p>
+								{/if}
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</div>
+		{/if}
 	</div>
 </DashboardShell>
 
@@ -220,21 +205,14 @@
 			tabindex="-1"
 		>
 			<h2 id="delete-user-title">
-				{pendingDelete.Name
-					? i18n.t('DeleteName', [pendingDelete.Name])
-					: i18n.t('DeleteUser')}
+				{pendingDelete.Name ? i18n.t('DeleteName', [pendingDelete.Name]) : i18n.t('DeleteUser')}
 			</h2>
 			<p>{i18n.t('DeleteUserConfirmation')}</p>
 			<div class="uf-dialog-actions">
 				<button type="button" class="uf-button" onclick={cancelDelete}>
 					{i18n.t('ButtonCancel')}
 				</button>
-				<button
-					type="button"
-					class="uf-button danger"
-					disabled={deleting}
-					onclick={confirmDelete}
-				>
+				<button type="button" class="uf-button danger" disabled={deleting} onclick={confirmDelete}>
 					{i18n.t('Delete')}
 				</button>
 			</div>
@@ -272,6 +250,7 @@
 	.user-grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+		align-items: stretch;
 		gap: var(--space-16);
 		margin: 0;
 		padding: 0;
@@ -281,6 +260,7 @@
 	.user-card {
 		display: flex;
 		flex-direction: column;
+		height: 100%;
 		gap: var(--space-8);
 		padding: var(--space-16);
 		border: 1px solid var(--color-border);
@@ -293,24 +273,6 @@
 		align-items: flex-start;
 		gap: var(--space-12);
 		min-width: 0;
-	}
-
-	.avatar {
-		flex: none;
-		width: 64px;
-		height: 64px;
-		border-radius: 50%;
-		object-fit: cover;
-		background: var(--color-surface-raised);
-	}
-
-	.avatar.fallback {
-		display: grid;
-		place-items: center;
-		background: var(--color-accent-soft);
-		color: var(--color-accent-text);
-		font-size: var(--font-size-24);
-		font-weight: var(--font-weight-bold);
 	}
 
 	.identity {
@@ -425,6 +387,10 @@
 	.menu-delete:disabled {
 		color: var(--color-text-muted);
 		cursor: not-allowed;
+	}
+
+	.card-note {
+		margin-top: auto;
 	}
 
 	.no-match {

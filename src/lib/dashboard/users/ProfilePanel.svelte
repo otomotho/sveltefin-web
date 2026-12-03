@@ -12,11 +12,7 @@
 	import ErrorState from '#lib/ui/states/ErrorState.svelte';
 	import Loading from '#lib/ui/states/Loading.svelte';
 
-	import {
-		applyProfileForm,
-		profileFormFromUser,
-		type ProfileFormDraft
-	} from './index.js';
+	import { applyProfileForm, profileFormFromUser, type ProfileFormDraft } from './index.js';
 	import './forms.css';
 
 	let {
@@ -180,35 +176,33 @@
 				</div>
 			{/if}
 
-			{#if remoteAccessEnabled}
+			<div class="uf-check-group">
+				{#if remoteAccessEnabled}
+					<label class="uf-check">
+						<input type="checkbox" bind:checked={form.enableRemoteAccess} />
+						<span>{i18n.t('AllowRemoteAccess')}</span>
+					</label>
+					<p class="uf-help">{i18n.t('AllowRemoteAccessHelp')}</p>
+				{/if}
+
 				<label class="uf-check">
-					<input type="checkbox" bind:checked={form.enableRemoteAccess} />
-					<span>{i18n.t('AllowRemoteAccess')}</span>
+					<input type="checkbox" bind:checked={form.isAdministrator} disabled={lastAdministrator} />
+					<span>{i18n.t('OptionAllowUserToManageServer')}</span>
 				</label>
-				<p class="uf-help">{i18n.t('AllowRemoteAccessHelp')}</p>
-			{/if}
+				{#if lastAdministrator}
+					<p class="uf-help">{i18n.t('App.UsersLastAdminHelp')}</p>
+				{/if}
 
-			<label class="uf-check">
-				<input
-					type="checkbox"
-					bind:checked={form.isAdministrator}
-					disabled={lastAdministrator}
-				/>
-				<span>{i18n.t('OptionAllowUserToManageServer')}</span>
-			</label>
-			{#if lastAdministrator}
-				<p class="uf-help">{i18n.t('App.UsersLastAdminHelp')}</p>
-			{/if}
+				<label class="uf-check">
+					<input type="checkbox" bind:checked={form.enableCollectionManagement} />
+					<span>{i18n.t('AllowCollectionManagement')}</span>
+				</label>
 
-			<label class="uf-check">
-				<input type="checkbox" bind:checked={form.enableCollectionManagement} />
-				<span>{i18n.t('AllowCollectionManagement')}</span>
-			</label>
-
-			<label class="uf-check">
-				<input type="checkbox" bind:checked={form.enableSubtitleManagement} />
-				<span>{i18n.t('AllowSubtitleManagement')}</span>
-			</label>
+				<label class="uf-check">
+					<input type="checkbox" bind:checked={form.enableSubtitleManagement} />
+					<span>{i18n.t('AllowSubtitleManagement')}</span>
+				</label>
+			</div>
 
 			<section class="uf-section" aria-labelledby="feature-access-title">
 				<h2 class="uf-section-title" id="feature-access-title">

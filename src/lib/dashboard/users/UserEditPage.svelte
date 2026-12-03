@@ -21,6 +21,7 @@
 	import AccessPanel from './AccessPanel.svelte';
 	import ParentalPanel from './ParentalPanel.svelte';
 	import PasswordPanel from './PasswordPanel.svelte';
+	import UserAvatar from './UserAvatar.svelte';
 	import ProfilePanel from './ProfilePanel.svelte';
 	import './forms.css';
 
@@ -72,7 +73,13 @@
 	}
 </script>
 
-<DashboardShell {resolution} title={user?.Name ?? undefined}>
+{#snippet userAvatar()}
+	{#if user}
+		<UserAvatar {user} client={resolvedClient} size={40} />
+	{/if}
+{/snippet}
+
+<DashboardShell {resolution} title={user?.Name ?? undefined} leading={userAvatar}>
 	{#if status === 'loading'}
 		<Loading variant="detail" rows={4} />
 	{:else if status === 'error' || !user}

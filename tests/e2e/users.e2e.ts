@@ -158,14 +158,20 @@ async function mockUsers(page: import('@playwright/test').Page): Promise<UsersMo
 		return route.fallback();
 	});
 
-	// Image d'utilisateur : SVG déterministe, aucun 404 dans la console.
-	await page.route('**/Users/*/Images/Primary**', (route) =>
-		route.fulfill({
+	// Image d'utilisateur : l'admin répond 404 (repli initiales), les autres un SVG.
+	await page.route('**/Users/*/Images/Primary**', (route) => {
+		const path = new URL(route.request().url()).pathname;
+
+		if (path.startsWith(`/Users/${ADMIN_ID}/`)) {
+			return route.fulfill({ status: 404, body: '' });
+		}
+
+		return route.fulfill({
 			status: 200,
 			contentType: 'image/svg+xml',
 			body: '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="#334155"/></svg>'
-		})
-	);
+		});
+	});
 
 	await page.route('**/Library/MediaFolders**', (route) =>
 		route.fulfill({
@@ -225,7 +231,13 @@ function watchConsole(page: import('@playwright/test').Page) {
 	const pageErrors: string[] = [];
 
 	page.on('console', (message) => {
-		if (message.type() === 'error') consoleErrors.push(message.text());
+		if (message.type() !== 'error') return;
+
+		// Avatar 404 volontaire du scénario (repli initiales) : Chromium journalise
+		// l'échec réseau de l'image, ce n'est pas une erreur applicative.
+		if (/\/Users\/[^/]+\/Images\/Primary/.test(message.location().url)) return;
+
+		consoleErrors.push(message.text());
 	});
 	page.on('pageerror', (error) => pageErrors.push(error.message));
 
@@ -258,6 +270,22 @@ test.describe('utilisateurs — serveur simulé', () => {
 		await expect(page.getByRole('heading', { level: 1, name: 'Utilisateurs' })).toBeVisible();
 		await expect(page.getByTestId('user-card')).toHaveCount(3);
 		await expect(page.getByText('Administrateur', { exact: true })).toBeVisible();
+
+		// Image 404 : les initiales de l'admin restent visibles.
+		const adminInitials = page
+			.getByTestId('user-card')
+			.filter({ hasText: 'Camille' })
+			.getByTestId('user-avatar-initials');
+		await expect(adminInitials).toHaveText('C');
+		await expect(page.locator('img[src*="admin-1"]')).toHaveCount(0);
+
+		// Les cartes d'une même rangée partagent exactement la même hauteur.
+		const cardHeights = await page
+			.getByTestId('user-card')
+			.evaluateAll((cards) =>
+				cards.map((card) => Math.round((card as HTMLElement).getBoundingClientRect().height))
+			);
+		expect(new Set(cardHeights).size).toBe(1);
 
 		await page.locator('#users-search').fill('léa');
 		await expect(page.getByTestId('user-card')).toHaveCount(1);
@@ -295,7 +323,9 @@ test.describe('utilisateurs — serveur simulé', () => {
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await page.goto('/web/#/dashboard/users/add');
 
-		await expect(page.getByRole('heading', { level: 1, name: 'Ajouter un utilisateur' })).toBeVisible();
+		await expect(
+			page.getByRole('heading', { level: 1, name: 'Ajouter un utilisateur' })
+		).toBeVisible();
 		await page.locator('#user-name').fill('Nouveau');
 		await page.locator('#user-password').fill('secret');
 
@@ -351,13 +381,9 @@ test.describe('utilisateurs — serveur simulé', () => {
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await page.goto(`/web/#/dashboard/users/${VIEWER_ID}/access`);
 
-		await page
-			.getByRole('checkbox', { name: "Activer l'accès à toutes les librairies" })
-			.uncheck();
+		await page.getByRole('checkbox', { name: "Activer l'accès à toutes les librairies" }).uncheck();
 		await page.getByRole('checkbox', { name: 'Films', exact: true }).check();
-		await page
-			.getByRole('checkbox', { name: "Activer l'accès à toutes les chaînes" })
-			.uncheck();
+		await page.getByRole('checkbox', { name: "Activer l'accès à toutes les chaînes" }).uncheck();
 		await page.getByRole('checkbox', { name: 'Info', exact: true }).check();
 		await page
 			.getByRole('checkbox', { name: "Autoriser l'accès depuis tous les appareils" })
@@ -387,7 +413,9 @@ test.describe('utilisateurs — serveur simulé', () => {
 		await page.locator('#max-rating').selectOption('1');
 		await page.getByRole('checkbox', { name: 'Films', exact: true }).check();
 
-		const allowed = page.getByRole('region', { name: 'Autoriser les objets comportants des étiquettes' });
+		const allowed = page.getByRole('region', {
+			name: 'Autoriser les objets comportants des étiquettes'
+		});
 		await allowed.locator('#allowed-tag').fill('famille');
 		await allowed.getByRole('button', { name: 'Ajouter' }).click();
 

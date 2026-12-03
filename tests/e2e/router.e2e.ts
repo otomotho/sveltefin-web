@@ -74,10 +74,10 @@ test.describe('routeur hash', () => {
 		await page.goto('/web/#/wizard');
 
 		await expect(page).toHaveURL(/#\/wizard\/start$/);
-		await expect(page.getByTestId('route-placeholder')).toHaveAttribute(
-			'data-route-id',
-			'wizard-start'
-		);
+		await expect(page.getByTestId('wizard-step')).toHaveAttribute('data-step', 'wizard-start');
+		await expect(
+			page.getByRole('heading', { level: 1, name: /bienvenue dans jellyfin/i })
+		).toBeVisible();
 	});
 
 	test('affiche un fallback explicite pour une route inconnue', async ({ page }) => {

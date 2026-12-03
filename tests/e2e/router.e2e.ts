@@ -51,12 +51,21 @@ test.describe('routeur hash', () => {
 		);
 	});
 
-	test('résout un paramètre de route et l’affiche', async ({ page }) => {
+	test('résout un paramètre de route et le transmet à l’écran', async ({ page }) => {
+		// `#/dashboard/logs/:file` est un vrai écran (#62) : on vérifie la résolution
+		// réelle et la transmission du paramètre, sans dépendre d'un placeholder.
+		await page.route('**/System/Logs/Log**', (route) =>
+			route.fulfill({
+				status: 200,
+				contentType: 'text/plain; charset=utf-8',
+				body: '[2026-12-03 04:00:00.000] [INF] prêt\n'
+			})
+		);
+
 		await page.goto('/web/#/dashboard/logs/server.log');
 
-		const placeholder = page.getByTestId('dashboard-page');
-		await expect(placeholder).toHaveAttribute('data-route-id', 'dashboard-logs-file');
-		await expect(placeholder.getByText('file=server.log')).toBeVisible();
+		await expect(page.getByTestId('log-file-page')).toBeVisible();
+		await expect(page.getByRole('heading', { level: 2, name: 'server.log' })).toBeVisible();
 	});
 
 	test('résout l’index du dashboard', async ({ page }) => {

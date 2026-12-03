@@ -198,8 +198,14 @@ export const SCREEN_REGISTRY = {
 	},
 	'dashboard-livetv': dashboardPage,
 	'dashboard-livetv-recordings': dashboardPage,
-	'dashboard-logs': dashboardPage,
-	'dashboard-logs-file': dashboardPage,
+	'dashboard-logs': {
+		load: () => import('#lib/logs/LogsPage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	},
+	'dashboard-logs-file': {
+		load: () => import('#lib/logs/LogFilePage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	},
 	'dashboard-networking': {
 		load: () => import('#lib/dashboard/networking/NetworkingPage.svelte'),
 		props: ({ resolution }) => ({ resolution })

@@ -74,6 +74,7 @@ export type {
 	ItemSortBy,
 	LibraryOptions,
 	LocalizationOption,
+	LogFile,
 	PackageInfo,
 	MediaProtocol,
 	MediaSourceInfo,

@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto';
 import { createReadStream, readFileSync, readdirSync, statSync } from 'node:fs';
-import { extname, join } from 'node:path';
+import { extname, join, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
@@ -186,12 +188,65 @@ function libassDevAssets(): Plugin {
 	};
 }
 
+/**
+ * Readiness du serveur de dev e2e, propre au worktree (#139).
+ *
+ * Les ports 4173/4174 sont partagés par tous les worktrees. La réponse porte
+ * l'identité du checkout (même calcul que `playwright.config.ts`) : Playwright ne
+ * réutilise un serveur que si c'est celui de ce worktree. Un autre checkout reçoit
+ * 409, donc Playwright démarre le sien et `--strictPort` rend le conflit explicite.
+ *
+ * La readiness attend aussi la pré-transformation des modules de `src/` : sans
+ * ça, les cinq workers compilent les mêmes routes à froid au premier écran et
+ * peuvent dépasser les 5 s d'un `expect` (vécu sur `audio-session`).
+ */
+function e2eDevReadiness(): Plugin {
+	const worktree = resolve(fileURLToPath(new URL('.', import.meta.url)));
+	const identity = createHash('sha256').update(worktree).digest('hex').slice(0, 16);
+	const sources = readdirSync(join(worktree, 'src'), { recursive: true, encoding: 'utf8' })
+		.filter((entry) => !entry.endsWith('.d.ts'))
+		.filter((entry) => entry.endsWith('.svelte') || entry.endsWith('.ts'))
+		.map((entry) => `/src/${entry.split(sep).join('/')}`);
+
+	return {
+		name: 'sveltefin:e2e-dev-readiness',
+		apply: 'serve',
+		configureServer(server) {
+			let warmup: Promise<void> | null = null;
+			const warm = () => {
+				warmup ??= Promise.allSettled(sources.map((url) => server.warmupRequest(url))).then(
+					() => undefined
+				);
+				return warmup;
+			};
+
+			server.middlewares.use((request, response, next) => {
+				const url = new URL(request.url ?? '/', 'http://e2e');
+				if (url.pathname !== '/__e2e/dev-ready') return next();
+
+				if (url.searchParams.get('worktree') !== identity) {
+					response.statusCode = 409;
+					response.end('another worktree');
+					return;
+				}
+
+				void warm().then(() => {
+					response.statusCode = 200;
+					response.setHeader('Content-Type', 'text/plain; charset=utf-8');
+					response.end('ready');
+				});
+			});
+		}
+	};
+}
+
 export default defineConfig({
 	plugins: [
 		pdfjsStaticAssets(),
 		pdfjsDevAssets(),
 		libassStaticAssets(),
 		libassDevAssets(),
+		e2eDevReadiness(),
 		sveltekit({
 			compilerOptions: {
 				// Svelte 5 runes partout, y compris dans les futurs composants.

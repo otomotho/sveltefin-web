@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 
 import { createJellyfinApiClient, type BaseItemDto } from '../../src/lib/api/index.js';
 import VideoPage from '../../src/lib/playback/VideoPage.svelte';
+import { createPrefsStore, prefs } from '../../src/lib/prefs/index.js';
 import { createReferenceCapabilities } from '../fixtures/playback/capabilities.js';
 import { JELLYFIN_ORIGIN, server, setupJellyfinApi } from '../helpers/msw';
 import { memoryStorage } from '../helpers/memory-storage';
@@ -86,14 +87,24 @@ function transcodeResponse() {
 interface Recorded {
 	readonly playbackInfo: Array<Record<string, unknown>>;
 	readonly requests: string[];
+	readonly sessions: Array<{ path: string; body: Record<string, unknown> }>;
 }
 
 function useApi(options: {
 	playbackInfo?: unknown;
 	item?: BaseItemDto;
 	itemStatus?: number;
+	episodes?: BaseItemDto[];
 }): Recorded {
-	const recorded: Recorded = { playbackInfo: [], requests: [] };
+	const recorded: Recorded = { playbackInfo: [], requests: [], sessions: [] };
+
+	const recordSession = (path: string) => async ({ request }: { request: Request }) => {
+		recorded.sessions.push({
+			path,
+			body: (await request.json()) as Record<string, unknown>
+		});
+		return new HttpResponse(null, { status: 204 });
+	};
 
 	server.use(
 		http.get(`${JELLYFIN_ORIGIN}/Items/:itemId`, ({ request }) => {
@@ -101,13 +112,28 @@ function useApi(options: {
 			if (options.itemStatus) {
 				return HttpResponse.json({ message: 'erreur' }, { status: options.itemStatus });
 			}
-			return HttpResponse.json(options.item ?? item);
+			const requestedId = new URL(request.url).pathname.split('/').at(-1);
+			const byId = options.episodes?.find((candidate) => candidate.Id === requestedId);
+			return HttpResponse.json(byId ?? options.item ?? item);
 		}),
 		http.post(`${JELLYFIN_ORIGIN}/Items/:itemId/PlaybackInfo`, async ({ request }) => {
 			recorded.requests.push(request.url);
 			recorded.playbackInfo.push((await request.json()) as Record<string, unknown>);
 			return HttpResponse.json(options.playbackInfo ?? directResponse());
-		})
+		}),
+		http.get(
+			`${JELLYFIN_ORIGIN}/Shows/:seriesId/Episodes`,
+			() => HttpResponse.json({ Items: options.episodes ?? [], TotalRecordCount: 0 })
+		),
+		http.post(`${JELLYFIN_ORIGIN}/Sessions/Playing`, recordSession('/Sessions/Playing')),
+		http.post(
+			`${JELLYFIN_ORIGIN}/Sessions/Playing/Progress`,
+			recordSession('/Sessions/Playing/Progress')
+		),
+		http.post(
+			`${JELLYFIN_ORIGIN}/Sessions/Playing/Stopped`,
+			recordSession('/Sessions/Playing/Stopped')
+		)
 	);
 
 	return recorded;
@@ -221,5 +247,170 @@ describe('page vidéo — direct play négocié sans transcodage', () => {
 
 		expect(await view.findByRole('alert')).toBeInTheDocument();
 		expect(view.container.querySelector('video')).toBeNull();
+	});
+});
+
+const EPISODE_1: BaseItemDto = {
+	Id: 'episode-1',
+	Name: 'Signal Lost S01E01',
+	Type: 'Episode',
+	MediaType: 'Video',
+	Container: 'mp4',
+	SeriesId: 'series-1',
+	ParentIndexNumber: 1,
+	IndexNumber: 1,
+	RunTimeTicks: 12_000_000_000,
+	UserData: { PlaybackPositionTicks: 0, Played: false }
+};
+
+const EPISODE_2: BaseItemDto = {
+	Id: 'episode-2',
+	Name: 'Signal Lost S01E02',
+	Type: 'Episode',
+	MediaType: 'Video',
+	Container: 'mp4',
+	SeriesId: 'series-1',
+	ParentIndexNumber: 1,
+	IndexNumber: 2,
+	RunTimeTicks: 12_000_000_000,
+	UserData: { PlaybackPositionTicks: 0, Played: false }
+};
+
+function renderPageWithPrefs(
+	prefsStore: ReturnType<typeof createPrefsStore>,
+	overrides: { itemId?: string } = {}
+) {
+	return renderWithProviders(VideoPage, {
+		props: {
+			itemId: overrides.itemId ?? ITEM_ID,
+			client: client(),
+			userId: USER_ID,
+			deviceId: DEVICE_ID,
+			storage: memoryStorage(),
+			capabilities: createReferenceCapabilities(),
+			maxStreamingBitrate: 140_000_000,
+			prefs: prefsStore,
+			autoplay: false
+		}
+	});
+}
+
+describe('page vidéo — reprise et reporting (#36)', () => {
+	it('reprend à UserData.PlaybackPositionTicks quand la query n’impose rien', async () => {
+		const resumeTicks = 10_800_000_000; // 45 % de 24 s
+		const recorded = useApi({
+			item: { ...item, UserData: { ...item.UserData, PlaybackPositionTicks: resumeTicks } }
+		});
+		const view = await renderPage();
+
+		const video = (await view.findByTestId('direct-media')) as HTMLVideoElement;
+		expect(recorded.playbackInfo[0]!.StartTimeTicks).toBe(resumeTicks);
+
+		await fireEvent.loadedMetadata(video);
+		await waitFor(() => expect(video.currentTime).toBeCloseTo(1080, 5));
+	});
+
+	it('une query startPositionTicks reste prioritaire sur la position serveur', async () => {
+		const recorded = useApi({
+			item: {
+				...item,
+				UserData: { ...item.UserData, PlaybackPositionTicks: 10_800_000_000 }
+			}
+		});
+		await renderPage({ startPositionTicks: 3_000_000_000 });
+
+		await waitFor(() =>
+			expect(recorded.playbackInfo[0]!.StartTimeTicks).toBe(3_000_000_000)
+		);
+	});
+
+	it('rapporte Playing, puis Progress sur pause et Stopped au démontage, avec la position', async () => {
+		const recorded = useApi({});
+		const view = await renderPage();
+		const video = (await view.findByTestId('direct-media')) as HTMLVideoElement;
+
+		await fireEvent.loadedMetadata(video);
+		await fireEvent.playing(video);
+
+		await waitFor(() => expect(recorded.sessions).toHaveLength(1));
+		expect(recorded.sessions[0]).toMatchObject({
+			path: '/Sessions/Playing',
+			body: {
+				ItemId: ITEM_ID,
+				MediaSourceId: 'ms-1',
+				PositionTicks: 0,
+				PlayMethod: 'DirectPlay'
+			}
+		});
+
+		video.currentTime = 12;
+		await fireEvent.pause(video);
+
+		await waitFor(() =>
+			expect(recorded.sessions.at(-1)).toMatchObject({
+				path: '/Sessions/Playing/Progress',
+				body: { EventName: 'pause', PositionTicks: 120_000_000 }
+			})
+		);
+
+		view.unmount();
+
+		await waitFor(() =>
+			expect(recorded.sessions.at(-1)).toMatchObject({
+				path: '/Sessions/Playing/Stopped',
+				body: { ItemId: ITEM_ID, PositionTicks: 120_000_000 }
+			})
+		);
+
+		const afterUnmount = recorded.sessions.length;
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		expect(recorded.sessions).toHaveLength(afterUnmount);
+	});
+
+	it('n’enchaîne pas quand la préférence EnableNextEpisodeAutoPlay est fausse', async () => {
+		const recorded = useApi({ item: EPISODE_1, episodes: [EPISODE_1, EPISODE_2] });
+		const prefsStore = createPrefsStore({ storage: memoryStorage(), userId: USER_ID });
+		const view = await renderPageWithPrefs(prefsStore, { itemId: 'episode-1' });
+		const video = (await view.findByTestId('direct-media')) as HTMLVideoElement;
+
+		await fireEvent.loadedMetadata(video);
+		await fireEvent.playing(video);
+		await fireEvent.ended(video);
+
+		await waitFor(() =>
+			expect(recorded.sessions.at(-1)).toMatchObject({ path: '/Sessions/Playing/Stopped' })
+		);
+		expect(recorded.requests.some((url) => url.includes('/Shows/'))).toBe(false);
+		expect(recorded.requests.some((url) => url.includes('/Items/episode-2'))).toBe(false);
+	});
+
+	it('enchaîne sur l’épisode suivant quand EnableNextEpisodeAutoPlay est vraie', async () => {
+		const recorded = useApi({ item: EPISODE_1, episodes: [EPISODE_1, EPISODE_2] });
+		const prefsStore = createPrefsStore({ storage: memoryStorage(), userId: USER_ID });
+		prefsStore.set(prefs.nextEpisodeAutoPlay, true);
+		const view = await renderPageWithPrefs(prefsStore, { itemId: 'episode-1' });
+		const video = (await view.findByTestId('direct-media')) as HTMLVideoElement;
+
+		await fireEvent.loadedMetadata(video);
+		await fireEvent.playing(video);
+		await fireEvent.ended(video);
+
+		await waitFor(() =>
+			expect(recorded.requests.some((url) => url.includes('/Shows/series-1/Episodes'))).toBe(
+				true
+			)
+		);
+		await waitFor(() =>
+			expect(recorded.requests.some((url) => url.includes('/Items/episode-2'))).toBe(true)
+		);
+		await waitFor(() => expect(recorded.playbackInfo).toHaveLength(2));
+		expect(recorded.playbackInfo[1]!.StartTimeTicks ?? 0).toBe(0);
+		expect(recorded.sessions[0]).toMatchObject({
+			path: '/Sessions/Playing',
+			body: { ItemId: 'episode-1' }
+		});
+		expect(recorded.sessions.some((entry) => entry.path === '/Sessions/Playing/Stopped')).toBe(
+			true
+		);
 	});
 });

@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'bun:test';
 import { http, HttpResponse } from 'msw';
 
-import { createJellyfinApiClient, type ApiTraceEntry } from '#lib/api/index.js';
+import {
+	createJellyfinApiClient,
+	sanitizeQuery,
+	type ApiTraceEntry
+} from '#lib/api/index.js';
 import type { PlaybackInfoDto } from '#lib/api/index.js';
 import { JELLYFIN_ORIGIN, server, setupJellyfinApi } from '../helpers/msw';
 
@@ -71,5 +75,97 @@ describe('couche API — négociation de lecture (ajouts additifs)', () => {
 		expect(bytes.byteLength).toBe(32);
 		expect(new URL(requestedUrl).searchParams.get('size')).toBe('32');
 		expect(traces[0]).toMatchObject({ method: 'GET', path: '/Playback/BitrateTest' });
+	});
+});
+
+describe('couche API — reporting de lecture (#36)', () => {
+	it('envoie Playing, Progress puis Stopped avec la position dans le corps', async () => {
+		const received: Array<{ path: string; body: unknown }> = [];
+		server.use(
+			http.post(`${JELLYFIN_ORIGIN}/Sessions/Playing`, async ({ request }) => {
+				received.push({ path: new URL(request.url).pathname, body: await request.json() });
+				return new HttpResponse(null, { status: 204 });
+			}),
+			http.post(`${JELLYFIN_ORIGIN}/Sessions/Playing/Progress`, async ({ request }) => {
+				received.push({ path: new URL(request.url).pathname, body: await request.json() });
+				return new HttpResponse(null, { status: 204 });
+			}),
+			http.post(`${JELLYFIN_ORIGIN}/Sessions/Playing/Stopped`, async ({ request }) => {
+				received.push({ path: new URL(request.url).pathname, body: await request.json() });
+				return new HttpResponse(null, { status: 204 });
+			})
+		);
+
+		const { client } = createHarness();
+		await client.reportPlaybackStart({
+			ItemId: 'item-1',
+			MediaSourceId: 'ms-1',
+			PlaySessionId: 'ps-1',
+			PositionTicks: 10_000_000,
+			PlayMethod: 'DirectPlay'
+		});
+		await client.reportPlaybackProgress({
+			ItemId: 'item-1',
+			MediaSourceId: 'ms-1',
+			PositionTicks: 20_000_000,
+			EventName: 'timeupdate'
+		});
+		await client.reportPlaybackStopped({
+			ItemId: 'item-1',
+			MediaSourceId: 'ms-1',
+			PositionTicks: 30_000_000
+		});
+
+		expect(received).toEqual([
+			{
+				path: '/Sessions/Playing',
+				body: expect.objectContaining({ ItemId: 'item-1', PositionTicks: 10_000_000 })
+			},
+			{
+				path: '/Sessions/Playing/Progress',
+				body: expect.objectContaining({ PositionTicks: 20_000_000, EventName: 'timeupdate' })
+			},
+			{
+				path: '/Sessions/Playing/Stopped',
+				body: expect.objectContaining({ ItemId: 'item-1', PositionTicks: 30_000_000 })
+			}
+		]);
+	});
+
+	it('ne fait jamais fuiter la position dans la trace (query assainie)', async () => {
+		server.use(
+			http.post(
+				`${JELLYFIN_ORIGIN}/Sessions/Playing/Progress`,
+				() => new HttpResponse(null, { status: 204 })
+			)
+		);
+
+		const { client, traces } = createHarness();
+		await client.reportPlaybackProgress({
+			ItemId: 'item-1',
+			PositionTicks: 3_141_592_653,
+			EventName: 'timeupdate'
+		});
+
+		expect(traces).toHaveLength(1);
+		expect(traces[0]).toMatchObject({
+			method: 'POST',
+			path: '/Sessions/Playing/Progress',
+			status: 204
+		});
+		const serialized = JSON.stringify(traces);
+		expect(serialized).not.toContain('3141592653');
+		expect(serialized.toLowerCase()).not.toContain('positionticks');
+	});
+
+	it('sanitizeQuery retire les clés de position, quelle que soit la casse', () => {
+		expect(
+			sanitizeQuery({
+				PositionTicks: 123,
+				positionTicks: 456,
+				startPositionTicks: 789,
+				itemId: 'item-1'
+			})
+		).toEqual({ itemId: 'item-1' });
 	});
 });

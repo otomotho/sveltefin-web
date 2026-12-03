@@ -45,7 +45,7 @@ test.describe('routeur hash', () => {
 	test('résout une route dashboard imbriquée', async ({ page }) => {
 		await page.goto('/web/#/dashboard/users');
 
-		await expect(page.getByTestId('route-placeholder')).toHaveAttribute(
+		await expect(page.getByTestId('dashboard-page')).toHaveAttribute(
 			'data-route-id',
 			'dashboard-users'
 		);
@@ -55,7 +55,7 @@ test.describe('routeur hash', () => {
 	test('résout un paramètre de route et l’affiche', async ({ page }) => {
 		await page.goto('/web/#/dashboard/logs/server.log');
 
-		const placeholder = page.getByTestId('route-placeholder');
+		const placeholder = page.getByTestId('dashboard-page');
 		await expect(placeholder).toHaveAttribute('data-route-id', 'dashboard-logs-file');
 		await expect(placeholder.getByText('file=server.log')).toBeVisible();
 	});
@@ -63,7 +63,7 @@ test.describe('routeur hash', () => {
 	test('résout l’index du dashboard', async ({ page }) => {
 		await page.goto('/web/#/dashboard');
 
-		await expect(page.getByTestId('route-placeholder')).toHaveAttribute(
+		await expect(page.getByTestId('dashboard-page')).toHaveAttribute(
 			'data-route-id',
 			'dashboard'
 		);
@@ -134,14 +134,14 @@ test.describe('routeur hash', () => {
 
 	test('recharge une URL hashée sans perdre la route', async ({ page }) => {
 		await page.goto('/web/#/dashboard/users');
-		await expect(page.getByTestId('route-placeholder')).toHaveAttribute(
+		await expect(page.getByTestId('dashboard-page')).toHaveAttribute(
 			'data-route-id',
 			'dashboard-users'
 		);
 
 		await page.reload();
 
-		await expect(page.getByTestId('route-placeholder')).toHaveAttribute(
+		await expect(page.getByTestId('dashboard-page')).toHaveAttribute(
 			'data-route-id',
 			'dashboard-users'
 		);

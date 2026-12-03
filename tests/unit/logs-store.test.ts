@@ -8,7 +8,8 @@ import {
 	createLogsStore,
 	DEFAULT_LOG_SORT,
 	nextLogSort,
-	sortLogFiles
+	sortLogFiles,
+	splitLogLevel
 } from '#lib/logs/store.svelte.js';
 import { JELLYFIN_ORIGIN, server, setupJellyfinApi } from '../helpers/msw';
 
@@ -76,6 +77,34 @@ describe('bascule de tri', () => {
 		expect(nextLogSort({ key: 'size', direction: 'asc' }, 'modified')).toEqual({
 			key: 'modified',
 			direction: 'desc'
+		});
+	});
+});
+
+describe('niveaux de journal', () => {
+	it('isole le niveau des lignes Jellyfin, sans perdre le texte', () => {
+		const info = splitLogLevel('[2026-12-03 04:00:00.000] [INF] message');
+		expect(info).toEqual({
+			prefix: '[2026-12-03 04:00:00.000] ',
+			level: 'INF',
+			rest: ' message'
+		});
+		expect(info.prefix + `[${info.level}]` + info.rest).toBe(
+			'[2026-12-03 04:00:00.000] [INF] message'
+		);
+	});
+
+	it('reconnaît WRN, ERR et DBG', () => {
+		for (const level of ['WRN', 'ERR', 'DBG']) {
+			expect(splitLogLevel(`[2026-12-03] [${level}] texte`).level).toBe(level);
+		}
+	});
+
+	it('laisse intactes les lignes sans niveau', () => {
+		expect(splitLogLevel('    at Foo.Bar()')).toEqual({
+			prefix: '',
+			level: null,
+			rest: '    at Foo.Bar()'
 		});
 	});
 });

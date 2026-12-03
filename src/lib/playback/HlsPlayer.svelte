@@ -33,6 +33,7 @@
 		withCredentials = false,
 		loadHls = loadHlsModule,
 		reporting = null,
+		onPlaybackStart = undefined,
 		itemId = null,
 		baseUrl = '',
 		accessToken = null,
@@ -53,6 +54,8 @@
 		loadHls?: () => Promise<typeof import('hls.js')>;
 		/** Reporting `Sessions/Playing*` (#36) ; absent en test unitaire. */
 		reporting?: PlaybackReportingConfig | null;
+		/** Prévenu au premier `playing` : l'arbitre média prend la main. */
+		onPlaybackStart?: () => void;
 		itemId?: string | null;
 		baseUrl?: string;
 		accessToken?: string | null;
@@ -136,6 +139,7 @@
 
 	function onPlaying(): void {
 		status = 'playing';
+		onPlaybackStart?.();
 	}
 
 	function onMediaError(): void {

@@ -6,6 +6,7 @@
 	import AppShell from '#lib/layout/AppShell.svelte';
 	import ConnectionRequired from '#lib/layout/ConnectionRequired.svelte';
 	import { getInputService } from '#lib/input/index.js';
+	import AudioEngine from '#lib/playback/AudioEngine.svelte';
 	import { guardAccessForHash } from '#lib/session/access.js';
 	import { setConnectionStore } from '#lib/session/connection.svelte.js';
 	import { getSessionStore } from '#lib/session/session.svelte.js';
@@ -68,5 +69,7 @@
 <AppShell connection={session.connection} basePath={serviceWorkerBase}>
 	<ConnectionRequired {access} store={session.connection}>
 		{@render children()}
+		<!-- Moteur audio global (#38) : survit aux navigations, sans UI (barre #47). -->
+		<AudioEngine />
 	</ConnectionRequired>
 </AppShell>

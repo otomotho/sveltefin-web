@@ -67,6 +67,47 @@ export {
 export { buildAudioDecision, buildAudioStreamUrl, type AudioStreamUrlOptions } from './audio.js';
 
 export {
+	AudioPlayer,
+	type AudioPlayerOptions,
+	type AudioQueue,
+	type AudioQueueItem,
+	type AudioStatus
+} from './audio-player.js';
+
+export {
+	AudioEngine,
+	getAudioEngine,
+	type AudioEngineOptions
+} from './audio-engine.svelte.js';
+
+export {
+	PlaybackSession,
+	getPlaybackSession,
+	type PlaybackSessionKind
+} from './playback-session.svelte.js';
+
+export {
+	INSTANT_MIX_LIMIT,
+	applyInstantMix,
+	fetchInstantMixItems,
+	instantMixParams,
+	type InstantMixClient,
+	type InstantMixParams,
+	type InstantMixQueue
+} from './instant-mix.js';
+
+export {
+	PLAYBACK_QUEUE_STORAGE_KEY,
+	PlaybackQueue,
+	type NextQueueOptions,
+	type PlaybackQueueItem,
+	type PlaybackQueueOptions,
+	type QueueInput,
+	type RepeatMode,
+	type ReplaceQueueOptions
+} from './playback-queue.svelte.js';
+
+export {
 	HLS_MIME_TYPE,
 	HLS_MIME_TYPE_LEGACY,
 	HlsRecoveryController,

@@ -86,7 +86,11 @@ export const SCREEN_REGISTRY = {
 	tv: mediaGrid('tv'),
 	details: {
 		load: () => import('#lib/details/DetailsPage.svelte'),
-		props: ({ resolution }) => ({ itemId: String(resolution.query.id ?? '') })
+		props: ({ resolution }) => ({
+			itemId: String(resolution.query.id ?? ''),
+			// Déclencheur DEV-only du lecteur audio (#38), jamais livré en prod.
+			audioDev: import.meta.env.DEV && resolution.rawQuery.get('audio') === '1'
+		})
 	},
 	list: {
 		load: () => import('#lib/media-list/ListPage.svelte'),

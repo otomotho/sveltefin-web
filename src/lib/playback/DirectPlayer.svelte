@@ -20,6 +20,7 @@
 		autoplay = true,
 		startPositionTicks = undefined,
 		reporting = null,
+		onPlaybackStart = undefined,
 		itemId = null,
 		baseUrl = '',
 		accessToken = null,
@@ -34,6 +35,8 @@
 		startPositionTicks?: number | null;
 		/** Reporting `Sessions/Playing*` (#36) ; absent en test unitaire. */
 		reporting?: PlaybackReportingConfig | null;
+		/** Prévenu au premier `playing` : l'arbitre média prend la main. */
+		onPlaybackStart?: () => void;
 		itemId?: string | null;
 		baseUrl?: string;
 		accessToken?: string | null;
@@ -113,6 +116,7 @@
 
 	function onPlaying(): void {
 		status = 'ready';
+		onPlaybackStart?.();
 	}
 
 	function retry(): void {

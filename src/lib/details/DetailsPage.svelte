@@ -19,7 +19,12 @@
 	import ErrorState from '#lib/ui/states/ErrorState.svelte';
 	import Loading from '#lib/ui/states/Loading.svelte';
 
-	import { createPlaybackRequest, type PlaybackRequest } from '../music/playback.js';
+	import { getAudioEngine } from '#lib/playback/audio-engine.svelte.js';
+	import {
+		albumPlaybackRequest,
+		createPlaybackRequest,
+		type PlaybackRequest
+	} from '../music/playback.js';
 	import DetailsHero from './DetailsHero.svelte';
 	import DetailsSection from './DetailsSection.svelte';
 	import { detailsKind } from './model.js';
@@ -30,7 +35,8 @@
 		client: clientProp = undefined,
 		userId: userIdProp = undefined,
 		storage = undefined,
-		onPlaybackRequest = undefined
+		onPlaybackRequest = undefined,
+		audioDev = false
 	}: {
 		itemId: string;
 		client?: JellyfinApiClient | null;
@@ -38,6 +44,11 @@
 		storage?: StorageLike | null;
 		/** M3 branchera le lecteur ; M2 ne fait que produire la file. */
 		onPlaybackRequest?: (request: PlaybackRequest) => void;
+		/**
+		 * Déclencheur DEV-only du lecteur audio (#38) : le bouton « Lire » d'un
+		 * album arrive avec la barre now-playing (#47). Jamais rendu en prod.
+		 */
+		audioDev?: boolean;
 	} = $props();
 
 	const i18n = getI18nStore();
@@ -95,6 +106,7 @@
 	const playlistSection = $derived(
 		store.sections.find((section) => section.spec.kind === 'playlistItems')
 	);
+	const tracksSection = $derived(store.sections.find((section) => section.spec.kind === 'tracks'));
 
 	let queueMessage = $state('');
 	let queueStartIndex = $state(0);
@@ -115,6 +127,14 @@
 		queueStartIndex = request.startIndex;
 		onPlaybackRequest?.(request);
 		queueMessage = i18n.t('App.PlaylistQueueReady', [String(request.itemIds.length)]);
+	}
+
+	/** e2e/dev : joue les pistes de l'album via le moteur audio global. */
+	function playAlbumDev(): void {
+		const request = albumPlaybackRequest(tracksSection?.items ?? []);
+		if (!request) return;
+
+		getAudioEngine().playRequest(request);
 	}
 
 	onMount(() => {
@@ -189,6 +209,20 @@
 			/>
 		{/each}
 
+		{#if audioDev && kind === 'album' && (tracksSection?.items.length ?? 0) > 0}
+			<!-- Déclencheur DEV-only (#38) : l'UI album arrive avec #47. -->
+			<div class="audio-dev-controls" data-testid="audio-dev-controls">
+				<button
+					type="button"
+					class="audio-dev-button"
+					data-testid="audio-dev-play-album"
+					onclick={playAlbumDev}
+				>
+					{i18n.t('Play')} · {i18n.t('HeaderTracks')}
+				</button>
+			</div>
+		{/if}
+
 		{#if emptyCollection}
 			<div class="state-block" data-testid="details-empty-collection">
 				<Empty
@@ -239,6 +273,24 @@
 		background: var(--color-surface);
 		color: var(--color-text);
 		font-size: var(--font-size-14);
+	}
+
+	.audio-dev-controls {
+		width: 100%;
+		max-width: var(--content-max);
+		margin: var(--space-16) auto 0;
+		padding: 0 var(--space-16);
+	}
+
+	.audio-dev-button {
+		min-height: var(--control-min);
+		padding: 0 var(--space-16);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-sm);
+		background: var(--color-surface-raised);
+		color: var(--color-text);
+		font-size: var(--font-size-14);
+		cursor: pointer;
 	}
 
 	.queue-message {

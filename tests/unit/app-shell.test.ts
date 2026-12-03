@@ -64,6 +64,28 @@ describe('AppShell — structure', () => {
 		const desktop = renderShell('desktop');
 		expect(desktop.queryByRole('button', { name: /ouvrir le menu/i })).not.toBeInTheDocument();
 	});
+
+	it('masque bandeau et tiroir sur un écran autonome déclaré au registre', () => {
+		window.location.hash = '#/video?id=movie-1';
+		const view = renderShell('desktop');
+
+		expect(view.queryByRole('banner')).not.toBeInTheDocument();
+		expect(view.container.querySelector('[data-standalone]')).toHaveAttribute(
+			'data-standalone',
+			'true'
+		);
+	});
+
+	it('garde le bandeau sur un écran non autonome', () => {
+		window.location.hash = '#/home';
+		const view = renderShell('desktop');
+
+		expect(view.getByRole('banner')).toBeInTheDocument();
+		expect(view.container.querySelector('[data-standalone]')).toHaveAttribute(
+			'data-standalone',
+			'false'
+		);
+	});
 });
 
 describe('AppShell — breakpoints', () => {

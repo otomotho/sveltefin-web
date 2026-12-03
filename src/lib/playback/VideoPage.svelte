@@ -32,6 +32,9 @@
 		resolveNextEpisode,
 		selectAudioTrack,
 		selectSubtitleTrack,
+		adjustSubtitleOffset,
+		clampSubtitleOffset,
+		nextSubtitleTextSize,
 		type DeclaredCapabilities,
 		type PlaybackDecision,
 		type PlaybackReportingConfig,
@@ -39,7 +42,12 @@
 	} from '#lib/playback/index.js';
 	import { getPlaybackSession } from './playback-session.svelte.js';
 	import { selectSubtitleIndex } from './subtitles.js';
-	import { createPrefsStore, prefs, type PrefsStore } from '#lib/prefs/index.js';
+	import {
+		createPrefsStore,
+		prefs,
+		type PrefsStore,
+		type SubtitleAppearance
+	} from '#lib/prefs/index.js';
 	import type { PlaybackRequest } from '#lib/music/playback.js';
 	import { DEVICE_NAME } from '#lib/session/device.js';
 	import { getSessionStore } from '#lib/session/session.svelte.js';
@@ -147,6 +155,18 @@
 	let playerShell = $state<HTMLElement | null>(null);
 	/** Épisode suivant résolu à l'avance, pour le bouton « suivant » de l'OSD. */
 	let nextEpisode = $state.raw<BaseItemDto | null>(null);
+
+	/**
+	 * Décalage et taille des sous-titres (#34/#37) : l'OSD les édite, l'overlay
+	 * les applique. Source de vérité côté page pour qu'un changement survive au
+	 * redémarrage de flux d'un changement de piste.
+	 */
+	let subtitleOffset = $state(
+		untrack(() => clampSubtitleOffset(prefsStore.get(prefs.subtitleOffset)))
+	);
+	let subtitleAppearance = $state<SubtitleAppearance>(
+		untrack(() => prefsStore.get(prefs.subtitleAppearance))
+	);
 
 	/** Épisode actif : change lors de l'enchaînement, sans toucher aux props. */
 	let activeItemId = $state(untrack(() => itemId));
@@ -536,6 +556,19 @@
 		return changeSubtitle(index);
 	}
 
+	/** Décalage appliqué par l'OSD (#34) puis persisté dans `subtitleoffset`. */
+	function changeSubtitleOffset(delta: number): void {
+		subtitleOffset = adjustSubtitleOffset(subtitleOffset, delta);
+		prefsStore.set(prefs.subtitleOffset, subtitleOffset);
+	}
+
+	/** Taille du texte des sous-titres, persistée dans `subtitlesettings`. */
+	function changeSubtitleSize(direction: -1 | 1): void {
+		const textSize = nextSubtitleTextSize(subtitleAppearance.textSize, direction);
+		subtitleAppearance = { ...subtitleAppearance, textSize };
+		prefsStore.set(prefs.subtitleAppearance, subtitleAppearance);
+	}
+
 	function cycleAudio(): void {
 		if (!decision) return;
 		const tracks = listAudioTracks(decision.mediaSource);
@@ -623,6 +656,9 @@
 					baseUrl={resolvedClient?.baseUrl ?? ''}
 					accessToken={resolvedClient?.accessToken ?? null}
 					{prefsStore}
+					subtitleOffset={subtitleOffset}
+					subtitleAppearance={subtitleAppearance}
+					showSubtitleControls={false}
 					onMediaElement={(element) => (mediaElement = element)}
 				/>
 			{:else}
@@ -637,6 +673,9 @@
 					baseUrl={resolvedClient?.baseUrl ?? ''}
 					accessToken={resolvedClient?.accessToken ?? null}
 					{prefsStore}
+					subtitleOffset={subtitleOffset}
+					subtitleAppearance={subtitleAppearance}
+					showSubtitleControls={false}
 					onMediaElement={(element) => (mediaElement = element)}
 				/>
 			{/if}
@@ -658,6 +697,10 @@
 					{prefsStore}
 					seekBackSeconds={skipBackSeconds}
 					seekForwardSeconds={skipForwardSeconds}
+					{subtitleOffset}
+					subtitleAppearance={subtitleAppearance}
+					onSubtitleOffsetChange={changeSubtitleOffset}
+					onSubtitleSizeChange={changeSubtitleSize}
 					onSelectAudio={(index) => void changeAudio(index)}
 					onSelectSubtitle={(index) => void changeSubtitle(index)}
 					onNextEpisode={startNextEpisode}
@@ -702,7 +745,7 @@
 		align-items: center;
 		width: 100%;
 		max-width: none;
-		min-height: calc(100vh - var(--header-height));
+		min-height: calc(100vh - var(--app-header-offset, var(--header-height)));
 		margin: 0 auto;
 		padding: 0;
 		box-sizing: border-box;
@@ -723,7 +766,7 @@
 		justify-content: center;
 		width: 100%;
 		max-width: 100%;
-		min-height: calc(100vh - var(--header-height));
+		min-height: calc(100vh - var(--app-header-offset, var(--header-height)));
 		background: var(--color-bg);
 	}
 

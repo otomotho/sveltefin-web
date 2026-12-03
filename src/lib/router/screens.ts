@@ -37,6 +37,12 @@ export interface ScreenEntry {
 	readonly load: () => Promise<ScreenModule>;
 	/** Props de l'écran, dérivées de la résolution ; aucune par défaut. */
 	readonly props?: (context: ScreenContext) => Record<string, unknown>;
+	/**
+	 * Écran autonome de la référence (`standalonePage`) : le shell ne rend ni
+	 * bandeau, ni tiroir de navigation. Le lecteur vidéo (#37) et la file (#45)
+	 * occupent tout l'écran, comme la connexion et l'assistant.
+	 */
+	readonly standalone?: boolean;
 }
 
 /**
@@ -55,6 +61,7 @@ export function renderScreen(module: ScreenModule): Component<Record<string, unk
 export const SCREEN_REGISTRY = {
 	login: {
 		load: () => import('#lib/login/LoginPage.svelte'),
+		standalone: true,
 		props: ({ resolution }) => ({ query: Object.fromEntries(resolution.rawQuery.entries()) })
 	},
 	addserver: { load: () => import('#lib/servers/AddServerPage.svelte') },
@@ -101,6 +108,7 @@ export const SCREEN_REGISTRY = {
 	},
 	video: {
 		load: () => import('#lib/playback/VideoPage.svelte'),
+		standalone: true,
 		props: ({ resolution }) => ({
 			itemId: String(resolution.query.id ?? ''),
 			mediaSourceId:
@@ -117,12 +125,15 @@ export const SCREEN_REGISTRY = {
 			trackControls: import.meta.env.DEV && resolution.rawQuery.get('tracks') === '1'
 		})
 	},
-	'wizard-start': { load: () => import('#lib/wizard/StartPage.svelte') },
-	'wizard-user': { load: () => import('#lib/wizard/UserPage.svelte') },
-	'wizard-library': { load: () => import('#lib/wizard/LibraryPage.svelte') },
-	'wizard-settings': { load: () => import('#lib/wizard/SettingsPage.svelte') },
-	'wizard-remoteaccess': { load: () => import('#lib/wizard/RemoteAccessPage.svelte') },
-	'wizard-finish': { load: () => import('#lib/wizard/FinishPage.svelte') }
+	'wizard-start': { load: () => import('#lib/wizard/StartPage.svelte'), standalone: true },
+	'wizard-user': { load: () => import('#lib/wizard/UserPage.svelte'), standalone: true },
+	'wizard-library': { load: () => import('#lib/wizard/LibraryPage.svelte'), standalone: true },
+	'wizard-settings': { load: () => import('#lib/wizard/SettingsPage.svelte'), standalone: true },
+	'wizard-remoteaccess': {
+		load: () => import('#lib/wizard/RemoteAccessPage.svelte'),
+		standalone: true
+	},
+	'wizard-finish': { load: () => import('#lib/wizard/FinishPage.svelte'), standalone: true }
 } as const satisfies Partial<Record<ScreenRouteId, ScreenEntry>>;
 
 /*

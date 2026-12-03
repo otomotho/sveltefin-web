@@ -164,6 +164,10 @@ interface RenderedOptions {
 	item?: BaseItemDto | null;
 	onSelectAudio?: (index: number) => void;
 	onSelectSubtitle?: (index: number) => void;
+	onSubtitleOffsetChange?: (delta: number) => void;
+	onSubtitleSizeChange?: (direction: -1 | 1) => void;
+	subtitleOffset?: number;
+	subtitleAppearance?: { textSize: string };
 	onNextEpisode?: () => void;
 	onClose?: () => void;
 	prefsStore?: { get: (pref: unknown) => unknown; set: (pref: unknown, value: unknown) => void };
@@ -197,6 +201,10 @@ async function renderOsd(options: RenderedOptions = {}) {
 			scheduler: scheduler as never,
 			onSelectAudio: options.onSelectAudio,
 			onSelectSubtitle: options.onSelectSubtitle,
+			onSubtitleOffsetChange: options.onSubtitleOffsetChange,
+			onSubtitleSizeChange: options.onSubtitleSizeChange,
+			subtitleOffset: options.subtitleOffset ?? 0,
+			subtitleAppearance: (options.subtitleAppearance ?? { textSize: '' }) as never,
 			onNextEpisode: options.onNextEpisode,
 			onClose: options.onClose
 		}
@@ -444,6 +452,28 @@ describe('OSD — menus de pistes (#35)', () => {
 
 		await fireEvent.click(view.getByTestId('osd-subtitle-option-off'));
 		expect(onSelectSubtitle).toHaveBeenCalledWith(-1);
+	});
+
+	it('expose le décalage et la taille dans le menu, sans bouton flottant', async () => {
+		const onSubtitleOffsetChange = mock(() => undefined);
+		const onSubtitleSizeChange = mock(() => undefined);
+		const { view } = await renderOsd({
+			subtitleOffset: 1.5,
+			subtitleAppearance: { textSize: 'large' },
+			onSubtitleOffsetChange,
+			onSubtitleSizeChange
+		});
+
+		await fireEvent.click(view.getByTestId('osd-subtitles'));
+
+		expect(view.getByTestId('osd-subtitle-offset-value')).toHaveTextContent('+1.5 s');
+		expect(view.getByTestId('osd-subtitle-size-value')).toHaveTextContent('large');
+
+		await fireEvent.click(view.getByTestId('osd-subtitle-offset-decrease'));
+		expect(onSubtitleOffsetChange).toHaveBeenCalledWith(-0.5);
+
+		await fireEvent.click(view.getByTestId('osd-subtitle-size-increase'));
+		expect(onSubtitleSizeChange).toHaveBeenCalledWith(1);
 	});
 });
 

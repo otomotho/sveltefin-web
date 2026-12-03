@@ -7,9 +7,9 @@
 		getInputService,
 		type InputActionEvent
 	} from '#lib/input/index.js';
-	import { prefs, type PrefsStore } from '#lib/prefs/index.js';
+	import { prefs, type PrefsStore, type SubtitleAppearance } from '#lib/prefs/index.js';
 	import type { AudioTrackInfo, SubtitleTrackInfo } from './tracks.js';
-	import { subtitleTrackLabel } from './subtitles.js';
+	import { subtitleTrackLabel, SUBTITLE_OFFSET_STEP_SECONDS } from './subtitles.js';
 	import {
 		CLICK_DELAY_MS,
 		OSD_HIDE_DELAY_MS,
@@ -51,6 +51,10 @@
 		hideDelayMs = OSD_HIDE_DELAY_MS,
 		seekBackSeconds = 10,
 		seekForwardSeconds = 30,
+		subtitleOffset = 0,
+		subtitleAppearance = undefined,
+		onSubtitleOffsetChange = undefined,
+		onSubtitleSizeChange = undefined,
 		onSelectAudio = undefined,
 		onSelectSubtitle = undefined,
 		onNextEpisode = undefined,
@@ -78,6 +82,13 @@
 		hideDelayMs?: number;
 		seekBackSeconds?: number;
 		seekForwardSeconds?: number;
+		/** Décalage des sous-titres (#34), en secondes. */
+		subtitleOffset?: number;
+		/** Apparence des sous-titres (#34), pour la taille du menu. */
+		subtitleAppearance?: SubtitleAppearance;
+		/** Pas de décalage appliqué par le menu (+/− 0,5 s par défaut). */
+		onSubtitleOffsetChange?: (delta: number) => void;
+		onSubtitleSizeChange?: (direction: -1 | 1) => void;
 		onSelectAudio?: (index: number) => void;
 		onSelectSubtitle?: (index: number) => void;
 		onNextEpisode?: () => void;
@@ -127,6 +138,12 @@
 	const volumePercent = $derived(volumeToSlider(osd.volume));
 	const canSeek = $derived(osd.duration > 0);
 	const hasSubtitles = $derived(subtitleTracks.length > 0);
+	const subtitleOffsetLabel = $derived(
+		`${subtitleOffset > 0 ? '+' : ''}${subtitleOffset.toFixed(1)} s`
+	);
+	const subtitleSizeLabel = $derived(
+		!subtitleAppearance?.textSize ? 'M' : subtitleAppearance.textSize
+	);
 	const playLabel = $derived(osd.paused ? i18n.t('Play') : i18n.t('App.Pause'));
 	const fullscreenLabel = $derived(
 		osd.fullscreen ? i18n.t('ExitFullscreen') : i18n.t('Fullscreen')
@@ -643,7 +660,7 @@
 
 				<button
 					type="button"
-					class="icon-button with-badge"
+					class="icon-button"
 					data-testid="osd-rewind"
 					aria-label={i18n.t('Rewind')}
 					onclick={() => {
@@ -656,7 +673,7 @@
 
 				<button
 					type="button"
-					class="icon-button with-badge"
+					class="icon-button"
 					data-testid="osd-forward"
 					aria-label={i18n.t('FastForward')}
 					onclick={() => {
@@ -684,51 +701,6 @@
 						>
 					</button>
 				{/if}
-
-				<span class="controls-break" aria-hidden="true"></span>
-
-				{#if hasSubtitles}
-					<button
-						type="button"
-						class="icon-button text-icon"
-						data-testid="osd-subtitles"
-						data-osd-menu-trigger
-						aria-haspopup="true"
-						aria-expanded={menuOpened('subtitles')}
-						aria-label={i18n.t('Subtitles')}
-						onclick={() => osd.toggleMenu('subtitles')}
-					>
-						<span aria-hidden="true">{i18n.t('App.SubtitlesShort')}</span>
-					</button>
-				{/if}
-
-				<button
-					type="button"
-					class="icon-button"
-					data-testid="osd-audio"
-					data-osd-menu-trigger
-					aria-haspopup="true"
-					aria-expanded={menuOpened('audio')}
-					aria-label={i18n.t('Audio')}
-					onclick={() => osd.toggleMenu('audio')}
-				>
-					<svg viewBox="0 0 24 24" aria-hidden="true"
-						><path d="M3 12h2l2-7 3 14 3-10 2 4h6" /></svg
-					>
-				</button>
-
-				<button
-					type="button"
-					class="icon-button text-icon rate-button"
-					data-testid="osd-rate"
-					data-osd-menu-trigger
-					aria-haspopup="true"
-					aria-expanded={menuOpened('rate')}
-					aria-label={i18n.t('PlaybackRate')}
-					onclick={() => osd.toggleMenu('rate')}
-				>
-					{rateLabel(osd.rate)}
-				</button>
 
 				<div class="volume-group">
 					<button
@@ -767,6 +739,53 @@
 						}}
 					/>
 				</div>
+
+				<span class="controls-break" aria-hidden="true"></span>
+
+				<button
+					type="button"
+					class="icon-button text-icon rate-button"
+					data-testid="osd-rate"
+					data-osd-menu-trigger
+					aria-haspopup="true"
+					aria-expanded={menuOpened('rate')}
+					aria-label={i18n.t('PlaybackRate')}
+					onclick={() => osd.toggleMenu('rate')}
+				>
+					{rateLabel(osd.rate)}
+				</button>
+
+				{#if hasSubtitles}
+					<button
+						type="button"
+						class="icon-button text-icon"
+						data-testid="osd-subtitles"
+						data-osd-menu-trigger
+						aria-haspopup="true"
+						aria-expanded={menuOpened('subtitles')}
+						aria-label={i18n.t('Subtitles')}
+						onclick={() => osd.toggleMenu('subtitles')}
+					>
+						<span aria-hidden="true">{i18n.t('App.SubtitlesShort')}</span>
+					</button>
+				{/if}
+
+				<button
+					type="button"
+					class="icon-button"
+					data-testid="osd-audio"
+					data-osd-menu-trigger
+					aria-haspopup="true"
+					aria-expanded={menuOpened('audio')}
+					aria-label={i18n.t('Audio')}
+					onclick={() => osd.toggleMenu('audio')}
+				>
+					<svg viewBox="0 0 24 24" aria-hidden="true"
+						><circle cx="7" cy="18" r="3" /><circle cx="17" cy="16" r="3" /><path
+							d="M10 18V6l10-2v12"
+						/></svg
+					>
+				</button>
 
 				{#if osd.pipAvailable}
 					<button
@@ -862,6 +881,60 @@
 						{subtitleTrackLabel(track.stream)}
 					</button>
 				{/each}
+
+				<!-- Décalage et taille des sous-titres (#34) : la référence les expose
+				     dans le menu des sous-titres, pas dans un bouton flottant. -->
+				<div class="menu-row">
+					<span class="menu-label">{i18n.t('App.SubtitleOffset')}</span>
+					<div class="stepper">
+						<button
+							type="button"
+							class="step"
+							data-testid="osd-subtitle-offset-decrease"
+							aria-label={i18n.t('App.SubtitleOffsetDecrease')}
+							onclick={() => onSubtitleOffsetChange?.(-SUBTITLE_OFFSET_STEP_SECONDS)}
+						>
+							−
+						</button>
+						<span class="value" data-testid="osd-subtitle-offset-value">
+							{subtitleOffsetLabel}
+						</span>
+						<button
+							type="button"
+							class="step"
+							data-testid="osd-subtitle-offset-increase"
+							aria-label={i18n.t('App.SubtitleOffsetIncrease')}
+							onclick={() => onSubtitleOffsetChange?.(SUBTITLE_OFFSET_STEP_SECONDS)}
+						>
+							+
+						</button>
+					</div>
+				</div>
+
+				<div class="menu-row">
+					<span class="menu-label">{i18n.t('App.SubtitleSize')}</span>
+					<div class="stepper">
+						<button
+							type="button"
+							class="step"
+							data-testid="osd-subtitle-size-decrease"
+							aria-label={i18n.t('App.SubtitleSizeDecrease')}
+							onclick={() => onSubtitleSizeChange?.(-1)}
+						>
+							{i18n.t('App.SubtitleSizeDecreaseShort')}
+						</button>
+						<span class="value" data-testid="osd-subtitle-size-value">{subtitleSizeLabel}</span>
+						<button
+							type="button"
+							class="step"
+							data-testid="osd-subtitle-size-increase"
+							aria-label={i18n.t('App.SubtitleSizeIncrease')}
+							onclick={() => onSubtitleSizeChange?.(1)}
+						>
+							{i18n.t('App.SubtitleSizeIncreaseShort')}
+						</button>
+					</div>
+				</div>
 			{:else}
 				{#each PLAYBACK_RATES as rate (rate)}
 					<button
@@ -1227,6 +1300,57 @@
 	.menu-empty {
 		padding: var(--space-8) var(--space-12);
 		color: var(--color-osd-text-muted);
+	}
+
+	.menu-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-12);
+		margin-top: var(--space-4);
+		padding-top: var(--space-8);
+		border-top: 1px solid var(--color-osd-border);
+	}
+
+	.menu-label {
+		font-size: var(--font-size-14);
+		color: var(--color-osd-text-muted);
+	}
+
+	.stepper {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-4);
+	}
+
+	.step {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: var(--control-min);
+		min-height: var(--control-min);
+		padding: 0 var(--space-4);
+		border: 1px solid transparent;
+		border-radius: var(--radius-sm);
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+	}
+
+	.step:hover {
+		background: var(--color-osd-hover);
+	}
+
+	.step:focus-visible {
+		outline: 2px solid var(--color-osd-focus);
+		outline-offset: 2px;
+	}
+
+	.value {
+		min-width: 4ch;
+		text-align: center;
+		font-variant-numeric: tabular-nums;
 	}
 
 	.menu-close {

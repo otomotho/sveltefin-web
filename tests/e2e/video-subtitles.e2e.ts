@@ -62,6 +62,23 @@ async function openSubtitles(page: import('@playwright/test').Page, atSeconds = 
 	return video;
 }
 
+
+/**
+ * Ouvre le menu sous-titres de l'OSD (#37) : le bouton flottant de #34 a été
+ * retiré, décalage et taille vivent dans ce menu.
+ */
+async function openSubtitleMenu(page: import('@playwright/test').Page): Promise<void> {
+	const shell = page.getByTestId('player-shell');
+	const box = await shell.boundingBox();
+	if (box) {
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+		await page.mouse.move(box.x + box.width / 2 + 24, box.y + box.height / 2 + 24);
+	}
+	await expect(page.getByTestId('player-osd')).toHaveAttribute('data-visible', 'true');
+	await page.getByTestId('osd-subtitles').click();
+	await expect(page.getByTestId('osd-subtitles-menu')).toBeVisible();
+}
+
 test.beforeEach(async ({ page }) => {
 	await signInWithFixture(page);
 	await mockVideoRoutes(page);
@@ -87,8 +104,8 @@ test.describe('sous-titres — comportement', () => {
 		const { consoleErrors, pageErrors } = watchConsole(page);
 		await openSubtitles(page, 2);
 
-		await page.getByTestId('subtitle-toggle').click();
-		await page.getByTestId(`subtitle-option-${SUBTITLE_ASS_INDEX}`).click();
+		await openSubtitleMenu(page);
+		await page.getByTestId(`osd-subtitle-option-${SUBTITLE_ASS_INDEX}`).click();
 
 		const canvas = page.locator('[data-testid="direct-player"] canvas');
 		await expect(canvas).toBeVisible({ timeout: 20_000 });
@@ -125,8 +142,8 @@ test.describe('sous-titres — comportement', () => {
 		await openSubtitles(page, 2);
 		await expect(page.getByTestId('subtitle-overlay')).toBeVisible();
 
-		await page.getByTestId('subtitle-toggle').click();
-		await page.getByTestId('subtitle-option-off').click();
+		await openSubtitleMenu(page);
+		await page.getByTestId('osd-subtitle-option-off').click();
 
 		await expect(page.getByTestId('subtitle-overlay')).toHaveCount(0);
 	});
@@ -136,12 +153,12 @@ test.describe('sous-titres — comportement', () => {
 		await openSubtitles(page, 0.2);
 		await expect(page.getByTestId('subtitle-overlay')).toHaveCount(0);
 
-		await page.getByTestId('subtitle-toggle').click();
+		await openSubtitleMenu(page);
 		for (let click = 0; click < 3; click += 1) {
-			await page.getByTestId('subtitle-offset-increase').click();
+			await page.getByTestId('osd-subtitle-offset-increase').click();
 		}
 
-		await expect(page.getByTestId('subtitle-offset-value')).toContainText('1.5');
+		await expect(page.getByTestId('osd-subtitle-offset-value')).toContainText('1.5');
 		await expect(page.getByTestId('subtitle-text')).toContainText('Le port au petit matin.');
 
 		const stored = await page.evaluate(
@@ -150,7 +167,7 @@ test.describe('sous-titres — comportement', () => {
 		);
 		expect(stored).toBe('1.5');
 
-		await page.getByTestId('subtitle-toggle').click();
+		await page.getByTestId('osd-menu-close').click();
 	});
 
 	test('ne rend jamais une piste PGS en JavaScript', async ({ page }) => {
@@ -162,8 +179,8 @@ test.describe('sous-titres — comportement', () => {
 		});
 
 		await openSubtitles(page, 2);
-		await page.getByTestId('subtitle-toggle').click();
-		await page.getByTestId(`subtitle-option-${SUBTITLE_PGS_INDEX}`).click();
+		await openSubtitleMenu(page);
+		await page.getByTestId(`osd-subtitle-option-${SUBTITLE_PGS_INDEX}`).click();
 
 		await expect(page.getByTestId('subtitle-notice')).toBeVisible();
 		await expect(page.getByTestId('subtitle-overlay')).toHaveCount(0);
@@ -208,8 +225,8 @@ test.describe('sous-titres — captures', () => {
 		test(`capture ASS ${size.name}`, async ({ page }) => {
 			await page.setViewportSize({ width: size.width, height: size.height });
 			await openSubtitles(page, 2);
-			await page.getByTestId('subtitle-toggle').click();
-			await page.getByTestId(`subtitle-option-${SUBTITLE_ASS_INDEX}`).click();
+			await openSubtitleMenu(page);
+			await page.getByTestId(`osd-subtitle-option-${SUBTITLE_ASS_INDEX}`).click();
 			await expect(page.locator('[data-testid="direct-player"] canvas')).toBeVisible({
 				timeout: 20_000
 			});
@@ -225,8 +242,8 @@ test.describe('sous-titres — captures', () => {
 		test(`capture sous-titres désactivés ${size.name}`, async ({ page }) => {
 			await page.setViewportSize({ width: size.width, height: size.height });
 			await openSubtitles(page, 2);
-			await page.getByTestId('subtitle-toggle').click();
-			await page.getByTestId('subtitle-option-off').click();
+			await openSubtitleMenu(page);
+			await page.getByTestId('osd-subtitle-option-off').click();
 			await expect(page.getByTestId('subtitle-overlay')).toHaveCount(0);
 			await page.screenshot({ path: `${SCREENSHOTS}/sous-titres-off-${size.name}.png` });
 		});
@@ -234,10 +251,11 @@ test.describe('sous-titres — captures', () => {
 		test(`capture décalage actif ${size.name}`, async ({ page }) => {
 			await page.setViewportSize({ width: size.width, height: size.height });
 			await openSubtitles(page, 0.2);
-			await page.getByTestId('subtitle-toggle').click();
+			await openSubtitleMenu(page);
 			for (let click = 0; click < 3; click += 1) {
-				await page.getByTestId('subtitle-offset-increase').click();
+				await page.getByTestId('osd-subtitle-offset-increase').click();
 			}
+			await page.getByTestId('osd-menu-close').click();
 			await expect(page.getByTestId('subtitle-text')).toContainText('Le port au petit matin.');
 			await page.screenshot({ path: `${SCREENSHOTS}/sous-titres-decalage-${size.name}.png` });
 		});

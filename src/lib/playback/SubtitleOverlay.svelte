@@ -153,6 +153,15 @@
 
 	let offset = $state(untrack(initialOffset));
 
+	// Décalage piloté par l'OSD (#37) : suivre la prop sans recharger la piste.
+	let lastOffsetProp = $state<number | undefined>(undefined);
+	$effect(() => {
+		const value = offsetProp;
+		if (value === undefined || value === lastOffsetProp) return;
+		lastOffsetProp = value;
+		offset = clampSubtitleOffset(value);
+	});
+
 	/** Handle libass courant : variable simple, pour ne pas relancer le chargement. */
 	let currentAss: AssRendererHandle | null = null;
 	let loadGeneration = 0;

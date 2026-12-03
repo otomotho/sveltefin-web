@@ -87,7 +87,7 @@ async function waitForBackdropImage(page: Page): Promise<void> {
 }
 
 for (const viewport of VIEWPORTS) {
-	test(`écran de veille backdrop ${viewport.name}, réveil au clavier`, async ({ page }) => {
+	test(`écran de veille backdrop ${viewport.name}, réveil souris et clavier`, async ({ page }) => {
 		await page.setViewportSize({ width: viewport.width, height: viewport.height });
 		await setScreensaverTime(page, 1);
 		await mockScreensaverBackdrops(page);
@@ -101,7 +101,15 @@ for (const viewport of VIEWPORTS) {
 		mkdirSync(SCREENSHOTS, { recursive: true });
 		await page.screenshot({ path: `${SCREENSHOTS}/screensaver-${viewport.name}.png` });
 
-		// Toute entrée réveille : un simple keydown suffit (screensavermanager.js:64-76).
+		// Toute entrée réveille, y compris un simple mouvement de souris
+		// (screensavermanager.js:64-76 : `mousemove` capture).
+		await page.mouse.move(24, 24);
+		await page.mouse.move(48, 48);
+		await expect(page.getByTestId('screensaver')).toHaveCount(0);
+
+		// Le clavier réveille aussi.
+		await page.waitForTimeout(6000);
+		await expect(page.getByTestId('screensaver')).toBeVisible({ timeout: 8000 });
 		await page.keyboard.press('a');
 		await expect(page.getByTestId('screensaver')).toHaveCount(0);
 	});

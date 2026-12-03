@@ -63,7 +63,9 @@
 					{#if entry.current}
 						<span class="current-program">
 							<span class="live-badge">{i18n.t('Live')}</span>
-							<span class="current-name">{entry.current.Name}</span>
+							<span class="current-name" title={entry.current.Name ?? undefined}>
+								{entry.current.Name}
+							</span>
 							<span class="current-time">
 								{formatProgramRange(entry.current, i18n.locale)}
 							</span>
@@ -75,7 +77,9 @@
 					{#if entry.next}
 						<span class="next-program">
 							<span class="next-label">{i18n.t('App.LiveTvNextProgram')}</span>
-							<span class="next-name">{entry.next.Name}</span>
+							<span class="next-name" title={entry.next.Name ?? undefined}>
+								{entry.next.Name}
+							</span>
 							<span class="next-time">{formatProgramRange(entry.next, i18n.locale)}</span>
 						</span>
 					{/if}
@@ -204,9 +208,13 @@
 
 	.current-name,
 	.next-name {
+		display: -webkit-box;
+		flex: 1 1 auto;
 		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		min-width: 0;
+		line-clamp: 2;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
 	}
 
 	.current-time,

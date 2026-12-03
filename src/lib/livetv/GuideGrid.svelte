@@ -17,6 +17,8 @@
 	const i18n = getI18nStore();
 
 	let root = $state<HTMLElement | null>(null);
+	let atScrollEnd = $state(false);
+	let daysAtEnd = $state(false);
 
 	const days = $derived(store.days);
 	const channels = $derived(store.channels);
@@ -105,6 +107,22 @@
 	function onCellClick(event: MouseEvent, program: BaseItemDto): void {
 		onSelectProgram(program, event.currentTarget as HTMLElement);
 	}
+
+	/**
+	 * Une grille de 24 h est toujours plus large que l'écran : le fondu de fin
+	 * signale que le contenu continue, puis disparaît une fois la grille
+	 * parcourue pour ne jamais masquer les dernières colonnes.
+	 */
+	function onScroll(event: Event): void {
+		const element = event.currentTarget as HTMLElement;
+		atScrollEnd = element.scrollLeft + element.clientWidth >= element.scrollWidth - 2;
+	}
+
+	/** Même règle pour les onglets de jours, scrollables sur mobile. */
+	function onDaysScroll(event: Event): void {
+		const element = event.currentTarget as HTMLElement;
+		daysAtEnd = element.scrollLeft + element.clientWidth >= element.scrollWidth - 2;
+	}
 </script>
 
 <section
@@ -114,7 +132,7 @@
 	aria-label={i18n.t('Guide')}
 >
 	<div class="guide-header">
-		<div class="day-tabs" role="tablist" aria-label={i18n.t('App.LiveTvGuideDays')}>
+		<div class="day-tabs" class:at-end={daysAtEnd} role="tablist" aria-label={i18n.t('App.LiveTvGuideDays')} onscroll={onDaysScroll}>
 			{#each days as day (day.getTime())}
 				<button
 					type="button"
@@ -138,9 +156,10 @@
 		<p class="guide-status" role="status">{i18n.t('App.LiveTvGuideEmpty')}</p>
 	{/if}
 
-	<div class="guide-scroll">
-		<div class="guide-inner">
-			<div class="guide-row header-row" aria-hidden="true">
+	<div class="guide-scroll-frame" class:at-end={atScrollEnd}>
+		<div class="guide-scroll" onscroll={onScroll}>
+			<div class="guide-inner">
+				<div class="guide-row header-row" aria-hidden="true">
 				<div class="channel-cell corner">{i18n.t('Channels')}</div>
 				<div class="track timeslots">
 					{#each slots as slot (slot.index)}
@@ -192,6 +211,7 @@
 					</div>
 				</div>
 			{/each}
+			</div>
 		</div>
 	</div>
 </section>
@@ -200,6 +220,8 @@
 	.guide {
 		--guide-hour-width: 112px;
 		--guide-channel-width: 132px;
+		--guide-fade-start: 56px;
+		--guide-fade-clear: 24px;
 
 		display: flex;
 		flex-direction: column;
@@ -219,6 +241,23 @@
 		gap: var(--space-8);
 		overflow-x: auto;
 		padding-bottom: var(--space-4);
+		-webkit-mask-image: linear-gradient(
+			to right,
+			var(--color-surface) calc(100% - 40px),
+			transparent calc(100% - 16px),
+			transparent 100%
+		);
+		mask-image: linear-gradient(
+			to right,
+			var(--color-surface) calc(100% - 40px),
+			transparent calc(100% - 16px),
+			transparent 100%
+		);
+	}
+
+	.day-tabs.at-end {
+		-webkit-mask-image: none;
+		mask-image: none;
 	}
 
 	.day-tab {
@@ -266,12 +305,37 @@
 		font-size: var(--font-size-14);
 	}
 
-	.guide-scroll {
+	.guide-scroll-frame {
+		position: relative;
 		width: 100%;
-		overflow-x: auto;
+		min-width: 0;
+		overflow: hidden;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: var(--color-surface);
+	}
+
+	.guide-scroll {
+		width: 100%;
+		overflow-x: auto;
+		/* Fondu de fin : le header ne s'arrête jamais sur un libellé tronqué. */
+		-webkit-mask-image: linear-gradient(
+			to right,
+			var(--color-surface) calc(100% - var(--guide-fade-start)),
+			transparent calc(100% - var(--guide-fade-clear)),
+			transparent 100%
+		);
+		mask-image: linear-gradient(
+			to right,
+			var(--color-surface) calc(100% - var(--guide-fade-start)),
+			transparent calc(100% - var(--guide-fade-clear)),
+			transparent 100%
+		);
+	}
+
+	.guide-scroll-frame.at-end .guide-scroll {
+		-webkit-mask-image: none;
+		mask-image: none;
 	}
 
 	.guide-inner {
@@ -418,6 +482,11 @@
 	}
 
 	@media (max-width: 767px) {
+		.guide {
+			--guide-fade-start: 80px;
+			--guide-fade-clear: 48px;
+		}
+
 		.program-time {
 			display: none;
 		}

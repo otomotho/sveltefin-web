@@ -169,6 +169,10 @@ test('chaînes et guide peuplés (stubs Live TV interceptés)', async ({ page })
 	await expect(channels.first()).toContainText('Beer Lover TV');
 	await expect(channels.first()).toContainText('Au cœur du cluster');
 	await expect(channels.first()).toContainText('Nuit de maintenance');
+	await expect(channels.first().locator('.current-name')).toHaveAttribute(
+		'title',
+		'Au cœur du cluster'
+	);
 	await page.screenshot({ path: join(SCREENSHOTS, 'chaines-1440x900.png') });
 
 	await page.setViewportSize({ width: 390, height: 844 });
@@ -178,7 +182,21 @@ test('chaînes et guide peuplés (stubs Live TV interceptés)', async ({ page })
 	await page.getByRole('tab', { name: 'Guide' }).click();
 	await expect(page.getByTestId('livetv-guide')).toBeVisible();
 	await expect(page.getByTestId('livetv-program').first()).toContainText('Au cœur du cluster');
+	await expect(page.locator('.now-line').first()).toBeAttached();
 	await page.screenshot({ path: join(SCREENSHOTS, 'guide-1440x900.png') });
+
+	// Le fondu de fin signale la grille scrollable, puis disparaît au bout.
+	const frame = page.locator('.guide-scroll-frame');
+	await expect(frame).not.toHaveClass(/at-end/);
+	await page.locator('.guide-scroll').evaluate((element) => {
+		element.scrollLeft = element.scrollWidth;
+		element.dispatchEvent(new Event('scroll'));
+	});
+	await expect(frame).toHaveClass(/at-end/);
+	await page.locator('.guide-scroll').evaluate((element) => {
+		element.scrollLeft = 0;
+		element.dispatchEvent(new Event('scroll'));
+	});
 
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.getByTestId('livetv-program').first().click();

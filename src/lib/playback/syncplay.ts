@@ -303,6 +303,7 @@ export class SyncPlayMachine {
 	#localPlaying = true;
 	#nextCorrectionAt = 0;
 	#suppressLocalUntil = 0;
+	#suppressedCommand: SyncPlayCommandType | null = null;
 
 	#clockHandle: unknown = null;
 	#commandHandle: unknown = null;
@@ -450,6 +451,12 @@ export class SyncPlayMachine {
 
 			await this.#transport.sendPing(this.clock.ping);
 
+			if (this.#pings >= SYNC_PLAY_GREEDY_PING_COUNT) {
+				this.#pollingInterval = SYNC_PLAY_IDLE_INTERVAL_MS;
+			} else {
+				this.#pings += 1;
+			}
+
 			if (this.#group && this.#state === 'joined') {
 				this.#state = 'ready';
 				const queued = this.#queuedCommand;
@@ -525,6 +532,7 @@ export class SyncPlayMachine {
 		};
 
 		this.#suppressLocalUntil = now + REMOTE_ECHO_SUPPRESSION_MS;
+		this.#suppressedCommand = status.playing ? 'Unpause' : 'Pause';
 		this.#player.seek(positionTicks);
 		if (status.playing) {
 			this.#localPlaying = true;
@@ -593,6 +601,7 @@ export class SyncPlayMachine {
 
 		this.#nextCorrectionAt = now + this.#cooldownMs;
 		this.#suppressLocalUntil = now + REMOTE_ECHO_SUPPRESSION_MS;
+		this.#suppressedCommand = 'Seek';
 		this.#player.seek(Math.round(serverTicks));
 		this.#emit();
 	}
@@ -608,6 +617,7 @@ export class SyncPlayMachine {
 		if (!this.#canEmit()) return;
 		const now = this.#now();
 		this.#suppressLocalUntil = now + REMOTE_ECHO_SUPPRESSION_MS;
+		this.#suppressedCommand = 'Pause';
 		this.#localPlaying = false;
 		this.#player.pause();
 		void this.#call(() => this.#transport.pause());
@@ -640,7 +650,7 @@ export class SyncPlayMachine {
 	 */
 	notifyLocalCommand(command: SyncPlayCommandType, positionTicks?: number | null): void {
 		if (!this.#canEmit()) return;
-		if (this.#now() < this.#suppressLocalUntil) return;
+		if (this.#now() < this.#suppressLocalUntil && this.#suppressedCommand === command) return;
 
 		switch (command) {
 			case 'Pause':
@@ -777,6 +787,7 @@ export class SyncPlayMachine {
 	#execute(command: SyncPlayCommand): void {
 		const now = this.#now();
 		this.#suppressLocalUntil = now + REMOTE_ECHO_SUPPRESSION_MS;
+		this.#suppressedCommand = command.command;
 
 		switch (command.command) {
 			case 'Pause': {

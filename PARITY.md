@@ -134,7 +134,7 @@
 | `cancelLiveTvTimer` | method | 1 fichier | #39 | non couvert | `src/components/recordingcreator/recordinghelper.js` |
 | `createLiveTvSeriesTimer` | method | 1 fichier | #39 | non couvert | `src/components/recordingcreator/recordinghelper.js` |
 | `createLiveTvTimer` | method | 1 fichier | #39 | non couvert | `src/components/recordingcreator/recordinghelper.js` |
-| `createSyncPlayGroup` | method | 1 fichier | #41 | non couvert | `src/plugins/syncPlay/ui/groupSelectionMenu.js` |
+| `createSyncPlayGroup` | method | 1 fichier | #41 | couvert | `src/plugins/syncPlay/ui/groupSelectionMenu.js` |
 | `deleteItem` | method | 2 fichiers | #10 | non couvert | `src/components/multiSelect/multiSelect.js` |
 | `deleteItemImage` | method | 1 fichier | #10 | non couvert | `src/components/imageeditor/imageeditor.js` |
 | `deviceId` | method | 5 fichiers | #10 | couvert | `src/components/playerstats/playerstats.js` |
@@ -187,14 +187,14 @@
 | `getSessions` | method | 3 fichiers | #10 | non couvert | `src/components/playerstats/playerstats.js` |
 | `getSimilarItems` | method | 1 fichier | #10 | couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
 | `getStudios` | method | 1 fichier | #10 | couvert | `src/apps/legacy/controllers/shows/tvstudios.js` |
-| `getSyncPlayGroups` | method | 1 fichier | #41 | non couvert | `src/plugins/syncPlay/ui/groupSelectionMenu.js` |
+| `getSyncPlayGroups` | method | 1 fichier | #41 | couvert | `src/plugins/syncPlay/ui/groupSelectionMenu.js` |
 | `getSystemInfo` | method | 1 fichier | #10 | non couvert | `src/components/playbackSettings/playbackSettings.js` |
 | `getUrl` | method | 10 fichiers | #10 | non couvert | `src/apps/wizard/controllers/finish/index.js` |
 | `getUser` | method | 5 fichiers | #10 | couvert | `src/components/displaySettings/displaySettings.js` |
 | `getUserImageUrl` | method | 1 fichier | #45 | non couvert | `src/lib/jellyfin-apiclient/connectionManager.js` |
 | `handleMessageReceived` | method | 1 fichier | #10 | non couvert | `src/lib/jellyfin-apiclient/connectionManager.js` |
-| `joinSyncPlayGroup` | method | 1 fichier | #41 | non couvert | `src/plugins/syncPlay/ui/groupSelectionMenu.js` |
-| `leaveSyncPlayGroup` | method | 1 fichier | #41 | non couvert | `src/plugins/syncPlay/ui/groupSelectionMenu.js` |
+| `joinSyncPlayGroup` | method | 1 fichier | #41 | couvert | `src/plugins/syncPlay/ui/groupSelectionMenu.js` |
+| `leaveSyncPlayGroup` | method | 1 fichier | #41 | couvert | `src/plugins/syncPlay/ui/groupSelectionMenu.js` |
 | `logout` | method | 1 fichier | #12 | couvert | `src/lib/jellyfin-apiclient/connectionManager.js` |
 | `manualAddressOnly` | property | 2 fichiers | #10 | non couvert | `src/lib/jellyfin-apiclient/ServerConnections.js` |
 | `markPlayed` | method | 2 fichiers | #43 | non couvert | `src/components/multiSelect/multiSelect.js` |

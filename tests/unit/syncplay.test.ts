@@ -108,8 +108,6 @@ function createPlayer() {
 	};
 }
 
-type Player = ReturnType<typeof createPlayer>;
-
 const GROUP: SyncPlayGroupInfo = {
 	groupId: 'group-1',
 	groupName: 'Salon',

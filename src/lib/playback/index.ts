@@ -283,3 +283,36 @@ export {
 	type TrackInfo,
 	type TrackSelection
 } from './tracks.js';
+
+export {
+	SYNC_PLAY_GREEDY_INTERVAL_MS,
+	SYNC_PLAY_GREEDY_PING_COUNT,
+	SYNC_PLAY_IDLE_INTERVAL_MS,
+	SYNC_PLAY_MAX_DELAY_MS,
+	SYNC_PLAY_SKIP_TO_SYNC_MS,
+	SYNC_PLAY_SYNC_COOLDOWN_MS,
+	SYNC_PLAY_TRACKED_MEASUREMENTS,
+	SyncPlayClock,
+	SyncPlayMachine,
+	TICKS_PER_MILLISECOND,
+	defaultSyncPlayScheduler,
+	type SyncPlayClockSample,
+	type SyncPlayCommand,
+	type SyncPlayCommandType,
+	type SyncPlayGroupInfo,
+	type SyncPlayGroupState,
+	type SyncPlayGroupUpdate,
+	type SyncPlayMachineOptions,
+	type SyncPlayPlaybackStatus,
+	type SyncPlayPlayer,
+	type SyncPlayScheduler,
+	type SyncPlaySnapshot,
+	type SyncPlayState,
+	type SyncPlayTransport,
+	type SyncPlayTransportHandlers
+} from './syncplay.js';
+
+export {
+	SYNC_PLAY_TICKS_PER_SECOND,
+	createSyncPlayTransport
+} from './syncplay-transport.js';

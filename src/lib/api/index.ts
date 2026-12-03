@@ -11,7 +11,8 @@ export {
 	type ApiRetryOptions,
 	type CreateApiClientOptions,
 	type JellyfinApiClient,
-	type PlaybackProgressReport
+	type PlaybackProgressReport,
+	type SyncPlaySocketHandlers
 } from './client.js';
 export { ApiRequestError, isApiError, normalizeApiError, type ApiErrorKind } from './errors.js';
 export { fetchTextResource, type FetchTextResourceOptions } from './text.js';
@@ -48,6 +49,8 @@ export type {
 	DirectPlayProfile,
 	DlnaProfileType,
 	EncodingContext,
+	GroupInfoDto,
+	GroupUpdate,
 	ImageType,
 	ItemFields,
 	ItemFilter,
@@ -71,6 +74,8 @@ export type {
 	ProfileCondition,
 	QueryFilters,
 	QueryFiltersLegacy,
+	ReadyRequestDto,
+	SendCommand,
 	SeriesStatus,
 	SortOrder,
 	StartupConfigurationDto,
@@ -82,6 +87,7 @@ export type {
 	TrickplayInfoDto,
 	UserDto,
 	UserItemDataDto,
+	UtcTimeResponse,
 	VideoType,
 	VirtualFolderInfo
 } from '@jellyfin/sdk/lib/generated-client/models';

@@ -222,7 +222,20 @@
 		"App.WizardCompletedPlain": "That’s all we need for now. Jellyfin has begun collecting information about your media library. Check out some of our apps, and then choose Finish to view the Dashboard.",
 		"App.WizardLibraryName": "Library name",
 		"App.WizardLibraryPathHelp": "Absolute path on the server that contains the media.",
-		"App.WizardSelectLibraryType": "Select a type"
+		"App.WizardSelectLibraryType": "Select a type",
+		"App.SyncPlayOpen": "SyncPlay",
+		"App.SyncPlayClose": "Close SyncPlay",
+		"App.SyncPlayGroups": "Available groups",
+		"App.SyncPlayNoGroups": "No group yet.",
+		"App.SyncPlayCreate": "Create a group",
+		"App.SyncPlayGroupName": "Group name",
+		"App.SyncPlayJoin": "Join",
+		"App.SyncPlayLeave": "Leave group",
+		"App.SyncPlayMembers": "Members",
+		"App.SyncPlayReady": "Ready",
+		"App.SyncPlayConnecting": "Syncing…",
+		"App.SyncPlayRefresh": "Refresh",
+		"App.SyncPlayError": "SyncPlay unavailable."
 	},
 	"fr": {
 		"App.SkipToContent": "Aller au contenu",
@@ -447,6 +460,19 @@
 		"App.WizardCompletedPlain": "C’est tout ce dont nous avons besoin pour l’instant. Jellyfin a commencé à collecter les informations de votre médiathèque. Jetez un coup d’œil à quelques-unes de nos applications, puis choisissez Terminer pour consulter le Tableau de bord.",
 		"App.WizardLibraryName": "Nom de la bibliothèque",
 		"App.WizardLibraryPathHelp": "Chemin absolu sur le serveur qui contient les médias.",
-		"App.WizardSelectLibraryType": "Sélectionner un type"
+		"App.WizardSelectLibraryType": "Sélectionner un type",
+		"App.SyncPlayOpen": "SyncPlay",
+		"App.SyncPlayClose": "Fermer SyncPlay",
+		"App.SyncPlayGroups": "Groupes disponibles",
+		"App.SyncPlayNoGroups": "Aucun groupe pour l’instant.",
+		"App.SyncPlayCreate": "Créer un groupe",
+		"App.SyncPlayGroupName": "Nom du groupe",
+		"App.SyncPlayJoin": "Rejoindre",
+		"App.SyncPlayLeave": "Quitter le groupe",
+		"App.SyncPlayMembers": "Membres",
+		"App.SyncPlayReady": "Prêt",
+		"App.SyncPlayConnecting": "Synchronisation…",
+		"App.SyncPlayRefresh": "Rafraîchir",
+		"App.SyncPlayError": "SyncPlay indisponible."
 	}
 }

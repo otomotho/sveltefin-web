@@ -451,7 +451,6 @@
 		flex: none;
 		border-radius: 50%;
 		background: var(--color-accent);
-		animation: pulse 1.2s ease-in-out infinite alternate;
 	}
 
 	.alert {
@@ -543,22 +542,6 @@
 		margin: 0;
 		color: var(--color-text-muted);
 		font-size: var(--font-size-16);
-	}
-
-	@keyframes pulse {
-		from {
-			opacity: 0.35;
-		}
-
-		to {
-			opacity: 1;
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.dot {
-			animation: none;
-		}
 	}
 
 	@media (min-width: 640px) {

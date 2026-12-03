@@ -29,6 +29,7 @@ import type {
 	GuideInfo,
 	ItemSortBy,
 	LocalizationOption,
+	LogFile,
 	NameIdPair,
 	NetworkConfiguration,
 	PackageInfo,
@@ -330,6 +331,22 @@ export interface JellyfinApiClient {
 		triggers: readonly TaskTriggerInfo[],
 		options?: ApiRequestOptions
 	): Promise<void>;
+	/**
+	 * `GET /System/Logs` — fichiers de journal du serveur (nom, taille, dates).
+	 * Même endpoint que `useServerLogs` de la référence.
+	 */
+	getServerLogs(options?: ApiRequestOptions): Promise<LogFile[]>;
+	/**
+	 * `GET /System/Logs/Log?name=…` — contenu d'un fichier de journal en texte
+	 * brut. Le SDK type la réponse en `File` alors que le serveur rend du texte
+	 * (`text/plain`), comme le constate `useServerLog` de la référence.
+	 */
+	getLogFile(name: string, options?: ApiRequestOptions): Promise<string>;
+	/**
+	 * Même endpoint que `getLogFile`, mais en octets bruts (`arraybuffer`) pour
+	 * un téléchargement fidèle au fichier serveur, sans réencodage texte.
+	 */
+	downloadLogFile(name: string, options?: ApiRequestOptions): Promise<ArrayBuffer>;
 	getItems(
 		params?: LibraryApiGetItemsRequest,
 		options?: ApiRequestOptions
@@ -1266,6 +1283,51 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 					path: `/ScheduledTasks/${encodeSegment(taskId)}/Triggers`,
 					send: (signal) =>
 						getScheduledTaskApi(api).updateTask({ taskId, taskTriggerInfo }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getServerLogs(requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/System/Logs',
+					send: (signal) => getSystemApi(api).getServerLogs({ signal })
+				},
+				requestOptions
+			);
+		},
+
+		getLogFile(name, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/System/Logs/Log',
+					query: { name },
+					// Le SDK type la réponse en `File` ; le serveur rend du texte brut.
+					send: (signal) =>
+						getSystemApi(api).getLogFile(
+							{ name },
+							{ signal, responseType: 'text' }
+						) as unknown as Promise<AxiosResponse<string>>
+				},
+				requestOptions
+			);
+		},
+
+		downloadLogFile(name, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/System/Logs/Log',
+					query: { name },
+					// `arraybuffer` conserve les octets exacts du fichier serveur.
+					send: (signal) =>
+						getSystemApi(api).getLogFile(
+							{ name },
+							{ signal, responseType: 'arraybuffer' }
+						) as unknown as Promise<AxiosResponse<ArrayBuffer>>
 				},
 				requestOptions
 			);

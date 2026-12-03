@@ -27,6 +27,7 @@ import { dirname, join } from 'node:path';
 import { Host, sh as q } from '../parity/lib/host.mjs';
 import { getScreen, listScreens } from './screens/index.mjs';
 import { PATHS, VISUAL_IMAGE } from './config.mjs';
+import { RULE_IDS, parseRuleList } from './lib/rules.mjs';
 import { VisualStack } from './lib/stack.mjs';
 import { createValidator, messagesOf } from './lib/validate.mjs';
 import { writeReport } from './lib/report.mjs';
@@ -137,6 +138,8 @@ function printHelp() {
   --reason <texte>          justification obligatoire d'une mise à jour de baseline
   --selftest-invalid-dom    diagnostic : injecte un <div> dans un <p> du DOM rendu
                             (preuve que html-validate discrimine ; ne modifie pas src/)
+  --selftest-rule <id>      preuve négative d'une règle mécanique (${RULE_IDS.join(', ')}) ;
+                            mutation appliquée APRÈS la capture, le diff reste à 0
   --keep-work               conserve la stack et les fichiers de travail (debug, non propre)`);
 }
 
@@ -167,6 +170,20 @@ async function main() {
 			'[visual] --update-baselines exige --reason "<justification>" (procédure documentée dans qa/visual/README.md).'
 		);
 		return 2;
+	}
+
+	let selftest = [];
+	if (args['selftest-rule']) {
+		try {
+			selftest = parseRuleList(args['selftest-rule'] === true ? '' : args['selftest-rule']);
+		} catch (error) {
+			console.error(`[visual] ${error.message}`);
+			return 2;
+		}
+		if (!selftest.length) {
+			console.error(`[visual] --selftest-rule exige une règle : ${RULE_IDS.join(', ')}`);
+			return 2;
+		}
 	}
 
 	const root = PATHS.root;
@@ -303,6 +320,8 @@ async function main() {
 			`VISUAL_UPDATE_BASELINES=${update ? '1' : '0'}`,
 			'-e',
 			`VISUAL_SELFTEST_INVALID_DOM=${args['selftest-invalid-dom'] ? '1' : '0'}`,
+			'-e',
+			`VISUAL_SELFTEST_RULES=${selftest.join(',')}`,
 			...(args.screen ? ['-e', `VISUAL_SCREENS=${args.screen}`] : []),
 			...(args.view ? ['-e', `VISUAL_VIEWS=${args.view}`] : []),
 			'-v',
@@ -401,8 +420,36 @@ async function main() {
 		runId,
 		payload: results,
 		environment,
-		reason: update ? reason : ''
+		reason: update ? reason : '',
+		selftest
 	});
+
+	// Every rule failure prints `écran/vue — règle — attendu/constaté`, even when
+	// the pixel diff and html-validate pass: the CI log alone must say what broke.
+	for (const screen of results.screens) {
+		for (const view of screen.views) {
+			for (const rule of view.rules?.failures ?? []) {
+				log(`  ${screen.id}/${view.view} — ${rule.label} — ${rule.message}`);
+			}
+		}
+	}
+
+	// A negative proof that does not turn its rule red is a broken proof, not a
+	// pass: fail loudly and name the rule.
+	if (selftest.length) {
+		const seen = new Set(
+			results.screens.flatMap((screen) =>
+				screen.views.flatMap((view) => (view.rules?.failures ?? []).map((rule) => rule.rule))
+			)
+		);
+		const missed = selftest.filter((rule) => !seen.has(rule));
+		if (missed.length) {
+			log(`preuve négative SANS ÉCHEC pour : ${missed.join(', ')} (la mutation n'a rien cassé)`);
+			outcome.passed = false;
+		} else {
+			log(`preuve négative vérifiée (diff pixel inchangé) : ${selftest.join(', ')}`);
+		}
+	}
 
 	// Failures must be actionable from the CI log alone: one line per view with
 	// the screen/view, the changed pixels and the ratio, then a recap. The HTML

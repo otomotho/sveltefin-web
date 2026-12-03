@@ -153,6 +153,22 @@ export default {
 	// resume progress come from the deterministic fixtures. The server name is
 	// fixed by provisioning; the card images are synthetic (see render.mjs).
 	masks: {},
+	// Mechanical visual rules (#123). Blocks are the direct children of the
+	// content container (sections, skeleton, empty/error states), compared to
+	// the app header's content edge; `visually-hidden` nodes are excluded because
+	// they are not part of the visible column.
+	rules: {
+		column: {
+			header: '.header-inner',
+			blocks: '[data-testid="home-page"] > :not(.visually-hidden)'
+		},
+		contrast: [
+			{ name: 'titre', selector: '.section-title, .empty .title, .error .title' },
+			{ name: 'corps', selector: '.card-title, .empty .description, .error .message' },
+			{ name: 'muted', selector: '.card-parent, .card-meta, .empty .description' }
+		],
+		truncate: { allow: ['.card-parent', '.card-meta'] }
+	},
 	// The 500 below is the state under test, not a defect.
 	expectedConsole: {
 		erreur: [/the server responded with a status of 500/i, /500 \(Internal Server Error\)/]

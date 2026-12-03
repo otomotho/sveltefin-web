@@ -17,12 +17,17 @@ import { dirname, join } from 'node:path';
 
 import { DIFF } from '../config.mjs';
 import { activeScreens, getScreen } from '../screens/index.mjs';
+import { parseRuleList } from '../lib/rules.mjs';
+import { applySelftest, collectRules, focusProbe, installFocusAnchor } from './audit.mjs';
 
 const origin = process.env.VISUAL_ORIGIN;
 const outDir = process.env.VISUAL_OUT;
 const baselineDir = process.env.VISUAL_BASELINE_DIR;
 const idsPath = process.env.VISUAL_IDS;
 const updateBaselines = process.env.VISUAL_UPDATE_BASELINES === '1';
+// `--selftest-rule` mutations prove a rule discriminates; they run after the
+// screenshot so the diff stays at 0 and only the rule verdict changes.
+const selftestRules = parseRuleList(process.env.VISUAL_SELFTEST_RULES ?? '');
 
 if (!origin || !outDir || !baselineDir || !idsPath) {
 	console.error(
@@ -145,6 +150,28 @@ async function settle(page, state) {
 	await page.waitForTimeout(120);
 }
 
+async function auditView(page, screen) {
+	const config = screen.rules ?? {};
+	const applied = [];
+	for (const rule of selftestRules) {
+		const target = await page.evaluate(applySelftest, { rule, config });
+		applied.push({ rule, target });
+	}
+
+	const { failures, checks } = await page.evaluate(collectRules, { config });
+
+	// Focus needs a real keystroke: a programmatic `.focus()` does not reliably
+	// match `:focus-visible`. The anchor makes sequential navigation start at
+	// the top of the document whatever state the captured view left focused.
+	await page.evaluate(installFocusAnchor);
+	await page.keyboard.press('Tab');
+	const focus = await page.evaluate(focusProbe);
+	checks.push({ rule: 'focus', status: focus.ok ? 'pass' : 'fail', checked: 1 });
+	if (!focus.ok) failures.push({ rule: 'focus', label: 'focus', message: focus.message });
+
+	return { failures, checks, selftest: applied };
+}
+
 async function renderView(browser, screen, view) {
 	const result = {
 		screen: screen.id,
@@ -157,6 +184,7 @@ async function renderView(browser, screen, view) {
 		consoleErrors: [],
 		pageErrors: [],
 		unexpectedConsoleErrors: [],
+		rules: null,
 		error: null,
 		comparison: null
 	};
@@ -268,6 +296,11 @@ async function renderView(browser, screen, view) {
 			rendered.replace(/([?&]api_key=)[^&"']+/g, '$1<masked>'),
 			'utf8'
 		);
+
+		// Mechanical rules run last: the screenshot and the DOM dump are already
+		// written, so neither a selftest mutation nor a focus change can alter
+		// the baseline comparison or html-validate.
+		result.rules = await auditView(page, screen);
 	} catch (error) {
 		result.error = String(error?.stack || error?.message || error);
 	} finally {

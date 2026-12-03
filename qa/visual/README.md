@@ -8,8 +8,10 @@ référence) contre un serveur Jellyfin jetable, capture chaque écran déclaré
 ```text
 qa/visual/
   run.mjs                 # orchestrateur (build, stack, rendu, validation, rapport)
-  screens/                # registre : login (active), home (active)
+  screens/                # registre : login (active), home (active), règles par écran
   container/render.mjs    # Playwright + diff, exécuté DANS l'image épinglée
+  container/audit.mjs     # les cinq règles mécaniques + mutations de preuve
+  lib/rules.mjs           # identifiants et libellés des règles
   baselines/<écran>/<vue>.png
   report/index.html       # rapport généré (gitignoré)
   artifacts/<run>/        # captures de travail, logs (gitignoré)
@@ -62,6 +64,7 @@ Options :
 | `--update-baselines` | remplace les baselines des vues jouées (**exige `--reason`**) |
 | `--reason <texte>` | justification écrite, recopiée dans le rapport |
 | `--selftest-invalid-dom` | diagnostic : injecte un `<div>` dans un `<p>` du DOM rendu (preuve négative de `html-validate`) |
+| `--selftest-rule <id>` | preuve négative d'une règle mécanique (`column`, `truncate`, `overflow`, `focus`, `contrast`) ; la mutation est appliquée **après** la capture, donc le diff pixel reste à 0 |
 | `--keep-work` | garde la stack et les fichiers de travail (debug, non propre) |
 
 Ce que fait un run :
@@ -73,13 +76,71 @@ Ce que fait un run :
 4. lance `render.mjs` dans l'image Playwright épinglée : captures, DOM, comparaison ; les
    images d'items sont synthétiques (SVG par id) et ne touchent jamais le serveur ;
 5. valide chaque DOM avec `html-validate` (même configuration que `tests/helpers/html.ts`) ;
-6. écrit `qa/visual/report/index.html` (baseline / actuel / diff + verdicts) et imprime sur
-   stdout la ligne de chaque vue en échec ;
-7. `docker compose down -v`, supprime le workdir et vérifie **zéro résidu** (conteneurs,
+6. joue les **cinq règles mécaniques** (#123) sur le DOM rendu et imprime chaque échec en
+   `écran/vue — règle — attendu/constaté` ;
+7. écrit `qa/visual/report/index.html` (baseline / actuel / diff + verdicts + règles) et
+   imprime sur stdout la ligne de chaque vue en échec ;
+8. `docker compose down -v`, supprime le workdir et vérifie **zéro résidu** (conteneurs,
    volumes, réseaux, répertoire).
 
 Le run sort en code ≠ 0 si : une baseline manque, le diff dépasse le seuil, `html-validate`
-signale une erreur, une erreur console inattendue apparaît, ou un résidu subsiste.
+signale une erreur, une **règle mécanique** échoue, une erreur console inattendue apparaît,
+ou un résidu subsiste.
+
+## Règles mécaniques (#123)
+
+La revue humaine ne doit plus traiter que la composition : les défauts mécaniques sont
+vérifiés sur le DOM rendu, pour chaque vue déclarée, par `qa/visual/container/audit.mjs`.
+Chaque échec s'imprime sur stdout au format exact :
+
+```text
+login/initial-1440x900 — colonne — attendu 32px (bord gauche du header) / constaté 40px (h1)
+home/initial-390x844 — troncature — attendu scrollWidth ≤ clientWidth + 1 / constaté 480 > 296 (span.card-title)
+home/erreur-1440x900 — contraste — attendu ratio ≥ 4,5:1 (corps : p.message) / constaté 2.13:1 (#9a9a9a sur #e0e0e0)
+```
+
+| Règle | Ce qui est mesuré | Seuil |
+|---|---|---|
+| `colonne` | chaque bloc principal vs le **bord de contenu** du header (rect + bordure + padding gauches) | écart ≤ 1 px |
+| `troncature` | chaque élément visible porteur de texte : `scrollWidth` vs `clientWidth` | `scrollWidth ≤ clientWidth + 1` |
+| `débordement` | `document.scrollingElement.scrollWidth` vs `window.innerWidth` | `scrollWidth ≤ innerWidth` |
+| `focus` | `outline-style`, largeur et alpha sur le premier élément focusable, atteint par une vraie pression de `Tab` (une ancre temporaire force le début du document) | outline non `none`, largeur > 0, couleur opaque |
+| `contraste` | paires titre/corps/muted déclarées : couleur calculée (alpha composité sur les fonds ancêtres) vs fond résolu, formule WCAG | ratio ≥ 4,5:1 |
+
+**Déclaration par écran.** Chaque écran ajoute un objet `rules` dans son module
+(`qa/visual/screens/<id>.mjs`) ; sans lui, `colonne` et `contraste` échouent explicitement
+(une règle ne passe jamais par omission) :
+
+```js
+rules: {
+	// Header = élément dont le bord de contenu sert de référence.
+	column: { header: '.header-inner', blocks: '[data-testid="home-page"] > :not(.visually-hidden)' },
+	// Paires texte/fond principales : nom libre + sélecteur.
+	contrast: [
+		{ name: 'titre', selector: '.section-title' },
+		{ name: 'corps', selector: '.card-title' },
+		{ name: 'muted', selector: '.card-parent' }
+	],
+	// Exemptions de troncature propres à l'écran (voir ci-dessous).
+	truncate: { allow: ['.card-parent'] }
+}
+```
+
+**Exempter une troncature.** Une ellipse volontaire n'est pas un défaut de rendu, mais elle
+doit être déclarée :
+
+1. **Mécanisme canonique** : ajouter `data-allow-truncate` sur l'élément source (et sur son
+   parent si le texte déborde de plusieurs niveaux). C'est la forme à privilégier pour un
+   composant dont on maîtrise le markup.
+2. **Échappatoire du harnais** : `rules.truncate.allow` liste des sélecteurs. À réserver aux
+   éléments que la porte ne possède pas ou qu'un autre écran partage ; chaque entrée doit
+   être justifiée en commentaire. Les exemptions ne doivent couvrir que des ellipses
+   explicites (`text-overflow: ellipsis`), jamais un texte simplement coupé.
+
+Les sélecteurs `column.blocks` et `contrast[].selector` ne doivent pas viser des éléments
+masqués : les blocs invisibles (`visually-hidden`, `display:none`) sont ignorés, et une
+paire de contraste sans cible visible alors que la page contient du texte constitue un
+échec de configuration.
 
 ## Vues déclarées
 
@@ -128,7 +189,8 @@ raison : il n'est jamais compté vert par omission.
 Ajouter un écran :
 
 1. créer `screens/<id>.mjs` avec `{ id, title, status, before?, open, states, views,
-   masks?, expectedConsole? }` ;
+   masks?, expectedConsole?, rules }` — `rules` est **obligatoire** (voir « Règles
+   mécaniques » : `column`, `contrast`, `truncate.allow` optionnel) ;
 2. l'importer et l'enregistrer dans **`screens/index.mjs`** (c'est l'entrée qui rend
    l'écran visible du registre) ;
 3. lancer **un run de génération** (`--update-baselines --reason "…"`) : sans baseline
@@ -199,6 +261,47 @@ node qa/visual/run.mjs --host thomo@10.50.20.12 --view initial-1440x900 \
 # → ÉCHEC « HTML INVALIDE », règle element-permitted-content listée
 node qa/visual/run.mjs --host thomo@10.50.20.12 --view initial-1440x900
 # → PASS, diff 0 %
+```
+
+**Règles mécaniques — cinq mutations, une par règle.** Chaque mode applique sa mutation
+**après** la capture et après l'écriture du DOM : le diff pixel reste à 0 et seule la règle
+visée passe au rouge. Un mode qui ne fait échouer aucune vue sort en échec explicite
+(« preuve négative SANS ÉCHEC »), une preuve ne peut donc pas devenir silencieusement vide.
+
+```sh
+# 1. colonne : marge décalée de 8 px sur le premier bloc
+node qa/visual/run.mjs --host thomo@10.50.20.12 --skip-build \
+  --screen login --view initial-1440x900 --selftest-rule column
+# → login/initial-1440x900 — colonne — attendu 529px (bord gauche du header) / constaté 537px (h1…)
+#   diff 0/1296000 px — ÉCHEC attendu
+
+# 2. troncature : white-space: nowrap sur un titre long
+node qa/visual/run.mjs --host thomo@10.50.20.12 --skip-build \
+  --screen login --view initial-1440x900 --selftest-rule truncate
+# → login/initial-1440x900 — troncature — attendu scrollWidth ≤ clientWidth + 1 / constaté 5078 > 383 (h1…)
+#   diff 0/1296000 px — ÉCHEC attendu
+
+# 3. débordement : élément de 120 % de largeur
+node qa/visual/run.mjs --host thomo@10.50.20.12 --skip-build \
+  --screen login --view initial-1440x900 --selftest-rule overflow
+# → login/initial-1440x900 — débordement — attendu scrollWidth ≤ 1440px / constaté 1728px
+#   diff 0/1296000 px — ÉCHEC attendu
+
+# 4. focus : outline: none sur tous les éléments
+node qa/visual/run.mjs --host thomo@10.50.20.12 --skip-build \
+  --screen login --view initial-1440x900 --selftest-rule focus
+# → login/initial-1440x900 — focus — attendu outline non nul sur « a.skip-link » / constaté outline: none 3px rgb(255, 255, 255)
+#   diff 0/1296000 px — ÉCHEC attendu
+
+# 5. contraste : gris trop clair sur fond clair (2,13:1)
+node qa/visual/run.mjs --host thomo@10.50.20.12 --skip-build \
+  --screen login --view initial-1440x900 --selftest-rule contrast
+# → login/initial-1440x900 — contraste — attendu ratio ≥ 4,5:1 (titre : h1…) / constaté 2.13:1 (#9a9a9a sur #e0e0e0)
+#   diff 0/1296000 px — ÉCHEC attendu
+
+# Retour au vert : sans mutation, les 16 vues repassent à 0 pixel et 5/5 règles.
+node qa/visual/run.mjs --host thomo@10.50.20.12 --skip-build
+# → PASS, 16/16 vues, diff 0 %
 ```
 
 ## Porte CI — appliquée en revue

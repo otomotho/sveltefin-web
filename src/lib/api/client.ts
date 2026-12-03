@@ -11,6 +11,7 @@ import { Jellyfin, type ClientInfo, type DeviceInfo } from '@jellyfin/sdk';
 import type { AxiosInstance, AxiosResponse } from 'axios';
 import axios from 'axios';
 import type {
+	ActivityLogEntryQueryResult,
 	AddVirtualFolderDto,
 	AuthenticationResult,
 	BaseItemDto,
@@ -63,6 +64,7 @@ import type {
 } from '@jellyfin/sdk/lib/generated-client/api/filter-api';
 import type { MediaInfoApiGetPlaybackInfoRequest } from '@jellyfin/sdk/lib/generated-client/api/media-info-api';
 import type { PersonApiGetPersonsRequest } from '@jellyfin/sdk/lib/generated-client/api/person-api';
+import type { SystemApiGetLogEntriesRequest } from '@jellyfin/sdk/lib/generated-client/api/system-api';
 import type { PlaylistApiGetPlaylistItemsRequest } from '@jellyfin/sdk/lib/generated-client/api/playlist-api';
 import type { GenreApiGetGenresRequest } from '@jellyfin/sdk/lib/generated-client/api/genre-api';
 import type { InstantMixApiGetInstantMixFromItemRequest } from '@jellyfin/sdk/lib/generated-client/api/instant-mix-api';
@@ -175,6 +177,16 @@ export interface JellyfinApiClient {
 	 * Le jeton courant reste sur le client ; c'est à l'appelant de l'effacer.
 	 */
 	logoutSession(options?: ApiRequestOptions): Promise<void>;
+	/**
+	 * `GET /System/ActivityLog/Entries` — journal d'activité paginé (#55).
+	 * Reprend `useLogEntries` de la référence : `startIndex`/`limit`,
+	 * `hasUserId` pour la vue Tout/Utilisateur/Système, filtres de colonne,
+	 * `sortBy`/`sortOrder` en tableaux répétés.
+	 */
+	getLogEntries(
+		params?: SystemApiGetLogEntriesRequest,
+		options?: ApiRequestOptions
+	): Promise<ActivityLogEntryQueryResult>;
 	authenticate(
 		username: string,
 		password: string,
@@ -802,6 +814,18 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 					method: 'POST',
 					path: '/Sessions/Logout',
 					send: (signal) => getSessionApi(api).reportSessionEnded({ signal })
+				},
+				requestOptions
+			);
+		},
+
+		getLogEntries(params, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/System/ActivityLog/Entries',
+					query: params,
+					send: (signal) => getSystemApi(api).getLogEntries(params, { signal })
 				},
 				requestOptions
 			);

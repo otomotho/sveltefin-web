@@ -95,6 +95,8 @@
 	--color-focus: #00a4dc;
 	--color-danger: #ff6b6b;
 	--color-danger-soft: rgba(255, 107, 107, 0.16);
+	--color-warning: #f0b429;
+	--color-warning-soft: rgba(240, 180, 41, 0.18);
 	--shadow-card: 0 18px 40px rgb(0 0 0 / 35%);
 }
 
@@ -119,6 +121,8 @@
 		--color-focus: #006b8f;
 		--color-danger: #b42318;
 		--color-danger-soft: rgba(180, 35, 24, 0.12);
+		--color-warning: #8a5a00;
+		--color-warning-soft: rgba(138, 90, 0, 0.12);
 		--shadow-card: 0 18px 40px rgb(0 0 0 / 16%);
 	}
 }

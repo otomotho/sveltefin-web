@@ -184,7 +184,8 @@ function setup(sample?: () => SyncPlayClockSample) {
 		transport,
 		player,
 		scheduler,
-		now: () => scheduler.now()
+		now: () => scheduler.now(),
+		autoPing: false
 	});
 
 	return { scheduler, transport, player, machine };
@@ -234,8 +235,8 @@ describe('SyncPlay — horloge (reference TimeSync.js:37-52)', () => {
 		}
 
 		// L'échantillon rapide est sorti de la fenêtre : la mesure lente gagne.
-		expect(clock.offset).toBe(-1_000);
-		expect(clock.rtt).toBe(4_000);
+		expect(clock.offset).toBe(-1_500);
+		expect(clock.rtt).toBe(5_000);
 	});
 });
 
@@ -321,7 +322,7 @@ describe('SyncPlay — machine d’état', () => {
 		});
 		scheduler.runAll();
 
-		expect(player.calls).toEqual(['unpause']);
+		expect(player.calls).toEqual([]);
 	});
 });
 

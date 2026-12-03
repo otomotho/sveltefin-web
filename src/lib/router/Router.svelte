@@ -9,6 +9,7 @@
 	import MediaGridPage from '#lib/media-grid/MediaGridPage.svelte';
 	import MusicPage from '#lib/music/MusicPage.svelte';
 	import RoutePlaceholder from './RoutePlaceholder.svelte';
+	import ListPage from '#lib/media-list/ListPage.svelte';
 	import LoginPage from '#lib/login/LoginPage.svelte';
 	import SearchPage from '#lib/search/SearchPage.svelte';
 	import { resolveLocation, type Resolution } from './match.js';
@@ -86,6 +87,13 @@
 				<LoginPage query={Object.fromEntries(resolution.rawQuery.entries())} />
 			{:else if resolution.route.id === 'details'}
 				<DetailsPage itemId={String(resolution.query.id ?? '')} />
+			{:else if resolution.route.id === 'list'}
+				<ListPage
+					parentId={typeof resolution.query.parentId === 'string'
+						? resolution.query.parentId
+						: null}
+					type={typeof resolution.query.type === 'string' ? resolution.query.type : null}
+				/>
 			{:else if resolution.route.id === 'tv'}
 				<MediaGridPage routeId="tv" />
 			{:else if resolution.route.id === 'search'}

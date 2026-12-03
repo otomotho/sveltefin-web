@@ -32,15 +32,15 @@ test.describe('routeur hash', () => {
 	});
 
 	test('résout une route avec query typée', async ({ page }) => {
-		// `#/search` est désormais un écran réel (#27) : la query typée est
-		// vérifiée sur une route encore en attente d'implémentation.
-		await page.goto('/web/#/list?id=abc&parentId=srv');
+		// `#/search` (#27) et `#/list` (#30) sont désormais des écrans réels :
+		// la query typée est vérifiée sur une route encore en attente.
+		await page.goto('/web/#/video?id=abc&mediaSourceId=srv');
 
 		const placeholder = page.getByTestId('route-placeholder');
-		await expect(placeholder).toHaveAttribute('data-route-id', 'list');
-		await expect(placeholder.getByRole('heading', { level: 1 })).toHaveText('Liste');
+		await expect(placeholder).toHaveAttribute('data-route-id', 'video');
+		await expect(placeholder.getByRole('heading', { level: 1 })).toHaveText('Lecteur vidéo');
 		await expect(placeholder.getByText('id=abc')).toBeVisible();
-		await expect(placeholder.getByText('parentId=srv')).toBeVisible();
+		await expect(placeholder.getByText('mediaSourceId=srv')).toBeVisible();
 	});
 
 	test('résout une route dashboard imbriquée', async ({ page }) => {

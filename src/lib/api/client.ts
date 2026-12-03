@@ -123,6 +123,20 @@ export interface JellyfinApiClient {
 		options?: ApiRequestOptions
 	): Promise<BaseItemDtoQueryResult>;
 	/**
+	 * `GET /Items` borné aux enfants directs d'un dossier (`parentId`,
+	 * `recursive: false`).
+	 *
+	 * La référence navigue dans les dossiers avec `getItems` (`ParentId` +
+	 * `Recursive: false`, `list.js`). L'endpoint `/Environment/DirectoryContents`
+	 * n'est pas utilisé : il est réservé aux administrateurs et renvoie des
+	 * chemins absolus serveur, que l'écran ne doit jamais exposer. Même pipeline
+	 * que `getItems` (trace, timeout, abort, erreurs).
+	 */
+	getDirectoryContents(
+		params: LibraryApiGetItemsRequest & { parentId: string },
+		options?: ApiRequestOptions
+	): Promise<BaseItemDtoQueryResult>;
+	/**
 	 * `GET /Items/Filters` — filtres legacy (genres, tags, classifications,
 	 * années) de l'onglet, comme `useQueryFiltersLegacy` de la référence.
 	 */
@@ -489,6 +503,20 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 					path: '/Items',
 					query: params,
 					send: (signal) => getLibraryApi(api).getItems(params, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getDirectoryContents(params, requestOptions) {
+			const request: LibraryApiGetItemsRequest = { ...params, recursive: false };
+
+			return run(
+				{
+					method: 'GET',
+					path: '/Items',
+					query: request,
+					send: (signal) => getLibraryApi(api).getItems(request, { signal })
 				},
 				requestOptions
 			);

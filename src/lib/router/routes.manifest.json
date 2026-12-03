@@ -36,7 +36,8 @@
 			"query": {
 				"serverid": "string",
 				"url": "string"
-			}
+			},
+			"standalone": true
 		},
 		{
 			"id": "forgotpasswordpin",
@@ -270,7 +271,8 @@
 				"id": "string",
 				"mediaSourceId": "string",
 				"startPositionTicks": "number"
-			}
+			},
+			"standalone": true
 		},
 		{
 			"id": "wizard-start",
@@ -278,7 +280,8 @@
 			"group": "wizard",
 			"access": "wizard",
 			"kind": "legacy",
-			"title": "Assistant — démarrage"
+			"title": "Assistant — démarrage",
+			"standalone": true
 		},
 		{
 			"id": "wizard-user",
@@ -286,7 +289,8 @@
 			"group": "wizard",
 			"access": "wizard",
 			"kind": "legacy",
-			"title": "Assistant — utilisateur"
+			"title": "Assistant — utilisateur",
+			"standalone": true
 		},
 		{
 			"id": "wizard-library",
@@ -294,7 +298,8 @@
 			"group": "wizard",
 			"access": "wizard",
 			"kind": "legacy",
-			"title": "Assistant — bibliothèques"
+			"title": "Assistant — bibliothèques",
+			"standalone": true
 		},
 		{
 			"id": "wizard-remoteaccess",
@@ -302,7 +307,8 @@
 			"group": "wizard",
 			"access": "wizard",
 			"kind": "legacy",
-			"title": "Assistant — accès distant"
+			"title": "Assistant — accès distant",
+			"standalone": true
 		},
 		{
 			"id": "wizard-settings",
@@ -310,7 +316,8 @@
 			"group": "wizard",
 			"access": "wizard",
 			"kind": "legacy",
-			"title": "Assistant — paramètres"
+			"title": "Assistant — paramètres",
+			"standalone": true
 		},
 		{
 			"id": "wizard-finish",
@@ -318,7 +325,8 @@
 			"group": "wizard",
 			"access": "wizard",
 			"kind": "legacy",
-			"title": "Assistant — fin"
+			"title": "Assistant — fin",
+			"standalone": true
 		},
 		{
 			"id": "dashboard-activity",

@@ -660,7 +660,7 @@
 
 				<button
 					type="button"
-					class="icon-button"
+					class="icon-button seek-button"
 					data-testid="osd-rewind"
 					aria-label={i18n.t('Rewind')}
 					onclick={() => {
@@ -668,12 +668,12 @@
 						osd.show();
 					}}
 				>
-					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6v12L3 12zM21 6v12l-8-6z" /></svg>
+					<span class="seek-value" aria-hidden="true">−{seekBackSeconds}</span>
 				</button>
 
 				<button
 					type="button"
-					class="icon-button"
+					class="icon-button seek-button"
 					data-testid="osd-forward"
 					aria-label={i18n.t('FastForward')}
 					onclick={() => {
@@ -681,7 +681,7 @@
 						osd.show();
 					}}
 				>
-					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 6v12l8-6zM3 6v12l8-6z" /></svg>
+					<span class="seek-value" aria-hidden="true">+{seekForwardSeconds}</span>
 				</button>
 
 				{#if hasNextEpisode}
@@ -1199,11 +1199,17 @@
 	}
 
 	.icon-button[data-testid='osd-playpause'] svg,
-	.icon-button[data-testid='osd-rewind'] svg,
-	.icon-button[data-testid='osd-forward'] svg,
 	.icon-button[data-testid='osd-next-episode'] svg {
 		fill: currentColor;
 		stroke: none;
+	}
+
+	.seek-value {
+		font-size: var(--font-size-14);
+		font-weight: var(--font-weight-bold);
+		line-height: 1;
+		font-variant-numeric: tabular-nums;
+		letter-spacing: -0.02em;
 	}
 
 	.icon-button:hover {
@@ -1446,6 +1452,10 @@
 
 		.menu-option,
 		.menu-empty {
+			font-size: var(--font-size-16);
+		}
+
+		.seek-value {
 			font-size: var(--font-size-16);
 		}
 

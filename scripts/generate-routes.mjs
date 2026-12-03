@@ -219,6 +219,7 @@ function renderRoute(route, indent) {
 		`group: ${quote(route.group)}`,
 		`access: ${quote(route.access)}`,
 		`kind: ${quote(route.kind)}`,
+		...(route.standalone === true ? ['standalone: true'] : []),
 		`title: ${quote(route.title)}`,
 		`params: [${params.map((param) => quote(param)).join(', ')}]`,
 		`query: {}`
@@ -277,6 +278,11 @@ export interface RouteDefinition {
 	readonly group: RouteGroup;
 	readonly access: AccessLevel;
 	readonly kind: RouteKind;
+	/**
+	 * Écran autonome de la référence (standalonePage) : pas de bandeau ni de
+	 * tiroir. Donnée pure de routage, sans import de composant.
+	 */
+	readonly standalone?: boolean;
 	readonly title: string;
 	readonly params: readonly string[];
 	readonly query: QuerySchema;

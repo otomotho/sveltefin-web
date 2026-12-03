@@ -3,7 +3,6 @@
 
 	import { normalizeHash } from '#lib/router/normalize.js';
 	import { resolveLocation } from '#lib/router/match.js';
-	import { getScreenEntry } from '#lib/router/screens.js';
 	import { getConnectionStore, type ConnectionStore } from '#lib/session/connection.svelte.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 	import { NetworkStatus } from '#lib/ui/states/network.svelte.js';
@@ -51,8 +50,7 @@
 
 	function readStandalone(): boolean {
 		if (typeof window === 'undefined') return false;
-		const route = resolveLocation(window.location.hash).route;
-		return route ? getScreenEntry(route.id)?.standalone === true : false;
+		return resolveLocation(window.location.hash).route?.standalone === true;
 	}
 
 	onMount(() => {

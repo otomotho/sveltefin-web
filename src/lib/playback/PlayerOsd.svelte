@@ -102,6 +102,7 @@
 	let hoverPercent = $state<number | null>(null);
 	let lastPointer = { x: 0, y: 0, valid: false };
 	let lastPointerType = 'mouse';
+	let ignoreClick = false;
 	let clickTimer: ReturnType<typeof setTimeout> | null = null;
 	let appliedVolumeFor: HTMLMediaElement | null = null;
 
@@ -268,6 +269,18 @@
 
 	function onContainerClick(event: MouseEvent): void {
 		if (targetInsideOsd(event.target)) return;
+		// Un contrôle du lecteur (ex. bouton CC de #34) garde son clic natif.
+		if (
+			event.target instanceof Element &&
+			event.target.closest('button, a, input, [role="slider"]')
+		) {
+			return;
+		}
+		// Le clic qui vient de fermer un menu ne doit pas aussi basculer la lecture.
+		if (ignoreClick) {
+			ignoreClick = false;
+			return;
+		}
 		// Sur tactile, le tap a déjà basculé l'OSD (lignes 1823-1841).
 		if (lastPointerType === 'touch') return;
 		if (clickTimer !== null) {
@@ -428,6 +441,22 @@
 			element.removeEventListener('click', onContainerClick);
 			element.removeEventListener('dblclick', onContainerDoubleClick);
 		};
+	});
+
+	// Un clic hors du menu le ferme (le clic sur le média ne fait pas play/pause).
+	$effect(() => {
+		if (osd.menu === null || typeof window === 'undefined') return;
+
+		const onPointerDown = (event: PointerEvent): void => {
+			const target = event.target;
+			if (!(target instanceof Element)) return;
+			if (target.closest('[data-osd-menu]') || target.closest('[data-osd-menu-trigger]')) return;
+			ignoreClick = true;
+			osd.setMenu(null);
+		};
+
+		window.addEventListener('pointerdown', onPointerDown, true);
+		return () => window.removeEventListener('pointerdown', onPointerDown, true);
 	});
 
 	// Curseur masqué avec l'OSD (hideOsd → mouseManager.hideCursor, ligne 285).
@@ -651,11 +680,14 @@
 					</button>
 				{/if}
 
+				<span class="controls-break" aria-hidden="true"></span>
+
 				{#if hasSubtitles}
 					<button
 						type="button"
 						class="icon-button text-icon"
 						data-testid="osd-subtitles"
+						data-osd-menu-trigger
 						aria-haspopup="true"
 						aria-expanded={menuOpened('subtitles')}
 						aria-label={i18n.t('Subtitles')}
@@ -669,13 +701,14 @@
 					type="button"
 					class="icon-button"
 					data-testid="osd-audio"
+					data-osd-menu-trigger
 					aria-haspopup="true"
 					aria-expanded={menuOpened('audio')}
 					aria-label={i18n.t('Audio')}
 					onclick={() => osd.toggleMenu('audio')}
 				>
 					<svg viewBox="0 0 24 24" aria-hidden="true"
-						><path d="M4 9v6h4l5 4V5L8 9zM16 8a5 5 0 010 8M18.5 5.5a9 9 0 010 13" /></svg
+						><path d="M3 12h2l2-7 3 14 3-10 2 4h6" /></svg
 					>
 				</button>
 
@@ -683,6 +716,7 @@
 					type="button"
 					class="icon-button text-icon rate-button"
 					data-testid="osd-rate"
+					data-osd-menu-trigger
 					aria-haspopup="true"
 					aria-expanded={menuOpened('rate')}
 					aria-label={i18n.t('PlaybackRate')}
@@ -875,7 +909,8 @@
 		gap: var(--space-12);
 		min-height: var(--space-64);
 		padding: var(--space-8) var(--space-16);
-		padding-top: calc(var(--space-8) + var(--safe-area-top));
+		padding-top: calc(var(--space-16) + var(--safe-area-top));
+		padding-bottom: var(--space-24);
 		background: linear-gradient(180deg, var(--color-osd-scrim) 0%, transparent 100%);
 		color: var(--color-osd-text);
 		pointer-events: none;
@@ -907,8 +942,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-4);
-		padding: var(--space-24) var(--space-16) calc(var(--space-12) + var(--safe-area-bottom));
-		padding-bottom: calc(var(--space-12) + var(--safe-area-bottom));
+		padding: var(--space-48) var(--space-16) calc(var(--space-12) + var(--safe-area-bottom));
 		background: linear-gradient(0deg, var(--color-osd-scrim) 0%, transparent 100%);
 		color: var(--color-osd-text);
 		pointer-events: none;
@@ -943,7 +977,7 @@
 		touch-action: none;
 	}
 
-	.progress:focus-visible {
+	.progress:focus {
 		outline: 2px solid var(--color-osd-focus);
 		outline-offset: 2px;
 		border-radius: var(--radius-sm);
@@ -1042,17 +1076,24 @@
 	}
 
 	.controls-row {
+		position: relative;
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
+		justify-content: center;
 		gap: var(--space-12);
 	}
 
 	.controls-main {
 		display: flex;
 		align-items: center;
+		justify-content: center;
 		gap: var(--space-4);
 		flex-wrap: wrap;
+		width: 100%;
+	}
+
+	.controls-break {
+		display: none;
 	}
 
 	.icon-button {
@@ -1121,7 +1162,10 @@
 	}
 
 	.next-label {
+		position: absolute;
+		right: 0;
 		min-width: 0;
+		max-width: 30%;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -1132,7 +1176,7 @@
 	.menu-popover {
 		position: absolute;
 		right: var(--space-16);
-		bottom: calc(var(--space-64) + var(--space-16) + var(--safe-area-bottom));
+		bottom: calc(var(--space-64) + var(--space-64) + var(--space-32) + var(--safe-area-bottom));
 		z-index: 6;
 		display: flex;
 		flex-direction: column;
@@ -1142,6 +1186,7 @@
 		max-height: 50vh;
 		overflow-y: auto;
 		padding: var(--space-8);
+		padding-right: calc(var(--control-min) + var(--space-4));
 		border: 1px solid var(--color-osd-border);
 		border-radius: var(--radius-md);
 		background: var(--color-osd-menu);
@@ -1180,7 +1225,9 @@
 	}
 
 	.menu-close {
-		align-self: flex-end;
+		position: absolute;
+		top: var(--space-4);
+		right: var(--space-4);
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
@@ -1236,6 +1283,13 @@
 			gap: 0;
 		}
 
+		/* Deux rangées équilibrées : transport au-dessus, options en dessous. */
+		.controls-break {
+			display: block;
+			flex-basis: 100%;
+			height: 0;
+		}
+
 		.next-label {
 			display: none;
 		}
@@ -1254,6 +1308,20 @@
 
 		.title {
 			font-size: var(--font-size-24);
+		}
+
+		.time,
+		.next-label {
+			font-size: var(--font-size-16);
+		}
+
+		.menu-option,
+		.menu-empty {
+			font-size: var(--font-size-16);
+		}
+
+		.track {
+			height: var(--space-8);
 		}
 	}
 

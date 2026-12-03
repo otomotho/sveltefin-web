@@ -701,23 +701,30 @@
 		flex-direction: column;
 		align-items: center;
 		width: 100%;
-		max-width: var(--content-max);
+		max-width: none;
 		min-height: calc(100vh - var(--header-height));
 		margin: 0 auto;
-		padding: var(--space-16);
+		padding: 0;
 		box-sizing: border-box;
 	}
 
 	.state-block {
 		width: 100%;
-		padding: var(--space-32) 0;
+		padding: var(--space-32) var(--space-16);
 	}
 
-	/* Cible du plein écran et des gestes de l'OSD ; le média définit sa hauteur. */
+	/* Cible du plein écran et des gestes de l'OSD ; le média définit sa hauteur.
+	   La scène occupe l'espace sous le header comme le lecteur de la référence :
+	   l'OSD est plaqué en haut et en bas de l'écran, pas sur les bords du média. */
 	.player-shell {
 		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: center;
 		width: 100%;
 		max-width: 100%;
+		min-height: calc(100vh - var(--header-height));
+		background: var(--color-bg);
 	}
 
 	.track-test-controls {
@@ -745,14 +752,14 @@
 	}
 
 	@media (min-width: 640px) {
-		.video-page {
-			padding: var(--space-24);
+		.state-block {
+			padding-inline: var(--space-24);
 		}
 	}
 
 	@media (min-width: 1024px) {
-		.video-page {
-			padding: var(--space-32);
+		.state-block {
+			padding-inline: var(--space-32);
 		}
 	}
 </style>

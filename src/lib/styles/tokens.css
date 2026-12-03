@@ -60,7 +60,7 @@
 	 */
 	--color-osd-text: #ffffff;
 	--color-osd-text-muted: rgba(255, 255, 255, 0.76);
-	--color-osd-scrim: rgba(0, 0, 0, 0.72);
+	--color-osd-scrim: rgba(0, 0, 0, 0.85);
 	--color-osd-menu: rgba(16, 16, 16, 0.96);
 	--color-osd-bubble: rgba(16, 16, 16, 0.92);
 	--color-osd-hover: rgba(255, 255, 255, 0.16);

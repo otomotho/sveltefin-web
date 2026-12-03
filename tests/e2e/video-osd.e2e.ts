@@ -106,7 +106,7 @@ test('OSD : menu sous-titres alimenté par les pistes réelles', async ({ page }
 
 	await revealOsd(page);
 	await page.getByTestId('osd-subtitles').click();
-	await expect(page.getByTestId('osd-subtitle-menu')).toBeVisible();
+	await expect(page.getByTestId('osd-subtitles-menu')).toBeVisible();
 	await expect(page.getByTestId('osd-subtitle-option-off')).toBeVisible();
 	await expect(page.getByTestId(`osd-subtitle-option-${SUBTITLE_SRT_INDEX}`)).toBeVisible();
 
@@ -216,7 +216,7 @@ test.describe('porte visuelle OSD', () => {
 			await page.getByTestId('osd-menu-close').click();
 
 			await page.getByTestId('osd-subtitles').click();
-			await expect(page.getByTestId('osd-subtitle-menu')).toBeVisible();
+			await expect(page.getByTestId('osd-subtitles-menu')).toBeVisible();
 			await page.screenshot({ path: `${SCREENSHOTS}/menu-sous-titres-${size.name}.png` });
 			await page.getByTestId('osd-menu-close').click();
 

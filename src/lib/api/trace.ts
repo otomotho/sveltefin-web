@@ -37,8 +37,10 @@ function toQueryValue(value: unknown): ApiTraceQueryValue | undefined {
 
 /**
  * Ne garde que les paramètres de query sérialisables et retire toute clé qui
- * pourrait transporter un secret. Les tableaux restent des tableaux pour que
- * le comparateur voie exactement la forme envoyée (`sortBy=…` répété).
+ * pourrait transporter un secret **ou une position de lecture** (`*PositionTicks`,
+ * #36 : le harnais de parité n'a pas à voir où l'utilisateur en est). Les
+ * tableaux restent des tableaux pour que le comparateur voie exactement la
+ * forme envoyée (`sortBy=…` répété).
  */
 export function sanitizeQuery(params: object | undefined): Record<string, ApiTraceQueryValue> {
 	const query: Record<string, ApiTraceQueryValue> = {};

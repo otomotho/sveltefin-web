@@ -133,6 +133,16 @@ export async function mockVideoRoutes(page: Page): Promise<void> {
 	): Promise<void> =>
 		route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
+	// Reporting de lecture (#36) : le serveur statique des e2e ne répond pas
+	// aux POST, on tient le rôle du serveur Jellyfin (204 sans corps).
+	await page.route(
+		(url) => /^\/Sessions\/Playing(?:\/Progress|\/Stopped)?$/.test(url.pathname),
+		(route) =>
+			route.request().method() === 'POST'
+				? route.fulfill({ status: 204, body: '' })
+				: route.fallback()
+	);
+
 	await page.route(
 		(url) => /^\/Items\/[^/]+\/PlaybackInfo$/.test(url.pathname),
 		(route) => {

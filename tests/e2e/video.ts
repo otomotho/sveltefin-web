@@ -73,11 +73,13 @@ const TRANSCODE_SOURCE = {
 	MediaStreams: []
 };
 
+const USER_DATA = movie.UserData!;
+
 const directMovie: BaseItemDto = {
 	...movie,
 	Container: 'mp4',
 	RunTimeTicks: 30_000_000,
-	UserData: { ...movie.UserData, PlaybackPositionTicks: 0, Played: false },
+	UserData: { ...USER_DATA, PlaybackPositionTicks: 0, Played: false },
 	MediaSources: [
 		{
 			...DIRECT_SOURCE,
@@ -95,7 +97,7 @@ const transcodeMovie: BaseItemDto = {
 	Container: 'mp4',
 	RunTimeTicks: 30_000_000,
 	ProductionYear: 2026,
-	UserData: { PlaybackPositionTicks: 0, Played: false }
+	UserData: { ...USER_DATA, PlaybackPositionTicks: 0, Played: false }
 };
 
 function playbackInfo(id: string): unknown {

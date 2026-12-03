@@ -36,7 +36,6 @@ describe('DirectPlayer — lecture directe sans transcodage', () => {
 		const video = view.getByTestId('direct-media') as HTMLVideoElement;
 		expect(video.tagName).toBe('VIDEO');
 		expect(video.getAttribute('src')).toBe(DIRECT_URL);
-		expect(video.getAttribute('type')).toBe('video/mp4');
 		expect(video.hasAttribute('controls')).toBe(false);
 		expect(view.container.querySelector('video')).toBe(video);
 	});

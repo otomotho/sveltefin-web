@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { waitFor } from '@testing-library/svelte';
+import { fireEvent, waitFor } from '@testing-library/svelte';
 import { http, HttpResponse } from 'msw';
 
 import { createJellyfinApiClient, type BaseItemDto } from '../../src/lib/api/index.js';
@@ -32,7 +32,7 @@ const item: BaseItemDto = {
 	MediaType: 'Video',
 	Container: 'mp4',
 	RunTimeTicks: 24_000_000_000,
-	UserData: { PlaybackPositionTicks: 0, Played: false }
+	UserData: { PlaybackPositionTicks: 0, Played: false, Key: ITEM_ID }
 };
 
 function directResponse() {
@@ -137,7 +137,7 @@ function renderPage(overrides: {
 describe('page vidéo — direct play négocié sans transcodage', () => {
 	it('demande PlaybackInfo puis monte la source directe exacte', async () => {
 		const recorded = useApi({});
-		const view = renderPage();
+		const view = await renderPage();
 
 		const video = (await view.findByTestId('direct-media')) as HTMLVideoElement;
 
@@ -158,17 +158,18 @@ describe('page vidéo — direct play négocié sans transcodage', () => {
 
 	it('passe la position de reprise à la négociation et au lecteur', async () => {
 		const recorded = useApi({});
-		const view = renderPage({ startPositionTicks: 33_619_200_000 });
+		const view = await renderPage({ startPositionTicks: 33_619_200_000 });
 
 		const video = (await view.findByTestId('direct-media')) as HTMLVideoElement;
 
 		expect(recorded.playbackInfo[0]!.StartTimeTicks).toBe(33_619_200_000);
+		await fireEvent.loadedMetadata(video);
 		await waitFor(() => expect(video.currentTime).toBeCloseTo(3361.92, 5));
 	});
 
 	it('transmet mediaSourceId et les drapeaux direct quand la query les fournit', async () => {
 		const recorded = useApi({});
-		renderPage({ mediaSourceId: 'ms-1' });
+		await renderPage({ mediaSourceId: 'ms-1' });
 
 		await waitFor(() => expect(recorded.playbackInfo).toHaveLength(1));
 
@@ -180,7 +181,7 @@ describe('page vidéo — direct play négocié sans transcodage', () => {
 
 	it('affiche une erreur explicite pour une décision transcode, sans lecteur', async () => {
 		const recorded = useApi({ playbackInfo: transcodeResponse() });
-		const view = renderPage();
+		const view = await renderPage();
 
 		const alert = await view.findByRole('alert');
 
@@ -197,7 +198,7 @@ describe('page vidéo — direct play négocié sans transcodage', () => {
 
 	it('affiche l’état d’erreur quand la négociation échoue, jamais un lecteur vide', async () => {
 		useApi({ playbackInfo: { ErrorCode: 'NotAllowed', MediaSources: [] } });
-		const view = renderPage();
+		const view = await renderPage();
 
 		const alert = await view.findByRole('alert');
 
@@ -208,7 +209,7 @@ describe('page vidéo — direct play négocié sans transcodage', () => {
 
 	it('affiche l’état d’erreur quand l’item ne se charge pas', async () => {
 		useApi({ itemStatus: 404 });
-		const view = renderPage();
+		const view = await renderPage();
 
 		expect(await view.findByRole('alert')).toBeInTheDocument();
 		expect(view.container.querySelector('video')).toBeNull();
@@ -216,7 +217,7 @@ describe('page vidéo — direct play négocié sans transcodage', () => {
 
 	it('affiche l’état d’erreur sans identifiant, sans requête', async () => {
 		useApi({});
-		const view = renderPage({ itemId: '' });
+		const view = await renderPage({ itemId: '' });
 
 		expect(await view.findByRole('alert')).toBeInTheDocument();
 		expect(view.container.querySelector('video')).toBeNull();

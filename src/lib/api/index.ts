@@ -42,6 +42,8 @@ export { MINIMUM_VERSION } from '@jellyfin/sdk/lib/versions';
  * `src/lib/api/` reste le seul module autorisé à importer `@jellyfin/sdk`.
  */
 export type {
+	ActivityLogEntry,
+	ActivityLogEntryQueryResult,
 	BaseItemDto,
 	BaseItemDtoQueryResult,
 	BaseItemKind,
@@ -92,7 +94,6 @@ export type {
 	SendCommand,
 	SeriesStatus,
 	ServerConfiguration,
-	SortOrder,
 	StartupConfigurationDto,
 	StartupUserDto,
 	SubtitleDeliveryMethod,
@@ -111,7 +112,13 @@ export type {
 	VirtualFolderInfo,
 	XbmcMetadataOptions
 } from '@jellyfin/sdk/lib/generated-client/models';
-export { CollectionTypeOptions, ImageResolution } from '@jellyfin/sdk/lib/generated-client/models';
+export {
+	ActivityLogSortBy,
+	CollectionTypeOptions,
+	ImageResolution,
+	LogLevel,
+	SortOrder
+} from '@jellyfin/sdk/lib/generated-client/models';
 export {
 	DayOfWeek,
 	TaskCompletionStatus,
@@ -120,6 +127,7 @@ export {
 } from '@jellyfin/sdk/lib/generated-client/models';
 /** Statut de chargement d'un plugin (`Active`, `Restart`, `Disabled`…). */
 export { PluginStatus } from '@jellyfin/sdk/lib/generated-client/models/plugin-status';
+export type { SystemApiGetLogEntriesRequest } from '@jellyfin/sdk/lib/generated-client/api/system-api';
 export type {
 	PluginApiGetConfigurationPagesRequest,
 	PluginApiGetPackageInfoRequest,

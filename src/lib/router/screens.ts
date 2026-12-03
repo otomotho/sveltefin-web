@@ -165,7 +165,10 @@ export const SCREEN_REGISTRY = {
 	// Cadre admin (#54) : toutes les routes du dashboard partagent la page conteneur
 	// tant que les écrans métier ne sont pas livrés (issues M6 suivantes).
 	dashboard: dashboardPage,
-	'dashboard-activity': dashboardPage,
+	'dashboard-activity': {
+		load: () => import('#lib/dashboard/activity/ActivityPage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	},
 	'dashboard-backups': dashboardPage,
 	'dashboard-branding': dashboardPage,
 	'dashboard-devices': dashboardPage,

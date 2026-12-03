@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="fr">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Porte visuelle — plugins (#60)</title>
+		<style>
+			:root {
+				color-scheme: dark;
+				--bg: #101010;
+				--surface: #202020;
+				--text: #ffffff;
+				--muted: rgba(255, 255, 255, 0.7);
+			}
+			body {
+				margin: 0;
+				padding: 24px;
+				background: var(--bg);
+				color: var(--text);
+				font: 16px/1.4 system-ui, sans-serif;
+			}
+			h1 {
+				font-size: 24px;
+				margin: 0 0 8px;
+			}
+			p {
+				max-width: 75ch;
+				margin: 0 0 24px;
+				color: var(--muted);
+			}
+			h2 {
+				font-size: 20px;
+				margin: 32px 0 12px;
+			}
+			.grid {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+				gap: 16px;
+			}
+			figure {
+				margin: 0;
+				padding: 12px;
+				background: var(--surface);
+				border-radius: 12px;
+			}
+			img {
+				display: block;
+				width: 100%;
+				height: auto;
+				border-radius: 8px;
+			}
+			figcaption {
+				margin-top: 8px;
+				color: var(--muted);
+				font-size: 14px;
+			}
+		</style>
+	</head>
+	<body>
+		<h1>Plugins — porte visuelle</h1>
+		<p>
+			Captures produites par <code>tests/e2e/plugins.e2e.ts</code> (Playwright, 390×844 et
+			1440×900). Données de fixtures : AudioDb installé avec mise à jour, Studio Images en
+			redémarrage, Open Subtitles au catalogue.
+		</p>
+
+		<h2>Liste des installés</h2>
+		<div class="grid">
+			<figure>
+				<img src="390-liste.png" alt="Liste des plugins installés en 390 px" />
+				<figcaption>390 × 844</figcaption>
+			</figure>
+			<figure>
+				<img src="1440-liste.png" alt="Liste des plugins installés en 1440 px" />
+				<figcaption>1440 × 900</figcaption>
+			</figure>
+		</div>
+
+		<h2>Catalogue</h2>
+		<div class="grid">
+			<figure>
+				<img src="390-catalogue.png" alt="Catalogue des plugins disponibles en 390 px" />
+				<figcaption>390 × 844</figcaption>
+			</figure>
+			<figure>
+				<img src="1440-catalogue.png" alt="Catalogue des plugins disponibles en 1440 px" />
+				<figcaption>1440 × 900</figcaption>
+			</figure>
+		</div>
+
+		<h2>Dépôts</h2>
+		<div class="grid">
+			<figure>
+				<img src="390-depots.png" alt="Dépôts de plugins en 390 px" />
+				<figcaption>390 × 844</figcaption>
+			</figure>
+			<figure>
+				<img src="1440-depots.png" alt="Dépôts de plugins en 1440 px" />
+				<figcaption>1440 × 900</figcaption>
+			</figure>
+		</div>
+
+		<h2>Page de configuration (iframe serveur)</h2>
+		<div class="grid">
+			<figure>
+				<img src="390-configuration.png" alt="Page de configuration dans une iframe en 390 px" />
+				<figcaption>390 × 844</figcaption>
+			</figure>
+			<figure>
+				<img src="1440-configuration.png" alt="Page de configuration dans une iframe en 1440 px" />
+				<figcaption>1440 × 900</figcaption>
+			</figure>
+		</div>
+	</body>
+</html>

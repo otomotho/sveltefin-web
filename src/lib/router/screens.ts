@@ -55,6 +55,30 @@ const dashboardPage: ScreenEntry = {
 };
 
 /*
+ * Écrans plugins (#60) : la liste (installés + catalogue), le détail, les
+ * dépôts et la page de configuration servie par le serveur (iframe).
+ */
+const pluginsList: ScreenEntry = {
+	load: () => import('#lib/dashboard/plugins/PluginsPage.svelte'),
+	props: ({ resolution }) => ({ resolution })
+};
+
+const pluginsDetail: ScreenEntry = {
+	load: () => import('#lib/dashboard/plugins/PluginDetailPage.svelte'),
+	props: ({ resolution }) => ({ resolution })
+};
+
+const pluginsRepositories: ScreenEntry = {
+	load: () => import('#lib/dashboard/plugins/PluginRepositoriesPage.svelte'),
+	props: ({ resolution }) => ({ resolution })
+};
+
+const pluginConfigurationPage: ScreenEntry = {
+	load: () => import('#lib/dashboard/plugins/PluginConfigurationPage.svelte'),
+	props: ({ resolution }) => ({ resolution })
+};
+
+/*
  * Écrans livrés. Chaque entrée est vérifiée par `satisfies` : une faute de frappe dans
  * un identifiant de route casse le typecheck, et le générateur signale les routes
  * orphelines (celles qui ne sont ni ici ni dans `SCREEN_PLACEHOLDERS`).
@@ -172,9 +196,9 @@ export const SCREEN_REGISTRY = {
 	'dashboard-playback-streaming': dashboardPage,
 	'dashboard-playback-transcoding': dashboardPage,
 	'dashboard-playback-trickplay': dashboardPage,
-	'dashboard-plugins': dashboardPage,
-	'dashboard-plugins-plugin': dashboardPage,
-	'dashboard-plugins-repositories': dashboardPage,
+	'dashboard-plugins': pluginsList,
+	'dashboard-plugins-plugin': pluginsDetail,
+	'dashboard-plugins-repositories': pluginsRepositories,
 	'dashboard-tasks': {
 		load: () => import('#lib/tasks/TasksPage.svelte'),
 		props: ({ resolution }) => ({ resolution })
@@ -187,7 +211,10 @@ export const SCREEN_REGISTRY = {
 	'dashboard-users-add': dashboardPage,
 	'dashboard-users-tab': dashboardPage,
 	'dashboard-livetv-guide': dashboardPage,
-	'dashboard-livetv-tuner': dashboardPage
+	'dashboard-livetv-tuner': dashboardPage,
+	// Route auxiliaire servie par le serveur : notre écran ne fait que l'encadrer
+	// dans une iframe (jamais de réimplémentation, #60).
+	configurationpage: pluginConfigurationPage
 } as const satisfies Partial<Record<RouteId, ScreenEntry>>;
 
 /*

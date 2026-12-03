@@ -6,6 +6,7 @@ import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { DIFF, PATHS } from '../config.mjs';
+import { RULES } from './rules.mjs';
 
 function escapeHtml(value) {
 	return String(value ?? '')
@@ -25,6 +26,7 @@ function verdictOf(view) {
 	if (view.comparison?.status === 'error') return { ok: false, label: 'ERREUR DE COMPARAISON' };
 	if (view.comparison?.status === 'fail') return { ok: false, label: 'DIFF HORS SEUIL' };
 	if (!view.html?.valid) return { ok: false, label: 'HTML INVALIDE' };
+	if (view.rules?.failures?.length) return { ok: false, label: 'RÈGLES VISUELLES' };
 	if (view.unexpectedConsoleErrors?.length || view.pageErrors?.length)
 		return { ok: false, label: 'ERREURS CONSOLE' };
 	return { ok: true, label: 'PASS' };
@@ -62,6 +64,31 @@ function imageCell(src, label) {
 	return `<figure class="shot"><a href="${escapeHtml(src)}"><img loading="lazy" src="${escapeHtml(src)}" alt="${escapeHtml(label)}"></a><figcaption>${escapeHtml(label)}</figcaption></figure>`;
 }
 
+function rulesBlock(view) {
+	const checks = view.rules?.checks ?? [];
+	const failures = view.rules?.failures ?? [];
+	if (!checks.length && !failures.length) {
+		return '<p class="clean">règles mécaniques : non exécutées</p>';
+	}
+	const byRule = new Map(checks.map((check) => [check.rule, check]));
+	const failingRules = new Set(failures.map((failure) => failure.rule)).size;
+	const items = RULES.map((rule) => {
+		const check = byRule.get(rule.id);
+		const failed = failures.filter((failure) => failure.rule === rule.id);
+		const status = failed.length ? 'fail' : (check?.status ?? 'pass');
+		const detail = failed.length
+			? failed.map((failure) => `<code>${escapeHtml(failure.message)}</code>`).join('<br>')
+			: check?.checked
+				? `${check.checked} élément(s) vérifié(s)`
+				: 'non applicable (aucun texte visible)';
+		return `<li class="${status}"><strong>${escapeHtml(rule.label)}</strong> — attendu : ${escapeHtml(rule.expected)} — ${detail}</li>`;
+	}).join('');
+	return `
+		<details ${failures.length ? 'open' : ''}><summary>règles mécaniques (#123) : ${RULES.length - failingRules}/${RULES.length}</summary>
+			<ul class="rules">${items}</ul>
+		</details>`;
+}
+
 function viewCard(view, runId) {
 	const verdict = verdictOf(view);
 	const images = assetsFor(view, runId);
@@ -93,6 +120,7 @@ function viewCard(view, runId) {
 			${imageCell(images.current, 'actuel')}
 			${imageCell(images.diff, 'diff')}
 		</div>
+		${rulesBlock(view)}
 		${htmlMessages.length ? `<details><summary>html-validate (${htmlMessages.length})</summary><ul>${htmlMessages.map((message) => `<li><code>${escapeHtml(message)}</code></li>`).join('')}</ul></details>` : '<p class="clean">html-validate : 0 erreur</p>'}
 		${consoleErrors.length ? `<details open><summary>Erreurs console (${consoleErrors.length})</summary><ul>${consoleErrors.map((message) => `<li><code>${escapeHtml(message)}</code></li>`).join('')}</ul></details>` : '<p class="clean">console : 0 erreur inattendue</p>'}
 		${view.error ? `<pre class="error">${escapeHtml(view.error)}</pre>` : ''}
@@ -124,6 +152,9 @@ code { font-family: ui-monospace, monospace; font-size:0.9em; }
 .shot figcaption { margin-top:6px; color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:0.06em; }
 .shot.empty p { color:var(--fail); }
 .clean { color:var(--ok); }
+.rules { margin:8px 0 0; padding-left:20px; }
+.rules li.fail { color:var(--fail); }
+.rules li.fail code { color:var(--fail); }
 details { margin-top:10px; color:var(--muted); }
 ul { margin:8px 0 0; padding-left:20px; }
 pre.error { padding:12px; overflow:auto; background:#241417; border:1px solid var(--fail); border-radius:8px; color:#ffb4b4; white-space:pre-wrap; }
@@ -132,7 +163,7 @@ th, td { padding:8px 10px; border-bottom:1px solid var(--border); text-align:lef
 th { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:0.06em; }
 `;
 
-export function writeReport({ runId, payload, environment, reason }) {
+export function writeReport({ runId, payload, environment, reason, selftest = [] }) {
 	const views = payload.screens.flatMap((screen) => screen.views);
 	const verdicts = views.map((view) => ({ view, verdict: verdictOf(view) }));
 	const failed = verdicts.filter((entry) => !entry.verdict.ok);
@@ -161,7 +192,8 @@ export function writeReport({ runId, payload, environment, reason }) {
 		<p><strong>Environnement</strong> : ${escapeHtml(environment)}</p>
 		<p><strong>Seuils</strong> : delta canal ≤ ${DIFF.channelThreshold}/255, pixels modifiés ≤ ${percent(DIFF.maxDiffRatio)} (plancher ${DIFF.maxDiffPixels})</p>
 		${reason ? `<p><strong>Justification de baseline</strong> : ${escapeHtml(reason)}</p>` : ''}
-		<p>${views.length} vue(s) · ${failed.length} échec(s)</p>
+		${selftest.length ? `<p><strong>Preuve négative</strong> : mutation temporaire <code>${escapeHtml(selftest.join(', '))}</code> (appliquée après la capture, diff à 0)</p>` : ''}
+		<p>${views.length} vue(s) · ${failed.length} échec(s) · 5 règles mécaniques par vue</p>
 	</div>
 	<h2>Verdicts</h2>
 	<table>

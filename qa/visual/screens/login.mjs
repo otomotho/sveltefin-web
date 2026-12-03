@@ -79,6 +79,24 @@ export default {
 	// both baseline and current. Login has none today: the server name comes from
 	// the fixed provisioning, and nothing shows a clock or a counter.
 	masks: {},
+	// Mechanical visual rules (#123). `column` compares each main block's left
+	// box edge to the header's content edge; `contrast` names the title/body/
+	// muted pairs checked on resolved colors; `truncate.allow` is the narrow
+	// escape hatch for deliberate ellipses (`data-allow-truncate` is the
+	// canonical marker for elements the source owns).
+	rules: {
+		column: {
+			header: '.panel > .brand',
+			blocks:
+				'.panel > h1, .panel > .login-form, .panel > .secondary, .panel > .recents, .panel > .notice, .panel > .alert, .panel > .state'
+		},
+		contrast: [
+			{ name: 'titre', selector: '.panel > h1' },
+			{ name: 'corps', selector: '.field label' },
+			{ name: 'muted', selector: '.server-line' }
+		],
+		truncate: { allow: ['.server-name', '.recent-name'] }
+	},
 	// Network failures that are part of the state under test, not defects.
 	expectedConsole: {
 		erreur: [/the server responded with a status of 401/i, /401 \(Unauthorized\)/]

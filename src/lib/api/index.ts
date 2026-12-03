@@ -18,6 +18,11 @@ export {
 } from './client.js';
 export { ApiRequestError, isApiError, normalizeApiError, type ApiErrorKind } from './errors.js';
 export { fetchTextResource, type FetchTextResourceOptions } from './text.js';
+export {
+	probeServerPage,
+	type ProbeServerPageOptions,
+	type ServerPageProbe
+} from './asset.js';
 export { fetchLocalJson, type FetchLocalJsonOptions } from './local.js';
 export {
 	sanitizeQuery,

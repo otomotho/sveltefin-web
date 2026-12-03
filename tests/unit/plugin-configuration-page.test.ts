@@ -5,7 +5,7 @@ import { tick } from 'svelte';
 
 import PluginConfigurationPage from '#lib/dashboard/plugins/PluginConfigurationPage.svelte';
 import { resolveLocation, type MatchedResolution } from '#lib/router/match.js';
-import { JELLYFIN_ORIGIN, server, setupJellyfinApi } from '../helpers/msw';
+import { server, setupJellyfinApi } from '../helpers/msw';
 
 setupJellyfinApi();
 

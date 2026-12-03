@@ -242,15 +242,25 @@ export class PluginsStore {
 		if (!this.#client) return false;
 
 		const next = this.#repositories.filter((repository) => repository.Url !== url);
-		return this.#act(() => this.#client!.setRepositories(next), next);
+		this.#busy = true;
+		this.#actionError = null;
+		try {
+			await this.#client.setRepositories(next);
+			this.#repositories = next;
+			return true;
+		} catch (error) {
+			this.#actionError = error;
+			return false;
+		} finally {
+			this.#busy = false;
+		}
 	}
 
-	async #act(action: () => Promise<void>, nextRepositories?: RepositoryInfo[]): Promise<boolean> {
+	async #act(action: () => Promise<void>): Promise<boolean> {
 		this.#busy = true;
 		this.#actionError = null;
 		try {
 			await action();
-			if (nextRepositories) this.#repositories = nextRepositories;
 			await this.loadPlugins();
 			return true;
 		} catch (error) {

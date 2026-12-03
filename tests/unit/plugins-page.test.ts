@@ -140,7 +140,10 @@ describe('liste des plugins', () => {
 
 		expect(await view.findByText('Open Subtitles')).toBeInTheDocument();
 		expect(view.queryByText('AudioDb')).not.toBeInTheDocument();
-		expect(view.getByRole('button', { name: 'Installer' })).toBeInTheDocument();
+		expect(view.getByRole('link', { name: /Open Subtitles/ })).toHaveAttribute(
+			'href',
+			`#/dashboard/plugins/${OPEN_SUBS_ID}?name=Open%20Subtitles`
+		);
 	});
 
 	it('un catalogue hors ligne affiche un avertissement sans casser les installés', async () => {
@@ -165,18 +168,23 @@ describe('liste des plugins', () => {
 		route(data);
 		window.innerWidth = 1440;
 
-		const view = render(PluginsPage, {
-			props: { resolution: resolution('#/dashboard/plugins?status=available'), client: client() }
+		const view = render(PluginDetailPage, {
+			props: {
+				resolution: resolution(`#/dashboard/plugins/${OPEN_SUBS_ID}?name=Open%20Subtitles`),
+				client: client()
+			}
 		});
 		await settle();
 
-		await fireEvent.click(await view.findByRole('button', { name: 'Installer' }));
-		const dialog = view.getByRole('dialog', { name: 'Confirmer l’installation de l’extension' });
+		await view.findByText('0.2.0.0');
+		await fireEvent.click(view.getAllByRole('button', { name: 'Installer' })[0]);
+		const dialog = view.getByRole('dialog', { name: "Confirmer l'installation de l'extension" });
 		expect(dialog).toBeInTheDocument();
 		expect(within(dialog).getByText(/dépôt/i)).toBeInTheDocument();
 
 		await fireEvent.click(within(dialog).getByRole('button', { name: 'Installer' }));
 
+		await settle();
 		expect(data.installs).toEqual([
 			'?assemblyGuid=f1e2d3c4b5a697887766554433221100&version=0.2.0.0&repositoryUrl=https%3A%2F%2Fplugins.example.test%2Fa'
 		]);
@@ -197,6 +205,7 @@ describe('détail d’un plugin', () => {
 		expect(await view.findByRole('heading', { name: 'AudioDb' })).toBeInTheDocument();
 		expect(view.getByText('jellyfin')).toBeInTheDocument();
 		await fireEvent.click(view.getByRole('button', { name: 'Mettre à jour' }));
+		await settle();
 
 		expect(data.installs).toEqual([
 			`?assemblyGuid=${AUDIODB_ID}&version=1.0.1.0&repositoryUrl=${encodeURIComponent(TRUSTED_REPO)}`
@@ -216,9 +225,10 @@ describe('détail d’un plugin', () => {
 		await view.findByRole('heading', { name: 'AudioDb' });
 		await fireEvent.click(view.getByRole('button', { name: 'Désinstaller' }));
 
-		const dialog = view.getByRole('dialog', { name: 'Désinstaller l’extension' });
+		const dialog = view.getByRole('dialog', { name: "Désinstaller l'extension" });
 		expect(within(dialog).getByText(/AudioDb/)).toBeInTheDocument();
 		await fireEvent.click(within(dialog).getByRole('button', { name: 'Désinstaller' }));
+		await settle();
 
 		expect(data.uninstalls).toEqual([`/Plugins/${AUDIODB_ID}/1.0.0.0`]);
 	});

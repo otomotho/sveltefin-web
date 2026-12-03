@@ -120,8 +120,10 @@ describe('dépôts de plugins', () => {
 		await fireEvent.click(view.getByRole('button', { name: 'Supprimer Jellyfin Stable' }));
 
 		const dialog = view.getByRole('dialog', { name: 'Supprimer le dépôt ?' });
-		expect(within(dialog).getByText(/voulez-vous supprimer/i)).toBeInTheDocument();
+		expect(within(dialog).getByText(/supprimer ce dépôt/i)).toBeInTheDocument();
 		await fireEvent.click(within(dialog).getByRole('button', { name: 'Supprimer' }));
+		await tick();
+		await new Promise((resolve) => setTimeout(resolve, 0));
 
 		expect(posts).toEqual([[]]);
 		expect(view.queryByText('Jellyfin Stable')).not.toBeInTheDocument();

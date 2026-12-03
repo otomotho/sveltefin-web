@@ -3,7 +3,7 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<title>Porte visuelle — livres et lecteur EPUB (#24)</title>
+		<title>Porte visuelle — livres, lecteur EPUB, PDF et comics (#24, #118)</title>
 		<style>
 			:root {
 				color-scheme: dark;
@@ -53,11 +53,12 @@
 		</style>
 	</head>
 	<body>
-		<h1>Porte visuelle — livres et lecteur EPUB (#24)</h1>
+		<h1>Porte visuelle — livres, lecteur EPUB, PDF et comics (#24, #118)</h1>
 		<p>
-			Captures générées par <code>tests/e2e/books.e2e.ts</code> (Chromium, fixtures
-			locales). Le lecteur est vérifié à 390 et 1440 px, y compris l'erreur EPUB et
-			le focus clavier.
+			Captures générées par <code>tests/e2e/books.e2e.ts</code> et
+			<code>tests/e2e/books-paged.e2e.ts</code> (Chromium, fixtures locales). Les
+			lecteurs EPUB, PDF et CBZ sont vérifiés à 390 et 1440 px, y compris les erreurs
+			et le focus clavier.
 		</p>
 
 		<h2>390 × 844</h2>
@@ -100,11 +101,47 @@
 			</figure>
 		</div>
 
+		<h2>Lecteur PDF et comics — 390 × 844</h2>
+		<div class="captures">
+			<figure>
+				<img src="pdf-390x844.png" alt="Lecteur PDF en mobile" />
+				<figcaption>PDF, page rendue sur canvas</figcaption>
+			</figure>
+			<figure>
+				<img src="cbz-390x844.png" alt="Lecteur comics CBZ en mobile" />
+				<figcaption>CBZ, page image isolée</figcaption>
+			</figure>
+			<figure>
+				<img src="erreur-pdf-390x844.png" alt="Erreur PDF en mobile" />
+				<figcaption>PDF absent / corrompu</figcaption>
+			</figure>
+		</div>
+
+		<h2>Lecteur PDF et comics — 1440 × 900</h2>
+		<div class="captures">
+			<figure>
+				<img src="pdf-1440x900.png" alt="Lecteur PDF en desktop" />
+				<figcaption>PDF, page rendue sur canvas</figcaption>
+			</figure>
+			<figure>
+				<img src="cbz-1440x900.png" alt="Lecteur comics CBZ en desktop" />
+				<figcaption>CBZ, page image isolée</figcaption>
+			</figure>
+			<figure>
+				<img src="erreur-pdf-1440x900.png" alt="Erreur PDF en desktop" />
+				<figcaption>PDF absent / corrompu</figcaption>
+			</figure>
+		</div>
+
 		<h2>Focus clavier</h2>
 		<div class="captures">
 			<figure>
 				<img src="focus-clavier-1440x900.png" alt="Focus clavier dans la table des matières" />
 				<figcaption>Focus visible dans la table des matières</figcaption>
+			</figure>
+			<figure>
+				<img src="focus-pdf-1440x900.png" alt="Focus clavier dans le lecteur PDF" />
+				<figcaption>Focus visible dans le lecteur PDF</figcaption>
 			</figure>
 		</div>
 
@@ -120,6 +157,15 @@
 			</li>
 			<li>
 				<code>html-validate</code> passe sur le DOM rendu du lecteur ouvert.
+			</li>
+			<li>
+				PDF : rendu canvas, <code>isEvalSupported: false</code>, chunk pdf.js demandé
+				seulement à l'ouverture (aucune requête <code>pdf.worker</code> avant).
+			</li>
+			<li>
+				CBZ : <code>sandbox="allow-same-origin"</code> sans <code>allow-scripts</code>,
+				CSP <code>default-src 'none'</code> ; la page HTML piégée de l'archive n'est
+				jamais rendue.
 			</li>
 		</ul>
 	</body>

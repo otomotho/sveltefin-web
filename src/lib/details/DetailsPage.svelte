@@ -3,6 +3,7 @@
 
 	import { createJellyfinApiClient, type JellyfinApiClient } from '#lib/api/index.js';
 	import BookReader from '#lib/books/BookReader.svelte';
+	import { detectBookFormat } from '#lib/books/format.js';
 	import { resumePercentageFromItem } from '#lib/books/progress.js';
 	import {
 		defaultStorage,
@@ -100,6 +101,7 @@
 	let readerOpen = $state(false);
 
 	const isBook = $derived(store.item ? detailsKind(store.item) === 'book' : false);
+	const bookFormat = $derived(store.item ? detectBookFormat(store.item) : null);
 	const bookPercentage = $derived(resumePercentageFromItem(store.item));
 
 	/** File d'une playlist : l'ordre du rendu est celui du serveur. */
@@ -203,6 +205,7 @@
 			itemId={store.item.Id ?? ''}
 			title={store.item.Name ?? ''}
 			client={resolvedClient}
+			format={bookFormat}
 			{storage}
 			initialPercentage={bookPercentage}
 			onClose={() => (readerOpen = false)}

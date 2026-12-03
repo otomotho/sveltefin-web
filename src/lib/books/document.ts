@@ -142,3 +142,79 @@ ${safeCss(options.css)}
 </body>
 </html>`;
 }
+
+export interface ComicPageDocumentOptions {
+	readonly title: string;
+	readonly direction: 'ltr' | 'rtl';
+	readonly background: string;
+	readonly color: string;
+	readonly colorScheme: 'light' | 'dark';
+	/** URL `blob:` de la page, créée par `CbzBook`. */
+	readonly imageUrl: string;
+	readonly imageAlt: string;
+}
+
+/**
+ * Document d'une page de comics, dans la même iframe isolée que l'EPUB :
+ * `sandbox="allow-same-origin"` sans `allow-scripts`, CSP `default-src 'none'`.
+ * L'image est un `blob:` local ; le parent ne fait que fixer sa largeur pour le
+ * zoom, jamais de HTML injecté depuis l'archive.
+ */
+export function buildComicPageDocument(options: ComicPageDocumentOptions): string {
+	const direction = options.direction === 'rtl' ? ' dir="rtl"' : '';
+
+	return `<!DOCTYPE html>
+<html${direction}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="${CONTENT_SECURITY_POLICY}">
+<title>${escapeText(options.title)}</title>
+<style>
+:root {
+	--reader-bg: ${options.background};
+	--reader-color: ${options.color};
+	color-scheme: ${options.colorScheme};
+}
+
+html, body {
+	margin: 0;
+	padding: 0;
+	min-height: 100%;
+	background: var(--reader-bg);
+	color: var(--reader-color);
+}
+
+body {
+	overflow: auto;
+}
+
+#comic-viewport {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: max-content;
+	min-width: 100%;
+	min-height: 100vh;
+	padding: 16px;
+	box-sizing: border-box;
+}
+
+#comic-page {
+	display: block;
+	flex: none;
+	max-width: none;
+	max-height: none;
+	box-shadow: 0 6px 24px color-mix(in srgb, var(--reader-color) 35%, transparent);
+	user-select: none;
+	-webkit-user-drag: none;
+}
+</style>
+</head>
+<body>
+<div id="comic-viewport">
+<img id="comic-page" src="${escapeText(options.imageUrl)}" alt="${escapeText(options.imageAlt)}">
+</div>
+</body>
+</html>`;
+}

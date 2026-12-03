@@ -175,8 +175,14 @@ export const SCREEN_REGISTRY = {
 	'dashboard-plugins': dashboardPage,
 	'dashboard-plugins-plugin': dashboardPage,
 	'dashboard-plugins-repositories': dashboardPage,
-	'dashboard-tasks': dashboardPage,
-	'dashboard-tasks-task': dashboardPage,
+	'dashboard-tasks': {
+		load: () => import('#lib/tasks/TasksPage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	},
+	'dashboard-tasks-task': {
+		load: () => import('#lib/tasks/TaskPage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	},
 	'dashboard-users': dashboardPage,
 	'dashboard-users-add': dashboardPage,
 	'dashboard-users-tab': dashboardPage,

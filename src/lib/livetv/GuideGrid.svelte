@@ -419,6 +419,7 @@
 		position: absolute;
 		top: var(--space-4);
 		bottom: var(--space-4);
+		z-index: 1;
 		display: flex;
 		flex-direction: column;
 		gap: 2px;
@@ -468,9 +469,11 @@
 		position: absolute;
 		top: 0;
 		bottom: 0;
-		z-index: 1;
-		width: 2px;
+		/* Derrière les programmes : le trait ne barre jamais le titre. */
+		z-index: 0;
+		width: 1px;
 		background: var(--color-danger);
+		opacity: 0.55;
 		pointer-events: none;
 	}
 

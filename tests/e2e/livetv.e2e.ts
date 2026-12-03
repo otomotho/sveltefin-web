@@ -183,6 +183,16 @@ test('chaînes et guide peuplés (stubs Live TV interceptés)', async ({ page })
 	await expect(page.getByTestId('livetv-guide')).toBeVisible();
 	await expect(page.getByTestId('livetv-program').first()).toContainText('Au cœur du cluster');
 	await expect(page.locator('.now-line').first()).toBeAttached();
+	// Le trait reste derrière les programmes : jamais de titre barré.
+	expect(
+		await page.locator('.now-line').first().evaluate((element) => getComputedStyle(element).zIndex)
+	).toBe('0');
+	expect(
+		await page
+			.getByTestId('livetv-program')
+			.first()
+			.evaluate((element) => getComputedStyle(element).zIndex)
+	).toBe('1');
 	await page.screenshot({ path: join(SCREENSHOTS, 'guide-1440x900.png') });
 
 	// Le fondu de fin signale la grille scrollable, puis disparaît au bout.

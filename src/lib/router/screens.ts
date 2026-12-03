@@ -213,9 +213,18 @@ export const SCREEN_REGISTRY = {
 		load: () => import('#lib/tasks/TaskPage.svelte'),
 		props: ({ resolution }) => ({ resolution })
 	},
-	'dashboard-users': dashboardPage,
-	'dashboard-users-add': dashboardPage,
-	'dashboard-users-tab': dashboardPage,
+	'dashboard-users': {
+		load: () => import('#lib/dashboard/users/UsersPage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	},
+	'dashboard-users-add': {
+		load: () => import('#lib/dashboard/users/UserAddPage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	},
+	'dashboard-users-tab': {
+		load: () => import('#lib/dashboard/users/UserEditPage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	},
 	'dashboard-livetv-guide': dashboardPage,
 	'dashboard-livetv-tuner': dashboardPage,
 	// Route auxiliaire servie par le serveur : notre écran ne fait que l'encadrer

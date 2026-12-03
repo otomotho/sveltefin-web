@@ -8,13 +8,24 @@
 
 	import DashboardDrawer from './DashboardDrawer.svelte';
 	import DashboardNav from './DashboardNav.svelte';
-	import { dashboardBreadcrumb, dashboardTabs, dashboardTitleKey, isDashboardNavLinkActive } from './navigation.js';
+	import {
+		dashboardBreadcrumb,
+		dashboardTabs,
+		dashboardTitleKey,
+		isDashboardNavLinkActive
+	} from './navigation.js';
 
 	let {
 		resolution,
+		title = undefined,
+		leading = undefined,
 		children
 	}: {
 		resolution: MatchedResolution;
+		/** Titre dynamique (ex. nom de l'utilisateur édité) ; sinon celui de la route. */
+		title?: string | undefined;
+		/** Visuel facultatif rendu devant le titre (avatar de la fiche utilisateur). */
+		leading?: Snippet | undefined;
 		children: Snippet;
 	} = $props();
 
@@ -70,6 +81,10 @@
 			</button>
 		{/if}
 
+		{#if leading}
+			<div class="leading">{@render leading()}</div>
+		{/if}
+
 		<div class="heading">
 			<nav class="breadcrumb" aria-label={i18n.t('App.AdminBreadcrumb')}>
 				<ol>
@@ -90,7 +105,7 @@
 					{/each}
 				</ol>
 			</nav>
-			<h1>{i18n.t(dashboardTitleKey(resolution))}</h1>
+			<h1>{title ?? i18n.t(dashboardTitleKey(resolution))}</h1>
 		</div>
 
 		<a
@@ -153,6 +168,12 @@
 		gap: var(--space-16);
 		padding-bottom: var(--space-16);
 		border-bottom: 1px solid var(--color-border);
+	}
+
+	.leading {
+		display: flex;
+		flex: none;
+		align-items: center;
 	}
 
 	.heading {

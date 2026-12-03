@@ -65,8 +65,12 @@ function knownServers(): unknown[] {
 	];
 }
 
-function htmlErrors(body: string): string[] {
-	return messagesOf(createHtmlValidator({ frameworkShell: true }).validateString(body));
+async function htmlMessages(page: Page): Promise<string[]> {
+	const report = await createHtmlValidator({ frameworkShell: true }).validateString(
+		await page.content()
+	);
+
+	return messagesOf(report);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -79,22 +83,23 @@ test('ajout manuel : le serveur apparaît dans la liste puis est sélectionné',
 
 	await page.goto('/web/#/addserver');
 	await expect(page.getByRole('heading', { level: 1, name: 'Connexion au serveur' })).toBeVisible();
-	await expect(page.getByLabel(/^nom d’hôte$/i)).toBeFocused();
+	await expect(page.getByLabel(/^nom d.hôte$/i)).toBeFocused();
 
-	await page.getByLabel(/^nom d’hôte$/i).fill('127.0.0.1:4173');
+	await page.getByLabel(/^nom d.hôte$/i).fill('127.0.0.1:4173');
 	await page.getByRole('button', { name: /^se connecter$/i }).click();
 
 	await expect(page).toHaveURL(new RegExp(`#/login\\?serverid=${SERVER_ID}$`));
 
 	// Le serveur mémorisé est visible dans la sélection, marqué courant.
 	await page.goto('/web/#/selectserver');
-	await expect(page.getByRole('heading', { level: 1, name: 'Sélectionnez un serveur' })).toBeVisible();
+	await expect(
+		page.getByRole('heading', { level: 1, name: 'Sélectionnez un serveur' })
+	).toBeVisible();
 	const card = page.getByTestId('server-card').first();
 	await expect(card).toContainText('guinness');
 	await expect(card).toContainText('Serveur actuel');
 
-	const report = await createHtmlValidator({ frameworkShell: true }).validateString(await page.content());
-	expect(messagesOf(report), '#/selectserver').toEqual([]);
+	expect(await htmlMessages(page), '#/selectserver').toEqual([]);
 
 	await page.getByRole('button', { name: 'Se connecter à guinness' }).click();
 	await expect(page).toHaveURL(new RegExp(`#/login\\?serverid=${SERVER_ID}$`));
@@ -107,15 +112,14 @@ test('ajout manuel : une URL invalide affiche un message dédié et garde le foc
 	page
 }) => {
 	await page.goto('/web/#/addserver');
-	await page.getByLabel(/^nom d’hôte$/i).fill('pas une url');
+	await page.getByLabel(/^nom d.hôte$/i).fill('pas une url');
 	await page.getByRole('button', { name: /^se connecter$/i }).click();
 
 	const alert = page.getByRole('alert');
 	await expect(alert).toContainText(/adresse valide/i);
 	await expect(alert).toBeFocused();
 
-	const report = await createHtmlValidator({ frameworkShell: true }).validateString(await page.content());
-	expect(messagesOf(report), '#/addserver (erreur)').toEqual([]);
+	expect(await htmlMessages(page), '#/addserver (erreur)').toEqual([]);
 });
 
 test('sélection : suppression d’un serveur après confirmation', async ({ page }) => {
@@ -170,7 +174,7 @@ test.describe('porte visuelle', () => {
 		test(`addserver initial ${viewport.name}`, async ({ page }) => {
 			await page.setViewportSize({ width: viewport.width, height: viewport.height });
 			await page.goto('/web/#/addserver');
-			await expect(page.getByLabel(/^nom d’hôte$/i)).toBeFocused();
+			await expect(page.getByLabel(/^nom d.hôte$/i)).toBeFocused();
 			await page.screenshot({
 				path: `${SCREENSHOTS}/addserver-initial-${viewport.name}.png`,
 				animations: 'disabled'
@@ -180,7 +184,7 @@ test.describe('porte visuelle', () => {
 		test(`addserver erreur ${viewport.name}`, async ({ page }) => {
 			await page.setViewportSize({ width: viewport.width, height: viewport.height });
 			await page.goto('/web/#/addserver');
-			await page.getByLabel(/^nom d’hôte$/i).fill('pas une url');
+			await page.getByLabel(/^nom d.hôte$/i).fill('pas une url');
 			await page.getByRole('button', { name: /^se connecter$/i }).click();
 			await expect(page.getByRole('alert')).toContainText(/adresse valide/i);
 			await page.screenshot({

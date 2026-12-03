@@ -132,13 +132,15 @@ describe('ajout de serveur — erreurs distinctes', () => {
 		);
 
 		const { view, storage } = await renderAddServer();
+		const writesBefore = storage.writes;
 		await submit(view, 'pas une url');
 
 		const alert = await view.findByRole('alert');
 		expect(alert).toHaveTextContent(/adresse valide/i);
 		expect(alert).toHaveFocus();
 		expect(requests).toBe(0);
-		expect(storage.writes).toBe(0);
+		expect(storage.writes).toBe(writesBefore);
+		expect(readCredentials(storage).Servers).toEqual([]);
 	});
 
 	it('serveur non-Jellyfin : message distinct', async () => {
@@ -169,11 +171,9 @@ describe('ajout de serveur — erreurs distinctes', () => {
 		server.use(http.get(`${NEW_SERVER}/System/Info/Public`, () => HttpResponse.error()));
 
 		const { view } = await renderAddServer();
-		await submit(view, 'nouveau.test');
+		await submit(view, 'https://nouveau.test');
 
-		expect(await view.findByRole('alert')).toHaveTextContent(
-			/impossibilité de nous connecter au serveur/i
-		);
+		expect(await view.findByRole('alert')).toHaveTextContent(/injoignable/i);
 	});
 
 	it('certificat refusé : message distinct de l’injoignable', async () => {

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'bun:test';
+import { describe, expect, it } from 'bun:test';
 
 import {
 	CAST_MESSAGE_NAMESPACE,
@@ -537,56 +537,111 @@ describe('cast — état et progression du receiver', () => {
 	});
 });
 
+class FakeScript {
+	src = '';
+	async = false;
+	removed = false;
+
+	#listeners = new Map<string, Array<() => void>>();
+
+	addEventListener(type: string, listener: () => void): void {
+		const entries = this.#listeners.get(type) ?? [];
+		entries.push(listener);
+		this.#listeners.set(type, entries);
+	}
+
+	removeEventListener(type: string, listener: () => void): void {
+		const entries = this.#listeners.get(type) ?? [];
+		this.#listeners.set(
+			type,
+			entries.filter((entry) => entry !== listener)
+		);
+	}
+
+	dispatch(type: string): void {
+		for (const listener of this.#listeners.get(type) ?? []) listener();
+	}
+
+	remove(): void {
+		this.removed = true;
+	}
+}
+
+/** Document inerte : évite que happy-dom tente un vrai chargement réseau. */
+class FakeDocument {
+	readonly scripts: FakeScript[] = [];
+	readonly head = {
+		appendChild: (script: FakeScript): FakeScript => {
+			this.scripts.push(script);
+			return script;
+		}
+	};
+
+	createElement(tag: string): FakeScript {
+		if (tag !== 'script') throw new Error(`élément inattendu : ${tag}`);
+		return new FakeScript();
+	}
+}
+
+class FakeWindow {
+	chrome?: { cast?: CastApi };
+	__onGCastApiAvailable?: (available: boolean) => void;
+}
+
+function loaderOptions(
+	doc: FakeDocument,
+	win: FakeWindow,
+	overrides: { isOnline?: () => boolean; timeoutMs?: number } = {}
+) {
+	return {
+		document: doc as unknown as Document,
+		window: win as unknown as Window,
+		isOnline: overrides.isOnline ?? (() => true),
+		timeoutMs: overrides.timeoutMs ?? 1000
+	};
+}
+
 describe('cast — injection du SDK depuis le domaine Google', () => {
-	const cleanups: Array<() => void> = [];
-
-	afterEach(() => {
-		for (const cleanup of cleanups.splice(0)) cleanup();
-	});
-
 	it('n’ajoute aucune balise script avant l’ouverture explicite', () => {
 		expect(document.querySelector(`script[src="${CAST_SDK_URL}"]`)).toBeNull();
+		expect(new FakeDocument().scripts).toHaveLength(0);
 	});
 
 	it('injecte le script officiel, puis résout quand le SDK annonce sa disponibilité', async () => {
 		const fake = new FakeCastApi();
-		const extended = window as Window & {
-			chrome?: { cast?: CastApi };
-			__onGCastApiAvailable?: (available: boolean) => void;
-		};
+		const doc = new FakeDocument();
+		const win = new FakeWindow();
 
-		const promise = loadCastSdk({ isOnline: () => true, timeoutMs: 1000 });
-		const script = document.querySelector<HTMLScriptElement>(`script[src="${CAST_SDK_URL}"]`);
-		expect(script).not.toBeNull();
-		expect(script?.async).toBe(true);
+		const promise = loadCastSdk(loaderOptions(doc, win));
+		expect(doc.scripts).toHaveLength(1);
+		expect(doc.scripts[0]?.src).toBe(CAST_SDK_URL);
+		expect(doc.scripts[0]?.async).toBe(true);
 
-		extended.chrome = { cast: apiOf(fake) };
-		extended.__onGCastApiAvailable?.(true);
+		win.chrome = { cast: apiOf(fake) };
+		win.__onGCastApiAvailable?.(true);
 		const api = await promise;
 
 		expect(api).toBe(apiOf(fake));
-		cleanups.push(() => {
-			script?.remove();
-			delete extended.chrome;
-			delete extended.__onGCastApiAvailable;
-		});
 	});
 
 	it('refuse proprement un script bloqué (CSP, réseau) et retire la balise', async () => {
-		const promise = loadCastSdk({ isOnline: () => true, timeoutMs: 1000 });
-		const script = document.querySelector<HTMLScriptElement>(`script[src="${CAST_SDK_URL}"]`);
-		expect(script).not.toBeNull();
+		const doc = new FakeDocument();
+		const win = new FakeWindow();
+		const promise = loadCastSdk(loaderOptions(doc, win));
+		const script = doc.scripts[0];
+		expect(script).toBeDefined();
 
-		script?.dispatchEvent(new Event('error'));
+		script?.dispatch('error');
 
 		await expect(promise).rejects.toMatchObject({ kind: 'blocked' });
-		expect(document.querySelector(`script[src="${CAST_SDK_URL}"]`)).toBeNull();
+		expect(script?.removed).toBe(true);
 	});
 
 	it('ne tente pas de charger le SDK hors ligne', async () => {
-		await expect(loadCastSdk({ isOnline: () => false })).rejects.toMatchObject({
-			kind: 'offline'
-		});
-		expect(document.querySelector(`script[src="${CAST_SDK_URL}"]`)).toBeNull();
+		const doc = new FakeDocument();
+		await expect(
+			loadCastSdk(loaderOptions(doc, new FakeWindow(), { isOnline: () => false }))
+		).rejects.toMatchObject({ kind: 'offline' });
+		expect(doc.scripts).toHaveLength(0);
 	});
 });

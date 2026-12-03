@@ -425,7 +425,22 @@
 		"App.NetworkingInvalidBaseUrl": "The base URL must start with /, must not end with /, and cannot contain spaces, //, ? or #.",
 		"App.NetworkingInvalidCertificatePath": "Enter an absolute path to the certificate file.",
 		"App.NetworkingRestartRequiredTitle": "Restart required",
-		"App.NetworkingRestartRequiredHelp": "Some changes (ports, HTTPS, certificate, base URL, network binding) only take effect after the server is restarted."
+		"App.NetworkingRestartRequiredHelp": "Some changes (ports, HTTPS, certificate, base URL, network binding) only take effect after the server is restarted.",
+		"App.KeysSecretMasked": "API key hidden: it is shown only once, right after creation",
+		"App.KeysSecretTitle": "API key created",
+		"App.KeysSecretOnce": "Copy this key now: it will not be shown again.",
+		"App.KeysSecretLabel": "New API key",
+		"App.KeysCopy": "Copy key",
+		"App.KeysCopied": "Key copied",
+		"App.KeysCopyError": "Copy failed. Select the key to copy it manually.",
+		"App.KeysNameRequired": "An app name is required.",
+		"App.KeysCreateError": "The key could not be created.",
+		"App.KeysMissingError": "The key was created but its secret could not be retrieved. Revoke it and create a new one.",
+		"App.KeysRevokeError": "The key could not be revoked.",
+		"App.KeysRevokeFor": "Revoke the key for {0}",
+		"App.KeysEmptyTitle": "No API keys",
+		"App.KeysEmptyHelp": "Applications connect with their own account credentials; add a key only for a client that cannot sign in.",
+		"App.KeysActions": "Actions"
 	},
 	"fr": {
 		"App.SkipToContent": "Aller au contenu",
@@ -853,6 +868,21 @@
 		"App.NetworkingInvalidBaseUrl": "L’URL de base doit commencer par /, ne pas finir par / et ne contenir ni espace, ni //, ni ?, ni #.",
 		"App.NetworkingInvalidCertificatePath": "Saisissez un chemin absolu vers le fichier de certificat.",
 		"App.NetworkingRestartRequiredTitle": "Redémarrage requis",
-		"App.NetworkingRestartRequiredHelp": "Certaines modifications (ports, HTTPS, certificat, URL de base, liaison réseau) ne prennent effet qu’après un redémarrage du serveur."
+		"App.NetworkingRestartRequiredHelp": "Certaines modifications (ports, HTTPS, certificat, URL de base, liaison réseau) ne prennent effet qu’après un redémarrage du serveur.",
+		"App.KeysSecretMasked": "Clé API masquée : affichée uniquement une fois, juste après la création",
+		"App.KeysSecretTitle": "Clé API créée",
+		"App.KeysSecretOnce": "Copiez cette clé maintenant : elle ne sera plus affichée.",
+		"App.KeysSecretLabel": "Nouvelle clé API",
+		"App.KeysCopy": "Copier la clé",
+		"App.KeysCopied": "Clé copiée",
+		"App.KeysCopyError": "Copie impossible. Sélectionnez la clé pour la copier manuellement.",
+		"App.KeysNameRequired": "Le nom de l’application est obligatoire.",
+		"App.KeysCreateError": "Impossible de créer la clé.",
+		"App.KeysMissingError": "La clé a été créée mais son secret n’a pas pu être récupéré. Révoquez-la et créez-en une nouvelle.",
+		"App.KeysRevokeError": "Impossible de révoquer la clé.",
+		"App.KeysRevokeFor": "Révoquer la clé de {0}",
+		"App.KeysEmptyTitle": "Aucune clé API",
+		"App.KeysEmptyHelp": "Les applications se connectent avec leurs propres identifiants de compte ; ajoutez une clé uniquement pour un client qui ne peut pas se connecter.",
+		"App.KeysActions": "Actions"
 	}
 }

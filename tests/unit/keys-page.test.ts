@@ -144,7 +144,7 @@ describe('page des clés API', () => {
 		await fireEvent.click(view.getByRole('button', { name: 'Nouvelle clé API' }));
 
 		expect(view.getByRole('dialog', { name: 'Nouvelle clé API' })).toBeInTheDocument();
-		expect(view.getByLabelText('Nom de l’application')).toBeInTheDocument();
+		expect(view.getByLabelText("Nom de l'application")).toBeInTheDocument();
 	});
 
 	it('exige un nom avant de créer', async () => {
@@ -157,12 +157,12 @@ describe('page des clés API', () => {
 
 		expect(within(dialog).getByRole('button', { name: 'Créer' })).toBeDisabled();
 
-		await fireEvent.input(view.getByLabelText('Nom de l’application'), {
+		await fireEvent.input(view.getByLabelText("Nom de l'application"), {
 			target: { value: '   ' }
 		});
 		expect(within(dialog).getByRole('button', { name: 'Créer' })).toBeDisabled();
 
-		await fireEvent.input(view.getByLabelText('Nom de l’application'), {
+		await fireEvent.input(view.getByLabelText("Nom de l'application"), {
 			target: { value: 'Tablette' }
 		});
 		expect(within(dialog).getByRole('button', { name: 'Créer' })).toBeEnabled();
@@ -175,7 +175,7 @@ describe('page des clés API', () => {
 		await view.findByText('Aucune clé API');
 
 		await fireEvent.click(view.getByRole('button', { name: 'Nouvelle clé API' }));
-		await fireEvent.input(view.getByLabelText('Nom de l’application'), {
+		await fireEvent.input(view.getByLabelText("Nom de l'application"), {
 			target: { value: 'Tablette' }
 		});
 		await fireEvent.click(view.getByRole('button', { name: 'Créer' }));
@@ -212,7 +212,7 @@ describe('page des clés API', () => {
 		await view.findByText('Aucune clé API');
 
 		await fireEvent.click(view.getByRole('button', { name: 'Nouvelle clé API' }));
-		await fireEvent.input(view.getByLabelText('Nom de l’application'), {
+		await fireEvent.input(view.getByLabelText("Nom de l'application"), {
 			target: { value: 'Tablette' }
 		});
 		await fireEvent.click(view.getByRole('button', { name: 'Créer' }));

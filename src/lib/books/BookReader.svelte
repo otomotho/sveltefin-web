@@ -145,6 +145,9 @@
 		if (!element || !doc) return;
 
 		const html = doc.documentElement;
+		// Pendant la navigation `srcdoc`, `documentElement` peut être null le temps
+		// que le nouveau document soit créé.
+		if (!html) return;
 		const width = html.clientWidth || element.clientWidth;
 		if (width <= 0) return;
 
@@ -155,11 +158,11 @@
 	}
 
 	function scrollToPage(page: number): void {
-		const doc = frame?.contentDocument;
-		if (!doc) return;
+		const html = frame?.contentDocument?.documentElement;
+		if (!html) return;
 
-		const width = doc.documentElement.clientWidth;
-		doc.documentElement.scrollLeft = Math.max(0, page) * width;
+		const width = html.clientWidth;
+		html.scrollLeft = Math.max(0, page) * width;
 	}
 
 	function handleFrameLoad(): void {

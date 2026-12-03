@@ -208,9 +208,9 @@ describe('négociation PlaybackInfo — refus', () => {
 	}
 
 	it('NoCompatibleStream → no-compatible-stream', async () => {
-		expect(
-			await refusalKind({ MediaSources: [], ErrorCode: 'NoCompatibleStream' })
-		).toBe('no-compatible-stream');
+		expect(await refusalKind({ MediaSources: [], ErrorCode: 'NoCompatibleStream' })).toBe(
+			'no-compatible-stream'
+		);
 	});
 
 	it('NotAllowed → not-allowed', async () => {

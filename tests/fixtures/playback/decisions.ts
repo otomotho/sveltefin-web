@@ -13,7 +13,12 @@
  *   `/Audio/{id}/universal` (le serveur choisit direct/transcode), `playMethod`
  *   restant `Transcode` — on garde ce mode pour rester identique.
  */
-import type { BaseItemDto, MediaSourceInfo, PlaybackInfoResponse } from '@jellyfin/sdk/lib/generated-client/models';
+import type {
+	BaseItemDto,
+	MediaSourceInfo,
+	PlaybackInfoResponse
+} from '@jellyfin/sdk/lib/generated-client/models';
+import type { PlaybackNegotiationErrorKind } from '../../../src/lib/playback/index.js';
 
 export const DECISION_BASE_URL = 'http://jellyfin.test';
 export const DECISION_ACCESS_TOKEN = 'decision-token';
@@ -47,7 +52,7 @@ export interface FixtureCase {
 	readonly item: BaseItemDto;
 	/** `null` = la négociation ne doit pas appeler `PlaybackInfo`. */
 	readonly response: PlaybackInfoFixture | null;
-	readonly expected: DecisionExpectation | { readonly error: string };
+	readonly expected: DecisionExpectation | { readonly error: PlaybackNegotiationErrorKind };
 }
 
 function item(overrides: Partial<BaseItemDto> & Pick<BaseItemDto, 'Id'>): BaseItemDto {
@@ -63,7 +68,9 @@ function item(overrides: Partial<BaseItemDto> & Pick<BaseItemDto, 'Id'>): BaseIt
 	};
 }
 
-function source(overrides: Partial<MediaSourceWithReasons> & Pick<MediaSourceWithReasons, 'Id'>): MediaSourceWithReasons {
+function source(
+	overrides: Partial<MediaSourceWithReasons> & Pick<MediaSourceWithReasons, 'Id'>
+): MediaSourceWithReasons {
 	return {
 		Protocol: 'File',
 		Type: 'Default',
@@ -85,8 +92,7 @@ const FLAC_ID = '4a000000000000000000000000000004';
 const EPUB_ID = '4a000000000000000000000000000005';
 const PHOTO_ID = '4a000000000000000000000000000006';
 
-const AUDIO_DIRECT_CONTAINERS =
-	'opus,webm|opus,ts|mp3,mp3,aac,m4a|aac,m4b|aac,flac';
+const AUDIO_DIRECT_CONTAINERS = 'opus,webm|opus,ts|mp3,mp3,aac,m4a|aac,m4b|aac,flac';
 
 /** Les 6 fixtures de `qa/fixtures/make-media.sh`, dans l'ordre du README QA. */
 export const FIXTURE_CASES: readonly FixtureCase[] = [
@@ -280,8 +286,7 @@ export const PGS_SUBTITLE_CASE: FixtureCase = {
 				SupportsTranscoding: true,
 				DefaultAudioStreamIndex: 1,
 				DefaultSubtitleStreamIndex: 2,
-				TranscodingUrl:
-					`/videos/${VIDEO_4K_ID}/master.m3u8?MediaSourceId=ms-4k&VideoCodec=hevc&AudioCodec=aac&SubtitleMethod=Encode&PlaySessionId=ps-pgs`,
+				TranscodingUrl: `/videos/${VIDEO_4K_ID}/master.m3u8?MediaSourceId=ms-4k&VideoCodec=hevc&AudioCodec=aac&SubtitleMethod=Encode&PlaySessionId=ps-pgs`,
 				TranscodingSubProtocol: 'hls',
 				TranscodingContainer: 'ts',
 				TranscodingReasons: ['SubtitleCodecNotSupported']

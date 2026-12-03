@@ -7,7 +7,10 @@ import { JELLYFIN_ORIGIN, server, setupJellyfinApi } from '../helpers/msw';
 
 setupJellyfinApi();
 
-function createHarness(): { client: ReturnType<typeof createJellyfinApiClient>; traces: ApiTraceEntry[] } {
+function createHarness(): {
+	client: ReturnType<typeof createJellyfinApiClient>;
+	traces: ApiTraceEntry[];
+} {
 	const traces: ApiTraceEntry[] = [];
 	const client = createJellyfinApiClient({
 		baseUrl: JELLYFIN_ORIGIN,

@@ -13,19 +13,15 @@ function serialize(profile: unknown): unknown {
 
 describe('DeviceProfile — parité avec jellyfin-web@6d967b1', () => {
 	it('sérialise exactement le profil de référence pour les capacités déclarées', () => {
-		const profile = buildDeviceProfile(
-			createReferenceCapabilities(),
-			REFERENCE_PROFILE_OPTIONS
-		);
+		const profile = buildDeviceProfile(createReferenceCapabilities(), REFERENCE_PROFILE_OPTIONS);
 
 		expect(serialize(profile)).toEqual(referenceProfile);
 	});
 
 	it('dérive les codecs des réponses canPlayType, pas d’une liste figée', () => {
 		const reference = createReferenceCapabilities();
-		const withoutHevc = createReferenceCapabilities(
-			{},
-			(type) => (type.includes('hvc1') || type.includes('hev1') ? '' : reference.canPlayType(type))
+		const withoutHevc = createReferenceCapabilities({}, (type) =>
+			type.includes('hvc1') || type.includes('hev1') ? '' : reference.canPlayType(type)
 		);
 
 		const profile = buildDeviceProfile(withoutHevc, REFERENCE_PROFILE_OPTIONS);
@@ -42,11 +38,7 @@ describe('DeviceProfile — parité avec jellyfin-web@6d967b1', () => {
 			...REFERENCE_PROFILE_OPTIONS
 		});
 
-		expect(profile.SubtitleProfiles?.map((entry) => entry.Format)).toEqual([
-			'vtt',
-			'ass',
-			'ssa'
-		]);
+		expect(profile.SubtitleProfiles?.map((entry) => entry.Format)).toEqual(['vtt', 'ass', 'ssa']);
 	});
 
 	it('annonce le rendu PGS uniquement quand la préférence et Canvas2D le permettent', () => {

@@ -24,30 +24,35 @@ Adopter **`pdfjs-dist` 6.5.438**, épinglé, et ne l'importer que dans le lecteu
 - `src/lib/books/pdf.ts` garde `import('pdfjs-dist')` **dynamique** ; rien d'autre dans
   l'application ne référence ce module. Vite en fait un chunk séparé, fetché au premier
   `PdfBook.open()`.
-- Le worker (`pdf.worker.min.mjs`) et les données embarquées (`standard_fonts/`, `wasm/`,
-  `iccs/`) sont copiés tels quels dans `build/pdfjs/` par un plugin Vite
-  (`vite.config.ts`) et servis par l'app en dev comme en production. Aucun CDN, aucun
-  `eval`, `isEvalSupported: false` (avis GHSA-wgrm-67xf-hhpq).
+- Le worker (`pdf.worker.min.js`) et les données embarquées (`standard_fonts/`,
+  `wasm/`) sont copiés tels quels dans `build/pdfjs/` par un plugin Vite
+  (`vite.config.ts`) et servis par l'app en dev comme en production. Ils sont renommés en
+  `.js` / `.txt` : Jellyfin ne sert que les extensions qu'il connaît (`.pfb`, `.icc` et les
+  fichiers sans extension répondent 404, ce que le contrôle drop-in vérifie). Une
+  `BinaryDataFactory` propre à l'app lit ces fichiers en octets, jamais comme du code.
+  Aucun CDN, aucun `eval`, `isEvalSupported: false` (avis GHSA-wgrm-67xf-hhpq).
 - Rendu dans un `<canvas>` : le PDF n'entre jamais dans le DOM de l'application, son
   JavaScript `/OpenAction` et ses actions `/Launch` ne sont pas pris en charge par pdf.js
-  et ne peuvent donc pas s'exécuter.
+  et ne peuvent donc pas s'exécuter. `useSystemFonts: false` rend le rendu déterministe :
+  les polices base-14 viennent de nos assets, pas de celles du poste.
 
 ## Licence
 
 `pdfjs-dist` 6.5.438 est sous **Apache-2.0**, compatible avec notre GPL-2.0-or-later
-(ADR-0004). Les fichiers distribués (`build/pdfjs/`) emportent `pdfjs/LICENSE`, et les
-polices standard conservent `LICENSE_FOXIT` / `LICENSE_LIBERATION`. Aucune ligne de
-`jellyfin-web` n'est copiée : le plugin de la référence sert de description de comportement.
+(ADR-0004). Les fichiers distribués (`build/pdfjs/`) emportent la licence pdf.js
+(`LICENSE.pdfjs.txt`) et les licences des polices standard (`LICENSE_FOXIT.txt`,
+`LICENSE_LIBERATION.txt`, …), renommées avec une extension `.txt` parce que Jellyfin ne sert
+pas les fichiers sans extension. Aucune ligne de `jellyfin-web` n'est copiée : le plugin de
+la référence sert de description de comportement.
 
 ## Taille et chargement (mesuré au build du 2026-12-03)
 
 | Élément | Poids | Demandé quand |
 |---|---|---|
 | Chunk `pdfjs-dist` (`B6WRkujM.js`) | 444 Ko brut, **129 Ko gzip** | ouverture du premier PDF |
-| Worker `pdf.worker.min.mjs` | 1,2 Mo brut, **370 Ko gzip** | même instant que le chunk |
+| Worker `pdf.worker.min.js` | 1,2 Mo brut, **370 Ko gzip** | même instant que le chunk |
 | `standard_fonts/` | 816 Ko | première page qui utilise une police base-14 |
-| `wasm/` | 1,4 Mo | PDF à images JPX/JBIG2/ICC (openjpeg, jbig2, qcms) |
-| `iccs/` | 20 Ko | profil ICC embarqué |
+| `wasm/` | 1,4 Mo | PDF à images JPX/JBIG2 (openjpeg, jbig2) |
 
 Le chunk PDF n'apparaît ni dans l'entrée du site ni dans les `modulepreload` de
 `index.html` : seul le nœud détails le référence par un `import()` dynamique. Le bundle
@@ -84,8 +89,9 @@ initial reste donc identique à l'EPUB seul ; un test e2e vérifie qu'aucune req
 
 ## Limites assumées
 
-- Pas de `cmaps/` Adobe (PDF CJK avec polices CID) : les glyphes correspondants peuvent
-  manquer. À ajouter (1,6 Mo, chargés à la demande) si un PDF asiatique devient réel.
+- Pas de `cmaps/` Adobe (PDF CJK avec polices CID) et pas de profil ICC externe : les
+  glyphes CJK peuvent manquer et les couleurs CMJN utilisent le profil sRGB par défaut. À
+  ajouter si un PDF concerné devient réel.
 - Pas de sélection de texte, de recherche, de liens cliquables, de formulaires ni
   d'annotations : le rendu est une image fidèle de la page, comme la référence.
 - Pas de PDF chiffré/DRM sans mot de passe ; l'erreur de pdf.js remonte en état d'erreur

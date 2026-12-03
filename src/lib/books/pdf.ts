@@ -9,6 +9,8 @@
  * désactivé par précaution (avis GHSA-wgrm-67xf-hhpq).
  */
 
+import { fetchAssetBytes } from '../api/asset.js';
+
 export interface PdfPageViewport {
 	readonly width: number;
 	readonly height: number;
@@ -42,10 +44,59 @@ export interface PdfModuleLike {
 	getDocument(parameters: {
 		data: Uint8Array;
 		isEvalSupported?: boolean;
+		useSystemFonts?: boolean;
 		standardFontDataUrl?: string;
 		wasmUrl?: string;
 		iccUrl?: string;
+		BinaryDataFactory?: PdfAssetFactoryConstructor;
 	}): PdfLoadingTaskLike;
+}
+
+type PdfAssetKind = 'cMapUrl' | 'standardFontDataUrl' | 'wasmUrl';
+
+export interface PdfAssetFactoryConstructor {
+	new (parameters: {
+		cMapUrl?: string | null;
+		standardFontDataUrl?: string | null;
+		wasmUrl?: string | null;
+	}): { fetch(parameters: { kind: PdfAssetKind; filename: string }): Promise<Uint8Array> };
+}
+
+/**
+ * pdf.js demande ses polices standard, ses fichiers wasm et ses profils ICC par
+ * leur nom d'origine, alors que Jellyfin ne sert que les extensions qu'il
+ * connaît (`.pfb`, `.icc` et les fichiers sans extension répondent 404). Nos
+ * assets sont donc servis en `.txt` et cette factory, passée à `getDocument`,
+ * lit les octets elle-même (jamais exécutés, jamais interprétés comme du JS).
+ */
+export class PdfAssetFactory {
+	readonly #urls: Record<PdfAssetKind, string | null>;
+	readonly #fetchBytes: (url: string) => Promise<Uint8Array>;
+
+	constructor(
+		parameters: {
+			cMapUrl?: string | null;
+			standardFontDataUrl?: string | null;
+			wasmUrl?: string | null;
+		},
+		// pdf.js n'appelle le constructeur qu'avec les URLs ; les tests peuvent
+		// injecter un lecteur sans réseau.
+		fetchBytes: (url: string) => Promise<Uint8Array> = fetchAssetBytes
+	) {
+		this.#urls = {
+			cMapUrl: parameters.cMapUrl ?? null,
+			standardFontDataUrl: parameters.standardFontDataUrl ?? null,
+			wasmUrl: parameters.wasmUrl ?? null
+		};
+		this.#fetchBytes = fetchBytes;
+	}
+
+	async fetch(parameters: { kind: PdfAssetKind; filename: string }): Promise<Uint8Array> {
+		const base = this.#urls[parameters.kind];
+		if (!base) throw new Error(`Asset pdf.js absent : ${parameters.kind}`);
+
+		return this.#fetchBytes(`${base}${parameters.filename}.txt`);
+	}
 }
 
 export interface PdfBookOptions {
@@ -86,7 +137,7 @@ export function pdfAssetsBase(): string {
 
 /** Worker module copié par le plugin Vite, jamais demandé au chargement de l'app. */
 export function createPdfWorker(): Worker {
-	return new Worker(`${pdfAssetsBase()}pdf.worker.min.mjs`, { type: 'module' });
+	return new Worker(`${pdfAssetsBase()}pdf.worker.min.js`, { type: 'module' });
 }
 
 function isCancelled(error: unknown): boolean {
@@ -127,11 +178,14 @@ export class PdfBook {
 		const task = module.getDocument({
 			data,
 			isEvalSupported: false,
+			// Rendu déterministe : les polices base-14 viennent de nos assets, pas
+			// des polices du système (et la factory `.txt` est réellement exercée).
+			useSystemFonts: false,
 			...(assetBase
 				? {
 						standardFontDataUrl: `${assetBase}standard_fonts/`,
 						wasmUrl: `${assetBase}wasm/`,
-						iccUrl: `${assetBase}iccs/`
+						BinaryDataFactory: PdfAssetFactory
 					}
 				: {})
 		});

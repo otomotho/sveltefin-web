@@ -12,11 +12,13 @@ function watchPage(page: import('@playwright/test').Page): {
 	pageErrors: string[];
 	externalRequests: string[];
 	requests: string[];
+	badResponses: string[];
 } {
 	const consoleErrors: string[] = [];
 	const pageErrors: string[] = [];
 	const externalRequests: string[] = [];
 	const requests: string[] = [];
+	const badResponses: string[] = [];
 
 	page.on('console', (message) => {
 		if (message.type() === 'error') consoleErrors.push(message.text());
@@ -28,8 +30,11 @@ function watchPage(page: import('@playwright/test').Page): {
 		const host = url.startsWith('http') ? new URL(url).hostname : '';
 		if (host !== '127.0.0.1' && host !== 'localhost') externalRequests.push(url);
 	});
+	page.on('response', (response) => {
+		if (response.status() >= 400) badResponses.push(`${response.status()} ${response.url()}`);
+	});
 
-	return { consoleErrors, pageErrors, externalRequests, requests };
+	return { consoleErrors, pageErrors, externalRequests, requests, badResponses };
 }
 
 function pageAttrs(page: import('@playwright/test').Page) {
@@ -66,7 +71,7 @@ test('PDF : pages, zoom, clavier, reprise et pdf.js chargé seulement à l’ouv
 }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await mockBooksRoutes(page, { format: 'pdf' });
-	const { consoleErrors, pageErrors, externalRequests, requests } = watchPage(page);
+	const { consoleErrors, pageErrors, externalRequests, requests, badResponses } = watchPage(page);
 
 	await page.goto('/web/#/books');
 	await expect(page.getByRole('heading', { level: 1, name: 'Livres' })).toBeVisible();
@@ -86,6 +91,12 @@ test('PDF : pages, zoom, clavier, reprise et pdf.js chargé seulement à l’ouv
 		.poll(() => canvas.evaluate((element) => (element as HTMLCanvasElement).width))
 		.not.toBe(0);
 	expect(requests.some((url) => url.includes('pdf.worker'))).toBe(true);
+	// La police standard passe par la factory `.txt` (Jellyfin ne sert pas .ttf brut).
+	await expect
+		.poll(() => requests.some((url) => url.includes('/pdfjs/standard_fonts/')))
+		.toBe(true);
+	await expect.poll(() => requests.some((url) => url.endsWith('.ttf.txt'))).toBe(true);
+	expect(badResponses).toEqual([]);
 
 	const first = await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
 	expect(first.length).toBeGreaterThan(1000);

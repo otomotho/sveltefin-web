@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
-import { PdfBook, pdfJsRequested } from '../../src/lib/books/pdf.js';
+import { PdfAssetFactory, PdfBook, pdfJsRequested } from '../../src/lib/books/pdf.js';
 
 interface RenderCall {
 	readonly canvas: unknown;
@@ -90,6 +90,7 @@ describe('lecteur PDF — pdf.js chargé à la demande', () => {
 		expect(pdfJsRequested()).toBe(false);
 		expect(fake.documentCalls).toHaveLength(1);
 		expect(fake.documentCalls[0]?.isEvalSupported).toBe(false);
+		expect(fake.documentCalls[0]?.useSystemFonts).toBe(false);
 		expect(fake.documentCalls[0]?.data).toBeInstanceOf(Uint8Array);
 		expect(Array.from(fake.documentCalls[0]?.data as Uint8Array)).toEqual([1, 2, 3]);
 	});
@@ -157,5 +158,45 @@ describe('lecteur PDF — pdf.js chargé à la demande', () => {
 
 		await book.destroy();
 		expect(fake.destroyed).toBe(1);
+	});
+});
+
+describe('assets pdf.js servis en .txt', () => {
+	it('demande la police standard avec le suffixe .txt et rend les octets', async () => {
+		const requested: string[] = [];
+		const factory = new PdfAssetFactory(
+			{
+				standardFontDataUrl: '/web/pdfjs/standard_fonts/',
+				wasmUrl: '/web/pdfjs/wasm/'
+			},
+			async (url) => {
+				requested.push(url);
+				return new Uint8Array([0xde, 0xad]);
+			}
+		);
+
+		const bytes = await factory.fetch({
+			kind: 'standardFontDataUrl',
+			filename: 'LiberationSans-Regular.ttf'
+		});
+
+		expect(requested).toEqual([
+			'/web/pdfjs/standard_fonts/LiberationSans-Regular.ttf.txt'
+		]);
+		expect(Array.from(bytes)).toEqual([0xde, 0xad]);
+	});
+
+	it('remonte l’erreur du lecteur d’asset quand le fichier manque', async () => {
+		const factory = new PdfAssetFactory({ wasmUrl: '/web/pdfjs/wasm/' }, async (url) => {
+			throw new Error(`Asset introuvable : ${url}`);
+		});
+
+		try {
+			await factory.fetch({ kind: 'wasmUrl', filename: 'openjpeg.wasm' });
+			throw new Error('Le chargement devait échouer.');
+		} catch (error) {
+			expect((error as Error).message).toContain('introuvable');
+			expect((error as Error).message).toContain('openjpeg.wasm.txt');
+		}
 	});
 });

@@ -67,6 +67,19 @@ def content_stream(background: tuple[float, float, float], ink: tuple[float, flo
     ]
     for x, y, width, height in digit_rects((WIDTH - 240) / 2, (HEIGHT - 208) / 2, 32, number):
         parts.append(f"{x:.2f} {y:.2f} {width:.2f} {height:.2f} re f")
+
+    # Texte en Helvetica : force pdf.js à charger une police standard
+    # (`standard_fonts/LiberationSans-Regular.ttf`) et à exercer notre factory.
+    parts.extend(
+        [
+            "BT",
+            "/F1 34 Tf",
+            "0.12 0.15 0.20 rg",
+            f"180 180 Td",
+            f"(PDF page {number}) Tj",
+            "ET",
+        ]
+    )
     return ("\n".join(parts) + "\n").encode("latin-1")
 
 
@@ -74,8 +87,9 @@ def build_pdf(pages: list[tuple[tuple[float, float, float], tuple[float, float, 
     objects: list[bytes] = []
 
     # 1 = catalogue, 2 = arbre de pages, puis une paire page/contenu par page,
-    # et enfin l'action piégée quand elle existe.
-    action_number = 3 + 2 * len(pages)
+    # la police standard, et enfin l'action piégée quand elle existe.
+    font_number = 3 + 2 * len(pages)
+    action_number = font_number + 1
 
     catalog = "<< /Type /Catalog /Pages 2 0 R"
     if trap:
@@ -92,6 +106,7 @@ def build_pdf(pages: list[tuple[tuple[float, float, float], tuple[float, float, 
         objects.append(
             (
                 f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {WIDTH} {HEIGHT}] "
+                f"/Resources << /Font << /F1 {font_number} 0 R >> >> "
                 f"/Contents {content_number} 0 R >>"
             ).encode("latin-1")
         )
@@ -99,6 +114,8 @@ def build_pdf(pages: list[tuple[tuple[float, float, float], tuple[float, float, 
         objects.append(
             b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"endstream"
         )
+
+    objects.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
 
     if trap:
         objects.append(

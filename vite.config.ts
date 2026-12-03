@@ -7,7 +7,7 @@ import { defineConfig, type Plugin } from 'vite';
 
 const PDFJS_ROOT = 'node_modules/pdfjs-dist';
 /** Dossiers de données pdf.js copiés tels quels (chargés seulement si un PDF en a besoin). */
-const PDFJS_DATA_DIRS = ['standard_fonts', 'wasm', 'iccs'] as const;
+const PDFJS_DATA_DIRS = ['standard_fonts', 'wasm'] as const;
 
 interface PdfjsAsset {
 	readonly source: string;
@@ -19,19 +19,24 @@ function pdfjsAssets(): PdfjsAsset[] {
 	const assets: PdfjsAsset[] = [
 		{
 			source: join(PDFJS_ROOT, 'build/pdf.worker.min.mjs'),
-			target: 'pdfjs/pdf.worker.min.mjs'
+			// `.js` : Jellyfin ne sert que les extensions qu'il connaît ; le worker
+			// reste un module ES, son extension de fichier n'a aucune importance.
+			target: 'pdfjs/pdf.worker.min.js'
 		},
 		// Obligation Apache-2.0 : la licence accompagne les fichiers distribués.
-		{ source: join(PDFJS_ROOT, 'LICENSE'), target: 'pdfjs/LICENSE' }
+		{ source: join(PDFJS_ROOT, 'LICENSE'), target: 'pdfjs/LICENSE.pdfjs.txt' }
 	];
 
 	for (const directory of PDFJS_DATA_DIRS) {
 		const sourceDirectory = join(PDFJS_ROOT, directory);
 		for (const name of readdirSync(sourceDirectory)) {
 			if (!statSync(join(sourceDirectory, name)).isFile()) continue;
+			// Toutes les données sont servies en `.txt` (type MIME connu de
+			// Jellyfin) et lues en octets par `PdfAssetFactory` : ni `.pfb`, ni
+			// `.icc`, ni fichier sans extension ne passeraient le drop-in.
 			assets.push({
 				source: join(sourceDirectory, name),
-				target: `pdfjs/${directory}/${name}`
+				target: `pdfjs/${directory}/${name}.txt`
 			});
 		}
 	}

@@ -171,3 +171,75 @@ export function resumePercentageFromItem(item: BaseItemDto | null | undefined): 
 
 	return clamp(ticks / 10_000_000_000, 0, 1);
 }
+
+/**
+ * Préférences du lecteur paginé, par livre (issue 118).
+ *
+ * La référence range le sens de lecture des comics dans
+ * `comicsPlayerSettings` (`langDir`, défaut `ltr`, par identifiant de média).
+ * On garde la même granularité (par livre) et la même clé par défaut, dans un
+ * objet dédié `bookReaderSettings` plutôt que dans `bookPlayerProgress`, qui
+ * décrit une position et non un réglage.
+ */
+export const BOOK_READER_SETTINGS_STORAGE_KEY = 'bookReaderSettings';
+
+export type ReadingDirection = 'ltr' | 'rtl';
+
+export interface BookReaderSettings {
+	readonly direction: ReadingDirection;
+}
+
+const DEFAULT_SETTINGS: BookReaderSettings = { direction: 'ltr' };
+
+export class BookReaderSettingsStore {
+	readonly #storage: StorageLike | null;
+
+	constructor(storage: StorageLike | null = null) {
+		this.#storage = storage;
+	}
+
+	get(itemId: string): BookReaderSettings {
+		if (!itemId) return DEFAULT_SETTINGS;
+		return this.#readAll()[itemId] ?? DEFAULT_SETTINGS;
+	}
+
+	set(itemId: string, settings: BookReaderSettings): void {
+		if (!itemId) return;
+		if (settings.direction !== 'ltr' && settings.direction !== 'rtl') return;
+
+		const all = this.#readAll();
+		all[itemId] = { direction: settings.direction };
+		this.#writeAll(all);
+	}
+
+	#readAll(): Record<string, BookReaderSettings> {
+		const raw = this.#storage?.getItem(BOOK_READER_SETTINGS_STORAGE_KEY);
+		if (!raw) return {};
+
+		let parsed: unknown;
+		try {
+			parsed = JSON.parse(raw);
+		} catch {
+			return {};
+		}
+
+		if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
+
+		const all: Record<string, BookReaderSettings> = {};
+		for (const [itemId, value] of Object.entries(parsed)) {
+			const record = value as Record<string, unknown> | null;
+			if (record && (record.direction === 'ltr' || record.direction === 'rtl')) {
+				all[itemId] = { direction: record.direction };
+			}
+		}
+		return all;
+	}
+
+	#writeAll(all: Record<string, BookReaderSettings>): void {
+		try {
+			this.#storage?.setItem(BOOK_READER_SETTINGS_STORAGE_KEY, JSON.stringify(all));
+		} catch {
+			// Quota plein ou stockage bloqué : le réglage reste valable pour la session.
+		}
+	}
+}

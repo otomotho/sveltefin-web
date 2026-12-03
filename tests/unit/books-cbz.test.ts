@@ -5,6 +5,7 @@ import { CbzBook } from '../../src/lib/books/cbz.js';
 import { ZipError } from '../../src/lib/books/zip.js';
 
 const SAMPLE = new URL('../fixtures/cbz/sample.cbz', import.meta.url);
+const NO_PAGES = new URL('../fixtures/cbz/no-pages.cbz', import.meta.url);
 const CORRUPT = new URL('../fixtures/cbz/corrupt.cbz', import.meta.url);
 
 function bytesOf(url: URL): Uint8Array {
@@ -63,13 +64,8 @@ describe('lecteur comics CBZ — archive de pages image', () => {
 	});
 
 	it('rejette une archive sans aucune page image', async () => {
-		const empty = new Uint8Array([
-			// ZIP vide valide : EOCD seul, zéro entrée.
-			0x50, 0x4b, 0x05, 0x06, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-		]);
-
 		try {
-			await CbzBook.open(empty);
+			await CbzBook.open(bytesOf(NO_PAGES));
 			throw new Error('L’ouverture devait échouer.');
 		} catch (error) {
 			expect(error).toBeInstanceOf(ZipError);

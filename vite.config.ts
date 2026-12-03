@@ -1,9 +1,112 @@
+import { createReadStream, readFileSync, readdirSync, statSync } from 'node:fs';
+import { extname, join } from 'node:path';
+
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
+
+const PDFJS_ROOT = 'node_modules/pdfjs-dist';
+/** Dossiers de données pdf.js copiés tels quels (chargés seulement si un PDF en a besoin). */
+const PDFJS_DATA_DIRS = ['standard_fonts', 'wasm', 'iccs'] as const;
+
+interface PdfjsAsset {
+	readonly source: string;
+	/** Chemin final sous la racine du build, sans le préfixe `/web`. */
+	readonly target: string;
+}
+
+function pdfjsAssets(): PdfjsAsset[] {
+	const assets: PdfjsAsset[] = [
+		{
+			source: join(PDFJS_ROOT, 'build/pdf.worker.min.mjs'),
+			target: 'pdfjs/pdf.worker.min.mjs'
+		},
+		// Obligation Apache-2.0 : la licence accompagne les fichiers distribués.
+		{ source: join(PDFJS_ROOT, 'LICENSE'), target: 'pdfjs/LICENSE' }
+	];
+
+	for (const directory of PDFJS_DATA_DIRS) {
+		const sourceDirectory = join(PDFJS_ROOT, directory);
+		for (const name of readdirSync(sourceDirectory)) {
+			if (!statSync(join(sourceDirectory, name)).isFile()) continue;
+			assets.push({
+				source: join(sourceDirectory, name),
+				target: `pdfjs/${directory}/${name}`
+			});
+		}
+	}
+
+	return assets;
+}
+
+function contentType(path: string): string {
+	switch (extname(path)) {
+		case '.mjs':
+		case '.js':
+			return 'text/javascript; charset=utf-8';
+		case '.ttf':
+			return 'font/ttf';
+		case '.icc':
+			return 'application/octet-stream';
+		case '.wasm':
+			return 'application/wasm';
+		default:
+			return 'application/octet-stream';
+	}
+}
+
+/**
+ * pdf.js a besoin de son worker et de ses données embarquées, servis tels
+ * quels. Le plugin les copie dans `pdfjs/` au build et les sert en dev : aucune
+ * de ces ressources n'est demandée avant l'ouverture d'un PDF (ADR-0007).
+ */
+function pdfjsStaticAssets(): Plugin {
+	const assets = pdfjsAssets();
+
+	return {
+		name: 'sveltefin:pdfjs-assets',
+		apply: 'build',
+		buildStart() {
+			for (const asset of assets) {
+				this.emitFile({
+					type: 'asset',
+					fileName: asset.target,
+					source: readFileSync(asset.source)
+				});
+			}
+		}
+	};
+}
+
+function pdfjsDevAssets(): Plugin {
+	const assets = pdfjsAssets();
+
+	return {
+		name: 'sveltefin:pdfjs-dev-assets',
+		apply: 'serve',
+		configureServer(server) {
+			const prefix = `${server.config.base}pdfjs/`;
+
+			server.middlewares.use((request, response, next) => {
+				const pathname = (request.url ?? '').split('?')[0] ?? '';
+				if (!pathname.startsWith(prefix)) return next();
+
+				const relative = decodeURIComponent(pathname.slice(prefix.length));
+				const asset = assets.find((entry) => entry.target === `pdfjs/${relative}`);
+				if (!asset) return next();
+
+				response.setHeader('Content-Type', contentType(relative));
+				response.setHeader('Cache-Control', 'no-cache');
+				createReadStream(asset.source).pipe(response);
+			});
+		}
+	};
+}
 
 export default defineConfig({
 	plugins: [
+		pdfjsStaticAssets(),
+		pdfjsDevAssets(),
 		sveltekit({
 			compilerOptions: {
 				// Svelte 5 runes partout, y compris dans les futurs composants.

@@ -94,8 +94,8 @@ function bookItem(fixture: BookFixture): BaseItemDto {
 export interface BooksMockOptions {
 	/** Format du livre servi par la bibliothèque. `epub` par défaut. */
 	format?: BookFixtureFormat;
-	/** `sample` sert la fixture, `corrupt` un fichier illisible, `missing` un 404. */
-	download?: 'sample' | 'corrupt' | 'missing';
+	/** `sample` sert la fixture, `trapped` le PDF piégé, `corrupt` un fichier illisible, `missing` un 404. */
+	download?: 'sample' | 'trapped' | 'corrupt' | 'missing';
 }
 
 /**
@@ -148,7 +148,9 @@ export async function mockBooksRoutes(
 		const body =
 			download === 'corrupt'
 				? Buffer.from(`ceci n'est pas un ${fixture.format}`)
-				: readFileSync(fixture.file);
+				: download === 'trapped'
+					? readFileSync(join(FIXTURES, 'pdf', 'trapped.pdf'))
+					: readFileSync(fixture.file);
 
 		return route.fulfill({
 			status: 200,

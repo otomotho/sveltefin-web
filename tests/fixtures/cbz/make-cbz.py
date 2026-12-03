@@ -116,14 +116,27 @@ EVIL = b"""<!doctype html>
 """
 
 
+FIXED_DATE = (2026, 1, 1, 0, 0, 0)
+
+
+def write(archive: zipfile.ZipFile, name: str, data: bytes) -> None:
+    """Entrée datée fixe : deux exécutions produisent le même binaire."""
+    info = zipfile.ZipInfo(name, date_time=FIXED_DATE)
+    info.compress_type = zipfile.ZIP_DEFLATED
+    archive.writestr(info, data)
+
+
 def main() -> None:
     with zipfile.ZipFile(HERE / "sample.cbz", "w", zipfile.ZIP_DEFLATED) as archive:
         for name, color, digit in PAGES:
-            archive.writestr(name, png(WIDTH, HEIGHT, color, digit))
-        archive.writestr("ComicInfo.xml", COMIC_INFO)
-        archive.writestr("evil.xhtml", EVIL)
-        archive.writestr("__MACOSX/._page-01.png", b"\x00\x05\x16\x07")
-        archive.writestr("._page-02.png", b"\x00\x05\x16\x07")
+            write(archive, name, png(WIDTH, HEIGHT, color, digit))
+        write(archive, "ComicInfo.xml", COMIC_INFO)
+        write(archive, "evil.xhtml", EVIL)
+        write(archive, "__MACOSX/._page-01.png", b"\x00\x05\x16\x07")
+        write(archive, "._page-02.png", b"\x00\x05\x16\x07")
+
+    with zipfile.ZipFile(HERE / "no-pages.cbz", "w", zipfile.ZIP_DEFLATED) as archive:
+        write(archive, "ComicInfo.xml", COMIC_INFO)
 
     (HERE / "corrupt.cbz").write_bytes(b"ceci n'est pas une archive CBZ")
 

@@ -11,6 +11,7 @@
 	import { buildChapterDocument } from './document.js';
 	import { EpubBook } from './epub.js';
 	import { BookReaderStore, type ReaderTocItem } from './reader.svelte.js';
+	import { initialReaderTheme, readerPalette, type ReaderTheme } from './theme.js';
 
 	let {
 		itemId,
@@ -51,7 +52,7 @@
 	let tocButton = $state<HTMLButtonElement | null>(null);
 	let tocClose = $state<HTMLButtonElement | null>(null);
 	let tocOpen = $state(false);
-	let theme = $state<'dark' | 'light'>(initialTheme());
+	let theme = $state<ReaderTheme>(initialReaderTheme());
 	let fontIndex = $state(DEFAULT_FONT_INDEX);
 	let fullscreen = $state(false);
 	let measureFrame = 0;
@@ -80,37 +81,6 @@
 	const chapterLabel = $derived(store.currentChapter?.label ?? '');
 	const hasError = $derived(store.status === 'error' || store.chapterStatus === 'error');
 	const loading = $derived(store.status !== 'ready' || store.chapterStatus === 'loading');
-
-	function initialTheme(): 'dark' | 'light' {
-		if (typeof document === 'undefined') return 'dark';
-		const id = document.documentElement.dataset.theme ?? '';
-		return id === 'light' || id.includes('latte') ? 'light' : 'dark';
-	}
-
-	function readerPalette(mode: 'dark' | 'light'): {
-		background: string;
-		color: string;
-		colorScheme: 'light' | 'dark';
-	} {
-		if (typeof window === 'undefined') {
-			return { background: '', color: '', colorScheme: mode };
-		}
-
-		const styles = getComputedStyle(document.documentElement);
-		if (mode === 'light') {
-			return {
-				background: styles.getPropertyValue('--reader-light-bg').trim(),
-				color: styles.getPropertyValue('--reader-light-text').trim(),
-				colorScheme: 'light'
-			};
-		}
-
-		return {
-			background: styles.getPropertyValue('--color-bg').trim(),
-			color: styles.getPropertyValue('--color-text').trim(),
-			colorScheme: 'dark'
-		};
-	}
 
 	interface TocRow {
 		readonly label: string;

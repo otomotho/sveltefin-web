@@ -14,11 +14,14 @@ function fakeModule(options: { numPages?: number; failure?: Error; deferred?: bo
 	let cancelled = 0;
 
 	const module = {
-		GlobalWorkerOptions: {} as { workerPort?: unknown; workerSrc?: string },
+		GlobalWorkerOptions: {} as { workerPort?: Worker | null; workerSrc?: string },
 		getDocument: (parameters: Record<string, unknown>) => {
 			documentCalls.push(parameters);
 			return {
-				promise: options.failure ? Promise.reject(options.failure) : Promise.resolve(fakeDocument())
+				promise: options.failure ? Promise.reject(options.failure) : Promise.resolve(fakeDocument()),
+				async destroy() {
+					destroyed += 1;
+				}
 			};
 		}
 	};
@@ -32,15 +35,16 @@ function fakeModule(options: { numPages?: number; failure?: Error; deferred?: bo
 						width: 600 * scale,
 						height: 800 * scale
 					}),
-					render: (parameters: { canvas: unknown; viewport: { width: number; height: number } }) => {
+					render: (parameters: {
+						canvas: HTMLCanvasElement;
+						viewport: { width: number; height: number };
+					}) => {
 						renderCalls.push({ canvas: parameters.canvas, viewport: parameters.viewport });
-						const promise = options.deferred ? new Promise<void>(() => undefined) : Promise.resolve();
+						const deferred = options.deferred && renderCalls.length === 1;
+						const promise = deferred ? new Promise<void>(() => undefined) : Promise.resolve();
 						return { promise, cancel: () => (cancelled += 1) };
 					}
 				};
-			},
-			async destroy() {
-				destroyed += 1;
 			}
 		};
 	}
@@ -92,11 +96,11 @@ describe('lecteur PDF — pdf.js chargé à la demande', () => {
 
 	it('branche le worker fourni au lieu de l’URL par défaut', async () => {
 		const fake = fakeModule();
-		const workerPort = { postMessage: () => undefined };
+		const workerPort = { postMessage: () => undefined } as unknown as Worker;
 
 		await PdfBook.open(new Uint8Array([1]), {
 			load: async () => fake.module,
-			workerPort: workerPort as unknown as Worker
+			workerPort
 		});
 
 		expect(fake.module.GlobalWorkerOptions.workerPort).toBe(workerPort);

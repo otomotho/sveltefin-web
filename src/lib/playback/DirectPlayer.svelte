@@ -1,0 +1,175 @@
+<script lang="ts">
+	import { getI18nStore } from '#lib/i18n/runtime.js';
+	import ErrorState from '#lib/ui/states/ErrorState.svelte';
+
+	import { resolveDirectPlayback } from './direct.js';
+	import type { PlaybackDecision } from './decision.js';
+
+	type MediaKind = 'video' | 'audio';
+
+	let {
+		decision,
+		kind = 'video',
+		autoplay = true,
+		startPositionTicks = undefined
+	}: {
+		decision: PlaybackDecision;
+		/** Balise native à monter ; `video` par défaut. */
+		kind?: MediaKind;
+		/** Lance la lecture dès que les métadonnées sont prêtes. */
+		autoplay?: boolean;
+		/** Position de reprise en ticks Jellyfin (100 ns). */
+		startPositionTicks?: number | null;
+	} = $props();
+
+	const i18n = getI18nStore();
+	const resolution = $derived(resolveDirectPlayback(decision, { startPositionTicks }));
+	const source = $derived(resolution.status === 'ready' ? resolution.source : null);
+
+	type Status = 'loading' | 'ready' | 'stalled' | 'error';
+
+	let status = $state<Status>('loading');
+	let attempt = $state(0);
+	/** Dernière source montée : une nouvelle décision repart d'un état propre. */
+	let loadedSrc: string | null = null;
+
+	const label = $derived(
+		kind === 'audio' ? i18n.t('App.PlaybackAudioLabel') : i18n.t('App.PlaybackVideoLabel')
+	);
+	const reasons = $derived(
+		resolution.status === 'unavailable' ? resolution.reasons.join(', ') : ''
+	);
+
+	// Changer de décision remet le lecteur dans son état initial ; l'ancien
+	// élément est démonté par la clé `decision.url` du bloc média.
+	$effect(() => {
+		const nextSrc = source?.src ?? null;
+		if (nextSrc !== loadedSrc) {
+			loadedSrc = nextSrc;
+			status = 'loading';
+		}
+	});
+
+	function onLoadedMetadata(event: Event): void {
+		const media = event.currentTarget as HTMLMediaElement;
+		const source = resolution.status === 'ready' ? resolution.source : null;
+		status = 'ready';
+
+		if (source && source.resumedAt > 0) {
+			// Le navigateur borne la valeur à la durée réelle du média.
+			media.currentTime = source.resumedAt;
+		}
+
+		if (autoplay) {
+			// Une politique d'autoplay peut refuser la lecture : ce n'est pas une
+			// erreur de chargement, les contrôles arrivent avec #37.
+			void media.play().catch(() => undefined);
+		}
+	}
+
+	function onError(): void {
+		status = 'error';
+	}
+
+	function onStalled(): void {
+		if (status === 'loading') status = 'stalled';
+	}
+
+	function onPlaying(): void {
+		status = 'ready';
+	}
+
+	function retry(): void {
+		status = 'loading';
+		attempt += 1;
+	}
+</script>
+
+{#if resolution.status === 'unavailable' && resolution.reason === 'transcode'}
+	<ErrorState
+		title={i18n.t('App.PlaybackTranscodeUnavailable')}
+		message={reasons
+			? i18n.t('App.PlaybackTranscodeReasons', [reasons])
+			: i18n.t('App.PlaybackTranscodeUnavailableHelp')}
+	/>
+{:else if resolution.status === 'unavailable'}
+	<ErrorState
+		title={i18n.t('App.PlaybackErrorTitle')}
+		message={i18n.t('App.PlaybackNoSource')}
+	/>
+{:else if status === 'error'}
+	<ErrorState
+		title={i18n.t('App.PlaybackErrorTitle')}
+		message={i18n.t('App.PlaybackLoadError')}
+		onRetry={retry}
+	/>
+{:else if source}
+	<div class="direct-player" data-testid="direct-player">
+		{#if status === 'stalled'}
+			<p class="stalled" role="status">{i18n.t('App.PlaybackStalled')}</p>
+		{/if}
+
+		{#key `${source.src}#${attempt}`}
+			<svelte:element
+				this={kind}
+				data-testid="direct-media"
+				class="media"
+				src={source.src}
+				preload={autoplay ? 'auto' : 'metadata'}
+				tabindex="0"
+				aria-label={label}
+				onloadedmetadata={onLoadedMetadata}
+				onerror={onError}
+				onstalled={onStalled}
+				onplaying={onPlaying}
+			></svelte:element>
+		{/key}
+	</div>
+{:else}
+	<ErrorState
+		title={i18n.t('App.PlaybackErrorTitle')}
+		message={i18n.t('App.PlaybackNoSource')}
+	/>
+{/if}
+
+<style>
+	.direct-player {
+		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		max-width: 100%;
+		overflow: hidden;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-md);
+		background: var(--color-bg);
+		box-shadow: var(--shadow-card);
+	}
+
+	.media {
+		display: block;
+		width: 100%;
+		max-width: 100%;
+		max-height: calc(100vh - var(--header-height) - var(--space-48));
+		background: var(--color-bg);
+	}
+
+	.media:focus-visible {
+		outline: 3px solid var(--color-accent);
+		outline-offset: 4px;
+	}
+
+	.stalled {
+		position: absolute;
+		top: var(--space-12);
+		left: var(--space-12);
+		z-index: 1;
+		margin: 0;
+		padding: var(--space-8) var(--space-12);
+		border-radius: var(--radius-sm);
+		background: var(--color-surface-raised);
+		color: var(--color-text);
+		font-size: var(--font-size-14);
+	}
+</style>

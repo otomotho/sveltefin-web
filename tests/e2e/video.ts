@@ -1,0 +1,153 @@
+import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models';
+import type { Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { MATRIX_ID, movie } from './details';
+
+/** Film MP4 H.264/AAC servi par la route de flux : lecture directe attendue. */
+export const DIRECT_ITEM_ID = MATRIX_ID;
+/** Film 4K HEVC que le serveur ne peut que transcoder dans ce scénario. */
+export const TRANSCODE_ITEM_ID = '3f2b1a4c5d6e7f8091a2b3c4d5e6f708';
+
+const MEDIA_FILE = join(
+	dirname(fileURLToPath(import.meta.url)),
+	'..',
+	'fixtures',
+	'media',
+	'direct-play.mp4'
+);
+
+const DIRECT_SOURCE = {
+	Id: 'ms-direct',
+	Protocol: 'File' as const,
+	Type: 'Default' as const,
+	Container: 'mp4',
+	ETag: 'etag-direct',
+	IsRemote: false,
+	SupportsDirectPlay: true,
+	SupportsDirectStream: true,
+	SupportsTranscoding: true,
+	RequiredHttpHeaders: {},
+	DefaultAudioStreamIndex: 1,
+	DefaultSubtitleStreamIndex: null,
+	RunTimeTicks: 30_000_000,
+	MediaStreams: [
+		{
+			Codec: 'h264',
+			Type: 'Video' as const,
+			Index: 0,
+			IsDefault: true,
+			Width: 320,
+			Height: 180
+		},
+		{
+			Codec: 'aac',
+			Type: 'Audio' as const,
+			Index: 1,
+			Language: 'eng',
+			Channels: 2,
+			IsDefault: true,
+			DisplayTitle: 'English - AAC - Stereo - Default'
+		}
+	]
+};
+
+const TRANSCODE_SOURCE = {
+	Id: 'ms-4k',
+	Protocol: 'File' as const,
+	Type: 'Default' as const,
+	Container: 'mp4',
+	IsRemote: false,
+	SupportsDirectPlay: false,
+	SupportsDirectStream: false,
+	SupportsTranscoding: true,
+	TranscodingUrl:
+		'/videos/3f2b1a4c5d6e7f8091a2b3c4d5e6f708/master.m3u8?MediaSourceId=ms-4k&VideoCodec=hevc&AudioCodec=aac',
+	TranscodingSubProtocol: 'hls',
+	TranscodingContainer: 'ts',
+	TranscodingReasons: ['VideoCodecNotSupported', 'VideoResolutionNotSupported'],
+	RequiredHttpHeaders: {},
+	DefaultAudioStreamIndex: 1,
+	MediaStreams: []
+};
+
+const USER_DATA = movie.UserData!;
+
+const directMovie: BaseItemDto = {
+	...movie,
+	Container: 'mp4',
+	RunTimeTicks: 30_000_000,
+	UserData: { ...USER_DATA, PlaybackPositionTicks: 0, Played: false },
+	MediaSources: [
+		{
+			...DIRECT_SOURCE,
+			MediaStreams: DIRECT_SOURCE.MediaStreams
+		}
+	]
+};
+
+const transcodeMovie: BaseItemDto = {
+	Id: TRANSCODE_ITEM_ID,
+	Name: 'Aurora Drift',
+	ServerId: movie.ServerId,
+	Type: 'Movie',
+	MediaType: 'Video',
+	Container: 'mp4',
+	RunTimeTicks: 30_000_000,
+	ProductionYear: 2026,
+	UserData: { ...USER_DATA, PlaybackPositionTicks: 0, Played: false }
+};
+
+function playbackInfo(id: string): unknown {
+	if (id === TRANSCODE_ITEM_ID) {
+		return { MediaSources: [TRANSCODE_SOURCE], PlaySessionId: 'ps-transcode' };
+	}
+
+	return { MediaSources: [DIRECT_SOURCE], PlaySessionId: 'ps-direct' };
+}
+
+/**
+ * Routes de la page `#/video` : item, négociation `PlaybackInfo` et flux direct.
+ *
+ * À enregistrer **après** `mockDetailsRoutes` et `signInWithFixture` : Playwright
+ * exécute le dernier handler enregistré en premier. Le handler `/Items/{id}`
+ * retombe sur les routes précédentes pour les autres items (home, détails).
+ */
+export async function mockVideoRoutes(page: Page): Promise<void> {
+	const json = (
+		route: import('@playwright/test').Route,
+		body: unknown,
+		status = 200
+	): Promise<void> =>
+		route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+
+	await page.route(
+		(url) => /^\/Items\/[^/]+\/PlaybackInfo$/.test(url.pathname),
+		(route) => {
+			const id = new URL(route.request().url()).pathname.split('/')[2] ?? '';
+			return json(route, playbackInfo(id));
+		}
+	);
+
+	await page.route(
+		(url) => /^\/Items\/[^/]+$/.test(url.pathname),
+		(route) => {
+			const id = new URL(route.request().url()).pathname.split('/')[2] ?? '';
+			if (id === DIRECT_ITEM_ID) return json(route, directMovie);
+			if (id === TRANSCODE_ITEM_ID) return json(route, transcodeMovie);
+			return route.fallback();
+		}
+	);
+
+	await page.route(
+		(url) => /^\/Videos\/[^/]+\/stream\.mp4$/.test(url.pathname),
+		(route) =>
+			route.fulfill({
+				status: 200,
+				contentType: 'video/mp4',
+				body: readFileSync(MEDIA_FILE)
+			})
+	);
+}

@@ -67,6 +67,15 @@ export {
 export { buildAudioDecision, buildAudioStreamUrl, type AudioStreamUrlOptions } from './audio.js';
 
 export {
+	resolveDirectPlayback,
+	ticksToSeconds,
+	type DirectPlaybackResolution,
+	type DirectPlaybackSource,
+	type DirectPlaybackUnavailableReason,
+	type ResolveDirectPlaybackOptions
+} from './direct.js';
+
+export {
 	buildPlaybackInfoRequest,
 	canNegotiate,
 	negotiatePlayback,

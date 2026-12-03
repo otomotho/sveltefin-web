@@ -90,6 +90,20 @@ export const SCREEN_REGISTRY = {
 			parentId: typeof resolution.query.parentId === 'string' ? resolution.query.parentId : null,
 			type: typeof resolution.query.type === 'string' ? resolution.query.type : null
 		})
+	},
+	video: {
+		load: () => import('#lib/playback/VideoPage.svelte'),
+		props: ({ resolution }) => ({
+			itemId: String(resolution.query.id ?? ''),
+			mediaSourceId:
+				typeof resolution.query.mediaSourceId === 'string'
+					? resolution.query.mediaSourceId
+					: null,
+			startPositionTicks:
+				typeof resolution.query.startPositionTicks === 'number'
+					? resolution.query.startPositionTicks
+					: 0
+		})
 	}
 } as const satisfies Partial<Record<ScreenRouteId, ScreenEntry>>;
 
@@ -112,7 +126,6 @@ export const SCREEN_PLACEHOLDERS = [
 	'mypreferencesplayback',
 	'mypreferencessubtitles',
 	'queue',
-	'video',
 	'wizard-start',
 	'wizard-user',
 	'wizard-library',

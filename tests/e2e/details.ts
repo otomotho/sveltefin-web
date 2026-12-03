@@ -5,13 +5,13 @@ import type { BaseItemDto, BaseItemDtoQueryResult } from '@jellyfin/sdk/lib/gene
 import { nextUpEpisodeOne, nextUpEpisodeTwo, resumeMovie } from '../fixtures/api/home';
 
 const SERVER_ID = '9c8f0e0a1b2c4d3e8f7a6b5c4d3e2f10';
-const MATRIX_ID = '7a6b5c4d3e2f10908172a3b4c5d6e7f8';
+export const MATRIX_ID = '7a6b5c4d3e2f10908172a3b4c5d6e7f8';
 const SERIES_ID = '5e4d3c2b1a09182736455463728190a1';
 const ALBUM_ID = 'd1c2b3a495867768594a3b2c1d0e9f8a';
 const SEASON_ID = 'season-1';
 const TRACK_ID = 'track-1';
 
-const movie: BaseItemDto = {
+export const movie: BaseItemDto = {
 	...resumeMovie,
 	OfficialRating: '12',
 	CommunityRating: 8.7,

@@ -78,17 +78,17 @@ describe('assistant — validation par étape', () => {
 	});
 
 	it('valide une nouvelle médiathèque (nom, chemin, type)', () => {
-		expect(validateLibraryDraft({ name: '', path: '/media', collectionType: 'movies' }).name).toBe(
+		expect(validateLibraryDraft({ name: '', path: '/media', collectionType: 'movies', metadataLanguage: '' }).name).toBe(
 			'App.WizardLibraryNameRequired'
 		);
 		expect(
-			validateLibraryDraft({ name: 'Films', path: '  ', collectionType: 'movies' }).path
+			validateLibraryDraft({ name: 'Films', path: '  ', collectionType: 'movies', metadataLanguage: '' }).path
 		).toBe('App.WizardLibraryPathRequired');
 		expect(
-			validateLibraryDraft({ name: 'Films', path: '/media', collectionType: '' }).collectionType
+			validateLibraryDraft({ name: 'Films', path: '/media', collectionType: '', metadataLanguage: '' }).collectionType
 		).toBe('App.WizardLibraryTypeRequired');
 		expect(
-			validateLibraryDraft({ name: 'Films', path: '/media', collectionType: 'movies' })
+			validateLibraryDraft({ name: 'Films', path: '/media', collectionType: 'movies', metadataLanguage: '' })
 		).toEqual({});
 	});
 

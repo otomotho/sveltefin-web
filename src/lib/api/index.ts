@@ -6,6 +6,7 @@
  */
 export {
 	createJellyfinApiClient,
+	type AddVirtualFolderRequest,
 	type ApiRequestOptions,
 	type ApiRetryOptions,
 	type CreateApiClientOptions,
@@ -39,6 +40,8 @@ export type {
 	CodecType,
 	CollectionType,
 	ContainerProfile,
+	CountryInfo,
+	CultureDto,
 	DeviceProfile,
 	DirectPlayProfile,
 	DlnaProfileType,
@@ -47,6 +50,7 @@ export type {
 	ItemFields,
 	ItemFilter,
 	ItemSortBy,
+	LocalizationOption,
 	MediaProtocol,
 	MediaSourceInfo,
 	MediaStream,
@@ -62,13 +66,17 @@ export type {
 	QueryFiltersLegacy,
 	SeriesStatus,
 	SortOrder,
+	StartupConfigurationDto,
+	StartupUserDto,
 	SubtitleDeliveryMethod,
 	SubtitleProfile,
 	TranscodingProfile,
 	UserDto,
 	UserItemDataDto,
-	VideoType
+	VideoType,
+	VirtualFolderInfo
 } from '@jellyfin/sdk/lib/generated-client/models';
+export { CollectionTypeOptions } from '@jellyfin/sdk/lib/generated-client/models';
 export type {
 	LibraryApiGetItemRequest,
 	LibraryApiGetItemsRequest,

@@ -11,18 +11,26 @@ import { Jellyfin, type ClientInfo, type DeviceInfo } from '@jellyfin/sdk';
 import type { AxiosInstance, AxiosResponse } from 'axios';
 import axios from 'axios';
 import type {
+	AddVirtualFolderDto,
 	AuthenticationResult,
 	BaseItemDto,
 	BaseItemDtoQueryResult,
 	BaseItemKind,
+	CollectionTypeOptions,
+	CountryInfo,
+	CultureDto,
 	ItemSortBy,
+	LocalizationOption,
 	PlaybackInfoResponse,
 	PlaybackInfoDto,
 	PublicSystemInfo,
 	QueryFilters,
 	QueryFiltersLegacy,
+	StartupConfigurationDto,
+	StartupUserDto,
 	UserDto,
-	UserItemDataDto
+	UserItemDataDto,
+	VirtualFolderInfo
 } from '@jellyfin/sdk/lib/generated-client/models';
 import type {
 	LibraryApiGetItemRequest,
@@ -64,7 +72,10 @@ import {
 	getUserApi,
 	getUserViewApi,
 	getSessionApi,
-	getUserDataApi
+	getUserDataApi,
+	getStartupApi,
+	getLocalizationApi,
+	getLibraryStructureApi
 } from '@jellyfin/sdk/lib/utils/api/index.js';
 import { ApiRequestError, normalizeApiError } from './errors.js';
 import { sanitizeQuery, type ApiTraceEntry, type ApiTraceSink } from './trace.js';
@@ -324,6 +335,42 @@ export interface JellyfinApiClient {
 		datePlayed?: string,
 		options?: ApiRequestOptions
 	): Promise<UserItemDataDto>;
+	/**
+	 * `GET /Startup/Configuration` — configuration du premier lancement.
+	 * Ces endpoints sont publics tant que l'assistant n'est pas terminé ; le
+	 * client peut les appeler sans jeton, comme `jellyfin-web@6d967b1`.
+	 */
+	getStartupConfiguration(options?: ApiRequestOptions): Promise<StartupConfigurationDto>;
+	/** `POST /Startup/Configuration` — nom, langue d'interface et métadonnées. */
+	updateStartupConfiguration(
+		configuration: StartupConfigurationDto,
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/** `GET /Startup/User` — premier utilisateur (placeholder `root` avant création). */
+	getStartupUser(options?: ApiRequestOptions): Promise<StartupUserDto>;
+	/** `POST /Startup/User` — crée le compte administrateur du premier lancement. */
+	updateStartupUser(user: StartupUserDto, options?: ApiRequestOptions): Promise<void>;
+	/** `POST /Startup/RemoteAccess` — active ou bloque les connexions distantes. */
+	setStartupRemoteAccess(enabled: boolean, options?: ApiRequestOptions): Promise<void>;
+	/** `POST /Startup/Complete` — clôt l'assistant de premier lancement. */
+	completeStartup(options?: ApiRequestOptions): Promise<void>;
+	/** `GET /Localization/Options` — langues d'interface (valeur + libellé). */
+	getLocalizationOptions(options?: ApiRequestOptions): Promise<LocalizationOption[]>;
+	/** `GET /Localization/Cultures` — cultures pour la langue des métadonnées. */
+	getCultures(options?: ApiRequestOptions): Promise<CultureDto[]>;
+	/** `GET /Localization/Countries` — pays/régions des métadonnées. */
+	getCountries(options?: ApiRequestOptions): Promise<CountryInfo[]>;
+	/** `GET /Library/VirtualFolders` — médiathèques configurées. */
+	getVirtualFolders(options?: ApiRequestOptions): Promise<VirtualFolderInfo[]>;
+	/**
+	 * `POST /Library/VirtualFolders` — ajoute une médiathèque.
+	 * Paramètres en query (`name`, `collectionType`, `paths`, `refreshLibrary`)
+	 * et options dans le corps (`LibraryOptions`), comme le SDK officiel.
+	 */
+	addVirtualFolder(
+		request: AddVirtualFolderRequest,
+		options?: ApiRequestOptions
+	): Promise<void>;
 }
 
 interface Operation<T> {
@@ -331,6 +378,14 @@ interface Operation<T> {
 	readonly path: string;
 	readonly query?: object;
 	readonly send: (signal?: AbortSignal) => Promise<AxiosResponse<T>>;
+}
+
+export interface AddVirtualFolderRequest {
+	readonly name: string;
+	readonly collectionType?: CollectionTypeOptions;
+	readonly paths: readonly string[];
+	readonly refreshLibrary: boolean;
+	readonly options: AddVirtualFolderDto['LibraryOptions'];
 }
 
 function encodeSegment(value: string): string {
@@ -980,6 +1035,157 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 						played
 							? getUserDataApi(api).markPlayedItem({ itemId, userId, datePlayed }, { signal })
 							: getUserDataApi(api).markUnplayedItem({ itemId, userId }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getStartupConfiguration(requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/Startup/Configuration',
+					send: (signal) => getStartupApi(api).getStartupConfiguration({ signal })
+				},
+				requestOptions
+			);
+		},
+
+		updateStartupConfiguration(configuration, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/Startup/Configuration',
+					query: configuration,
+					send: (signal) =>
+						getStartupApi(api).updateInitialConfiguration(
+							{ startupConfigurationDto: configuration },
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+		},
+
+		getStartupUser(requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/Startup/User',
+					send: (signal) => getStartupApi(api).getFirstUser({ signal })
+				},
+				requestOptions
+			);
+		},
+
+		updateStartupUser(user, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/Startup/User',
+					query: user,
+					send: (signal) =>
+						getStartupApi(api).updateStartupUser({ startupUserDto: user }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		setStartupRemoteAccess(enabled, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/Startup/RemoteAccess',
+					query: { enabled },
+					send: (signal) =>
+						getStartupApi(api).setRemoteAccess(
+							{ startupRemoteAccessDto: { EnableRemoteAccess: enabled } },
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+		},
+
+		completeStartup(requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/Startup/Complete',
+					send: (signal) => getStartupApi(api).completeWizard({ signal })
+				},
+				requestOptions
+			);
+		},
+
+		getLocalizationOptions(requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/Localization/Options',
+					send: (signal) => getLocalizationApi(api).getLocalizationOptions({ signal })
+				},
+				requestOptions
+			);
+		},
+
+		getCultures(requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/Localization/Cultures',
+					send: (signal) => getLocalizationApi(api).getCultures({ signal })
+				},
+				requestOptions
+			);
+		},
+
+		getCountries(requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/Localization/Countries',
+					send: (signal) => getLocalizationApi(api).getCountries({ signal })
+				},
+				requestOptions
+			);
+		},
+
+		getVirtualFolders(requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/Library/VirtualFolders',
+					send: (signal) => getLibraryStructureApi(api).getVirtualFolders({ signal })
+				},
+				requestOptions
+			);
+		},
+
+		addVirtualFolder(request, requestOptions) {
+			const query = {
+				name: request.name,
+				collectionType: request.collectionType,
+				paths: [...request.paths],
+				refreshLibrary: request.refreshLibrary
+			};
+
+			return run(
+				{
+					method: 'POST',
+					path: '/Library/VirtualFolders',
+					query,
+					send: (signal) =>
+						getLibraryStructureApi(api).addVirtualFolder(
+							{
+								name: request.name,
+								collectionType: request.collectionType,
+								paths: [...request.paths],
+								refreshLibrary: request.refreshLibrary,
+								addVirtualFolderDto: { LibraryOptions: request.options }
+							},
+							{ signal }
+						)
 				},
 				requestOptions
 			);

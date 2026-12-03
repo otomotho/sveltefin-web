@@ -108,7 +108,13 @@ export const SCREEN_REGISTRY = {
 					? resolution.query.startPositionTicks
 					: 0
 		})
-	}
+	},
+	'wizard-start': { load: () => import('#lib/wizard/StartPage.svelte') },
+	'wizard-user': { load: () => import('#lib/wizard/UserPage.svelte') },
+	'wizard-library': { load: () => import('#lib/wizard/LibraryPage.svelte') },
+	'wizard-settings': { load: () => import('#lib/wizard/SettingsPage.svelte') },
+	'wizard-remoteaccess': { load: () => import('#lib/wizard/RemoteAccessPage.svelte') },
+	'wizard-finish': { load: () => import('#lib/wizard/FinishPage.svelte') }
 } as const satisfies Partial<Record<ScreenRouteId, ScreenEntry>>;
 
 /*
@@ -129,12 +135,6 @@ export const SCREEN_PLACEHOLDERS = [
 	'mypreferencesplayback',
 	'mypreferencessubtitles',
 	'queue',
-	'wizard-start',
-	'wizard-user',
-	'wizard-library',
-	'wizard-remoteaccess',
-	'wizard-settings',
-	'wizard-finish',
 	'dashboard-activity',
 	'dashboard-backups',
 	'dashboard-branding',

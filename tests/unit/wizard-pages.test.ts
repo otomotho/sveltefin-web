@@ -1,4 +1,4 @@
-import { fireEvent, waitFor } from '@testing-library/svelte';
+import { cleanup, fireEvent, waitFor } from '@testing-library/svelte';
 import { describe, expect, it } from 'bun:test';
 import { http, HttpResponse } from 'msw';
 
@@ -92,7 +92,8 @@ interface Navigation {
 
 async function renderPage<C extends Parameters<typeof renderWithProviders>[0]>(
 	component: C,
-	store = createWizardStore()
+	store = createWizardStore(),
+	options: { waitReady?: boolean } = {}
 ) {
 	const navigations: Navigation[] = [];
 	const view = await renderWithProviders(component, {
@@ -103,6 +104,12 @@ async function renderPage<C extends Parameters<typeof renderWithProviders>[0]>(
 				navigations.push({ hash, replace: options?.replace ?? false })
 		} as never
 	});
+
+	if (options.waitReady !== false) {
+		await waitFor(() =>
+			expect(view.container.querySelector('[data-status="ready"]')).not.toBeNull()
+		);
+	}
 
 	return { view, store, navigations };
 }
@@ -148,7 +155,7 @@ describe('assistant — étape démarrage', () => {
 		await fireEvent.input(view.getByLabelText(/nom du serveur/i), {
 			target: { value: 'Maison' }
 		});
-		await fireEvent.change(view.getByLabelText(/langue d’affichage préférée/i), {
+		await fireEvent.change(view.getByLabelText(/langue d.affichage préférée/i), {
 			target: { value: 'fr' }
 		});
 		await fireEvent.click(view.getByRole('button', { name: /suivant/i }));
@@ -197,7 +204,7 @@ describe('assistant — étape utilisateur', () => {
 		const { view, navigations } = await renderPage(UserPage);
 		await view.findByRole('heading', { name: /parlez-nous de vous/i });
 
-		await fireEvent.input(view.getByLabelText(/^nom d’utilisateur$/i), {
+		await fireEvent.input(view.getByLabelText(/^nom d.utilisateur$/i), {
 			target: { value: 'thomas' }
 		});
 		await fireEvent.input(view.getByLabelText(/^mot de passe$/i), {
@@ -228,7 +235,7 @@ describe('assistant — étape utilisateur', () => {
 		const { view, navigations } = await renderPage(UserPage);
 		await view.findByRole('heading', { name: /parlez-nous de vous/i });
 
-		await fireEvent.input(view.getByLabelText(/^nom d’utilisateur$/i), {
+		await fireEvent.input(view.getByLabelText(/^nom d.utilisateur$/i), {
 			target: { value: 'thomas' }
 		});
 		await fireEvent.input(view.getByLabelText(/^mot de passe$/i), {
@@ -252,7 +259,7 @@ describe('assistant — étape utilisateur', () => {
 		const first = await renderPage(UserPage, store);
 		await first.view.findByRole('heading', { name: /parlez-nous de vous/i });
 
-		await fireEvent.input(first.view.getByLabelText(/^nom d’utilisateur$/i), {
+		await fireEvent.input(first.view.getByLabelText(/^nom d.utilisateur$/i), {
 			target: { value: 'thomas' }
 		});
 		await fireEvent.click(first.view.getByRole('button', { name: /précédent/i }));
@@ -260,9 +267,10 @@ describe('assistant — étape utilisateur', () => {
 		expect(first.navigations).toEqual([{ hash: '#/wizard/start', replace: false }]);
 		expect(store.data.username).toBe('thomas');
 
+		cleanup();
 		const second = await renderPage(UserPage, store);
 		await second.view.findByRole('heading', { name: /parlez-nous de vous/i });
-		expect((second.view.getByLabelText(/^nom d’utilisateur$/i) as HTMLInputElement).value).toBe(
+		expect((second.view.getByLabelText(/^nom d.utilisateur$/i) as HTMLInputElement).value).toBe(
 			'thomas'
 		);
 	});
@@ -315,7 +323,7 @@ describe('assistant — étape médiathèques', () => {
 		await view.findByRole('heading', { name: /configurer vos médiathèques/i });
 
 		await fireEvent.click(view.getByRole('button', { name: /ajouter une médiathèque/i }));
-		let alert = await view.findByRole('alert');
+		const alert = await view.findByRole('alert');
 		expect(alert).toHaveTextContent(/saisissez un nom de bibliothèque/i);
 
 		await fireEvent.input(view.getByLabelText(/nom de la bibliothèque/i), {
@@ -335,7 +343,7 @@ describe('assistant — étape médiathèques', () => {
 		expect(query?.getAll('paths')).toEqual(['/media/Movies']);
 		expect(body).toEqual({ LibraryOptions: { PreferredMetadataLanguage: 'fr' } });
 
-		await waitFor(() => expect(view.getByText('Films')).toBeInTheDocument());
+		await waitFor(() => expect(view.getAllByText('Films').length).toBeGreaterThan(0));
 		expect(navigations).toEqual([]);
 	});
 
@@ -421,9 +429,9 @@ describe('assistant — accès distant et fin', () => {
 
 		const store = createWizardStore();
 		const remotePage = await renderPage(RemoteAccessPage, store);
-		await remotePage.view.findByRole('heading', { name: /configurer l’accès à distance/i });
+		await remotePage.view.findByRole('heading', { name: /configurer l.accès à distance/i });
 
-		await fireEvent.click(remotePage.view.getByLabelText(/autoriser les connexions à distance/i));
+		await fireEvent.click(remotePage.view.getByLabelText(/autoriser les connexions distantes/i));
 		await fireEvent.click(remotePage.view.getByRole('button', { name: /suivant/i }));
 
 		await waitFor(() =>
@@ -463,7 +471,9 @@ describe('assistant — accès distant et fin', () => {
 			})
 		);
 
-		const { view, navigations } = await renderPage(FinishPage);
+		const { view, navigations } = await renderPage(FinishPage, undefined, {
+			waitReady: false
+		});
 		await waitFor(() =>
 			expect(navigations).toEqual([{ hash: '#/wizard/remoteaccess', replace: true }])
 		);
@@ -476,7 +486,9 @@ describe('assistant — étapes obligatoires', () => {
 	it('redirige un accès direct aux métadonnées vers le démarrage', async () => {
 		server.use(...core());
 
-		const { view, navigations } = await renderPage(SettingsPage);
+		const { view, navigations } = await renderPage(SettingsPage, undefined, {
+			waitReady: false
+		});
 		await waitFor(() =>
 			expect(navigations).toEqual([{ hash: '#/wizard/start', replace: true }])
 		);
@@ -486,7 +498,9 @@ describe('assistant — étapes obligatoires', () => {
 	it('redirige un accès direct aux médiathèques vers l’utilisateur', async () => {
 		server.use(...core({ ServerName: 'Maison' }, { Name: 'root' }));
 
-		const { view, navigations } = await renderPage(LibraryPage);
+		const { view, navigations } = await renderPage(LibraryPage, undefined, {
+			waitReady: false
+		});
 		await waitFor(() => expect(navigations).toEqual([{ hash: '#/wizard/user', replace: true }]));
 		expect(view.queryByRole('heading', { name: /configurer vos médiathèques/i })).toBeNull();
 	});

@@ -90,7 +90,6 @@ describe('store de l’assistant — reprise et garde', () => {
 	it('ne relit pas le serveur quand l’état est déjà en mémoire (retour arrière)', async () => {
 		let requests = 0;
 		server.use(
-			...serveCore().map((handler) => handler),
 			http.get(`${JELLYFIN_ORIGIN}/Startup/Configuration`, () => {
 				requests += 1;
 				return HttpResponse.json({ ServerName: '', UICulture: 'en-US' });

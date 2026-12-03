@@ -220,7 +220,7 @@ describe('client API — assistant de premier lancement', () => {
 		expect((await client.getStartupConfiguration()).UICulture).toBe('en-US');
 
 		// Le SDK présente le client mais sans jeton : accepté par le serveur pendant le wizard.
-		expect(authorization).toContain('MediaBrowser');
-		expect(authorization).toContain('Token=""');
+		expect(authorization ?? '').toContain('MediaBrowser');
+		expect(authorization ?? '').toContain('Token=""');
 	});
 });

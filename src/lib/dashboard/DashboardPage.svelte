@@ -19,7 +19,12 @@
 </script>
 
 <DashboardShell {resolution}>
-	<section class="placeholder" aria-labelledby="dashboard-placeholder-title">
+	<section
+		class="placeholder"
+		aria-labelledby="dashboard-placeholder-title"
+		data-testid="dashboard-page"
+		data-route-id={resolution.route.id}
+	>
 		<p class="eyebrow">{meta ? i18n.t(meta.labelKey) : i18n.t('TabDashboard')}</p>
 		<h2 id="dashboard-placeholder-title">{i18n.t('App.AdminPlaceholderTitle')}</h2>
 		<p class="lede">{i18n.t('App.AdminPlaceholderHelp')}</p>

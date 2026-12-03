@@ -62,7 +62,10 @@ export function resolveParentalRatingValue(
 	for (const entry of ratings ?? []) {
 		if (typeof entry.Name !== 'string' || entry.Name.toLowerCase() !== target) continue;
 
-		const value = entry.RatingScore?.score ?? entry.Value;
+		// Le SDK 1.0.2 déclare `score` (minuscule) ; certaines versions serveur
+		// renvoient `Score`. Les deux sont acceptés, `Value` sert de repli.
+		const score = entry.RatingScore as { score?: number; Score?: number } | undefined;
+		const value = score?.score ?? score?.Score ?? entry.Value;
 		if (typeof value === 'number' && Number.isFinite(value)) return value;
 	}
 

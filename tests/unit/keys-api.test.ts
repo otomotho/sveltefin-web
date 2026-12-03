@@ -84,7 +84,8 @@ describe('client API — clés API', () => {
 		const { client, traces } = createHarness();
 		const result = await client.createKey('Salon');
 
-		expect(result).toBeUndefined();
+		// 204 sans corps : Axios rend une chaîne vide, jamais un objet exploitable.
+		expect(result).toBeFalsy();
 		expect(method).toBe('POST');
 		expect(query?.get('app')).toBe('Salon');
 		expect(traces.at(-1)).toMatchObject({

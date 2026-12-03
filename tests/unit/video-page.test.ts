@@ -91,7 +91,7 @@ interface Recorded {
 }
 
 function useApi(options: {
-	playbackInfo?: unknown;
+	playbackInfo?: unknown | ((body: Record<string, unknown>) => unknown);
 	item?: BaseItemDto;
 	itemStatus?: number;
 	episodes?: BaseItemDto[];
@@ -118,8 +118,13 @@ function useApi(options: {
 		}),
 		http.post(`${JELLYFIN_ORIGIN}/Items/:itemId/PlaybackInfo`, async ({ request }) => {
 			recorded.requests.push(request.url);
-			recorded.playbackInfo.push((await request.json()) as Record<string, unknown>);
-			return HttpResponse.json(options.playbackInfo ?? directResponse());
+			const body = (await request.json()) as Record<string, unknown>;
+			recorded.playbackInfo.push(body);
+			const response =
+				typeof options.playbackInfo === 'function'
+					? options.playbackInfo(body)
+					: (options.playbackInfo ?? directResponse());
+			return HttpResponse.json(response);
 		}),
 		http.get(`${JELLYFIN_ORIGIN}/Shows/:seriesId/Episodes`, ({ request }) => {
 			recorded.requests.push(request.url);
@@ -145,6 +150,7 @@ function renderPage(overrides: {
 	mediaSourceId?: string;
 	storage?: ReturnType<typeof memoryStorage>;
 	prefs?: PrefsStore;
+	trackControls?: boolean;
 } = {}) {
 	return renderWithProviders(VideoPage, {
 		props: {
@@ -158,7 +164,8 @@ function renderPage(overrides: {
 			prefs: overrides.prefs,
 			capabilities: createReferenceCapabilities(),
 			maxStreamingBitrate: 140_000_000,
-			autoplay: false
+			autoplay: false,
+			trackControls: overrides.trackControls ?? false
 		}
 	});
 }
@@ -479,5 +486,154 @@ describe('page vidéo — piste de sous-titre choisie par les préférences', ()
 
 		await waitFor(() => expect(recorded.playbackInfo).toHaveLength(1));
 		expect(recorded.playbackInfo[0]!.SubtitleStreamIndex).toBe(4);
+	});
+});
+
+const TRACKS_ITEM_ID = 'audio-item-35';
+
+const TRACKS_SOURCE = {
+	Id: 'ms-tracks',
+	Protocol: 'File' as const,
+	Type: 'Default' as const,
+	Container: 'mp4',
+	ETag: 'etag-tracks',
+	IsRemote: false,
+	SupportsDirectPlay: true,
+	SupportsDirectStream: true,
+	SupportsTranscoding: true,
+	RequiredHttpHeaders: {},
+	DefaultAudioStreamIndex: 1,
+	DefaultSubtitleStreamIndex: null,
+	RunTimeTicks: 24_000_000_000,
+	MediaStreams: [
+		{ Type: 'Video' as const, Index: 0, Codec: 'h264', IsDefault: true },
+		{
+			Type: 'Audio' as const,
+			Index: 1,
+			Codec: 'aac',
+			Language: 'eng',
+			IsDefault: true,
+			Channels: 2,
+			DisplayTitle: 'English - AAC - Stereo'
+		},
+		{
+			Type: 'Audio' as const,
+			Index: 2,
+			Codec: 'dts',
+			Language: 'fre',
+			Channels: 6,
+			DisplayTitle: 'Français - DTS - 5.1'
+		},
+		{
+			Type: 'Subtitle' as const,
+			Index: 3,
+			Codec: 'subrip',
+			Language: 'fre',
+			IsExternal: true,
+			IsTextSubtitleStream: true,
+			DeliveryMethod: 'External' as const,
+			DeliveryUrl: `/Videos/${TRACKS_ITEM_ID}/ms-tracks/Subtitles/3/Stream.vtt`,
+			DisplayTitle: 'Français (SRT)'
+		}
+	]
+};
+
+const TRACKS_ITEM: BaseItemDto = {
+	Id: TRACKS_ITEM_ID,
+	Name: 'Harbor Lights — pistes',
+	Type: 'Movie',
+	MediaType: 'Video',
+	Container: 'mp4',
+	RunTimeTicks: 24_000_000_000,
+	UserData: { PlaybackPositionTicks: 0, Played: false, Key: TRACKS_ITEM_ID },
+	MediaSources: [TRACKS_SOURCE as never]
+};
+
+function tracksResponse() {
+	return { MediaSources: [TRACKS_SOURCE], PlaySessionId: 'ps-tracks' };
+}
+
+function audioOnlyTranscode() {
+	return {
+		MediaSources: [
+			{
+				...TRACKS_SOURCE,
+				Id: 'ms-tracks-transcode',
+				SupportsDirectPlay: false,
+				SupportsDirectStream: false,
+				TranscodingUrl: `/videos/${TRACKS_ITEM_ID}/master.m3u8?MediaSourceId=ms-tracks-transcode&VideoCodec=copy&AudioCodec=aac&AudioStreamIndex=2&PlaySessionId=ps-tracks`,
+				TranscodingSubProtocol: 'hls' as const,
+				TranscodingContainer: 'ts',
+				TranscodingReasons: ['AudioCodecNotSupported'],
+				DefaultAudioStreamIndex: 2
+			}
+		],
+		PlaySessionId: 'ps-tracks'
+	};
+}
+
+describe('page vidéo — changement de piste (#35)', () => {
+	it('audio non supporté : PlaybackInfo au bon index et à la position, un seul Playing', async () => {
+		const recorded = useApi({
+			item: TRACKS_ITEM,
+			playbackInfo: (body: Record<string, unknown>) =>
+				body.AudioStreamIndex === 2 ? audioOnlyTranscode() : tracksResponse()
+		});
+
+		const view = await renderPage({ itemId: TRACKS_ITEM_ID, trackControls: true });
+		const video = (await view.findByTestId('direct-media')) as HTMLVideoElement;
+
+		await fireEvent.loadedMetadata(video);
+		await fireEvent.playing(video);
+		await waitFor(() => expect(recorded.sessions).toHaveLength(1));
+
+		video.currentTime = 12;
+		await fireEvent(video, new Event('timeupdate'));
+
+		await fireEvent.click(await view.findByTestId('track-audio-next'));
+
+		await waitFor(() => expect(recorded.playbackInfo).toHaveLength(2));
+		expect(recorded.playbackInfo[1]).toMatchObject({
+			AudioStreamIndex: 2,
+			StartTimeTicks: 120_000_000,
+			AllowVideoStreamCopy: true
+		});
+
+		// La vidéo passe en transcode audio seul : l'URL copie la vidéo.
+		const media = (await view.findByTestId('hls-media')) as HTMLVideoElement;
+		expect(media.getAttribute('src')).toContain('VideoCodec=copy');
+		expect(await view.findByTestId('track-audio-index')).toHaveTextContent('2');
+
+		// La lecture reste la même session pour le serveur : ni Stopped ni 2e Playing.
+		expect(recorded.sessions.filter((entry) => entry.path === '/Sessions/Playing')).toHaveLength(1);
+		expect(recorded.sessions.some((entry) => entry.path === '/Sessions/Playing/Stopped')).toBe(
+			false
+		);
+
+		view.unmount();
+	});
+
+	it('sous-titre externe : aucun redémarrage du flux, aucun PlaybackInfo', async () => {
+		const recorded = useApi({ item: TRACKS_ITEM, playbackInfo: tracksResponse() });
+		server.use(
+			http.get(
+				`${JELLYFIN_ORIGIN}/Videos/${TRACKS_ITEM_ID}/ms-tracks/Subtitles/3/Stream.vtt`,
+				() => HttpResponse.text('WEBVTT\n\n00:00:01.000 --> 00:00:04.000\nBonjour\n')
+			)
+		);
+		const view = await renderPage({ itemId: TRACKS_ITEM_ID, trackControls: true });
+
+		const before = (await view.findByTestId('direct-media')) as HTMLVideoElement;
+		await fireEvent.click(await view.findByTestId('track-subtitle-next'));
+
+		await waitFor(() =>
+			expect(view.getByTestId('track-subtitle-index')).toHaveTextContent('3')
+		);
+
+		expect(recorded.playbackInfo).toHaveLength(1);
+		// Le même élément média est toujours monté : pas de redémarrage vidéo.
+		expect(view.getByTestId('direct-media')).toBe(before);
+
+		view.unmount();
 	});
 });

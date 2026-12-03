@@ -91,15 +91,20 @@
 	const recovery = new HlsRecoveryController();
 
 	// Reporting natif branché sur les événements du média (le HLS natif et
-	// hls.js alimentent le même `<video>`).
+	// hls.js alimentent le même `<video>`). Le reporter de la page est réutilisé
+	// tel quel lors d'un changement de piste (#35).
 	$effect(() => {
 		const element = mediaElement;
 		const config = reporting;
 		if (!element || !config) return;
 
-		const reporter = new PlaybackReporter(config);
+		const shared = config.reporter;
+		const reporter = shared ?? new PlaybackReporter(config);
 
-		return attachPlaybackReporting(element, reporter, { onEnded: config.onEnded });
+		return attachPlaybackReporting(element, reporter, {
+			onEnded: config.onEnded,
+			stopOnDetach: shared ? false : true
+		});
 	});
 
 	function fail(): void {

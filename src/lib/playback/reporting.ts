@@ -109,9 +109,9 @@ export function playedThresholdReached(
 export class PlaybackReporter {
 	readonly #client: PlaybackReporterClient;
 	readonly #itemId: string;
-	readonly #mediaSourceId: string | null;
-	readonly #playSessionId: string | null;
-	readonly #playMethod: PlayMethod | undefined;
+	#mediaSourceId: string | null;
+	#playSessionId: string | null;
+	#playMethod: PlayMethod | undefined;
 	readonly #runTimeTicks: number | null;
 	readonly #scheduler: ProgressScheduler;
 	readonly #intervalMs: number;
@@ -157,6 +157,20 @@ export class PlaybackReporter {
 	/** Dernière position connue (alimentée par `timeupdate`, sans requête). */
 	setPosition(positionTicks: number | null | undefined): void {
 		this.#positionTicks = clampTicks(positionTicks);
+	}
+
+	/**
+	 * Met à jour la cible du flux sans redémarrer la session : un changement de
+	 * piste (#35) ré-ouvre le flux mais reste la même lecture pour le serveur.
+	 */
+	setStream(stream: {
+		readonly mediaSourceId?: string | null;
+		readonly playSessionId?: string | null;
+		readonly playMethod?: PlayMethod;
+	}): void {
+		if (stream.mediaSourceId !== undefined) this.#mediaSourceId = stream.mediaSourceId;
+		if (stream.playSessionId !== undefined) this.#playSessionId = stream.playSessionId;
+		if (stream.playMethod !== undefined) this.#playMethod = stream.playMethod;
 	}
 
 	async start(positionTicks: number | null | undefined = 0): Promise<void> {
@@ -261,6 +275,12 @@ export class PlaybackReporter {
 export interface AttachPlaybackReportingOptions {
 	/** Appelé après `Stopped`, quand la lecture est allée au bout (enchaînement). */
 	readonly onEnded?: (() => void) | undefined;
+	/**
+	 * `false` quand le reporter appartient à la page et survit au lecteur
+	 * (changement de piste #35) : le détachement transmet la position mais
+	 * n'envoie pas `Stopped`, sinon la lecture serait coupée puis relancée.
+	 */
+	readonly stopOnDetach?: boolean;
 }
 
 function durationTicks(element: HTMLMediaElement, fallback: number): number {
@@ -321,11 +341,18 @@ export function attachPlaybackReporting(
 		element.removeEventListener('seeked', onSeeked);
 		element.removeEventListener('ended', onEnded);
 
-		void reporter.stop(position());
+		reporter.setPosition(position());
+		if (options.stopOnDetach !== false) void reporter.stop(position());
 	};
 }
 
 /** Données de reporting transmises par la page aux lecteurs. */
 export type PlaybackReportingConfig = PlaybackReporterOptions & {
 	readonly onEnded?: (() => void) | undefined;
+	/**
+	 * Reporter possédé par la page. Les lecteurs s'y rattachent sans l'arrêter
+	 * au démontage, pour qu'un changement de piste ne produise ni `Stopped` ni
+	 * second `Playing`.
+	 */
+	readonly reporter?: PlaybackReporter;
 };

@@ -12,6 +12,10 @@ export const DIRECT_ITEM_ID = MATRIX_ID;
 export const TRANSCODE_ITEM_ID = '3f2b1a4c5d6e7f8091a2b3c4d5e6f708';
 /** Film direct avec des pistes de sous-titres SRT, ASS et PGS. */
 export const SUBTITLE_ITEM_ID = 'subtitle-item-34';
+/** Film direct avec deux pistes audio (AAC supportée, DTS non supportée) pour #35. */
+export const AUDIO_TRACK_ITEM_ID = 'audio-track-item-35';
+/** Index de la piste DTS non supportée de `AUDIO_TRACK_ITEM_ID`. */
+export const AUDIO_DTS_INDEX = 2;
 /** Index des pistes de la source `SUBTITLE_ITEM_ID`. */
 export const SUBTITLE_SRT_INDEX = 2;
 export const SUBTITLE_ASS_INDEX = 3;
@@ -120,6 +124,51 @@ const SUBTITLE_SOURCE = {
 	]
 };
 
+/**
+ * Source de #35 : lecture directe avec deux pistes audio. La piste DTS n'est
+ * pas dans le `DeviceProfile` de référence ; la choisir force le serveur à
+ * produire un transcode audio avec `VideoCodec=copy`.
+ */
+const AUDIO_TRACK_SOURCE = {
+	...DIRECT_SOURCE,
+	Id: 'ms-tracks',
+	ETag: 'etag-tracks',
+	DefaultAudioStreamIndex: 1,
+	MediaStreams: [
+		...DIRECT_SOURCE.MediaStreams,
+		{
+			Type: 'Audio' as const,
+			Index: AUDIO_DTS_INDEX,
+			Codec: 'dts',
+			Language: 'fre',
+			Channels: 6,
+			DisplayTitle: 'Français - DTS - 5.1'
+		},
+		{
+			Type: 'Subtitle' as const,
+			Index: 3,
+			Codec: 'subrip',
+			Language: 'fre',
+			DisplayTitle: 'Français (SRT)',
+			IsTextSubtitleStream: true,
+			DeliveryMethod: 'External' as const,
+			DeliveryUrl: `/Videos/${AUDIO_TRACK_ITEM_ID}/ms-tracks/Subtitles/3/Stream.vtt`
+		}
+	]
+};
+
+const AUDIO_ONLY_TRANSCODE_SOURCE = {
+	...AUDIO_TRACK_SOURCE,
+	Id: 'ms-tracks-transcode',
+	SupportsDirectPlay: false,
+	SupportsDirectStream: false,
+	TranscodingUrl: `/videos/${AUDIO_TRACK_ITEM_ID}/master.m3u8?MediaSourceId=ms-tracks-transcode&VideoCodec=copy&AudioCodec=aac&AudioStreamIndex=${AUDIO_DTS_INDEX}&PlaySessionId=ps-tracks`,
+	TranscodingSubProtocol: 'hls',
+	TranscodingContainer: 'ts',
+	TranscodingReasons: ['AudioCodecNotSupported'],
+	DefaultAudioStreamIndex: AUDIO_DTS_INDEX
+};
+
 const TRANSCODE_SOURCE = {	Id: 'ms-4k',
 	Protocol: 'File' as const,
 	Type: 'Default' as const,
@@ -172,12 +221,29 @@ const transcodeMovie: BaseItemDto = {
 	UserData: { ...USER_DATA, PlaybackPositionTicks: 0, Played: false }
 };
 
-function playbackInfo(id: string): unknown {
+const audioTrackMovie: BaseItemDto = {
+	...directMovie,
+	Id: AUDIO_TRACK_ITEM_ID,
+	Name: 'Harbor Lights — pistes audio',
+	MediaSources: [AUDIO_TRACK_SOURCE]
+};
+
+/** Réponse `PlaybackInfo` ; le corps permet de simuler le choix d'une piste. */
+function playbackInfo(id: string, body: Record<string, unknown> = {}): unknown {
 	if (id === TRANSCODE_ITEM_ID) {
 		return { MediaSources: [TRANSCODE_SOURCE], PlaySessionId: 'ps-transcode' };
 	}
 	if (id === SUBTITLE_ITEM_ID) {
 		return { MediaSources: [SUBTITLE_SOURCE], PlaySessionId: 'ps-sub' };
+	}
+	if (id === AUDIO_TRACK_ITEM_ID) {
+		if (body.AudioStreamIndex === AUDIO_DTS_INDEX) {
+			return {
+				MediaSources: [AUDIO_ONLY_TRANSCODE_SOURCE],
+				PlaySessionId: 'ps-tracks'
+			};
+		}
+		return { MediaSources: [AUDIO_TRACK_SOURCE], PlaySessionId: 'ps-tracks' };
 	}
 
 	return { MediaSources: [DIRECT_SOURCE], PlaySessionId: 'ps-direct' };
@@ -212,7 +278,8 @@ export async function mockVideoRoutes(page: Page): Promise<void> {
 		(url) => /^\/Items\/[^/]+\/PlaybackInfo$/.test(url.pathname),
 		(route) => {
 			const id = new URL(route.request().url()).pathname.split('/')[2] ?? '';
-			return json(route, playbackInfo(id));
+			const body = (route.request().postDataJSON() ?? {}) as Record<string, unknown>;
+			return json(route, playbackInfo(id, body));
 		}
 	);
 
@@ -223,6 +290,7 @@ export async function mockVideoRoutes(page: Page): Promise<void> {
 			if (id === DIRECT_ITEM_ID) return json(route, directMovie);
 			if (id === SUBTITLE_ITEM_ID) return json(route, subtitleMovie);
 			if (id === TRANSCODE_ITEM_ID) return json(route, transcodeMovie);
+			if (id === AUDIO_TRACK_ITEM_ID) return json(route, audioTrackMovie);
 			return route.fallback();
 		}
 	);

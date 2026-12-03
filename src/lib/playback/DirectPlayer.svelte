@@ -53,15 +53,20 @@
 	let loadedSrc: string | null = null;
 
 	// Un reporter par élément : le démontage/remplacement envoie `Stopped` avec
-	// la position courante et coupe le timer (#36).
+	// la position courante et coupe le timer (#36). Quand la page possède le
+	// reporter (changement de piste #35), on s'y rattache sans l'arrêter.
 	$effect(() => {
 		const element = mediaElement;
 		const config = reporting;
 		if (!element || !config) return;
 
-		const reporter = new PlaybackReporter(config);
+		const shared = config.reporter;
+		const reporter = shared ?? new PlaybackReporter(config);
 
-		return attachPlaybackReporting(element, reporter, { onEnded: config.onEnded });
+		return attachPlaybackReporting(element, reporter, {
+			onEnded: config.onEnded,
+			stopOnDetach: shared ? false : true
+		});
 	});
 
 	const label = $derived(

@@ -85,15 +85,6 @@ export class ScreensaverController {
 		if (this.visible) this.hide();
 	}
 
-	/**
-	 * Événement fonctionnel (arrêt de lecture) : la référence repart de zéro
-	 * pour ne pas afficher l'écran de veille à l'instant où le film se termine
-	 * (`screensavermanager.js:35-40`).
-	 */
-	noteFunctionalEvent(): void {
-		this.#lastFunctional = this.#scheduler.now();
-	}
-
 	/** Masque l'overlay sans toucher aux délais. */
 	hide(): void {
 		this.visible = false;

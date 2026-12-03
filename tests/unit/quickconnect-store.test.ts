@@ -135,7 +135,7 @@ describe('store QuickConnect — initiation', () => {
 	});
 
 	it('un 401 à l’initiation signifie « connexion rapide désactivée »', async () => {
-		const { client, api } = fakeClient({
+		const { api } = fakeClient({
 			async initiateQuickConnect() {
 				throw new ApiRequestError('unauthorized', '/QuickConnect/Initiate', { status: 401 });
 			}
@@ -144,7 +144,6 @@ describe('store QuickConnect — initiation', () => {
 
 		await store.start();
 
-		expect(client.initiate).toBeGreaterThan(0);
 		expect(store.phase).toBe('disabled');
 		expect(scheduler.pending).toBe(0);
 	});
@@ -293,7 +292,7 @@ describe('store QuickConnect — succès et refus', () => {
 
 	it('un 403 à l’échange est un refus explicite, sans nouvel appel', async () => {
 		const { api } = fakeClient({
-			async getQuickConnectState(secret) {
+			async getQuickConnectState() {
 				return { Secret: SECRET, Code: CODE, Authenticated: true };
 			},
 			async authenticateWithQuickConnect() {

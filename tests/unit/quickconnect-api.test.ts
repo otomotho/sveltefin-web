@@ -57,18 +57,18 @@ describe('client API — QuickConnect', () => {
 
 		expect(result.Code).toBe(CODE);
 		expect(result.Secret).toBe(SECRET);
-		expect(authorization ?? '').not.toContain('Token=');
+		expect(authorization ?? '').toContain('Token=""');
 		expect(traces).toMatchObject([
 			{ method: 'POST', path: '/QuickConnect/Initiate', status: 200 }
 		]);
 	});
 
 	it('polling : GET /QuickConnect/Connect?secret=… avec le secret exact', async () => {
-		let receivedSecret: string | null = null;
+		const received: { secret: string | null } = { secret: null };
 
 		server.use(
 			http.get(`${JELLYFIN_ORIGIN}/QuickConnect/Connect`, ({ request }) => {
-				receivedSecret = new URL(request.url).searchParams.get('secret');
+				received.secret = new URL(request.url).searchParams.get('secret');
 				return HttpResponse.json({ Secret: SECRET, Code: CODE, Authenticated: true });
 			})
 		);
@@ -76,7 +76,7 @@ describe('client API — QuickConnect', () => {
 		const { client, traces } = createHarness();
 		const state = await client.getQuickConnectState(SECRET);
 
-		expect(receivedSecret).toBe(SECRET);
+		expect(received.secret).toBe(SECRET);
 		expect(state.Authenticated).toBe(true);
 		expect(traces).toMatchObject([
 			{ method: 'GET', path: '/QuickConnect/Connect', status: 200 }

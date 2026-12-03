@@ -161,7 +161,17 @@
 		"App.Breadcrumb": "Breadcrumb",
 		"App.SelectionCount": "{0} selected",
 		"App.ClearSelection": "Clear selection",
-		"App.SelectItem": "Select {0}"
+		"App.SelectItem": "Select {0}",
+		"App.QuickConnectInitiating": "Preparing a code…",
+		"App.QuickConnectWaiting": "Waiting for approval…",
+		"App.QuickConnectHelp": "On a device that is already signed in, choose “Quick connect” and enter this code.",
+		"App.QuickConnectCopy": "Copy code",
+		"App.QuickConnectCopied": "Code copied.",
+		"App.QuickConnectSuccess": "Approved. Signing you in…",
+		"App.QuickConnectExpiredTitle": "Code expired",
+		"App.QuickConnectExpiredHelp": "The code was not approved in time. Request a new one.",
+		"App.QuickConnectRefusedTitle": "Approval refused",
+		"App.QuickConnectDisabledTitle": "Quick connect unavailable"
 	},
 	"fr": {
 		"App.SkipToContent": "Aller au contenu",
@@ -325,6 +335,16 @@
 		"App.Breadcrumb": "Fil d’Ariane",
 		"App.SelectionCount": "{0} sélectionné(s)",
 		"App.ClearSelection": "Effacer la sélection",
-		"App.SelectItem": "Sélectionner {0}"
+		"App.SelectItem": "Sélectionner {0}",
+		"App.QuickConnectInitiating": "Préparation du code…",
+		"App.QuickConnectWaiting": "En attente de l’approbation…",
+		"App.QuickConnectHelp": "Sur un appareil déjà connecté, choisissez « Connexion rapide » et saisissez ce code.",
+		"App.QuickConnectCopy": "Copier le code",
+		"App.QuickConnectCopied": "Code copié.",
+		"App.QuickConnectSuccess": "Appareil approuvé. Connexion en cours…",
+		"App.QuickConnectExpiredTitle": "Code expiré",
+		"App.QuickConnectExpiredHelp": "Le code n’a pas été approuvé à temps. Demandez-en un nouveau.",
+		"App.QuickConnectRefusedTitle": "Approbation refusée",
+		"App.QuickConnectDisabledTitle": "Connexion rapide indisponible"
 	}
 }

@@ -146,7 +146,7 @@
 			"id": "quickconnect",
 			"path": "quickconnect",
 			"group": "modern",
-			"access": "user",
+			"access": "public",
 			"kind": "async",
 			"title": "Connexion rapide",
 			"query": {

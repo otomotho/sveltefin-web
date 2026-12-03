@@ -213,7 +213,7 @@ export const SCREEN_ROUTES = [
 		id: "quickconnect",
 		path: "quickconnect",
 		group: "modern",
-		access: "user",
+		access: "public",
 		kind: "async",
 		title: "Connexion rapide",
 		params: [],

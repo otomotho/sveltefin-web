@@ -159,7 +159,7 @@ describe('écran QuickConnect — attente', () => {
 		const announcement = getByTestId('quickconnect-announcement');
 		expect(announcement).toHaveAttribute('role', 'status');
 		expect(announcement).toHaveTextContent('Saisir le code 4 8 2 9 1 3 pour se connecter');
-		expect(getByRole('button', { name: /annuler/i })).toBeEnabled();
+		expect(getByRole('link', { name: /annuler/i })).toHaveAttribute('href', '#/login');
 	});
 
 	it('copie le code depuis le bouton et annonce la copie', async () => {

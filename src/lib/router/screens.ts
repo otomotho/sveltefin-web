@@ -59,6 +59,10 @@ export const SCREEN_REGISTRY = {
 	},
 	addserver: { load: () => import('#lib/servers/AddServerPage.svelte') },
 	selectserver: { load: () => import('#lib/servers/SelectServerPage.svelte') },
+	quickconnect: {
+		load: () => import('#lib/quickconnect/QuickConnectPage.svelte'),
+		props: ({ resolution }) => ({ query: Object.fromEntries(resolution.rawQuery.entries()) })
+	},
 	home: { load: () => import('#lib/home/HomePage.svelte') },
 	homevideos: mediaGrid('homevideos'),
 	movies: mediaGrid('movies'),
@@ -118,7 +122,6 @@ export const SCREEN_PLACEHOLDERS = [
 	'livetv',
 	'mypreferencesdisplay',
 	'mypreferencesmenu',
-	'quickconnect',
 	'userprofile',
 	'lyrics',
 	'mypreferencescontrols',

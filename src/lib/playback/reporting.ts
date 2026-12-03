@@ -165,13 +165,17 @@ export class PlaybackReporter {
 		this.#started = true;
 		this.#positionTicks = clampTicks(positionTicks);
 
-		await this.#send('start', {
+		const sending = this.#send('start', {
 			...this.#base(),
 			PlaybackStartTimeTicks: this.#now() * 10_000,
 			IsPaused: false
 		});
 
+		// Comme la référence, le timer démarre sans attendre la réponse :
+		// un `Stopped` arrivé entre-temps l'aura déjà coupé.
 		if (!this.#stopped) this.#schedule();
+
+		await sending;
 	}
 
 	async progress(

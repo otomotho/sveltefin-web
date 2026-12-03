@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 
-	import { LOG_PAGE_SIZE, splitLogLines } from './store.svelte.js';
+	import { LOG_PAGE_SIZE, splitLogLevel, splitLogLines } from './store.svelte.js';
 
 	let {
 		content,
@@ -54,7 +54,14 @@
 	<div class="log-scroll">
 		<div class="log-text" data-testid="log-content">
 			{#each shown as line, index (index)}
-				<span class="log-line" data-testid="log-line">{line}</span>
+				{@const parts = splitLogLevel(line)}
+				<span class="log-line" data-testid="log-line">
+					{#if parts.level}
+						{parts.prefix}<span class="log-level" data-level={parts.level}>[{parts.level}]</span>{parts.rest}
+					{:else}
+						{line}
+					{/if}
+				</span>
 			{/each}
 		</div>
 
@@ -101,6 +108,19 @@
 		min-height: 1.45em;
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
+	}
+
+	/*
+	 * Le niveau garde le texte normal (`--color-text`) ; seule la pastille porte
+	 * `--color-accent-soft`. La paire text/on-accent-soft est vérifiée AA sur les
+	 * dix thèmes (tests/unit/theme-contrast.test.ts) et sur le rendu réel en e2e.
+	 */
+	.log-level {
+		padding: 0 var(--space-4);
+		border-radius: var(--radius-sm);
+		background: var(--color-accent-soft);
+		color: var(--color-text);
+		font-weight: var(--font-weight-bold);
 	}
 
 	.sentinel {

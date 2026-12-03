@@ -92,6 +92,33 @@ export function splitLogLines(content: string): string[] {
 	return content.split(/\r?\n/);
 }
 
+export interface LogLineParts {
+	/** Préfixe avant le niveau (horodatage, vide si la ligne commence par le niveau). */
+	readonly prefix: string;
+	/** `INF`, `WRN`, `ERR`, `DBG` ou `FTL` ; `null` pour une ligne de continuation. */
+	readonly level: string | null;
+	/** Texte après le jeton de niveau, espaces compris. */
+	readonly rest: string;
+}
+
+const LOG_LEVEL_PATTERN = /^((?:\[[^\]]*\]\s*)*)\[(INF|WRN|ERR|DBG|FTL)\]/;
+
+/**
+ * Isole le jeton `[INF]` (etc.) d'une ligne Jellyfin pour le rendre dans un
+ * badge contrasté, sans changer le texte : `prefix + [level] + rest` redonne
+ * exactement la ligne d'origine.
+ */
+export function splitLogLevel(line: string): LogLineParts {
+	const match = LOG_LEVEL_PATTERN.exec(line);
+	if (!match) return { prefix: '', level: null, rest: line };
+
+	return {
+		prefix: match[1],
+		level: match[2],
+		rest: line.slice(match[0].length)
+	};
+}
+
 export type LogsStatus = 'idle' | 'loading' | 'ready' | 'empty' | 'error';
 export type LogFileStatus = 'idle' | 'loading' | 'ready' | 'error';
 

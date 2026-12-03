@@ -9,7 +9,7 @@ import {
 
 // Les boutons de piste ne sont rendus qu'en DEV (l'OSD les remplace en #37) :
 // ces scénarios tournent sur le serveur de dev, comme `#/_states`.
-const DEV_ORIGIN = 'http://127.0.0.1:4174';
+const DEV_ORIGIN = process.env.PW_DEV_ORIGIN ?? 'http://127.0.0.1:4174';
 
 test.use({
 	baseURL: DEV_ORIGIN,
@@ -151,9 +151,18 @@ test('sous-titre externe : bascule sans redémarrer le flux vidéo', async ({ pa
 		.poll(() => video.evaluate((element) => (element as HTMLVideoElement).readyState))
 		.toBeGreaterThanOrEqual(2);
 
-	await page.getByTestId('track-subtitle-next').click();
-
+	// La configuration utilisateur (`SubtitleMode=Smart`, préférence `fre`)
+	// sélectionne déjà le SRT français au démarrage, comme la référence.
 	await expect(page.getByTestId('track-subtitle-index')).toHaveText('3');
+	await expect(page.getByTestId('subtitle-overlay')).toBeVisible();
+
+	await page.getByTestId('track-subtitle-next').click();
+	await expect(page.getByTestId('track-subtitle-index')).toHaveText('-1');
+	await expect(page.getByTestId('subtitle-overlay')).toHaveCount(0);
+
+	await page.getByTestId('track-subtitle-next').click();
+	await expect(page.getByTestId('track-subtitle-index')).toHaveText('3');
+
 	// Aucun nouveau flux : un seul PlaybackInfo, toujours le lecteur direct.
 	expect(playbackBodies).toHaveLength(1);
 	await expect(page.getByTestId('direct-media')).toBeVisible();

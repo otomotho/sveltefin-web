@@ -84,7 +84,8 @@ function assertRoute(route, section, index) {
 //
 // `screens.ts` est lu sans l'exécuter (Node ne charge pas le TypeScript) : on extrait
 // les clés du registre et les chaînes du tableau, dans un format volontairement stable
-// (une entrée par ligne, indentation d'une tabulation).
+// (une entrée par ligne, indentation d'une tabulation). Les clés contenant un tiret
+// (`wizard-start`) sont nécessairement entre guillemets.
 const REGISTRY_START = 'export const SCREEN_REGISTRY';
 const PLACEHOLDERS_START = 'export const SCREEN_PLACEHOLDERS';
 
@@ -113,7 +114,9 @@ function loadScreenCoverage() {
 	const registryBlock = screenSection(source, REGISTRY_START, '{', '} as const satisfies');
 	const placeholdersBlock = screenSection(source, PLACEHOLDERS_START, '[', '] as const satisfies');
 
-	const registry = [...registryBlock.matchAll(/^\t([a-z][a-z0-9-]*):/gm)].map((match) => match[1]);
+	const registry = [...registryBlock.matchAll(/^\t(?:'([a-z][a-z0-9-]*)'|([a-z][a-z0-9-]*)):/gm)].map(
+		(match) => match[1] ?? match[2]
+	);
 	const placeholders = [...placeholdersBlock.matchAll(/^\t'([a-z][a-z0-9-]*)'/gm)].map(
 		(match) => match[1]
 	);

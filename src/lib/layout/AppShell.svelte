@@ -39,7 +39,9 @@
 	let activePath = $state(readPath());
 	// La connexion est un écran autonome dans la référence : ni bandeau ni drawer,
 	// le formulaire occupe tout l'écran.
-	const standalone = $derived(activePath === 'login');
+	// La connexion et l'assistant de premier lancement sont des écrans autonomes
+	// de la référence (`standalonePage`) : ni bandeau, ni tiroir de navigation.
+	const standalone = $derived(activePath === 'login' || activePath.startsWith('wizard'));
 	let drawerOpen = $state(false);
 	let trigger = $state<HTMLButtonElement | null>(null);
 

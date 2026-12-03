@@ -143,8 +143,8 @@
 | `enableAutomaticBitrateDetection` | property | 1 fichier | #10 | non couvert | `src/lib/jellyfin-apiclient/connectionManager.js` |
 | `enableAutomaticNetworking` | property | 1 fichier | #10 | non couvert | `src/lib/jellyfin-apiclient/ServerConnections.js` |
 | `getAvailableRemoteImages` | method | 1 fichier | #10 | non couvert | `src/components/imageDownloader/imageDownloader.js` |
-| `getCountries` | method | 1 fichier | #10 | non couvert | `src/apps/wizard/controllers/settings/index.js` |
-| `getCultures` | method | 3 fichiers | #10 | non couvert | `src/apps/wizard/controllers/settings/index.js` |
+| `getCountries` | method | 1 fichier | #10 | couvert | `src/apps/wizard/controllers/settings/index.js` |
+| `getCultures` | method | 3 fichiers | #10 | couvert | `src/apps/wizard/controllers/settings/index.js` |
 | `getCurrentUser` | method | 13 fichiers | #12 | couvert | `src/apps/legacy/controllers/hometab.js` |
 | `getCurrentUserId` | method | 55 fichiers | #12 | non couvert | `src/apps/legacy/controllers/favorites.js` |
 | `getDirectoryContents` | method | 1 fichier | #10 | couvert | `src/components/mediaLibraryCreator/mediaLibraryCreator.js` |

@@ -1,3 +1,9 @@
+/**
+ * Reproduire : `node scripts/gen-reference-device-profile.mjs`
+ * Référence : `jellyfin/jellyfin-web@6d967b1e8b1662bcbe03d27c41f391dd3288fcae`
+ * (`src/scripts/browserDeviceProfile.js`), capacités déclarées par
+ * `tests/fixtures/playback/capabilities.ts`.
+ */
 import { describe, expect, it } from 'bun:test';
 
 import { buildDeviceProfile } from '#lib/playback/index.js';

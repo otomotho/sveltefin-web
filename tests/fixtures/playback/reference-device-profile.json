@@ -3,12 +3,7 @@
 	"MaxStaticBitrate": 100000000,
 	"MusicStreamingTranscodingBitrate": 384000,
 	"DirectPlayProfiles": [
-		{
-			"Container": "webm",
-			"Type": "Video",
-			"VideoCodec": "vp8,vp9",
-			"AudioCodec": "vorbis,opus"
-		},
+		{ "Container": "webm", "Type": "Video", "VideoCodec": "vp8,vp9", "AudioCodec": "vorbis,opus" },
 		{
 			"Container": "mp4,m4v",
 			"Type": "Video",
@@ -27,54 +22,21 @@
 			"VideoCodec": "h264",
 			"AudioCodec": "aac,ac3,eac3,opus,flac,vorbis"
 		},
-		{
-			"Container": "opus",
-			"Type": "Audio"
-		},
-		{
-			"Container": "webm",
-			"AudioCodec": "opus",
-			"Type": "Audio"
-		},
-		{
-			"Container": "ts",
-			"AudioCodec": "mp3",
-			"Type": "Audio"
-		},
-		{
-			"Container": "mp3",
-			"Type": "Audio"
-		},
-		{
-			"Container": "aac",
-			"Type": "Audio"
-		},
-		{
-			"Container": "m4a",
-			"AudioCodec": "aac",
-			"Type": "Audio"
-		},
-		{
-			"Container": "m4b",
-			"AudioCodec": "aac",
-			"Type": "Audio"
-		},
-		{
-			"Container": "flac",
-			"Type": "Audio"
-		},
+		{ "Container": "opus", "Type": "Audio" },
+		{ "Container": "webm", "AudioCodec": "opus", "Type": "Audio" },
+		{ "Container": "ts", "AudioCodec": "mp3", "Type": "Audio" },
+		{ "Container": "mp3", "Type": "Audio" },
+		{ "Container": "aac", "Type": "Audio" },
+		{ "Container": "m4a", "AudioCodec": "aac", "Type": "Audio" },
+		{ "Container": "m4b", "AudioCodec": "aac", "Type": "Audio" },
+		{ "Container": "flac", "Type": "Audio" },
 		{
 			"Container": "hls",
 			"Type": "Video",
 			"VideoCodec": "hevc,h264,vp9",
 			"AudioCodec": "aac,opus,flac"
 		},
-		{
-			"Container": "hls",
-			"Type": "Video",
-			"VideoCodec": "h264",
-			"AudioCodec": "aac"
-		}
+		{ "Container": "hls", "Type": "Video", "VideoCodec": "h264", "AudioCodec": "aac" }
 	],
 	"TranscodingProfiles": [
 		{
@@ -165,11 +127,7 @@
 			"Type": "VideoAudio",
 			"Codec": "aac",
 			"Conditions": [
-				{
-					"Condition": "NotEquals",
-					"Property": "AudioProfile",
-					"Value": "HE-AAC"
-				},
+				{ "Condition": "NotEquals", "Property": "AudioProfile", "Value": "HE-AAC" },
 				{
 					"Condition": "Equals",
 					"Property": "IsSecondaryAudio",
@@ -287,24 +245,9 @@
 		}
 	],
 	"SubtitleProfiles": [
-		{
-			"Format": "vtt",
-			"Method": "External"
-		},
-		{
-			"Format": "ass",
-			"Method": "External"
-		},
-		{
-			"Format": "ssa",
-			"Method": "External"
-		}
+		{ "Format": "vtt", "Method": "External" },
+		{ "Format": "ass", "Method": "External" },
+		{ "Format": "ssa", "Method": "External" }
 	],
-	"ResponseProfiles": [
-		{
-			"Type": "Video",
-			"Container": "m4v",
-			"MimeType": "video/mp4"
-		}
-	]
+	"ResponseProfiles": [{ "Type": "Video", "Container": "m4v", "MimeType": "video/mp4" }]
 }

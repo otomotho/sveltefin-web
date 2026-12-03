@@ -132,6 +132,16 @@ describe('contrôle d’accès — politique de la référence', () => {
 		).toBe('folder');
 	});
 
+	it('refuse quand aucun dossier n’est autorisé', () => {
+		expect(
+			evaluatePlayAccess({
+				user: user({ EnableAllFolders: false, EnabledFolders: [] }),
+				item: movie(),
+				ancestors: [{ Id: 'lib-movies', Type: 'CollectionFolder' }]
+			})
+		).toBe('folder');
+	});
+
 	it('ne bloque pas la vérification de dossier sans ancêtres (le serveur filtre déjà)', () => {
 		expect(
 			evaluatePlayAccess({

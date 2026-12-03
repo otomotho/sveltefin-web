@@ -23,9 +23,13 @@ test.use({
 	launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] }
 });
 
+// Permet de lancer ce fichier sur une instance dédiée quand un autre worktree
+// occupe 4173 (le défaut reste celui de `signInWithFixture`).
+const E2E_ORIGIN = process.env.PW_ORIGIN;
+
 test.beforeEach(async ({ page }) => {
 	await mockDetailsRoutes(page);
-	await signInWithFixture(page);
+	await signInWithFixture(page, E2E_ORIGIN);
 	await mockVideoRoutes(page);
 });
 

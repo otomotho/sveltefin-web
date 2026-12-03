@@ -190,6 +190,24 @@ function harness(response: PlaybackInfoFixture): Harness {
 	return { client, bodies };
 }
 
+function trackContext(
+	client: TrackChangeContext['client'],
+	overrides: Partial<TrackChangeContext> = {},
+	decision: PlaybackDecision = BASE_DECISION
+): TrackChangeContext {
+	return {
+		client,
+		item: makeItem(),
+		userId: DECISION_USER_ID,
+		deviceId: DECISION_DEVICE_ID,
+		profile: profile(),
+		maxStreamingBitrate: 140_000_000,
+		decision,
+		positionTicks: POSITION_TICKS,
+		...overrides
+	};
+}
+
 function context(
 	overrides: Partial<TrackChangeContext> = {},
 	decision: PlaybackDecision = BASE_DECISION
@@ -197,17 +215,7 @@ function context(
 	const created = harness(AUDIO_TRANSCODE_RESPONSE);
 	return {
 		bodies: created.bodies,
-		value: {
-			client: created.client,
-			item: makeItem(),
-			userId: DECISION_USER_ID,
-			deviceId: DECISION_DEVICE_ID,
-			profile: profile(),
-			maxStreamingBitrate: 140_000_000,
-			decision,
-			positionTicks: POSITION_TICKS,
-			...overrides
-		}
+		value: trackContext(created.client, overrides, decision)
 	};
 }
 
@@ -253,8 +261,8 @@ describe('pistes — listes depuis MediaSourceInfo', () => {
 	});
 
 	it('ignore une source vide', () => {
-		expect(listAudioTracks({ Id: 'empty', MediaStreams: [] })).toEqual([]);
-		expect(listSubtitleTracks({ Id: 'empty', MediaStreams: null })).toEqual([]);
+		expect(listAudioTracks({ MediaStreams: [] })).toEqual([]);
+		expect(listSubtitleTracks({ MediaStreams: null })).toEqual([]);
 	});
 });
 
@@ -371,13 +379,7 @@ describe('changement de piste audio — nouveau PlaybackInfo', () => {
 			PlaySessionId: 'ps-audio'
 		};
 		const created = harness(supportedResponse);
-		const selection = await selectAudioTrack(
-			{
-				...context().value,
-				client: created.client
-			},
-			1
-		);
+		const selection = await selectAudioTrack(trackContext(created.client), 1);
 
 		expect(created.bodies[0]).toMatchObject({
 			AudioStreamIndex: 1,
@@ -438,10 +440,7 @@ describe('changement de sous-titre — pas de redémarrage si inutile', () => {
 		};
 		const created = harness(SUBTITLE_TRANSCODE_RESPONSE);
 		const selection = await selectSubtitleTrack(
-			{
-				...context(undefined, transcodeDecision).value,
-				client: created.client
-			},
+			trackContext(created.client, {}, transcodeDecision),
 			3
 		);
 
@@ -490,10 +489,7 @@ describe('changement de sous-titre — pas de redémarrage si inutile', () => {
 		};
 		const created = harness(response);
 		const selection = await selectSubtitleTrack(
-			{
-				...context(undefined, burned).value,
-				client: created.client
-			},
+			trackContext(created.client, {}, burned),
 			-1
 		);
 

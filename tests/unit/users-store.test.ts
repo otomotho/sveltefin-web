@@ -40,7 +40,7 @@ const VIEWER: UserDto = {
 
 describe('store de la liste des utilisateurs', () => {
 	it('charge les comptes et passe en erreur si le serveur refuse', async () => {
-		let users: UserDto[] = [ADMIN, VIEWER];
+		const users: UserDto[] = [ADMIN, VIEWER];
 		server.use(http.get(`${JELLYFIN_ORIGIN}/Users`, () => HttpResponse.json(users)));
 
 		const store = createUsersStore({ client: makeClient() });

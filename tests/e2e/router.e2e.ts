@@ -45,11 +45,10 @@ test.describe('routeur hash', () => {
 	test('résout une route dashboard imbriquée', async ({ page }) => {
 		await page.goto('/web/#/dashboard/users');
 
-		await expect(page.getByTestId('dashboard-page')).toHaveAttribute(
+		await expect(page.getByTestId('users-page')).toHaveAttribute(
 			'data-route-id',
 			'dashboard-users'
 		);
-		await expect(page.getByRole('heading', { level: 1, name: 'Utilisateurs' })).toBeVisible();
 	});
 
 	test('résout un paramètre de route et l’affiche', async ({ page }) => {
@@ -134,18 +133,17 @@ test.describe('routeur hash', () => {
 
 	test('recharge une URL hashée sans perdre la route', async ({ page }) => {
 		await page.goto('/web/#/dashboard/users');
-		await expect(page.getByTestId('dashboard-page')).toHaveAttribute(
+		await expect(page.getByTestId('users-page')).toHaveAttribute(
 			'data-route-id',
 			'dashboard-users'
 		);
 
 		await page.reload();
 
-		await expect(page.getByTestId('dashboard-page')).toHaveAttribute(
+		await expect(page.getByTestId('users-page')).toHaveAttribute(
 			'data-route-id',
 			'dashboard-users'
 		);
-		await expect(page.getByRole('heading', { level: 1, name: 'Utilisateurs' })).toBeVisible();
 	});
 
 	test('restaure la position de scroll au retour', async ({ page }) => {

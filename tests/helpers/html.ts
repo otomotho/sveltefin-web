@@ -9,6 +9,9 @@ export function createHtmlValidator(options: { frameworkShell?: boolean } = {}):
 			// Svelte et la sérialisation DOM conservent des lignes d'indentation vides ;
 			// elles ne jugent pas le markup de l'application.
 			'no-trailing-whitespace': 'off',
+			// Svelte sérialise les attributs booléens en `disabled=""`, forme autorisée
+			// par HTML5 : la règle « omit » ne juge pas le composant.
+			'attribute-boolean-style': 'off',
 			// La coquille SvelteKit ajoute crossorigin="".
 			...(options.frameworkShell ? { 'attribute-empty-style': 'off' } : {})
 		}

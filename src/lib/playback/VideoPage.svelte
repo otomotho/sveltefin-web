@@ -28,6 +28,7 @@
 		type PlaybackDecision,
 		type PlaybackReportingConfig
 	} from '#lib/playback/index.js';
+	import { selectSubtitleIndex } from './subtitles.js';
 	import { createPrefsStore, prefs, type PrefsStore } from '#lib/prefs/index.js';
 	import type { PlaybackRequest } from '#lib/music/playback.js';
 	import { DEVICE_NAME } from '#lib/session/device.js';
@@ -200,9 +201,37 @@
 				enableDts: prefsStore.get(prefs.enableDts),
 				enableTrueHd: prefsStore.get(prefs.enableTrueHd),
 				enableHi10p: prefsStore.get(prefs.enableHi10p),
-				renderPgsSubtitles: prefsStore.get(prefs.subtitleRenderPgs),
+				// PGS/DVDSUB ne sont jamais rendus en JavaScript (issue #34) :
+				// on n'annonce pas de rendu externe, le serveur incruste l'image
+				// comme avec `subtitlerenderpgs=false` de la référence.
+				renderPgsSubtitles: false,
 				subtitleBurnIn: prefsStore.get(prefs.subtitleBurnIn) || undefined
 			}
+		});
+	}
+
+	/**
+	 * Piste de sous-titre à demander dès la négociation, selon les préférences
+	 * `SubtitleMode`/`SubtitleLanguagePreference` de l'utilisateur (#18).
+	 */
+	function initialSubtitleIndex(loadedItem: BaseItemDto): number | null {
+		const sources = loadedItem.MediaSources ?? [];
+		const source =
+			(mediaSourceId ? sources.find((entry) => entry.Id === mediaSourceId) : undefined) ??
+			sources[0];
+		const streams = source?.MediaStreams ?? [];
+
+		return selectSubtitleIndex(streams, {
+			mode: prefsStore.get(prefs.subtitleMode),
+			languagePreference: prefsStore.get(prefs.subtitleLanguagePreference),
+			audioLanguage:
+				streams.find(
+					(stream) =>
+						stream.Type === 'Audio' && stream.Index === (source?.DefaultAudioStreamIndex ?? null)
+				)?.Language ??
+				streams.find((stream) => stream.Type === 'Audio' && stream.IsDefault)?.Language ??
+				null,
+			serverDefaultIndex: source?.DefaultSubtitleStreamIndex ?? null
 		});
 	}
 
@@ -233,6 +262,7 @@
 			const maxBitrate = await resolveBitrate(client);
 			const caps = capabilities ?? detectCapabilities();
 			const profile = buildProfile(caps);
+			const subtitleIndex = initialSubtitleIndex(loadedItem);
 
 			activeCapabilities = caps;
 			effectiveBitrate = maxBitrate;
@@ -245,6 +275,7 @@
 				profile,
 				maxStreamingBitrate: maxBitrate,
 				startTimeTicks: initialPositionTicks,
+				subtitleStreamIndex: subtitleIndex,
 				mediaSourceId: mediaSourceId || null,
 				isPlayback: true,
 				enableDirectPlay: true,
@@ -294,6 +325,10 @@
 				{reporting}
 				maxStreamingBitrate={effectiveBitrate}
 				capabilities={activeCapabilities ?? undefined}
+				itemId={item.Id ?? null}
+				baseUrl={resolvedClient?.baseUrl ?? ''}
+				accessToken={resolvedClient?.accessToken ?? null}
+				{prefsStore}
 			/>
 		{:else}
 			<DirectPlayer
@@ -302,6 +337,10 @@
 				{autoplay}
 				startPositionTicks={initialPositionTicks}
 				{reporting}
+				itemId={item.Id ?? null}
+				baseUrl={resolvedClient?.baseUrl ?? ''}
+				accessToken={resolvedClient?.accessToken ?? null}
+				{prefsStore}
 			/>
 		{/if}
 	{/if}

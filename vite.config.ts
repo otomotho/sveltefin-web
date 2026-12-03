@@ -9,11 +9,15 @@ const PDFJS_ROOT = 'node_modules/pdfjs-dist';
 /** Dossiers de données pdf.js copiés tels quels (chargés seulement si un PDF en a besoin). */
 const PDFJS_DATA_DIRS = ['standard_fonts', 'wasm'] as const;
 
-interface PdfjsAsset {
+const LIBASS_ROOT = 'node_modules/@jellyfin/libass-wasm/dist/js';
+
+interface StaticAsset {
 	readonly source: string;
 	/** Chemin final sous la racine du build, sans le préfixe `/web`. */
 	readonly target: string;
 }
+
+type PdfjsAsset = StaticAsset;
 
 function pdfjsAssets(): PdfjsAsset[] {
 	const assets: PdfjsAsset[] = [
@@ -52,6 +56,10 @@ function contentType(path: string): string {
 			return 'text/javascript; charset=utf-8';
 		case '.ttf':
 			return 'font/ttf';
+		case '.woff2':
+			return 'font/woff2';
+		case '.txt':
+			return 'text/plain; charset=utf-8';
 		case '.icc':
 			return 'application/octet-stream';
 		case '.wasm':
@@ -109,10 +117,81 @@ function pdfjsDevAssets(): Plugin {
 	};
 }
 
+/**
+ * libass-wasm : le worker, son wasm et la police de repli doivent être servis
+ * côte à côte (le worker résout le wasm relativement à son URL). Aucun de ces
+ * fichiers n'est demandé avant la première piste ASS (ADR-0009).
+ */
+function libassAssets(): StaticAsset[] {
+	return [
+		{
+			source: join(LIBASS_ROOT, 'subtitles-octopus-worker.js'),
+			target: 'libass/subtitles-octopus-worker.js.txt'
+		},
+		{
+			source: join(LIBASS_ROOT, 'subtitles-octopus-worker.wasm'),
+			target: 'libass/subtitles-octopus-worker.wasm.txt'
+		},
+		{
+			source: join(LIBASS_ROOT, 'default.woff2'),
+			target: 'libass/default.woff2.txt'
+		},
+		{
+			source: join(LIBASS_ROOT, 'COPYRIGHT'),
+			target: 'libass/COPYRIGHT.txt'
+		}
+	];
+}
+
+function libassStaticAssets(): Plugin {
+	const assets = libassAssets();
+
+	return {
+		name: 'sveltefin:libass-assets',
+		apply: 'build',
+		buildStart() {
+			for (const asset of assets) {
+				this.emitFile({
+					type: 'asset',
+					fileName: asset.target,
+					source: readFileSync(asset.source)
+				});
+			}
+		}
+	};
+}
+
+function libassDevAssets(): Plugin {
+	const assets = libassAssets();
+
+	return {
+		name: 'sveltefin:libass-dev-assets',
+		apply: 'serve',
+		configureServer(server) {
+			const prefix = `${server.config.base}libass/`;
+
+			server.middlewares.use((request, response, next) => {
+				const pathname = (request.url ?? '').split('?')[0] ?? '';
+				if (!pathname.startsWith(prefix)) return next();
+
+				const relative = decodeURIComponent(pathname.slice(prefix.length));
+				const asset = assets.find((entry) => entry.target === `libass/${relative}`);
+				if (!asset) return next();
+
+				response.setHeader('Content-Type', contentType(relative));
+				response.setHeader('Cache-Control', 'no-cache');
+				createReadStream(asset.source).pipe(response);
+			});
+		}
+	};
+}
+
 export default defineConfig({
 	plugins: [
 		pdfjsStaticAssets(),
 		pdfjsDevAssets(),
+		libassStaticAssets(),
+		libassDevAssets(),
 		sveltekit({
 			compilerOptions: {
 				// Svelte 5 runes partout, y compris dans les futurs composants.

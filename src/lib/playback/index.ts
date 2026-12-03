@@ -128,3 +128,36 @@ export type {
 	PlaybackStartInfo,
 	PlaybackStopInfo
 } from '../api/index.js';
+
+export {
+	SUBTITLE_MAX_OFFSET_SECONDS,
+	SUBTITLE_OFFSET_STEP_SECONDS,
+	activeSubtitleCue,
+	adjustSubtitleOffset,
+	clampSubtitleOffset,
+	isAssSubtitleStream,
+	isBitmapSubtitleStream,
+	nextSubtitleTextSize,
+	normalizeSubtitleText,
+	parseAssCues,
+	parseSubtitleCues,
+	resolveSubtitleRenderKind,
+	resolveSubtitleUrl,
+	selectSubtitleIndex,
+	subtitleAppearanceStyles,
+	subtitleFormatForStream,
+	subtitleTrackLabel,
+	type ResolveSubtitleUrlOptions,
+	type SubtitleAppearanceStyles,
+	type SubtitleCue,
+	type SubtitleFormat,
+	type SubtitleRenderKind,
+	type SubtitleSelectionOptions
+} from './subtitles.js';
+
+export {
+	createAssRenderer,
+	type AssRendererHandle,
+	type AssRendererOptions,
+	type AssRendererResult
+} from './ass.js';

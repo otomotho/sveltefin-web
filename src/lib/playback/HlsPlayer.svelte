@@ -9,12 +9,14 @@
 		type HlsErrorAction
 	} from './hls.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
+	import type { PrefsStore } from '#lib/prefs/index.js';
 	import ErrorState from '#lib/ui/states/ErrorState.svelte';
 	import {
 		attachPlaybackReporting,
 		PlaybackReporter,
 		type PlaybackReportingConfig
 	} from './reporting.js';
+	import SubtitleOverlay from './SubtitleOverlay.svelte';
 
 	const loadHlsModule = () => import('hls.js');
 
@@ -30,7 +32,11 @@
 		supportsMediaSource = undefined,
 		withCredentials = false,
 		loadHls = loadHlsModule,
-		reporting = null
+		reporting = null,
+		itemId = null,
+		baseUrl = '',
+		accessToken = null,
+		prefsStore = null
 	}: {
 		decision: PlaybackDecision;
 		/** Balise média à monter ; `video` pour le HLS vidéo. */
@@ -47,6 +53,10 @@
 		loadHls?: () => Promise<typeof import('hls.js')>;
 		/** Reporting `Sessions/Playing*` (#36) ; absent en test unitaire. */
 		reporting?: PlaybackReportingConfig | null;
+		itemId?: string | null;
+		baseUrl?: string;
+		accessToken?: string | null;
+		prefsStore?: Pick<PrefsStore, 'get' | 'set'> | null;
 	} = $props();
 
 	const i18n = getI18nStore();
@@ -272,6 +282,18 @@
 			onstalled={onWaiting}
 			onerror={onMediaError}
 		></svelte:element>
+
+		{#if kind === 'video'}
+			<SubtitleOverlay
+				media={mediaElement}
+				mediaSource={decision.mediaSource}
+				{itemId}
+				{baseUrl}
+				{accessToken}
+				{prefsStore}
+				initialIndex={decision.subtitleIndex}
+			/>
+		{/if}
 	</div>
 {/if}
 
@@ -283,7 +305,9 @@
 		justify-content: center;
 		width: 100%;
 		max-width: 100%;
-		overflow: hidden;
+		/* Le menu de sous-titres dépasse sous la vidéo : il ne doit pas être
+		   rogné par le conteneur (le média garde ses coins arrondis). */
+		overflow: visible;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: var(--color-bg);
@@ -295,6 +319,7 @@
 		width: 100%;
 		max-width: 100%;
 		max-height: calc(100vh - var(--header-height) - var(--space-48));
+		border-radius: var(--radius-md);
 		background: var(--color-bg);
 	}
 

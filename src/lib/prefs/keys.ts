@@ -133,6 +133,33 @@ function numberOrNullPref(options: BaseOptions<number | null>): PrefDefinition<n
 	};
 }
 
+/**
+ * Nombre décimal (décalage des sous-titres en secondes). Une valeur illisible
+ * rend le défaut ; les bornes `min`/`max` protègent d'un `localStorage` trafiqué.
+ */
+function decimalPref(options: NumberOptions): PrefDefinition<number> {
+	const parse = (raw: string | null): number => {
+		if (raw === null || raw.trim() === '') return options.defaultValue;
+		const parsed = Number.parseFloat(raw);
+		if (!Number.isFinite(parsed)) return options.defaultValue;
+		if (options.min !== undefined && parsed < options.min) return options.defaultValue;
+		if (options.max !== undefined && parsed > options.max) return options.defaultValue;
+		return Math.round(parsed * 10) / 10;
+	};
+
+	return {
+		...base(options),
+		read: parse,
+		write: (value) => String(value),
+		decodeServer: (value) => {
+			if (typeof value !== 'number' || !Number.isFinite(value)) return options.defaultValue;
+			if (options.min !== undefined && value < options.min) return options.defaultValue;
+			if (options.max !== undefined && value > options.max) return options.defaultValue;
+			return Math.round(value * 10) / 10;
+		}
+	};
+}
+
 interface StringOptions extends BaseOptions<string | null> {
 	readonly allowed?: readonly string[];
 	readonly emptyAsDefault?: boolean;
@@ -788,6 +815,19 @@ const staticPrefs = {
 		target: 'none',
 		defaultValue: DEFAULT_SUBTITLE_APPEARANCE,
 		normalize: normalizeSubtitleAppearance
+	}),
+	/**
+	 * Décalage des sous-titres en secondes. La référence ne persiste pas ce
+	 * réglage (le slider est remis à 0 à chaque lecture) ; l'issue #34 demande
+	 * explicitement de le conserver par utilisateur. Clé propre à Sveltefin,
+	 * dans le namespace utilisateur de la référence (`<userId>-subtitleoffset`).
+	 */
+	subtitleOffset: decimalPref({
+		key: 'subtitleoffset',
+		target: 'none',
+		defaultValue: 0,
+		min: -60,
+		max: 60
 	}),
 
 	// Contrôles — `mypreferencescontrols`

@@ -80,7 +80,10 @@ fi
 index_count="$(find "$BUILD" -type f -name index.html | wc -l | tr -d ' ')"
 [ "$index_count" = "1" ] || fail "build/ doit contenir un seul index.html (trouvé ${index_count})"
 
-absolute_hits="$(grep -rInE '(href|src)="/[^/]|import\("/' "$BUILD" || true)"
+# Les binaires libass (worker JS/wasm, police) vivent sous libass/ et sont des
+# données tierces servies en .txt : leurs chaînes internes contiennent des
+# motifs `href="/` qui ne sont pas des références d'assets de l'app.
+absolute_hits="$(find "$BUILD" -type f ! -path "$BUILD/libass/*" -exec grep -InE '(href|src)="/[^/]|import\("/' {} + || true)"
 if [ -n "$absolute_hits" ]; then
 	printf '%s\n' "$absolute_hits" >&2
 	fail "chemins absolus dans build/ (attendu: uniquement des URL relatives)"

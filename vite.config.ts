@@ -19,9 +19,10 @@ function pdfjsAssets(): PdfjsAsset[] {
 	const assets: PdfjsAsset[] = [
 		{
 			source: join(PDFJS_ROOT, 'build/pdf.worker.min.mjs'),
-			// `.js` : Jellyfin ne sert que les extensions qu'il connaît ; le worker
-			// reste un module ES, son extension de fichier n'a aucune importance.
-			target: 'pdfjs/pdf.worker.min.js'
+			// Servi en texte : le lecteur en fait un Blob module. Un fichier `.js`
+			// dans le build serait crawlé comme un chunk de l'app et ses imports
+			// internes (`./qcms_bg.js`) déclencheraient le contrôle drop-in.
+			target: 'pdfjs/pdf.worker.min.mjs.txt'
 		},
 		// Obligation Apache-2.0 : la licence accompagne les fichiers distribués.
 		{ source: join(PDFJS_ROOT, 'LICENSE'), target: 'pdfjs/LICENSE.pdfjs.txt' }

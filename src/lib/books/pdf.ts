@@ -104,7 +104,7 @@ export interface PdfBookOptions {
 	readonly load?: () => Promise<PdfModuleLike>;
 	readonly workerPort?: Worker | null;
 	/** Crée le worker du lecteur ; il est terminé avec le document. */
-	readonly workerFactory?: () => Worker;
+	readonly workerFactory?: () => Promise<Worker>;
 	/** Base des données pdf.js (polices standard, wasm, ICC), servie par l'app. */
 	readonly assetBaseUrl?: string;
 }
@@ -136,8 +136,16 @@ export function pdfAssetsBase(): string {
 }
 
 /** Worker module copié par le plugin Vite, jamais demandé au chargement de l'app. */
-export function createPdfWorker(): Worker {
-	return new Worker(`${pdfAssetsBase()}pdf.worker.min.js`, { type: 'module' });
+export async function createPdfWorker(): Promise<Worker> {
+	const bytes = await fetchAssetBytes(`${pdfAssetsBase()}pdf.worker.min.mjs.txt`);
+	const copy = new Uint8Array(bytes.byteLength);
+	copy.set(bytes);
+	const url = URL.createObjectURL(new Blob([copy.buffer], { type: 'text/javascript' }));
+	const worker = new Worker(url, { type: 'module' });
+
+	// Le premier message du worker prouve que le Blob a été chargé.
+	worker.addEventListener('message', () => URL.revokeObjectURL(url), { once: true });
+	return worker;
 }
 
 function isCancelled(error: unknown): boolean {
@@ -167,7 +175,7 @@ export class PdfBook {
 		const module = await (options.load ?? loadPdfJs)();
 
 		const ownedWorker =
-			!options.workerPort && options.workerFactory ? options.workerFactory() : null;
+			!options.workerPort && options.workerFactory ? await options.workerFactory() : null;
 		const workerPort = options.workerPort ?? ownedWorker;
 		if (workerPort) {
 			module.GlobalWorkerOptions.workerPort = workerPort;

@@ -24,13 +24,15 @@ Adopter **`pdfjs-dist` 6.5.438**, épinglé, et ne l'importer que dans le lecteu
 - `src/lib/books/pdf.ts` garde `import('pdfjs-dist')` **dynamique** ; rien d'autre dans
   l'application ne référence ce module. Vite en fait un chunk séparé, fetché au premier
   `PdfBook.open()`.
-- Le worker (`pdf.worker.min.js`) et les données embarquées (`standard_fonts/`,
+- Le worker (`pdf.worker.min.mjs.txt`) et les données embarquées (`standard_fonts/`,
   `wasm/`) sont copiés tels quels dans `build/pdfjs/` par un plugin Vite
-  (`vite.config.ts`) et servis par l'app en dev comme en production. Ils sont renommés en
-  `.js` / `.txt` : Jellyfin ne sert que les extensions qu'il connaît (`.pfb`, `.icc` et les
-  fichiers sans extension répondent 404, ce que le contrôle drop-in vérifie). Une
-  `BinaryDataFactory` propre à l'app lit ces fichiers en octets, jamais comme du code.
-  Aucun CDN, aucun `eval`, `isEvalSupported: false` (avis GHSA-wgrm-67xf-hhpq).
+  (`vite.config.ts`) et servis par l'app en dev comme en production. Ils sont servis en
+  `.txt` : Jellyfin ne sert que les extensions qu'il connaît (`.pfb`, `.icc` et les
+  fichiers sans extension répondent 404, ce que le contrôle drop-in vérifie), et un
+  worker `.js` serait crawlé comme un chunk de l'app alors que ses imports internes ne
+  font pas partie du build. Le worker est donc lu en octets puis instancié en module
+  `Blob`, et les données passent par une `BinaryDataFactory` propre à l'app. Aucun CDN,
+  aucun `eval`, `isEvalSupported: false` (avis GHSA-wgrm-67xf-hhpq).
 - Rendu dans un `<canvas>` : le PDF n'entre jamais dans le DOM de l'application, son
   JavaScript `/OpenAction` et ses actions `/Launch` ne sont pas pris en charge par pdf.js
   et ne peuvent donc pas s'exécuter. `useSystemFonts: false` rend le rendu déterministe :
@@ -50,7 +52,7 @@ la référence sert de description de comportement.
 | Élément | Poids | Demandé quand |
 |---|---|---|
 | Chunk `pdfjs-dist` (`B6WRkujM.js`) | 444 Ko brut, **129 Ko gzip** | ouverture du premier PDF |
-| Worker `pdf.worker.min.js` | 1,2 Mo brut, **370 Ko gzip** | même instant que le chunk |
+| Worker `pdf.worker.min.mjs.txt` | 1,2 Mo brut, **370 Ko gzip** | même instant que le chunk |
 | `standard_fonts/` | 816 Ko | première page qui utilise une police base-14 |
 | `wasm/` | 1,4 Mo | PDF à images JPX/JBIG2 (openjpeg, jbig2) |
 

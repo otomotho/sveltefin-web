@@ -122,6 +122,8 @@
 
 		busy = true;
 		try {
+			// La référence envoie `Stop` au receiver avant de fermer l'app.
+			current.stop();
 			const position = await current.disconnect();
 			await onStop?.(position);
 		} finally {

@@ -192,6 +192,7 @@ describe('CastMenu — états honnêtes sans matériel', () => {
 
 		await fireEvent.click(view.getByTestId('cast-stop'));
 		await waitFor(() => expect(stub.calls).toContain('disconnect'));
+		expect(stub.calls).toContain('stop');
 		expect(stopped).toEqual([125_000_000]);
 	});
 

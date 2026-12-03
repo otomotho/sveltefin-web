@@ -377,6 +377,8 @@ test('recherche, connexion, lecture, commandes et reprise locale', async ({ page
 	// média de fixture dure ~3 s, la position reste donc dans ses bornes.
 	await page.getByTestId('cast-stop').click();
 	await expect(page.getByTestId('direct-media')).toBeVisible();
+	// `Stop` est parti avant la fermeture de la session, comme `endSession()`.
+	expect((await sentMessages(page)).some((message) => message.command === 'Stop')).toBe(true);
 	const media = page.getByTestId('direct-media');
 	await expect
 		.poll(() => media.evaluate((element) => (element as HTMLMediaElement).currentTime))

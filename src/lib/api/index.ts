@@ -10,6 +10,7 @@ export {
 	type ApiRequestOptions,
 	type ApiRetryOptions,
 	type CreateApiClientOptions,
+	type CreateUserRequest,
 	type JellyfinApiClient,
 	type PlaybackProgressReport,
 	type RemoveVirtualFolderRequest,
@@ -42,6 +43,7 @@ export { MINIMUM_VERSION } from '@jellyfin/sdk/lib/versions';
  * `src/lib/api/` reste le seul module autorisé à importer `@jellyfin/sdk`.
  */
 export type {
+	AccessSchedule,
 	ActivityLogEntry,
 	ActivityLogEntryQueryResult,
 	BaseItemDto,
@@ -55,6 +57,8 @@ export type {
 	ContainerProfile,
 	CountryInfo,
 	CultureDto,
+	DeviceInfoDto,
+	DeviceInfoDtoQueryResult,
 	DeviceProfile,
 	DirectPlayProfile,
 	DlnaProfileType,
@@ -74,6 +78,7 @@ export type {
 	MediaStreamProtocol,
 	MediaType,
 	MetadataConfiguration,
+	NameIdPair,
 	NameValuePair,
 	NetworkConfiguration,
 	ParentalRating,
@@ -105,8 +110,10 @@ export type {
 	TranscodingProfile,
 	/** Planche de vignettes trickplay de l'OSD (#37), exposée en additif. */
 	TrickplayInfoDto,
+	UpdateUserPassword,
 	UserDto,
 	UserItemDataDto,
+	UserPolicy,
 	UtcTimeResponse,
 	VersionInfo,
 	VideoType,
@@ -119,6 +126,11 @@ export {
 	ImageResolution,
 	LogLevel,
 	SortOrder
+} from '@jellyfin/sdk/lib/generated-client/models';
+export {
+	DynamicDayOfWeek,
+	SyncPlayUserAccessType,
+	UnratedItem
 } from '@jellyfin/sdk/lib/generated-client/models';
 export {
 	DayOfWeek,

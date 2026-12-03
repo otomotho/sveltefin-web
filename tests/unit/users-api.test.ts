@@ -125,10 +125,12 @@ describe('client API — utilisateurs', () => {
 		});
 	});
 
-	it('updateUser envoie POST /Users/{id} avec le UserDto complet', async () => {
+	it('updateUser envoie POST /Users?userId=… avec le UserDto complet', async () => {
 		let body: unknown = null;
+		let requestedUrl = '';
 		server.use(
-			http.post(`${JELLYFIN_ORIGIN}/Users/:userId`, async ({ request }) => {
+			http.post(`${JELLYFIN_ORIGIN}/Users`, async ({ request }) => {
+				requestedUrl = request.url;
 				body = await request.json();
 				return new HttpResponse(null, { status: 204 });
 			})
@@ -139,9 +141,11 @@ describe('client API — utilisateurs', () => {
 		await client.updateUser(USER_ID, dto);
 
 		expect(body).toMatchObject({ Id: USER_ID, Name: 'Camille renommée' });
+		expect(new URL(requestedUrl).searchParams.get('userId')).toBe(USER_ID);
 		expect(traces.at(-1)).toMatchObject({
 			method: 'POST',
-			path: `/Users/${USER_ID}`,
+			path: '/Users',
+			query: { userId: USER_ID },
 			status: 204
 		});
 	});
@@ -167,10 +171,12 @@ describe('client API — utilisateurs', () => {
 		});
 	});
 
-	it('updateUserPassword envoie le corps attendu par le serveur', async () => {
+	it('updateUserPassword envoie /Users/Password?userId=… avec le corps attendu', async () => {
 		let body: unknown = null;
+		let requestedUrl = '';
 		server.use(
-			http.post(`${JELLYFIN_ORIGIN}/Users/:userId/Password`, async ({ request }) => {
+			http.post(`${JELLYFIN_ORIGIN}/Users/Password`, async ({ request }) => {
+				requestedUrl = request.url;
 				body = await request.json();
 				return new HttpResponse(null, { status: 204 });
 			})
@@ -180,9 +186,11 @@ describe('client API — utilisateurs', () => {
 		await client.updateUserPassword(USER_ID, { CurrentPw: 'ancien', NewPw: 'nouveau' });
 
 		expect(body).toEqual({ CurrentPw: 'ancien', NewPw: 'nouveau' });
+		expect(new URL(requestedUrl).searchParams.get('userId')).toBe(USER_ID);
 		expect(traces.at(-1)).toMatchObject({
 			method: 'POST',
-			path: `/Users/${USER_ID}/Password`,
+			path: '/Users/Password',
+			query: { userId: USER_ID },
 			status: 204
 		});
 	});

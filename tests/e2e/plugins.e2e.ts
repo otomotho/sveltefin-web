@@ -4,7 +4,6 @@ import { join } from 'node:path';
 
 import { signInWithFixture } from './session';
 
-const ORIGIN = process.env.E2E_ORIGIN ?? 'http://127.0.0.1:4173';
 const SCREENSHOTS = join('qa', 'visual', 'plugins');
 
 const AUDIODB_ID = 'a629c0dafac54c7e931a7174223f14c8';

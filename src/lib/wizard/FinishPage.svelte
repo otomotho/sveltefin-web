@@ -61,7 +61,7 @@
 
 	$effect(() => {
 		if (page.status !== 'ready') return;
-		void tick().then(() => finishButton?.querySelector('button')?.focus());
+		void tick().then(() => Array.from(finishButton?.querySelectorAll('button') ?? []).at(-1)?.focus());
 	});
 </script>
 

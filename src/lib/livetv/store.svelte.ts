@@ -289,9 +289,8 @@ export class LiveTvStore {
 		const days = guideDays(this.#guideInfo, dateFrom(this.#now()));
 		const today = normalizeGuideStart(dateFrom(this.#now()));
 		const first = days[0];
-		const last = days.at(-1);
 		if (first && today < first) return normalizeGuideStart(first).getTime();
-		if (last && today > last) return normalizeGuideStart(last).getTime();
+		// Un guide périmé ne doit pas ouvrir une journée passée : on reste sur aujourd'hui.
 		return today.getTime();
 	}
 

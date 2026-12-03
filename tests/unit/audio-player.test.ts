@@ -284,6 +284,21 @@ describe('lecteur audio — pistes indisponibles', () => {
 		expect(player.status).toBe('loading');
 	});
 
+	it('une erreur après un arrêt explicite ne relance pas la file', () => {
+		const { element, player, urls } = setup();
+
+		player.play();
+		playing(element);
+		player.stop();
+
+		const before = urls.length;
+		element.error = { code: 4 };
+		element.dispatchEvent(new Event('error'));
+
+		expect(urls).toHaveLength(before);
+		expect(player.status).toBe('idle');
+	});
+
 	it('après une piste en erreur, la piste suivante jouée réarme le compteur', () => {
 		const { element, player, queue } = setup({ ids: ['a', 'b', 'c'] });
 

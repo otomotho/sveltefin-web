@@ -105,6 +105,10 @@ export class AudioPlayer {
 			this.#queue.setPositionTicks(this.#positionTicks());
 		};
 		const onError = (): void => {
+			// Un `stop`/`finish` retire la source : l'événement d'erreur qui peut
+			// suivre ne doit pas relancer la piste suivante.
+			if (!this.#loadedItemId) return;
+
 			const code = this.#element.error?.code ?? 0;
 			// ABORTED : changement de source ou arrêt volontaire, pas une panne.
 			if (code === MEDIA_ERR_ABORTED) return;

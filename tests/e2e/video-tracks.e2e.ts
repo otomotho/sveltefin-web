@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
 
 import { signInWithFixture } from './session';
 import {
@@ -8,9 +7,12 @@ import {
 	mockVideoRoutes
 } from './video';
 
-const SCREENSHOTS = 'qa/visual/video';
+// Les boutons de piste ne sont rendus qu'en DEV (l'OSD les remplace en #37) :
+// ces scénarios tournent sur le serveur de dev, comme `#/_states`.
+const DEV_ORIGIN = 'http://127.0.0.1:4174';
 
 test.use({
+	baseURL: DEV_ORIGIN,
 	serviceWorkers: 'block',
 	launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] }
 });
@@ -30,7 +32,7 @@ function watchConsole(page: import('@playwright/test').Page): {
 
 test.beforeEach(async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
-	await signInWithFixture(page);
+	await signInWithFixture(page, DEV_ORIGIN);
 	await mockVideoRoutes(page);
 	await page.addInitScript(() => {
 		localStorage.setItem('enableautobitratebitrate-Video-true', 'false');
@@ -130,10 +132,6 @@ test('change de piste audio : index PlaybackInfo, transcode audio seul, position
 	expect(sessions.filter((path) => path === '/Sessions/Playing')).toHaveLength(1);
 	expect(sessions).not.toContain('/Sessions/Playing/Stopped');
 
-	// Capture de la sélection minimale (#35), l'OSD complet est #37.
-	mkdirSync(SCREENSHOTS, { recursive: true });
-	await page.screenshot({ path: `${SCREENSHOTS}/tracks-pistes-1440x900.png` });
-
 	expect(consoleErrors).toEqual([]);
 	expect(pageErrors).toEqual([]);
 });
@@ -160,4 +158,19 @@ test('sous-titre externe : bascule sans redémarrer le flux vidéo', async ({ pa
 	expect(playbackBodies).toHaveLength(1);
 	await expect(page.getByTestId('direct-media')).toBeVisible();
 	await expect(page.getByTestId('subtitle-overlay')).toBeVisible();
+});
+
+// Le build de production ne doit exposer aucun contrôle de test : `?tracks=1`
+// n'active le déclencheur qu'en DEV (l'OSD #37 arrive sur le build livré).
+test.describe('production', () => {
+	test.use({ baseURL: 'http://127.0.0.1:4173' });
+
+	test('?tracks=1 ne rend aucun bouton de piste', async ({ page }) => {
+		const origin = 'http://127.0.0.1:4173';
+		await signInWithFixture(page, origin);
+
+		await page.goto(`/web/#/video?id=${AUDIO_TRACK_ITEM_ID}&tracks=1`);
+		await expect(page.getByTestId('direct-media')).toBeVisible();
+		await expect(page.getByTestId('track-test-controls')).toHaveCount(0);
+	});
 });

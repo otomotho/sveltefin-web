@@ -53,7 +53,9 @@ dans `StartTimeTicks` puis au lecteur via `startPositionTicks`.
 
 L'API `selectAudio(index)` / `selectSubtitle(index)` est exportée du composant ;
 l'OSD #37 s'y branchera. Pour les tests, `?tracks=1` affiche deux boutons minimaux
-(audio suivant, sous-titre suivant) — aucun menu complet avant #37.
+(audio suivant, sous-titre suivant) **uniquement en DEV** (`import.meta.env.DEV`,
+comme `#/_states`) : rien n'est livré en production avant #37, et les e2e de pistes
+tournent sur le serveur de dev.
 
 ### 3. Préférences
 

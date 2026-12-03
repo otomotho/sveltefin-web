@@ -85,9 +85,9 @@
 		/** Reçoit la `PlaybackRequest` de l'épisode suivant (#36). */
 		onPlaybackRequest?: (request: PlaybackRequest) => void;
 		/**
-		 * Déclencheur minimal de #35 (l'OSD arrive avec #37) : deux boutons de
-		 * test qui cyclent audio et sous-titres. Désactivé par défaut ; la route
-		 * `#/video` l'active avec `?tracks=1`.
+		 * Déclencheur minimal de #35 : deux boutons de test qui cyclent audio et
+		 * sous-titres. La route `#/video` ne l'active qu'en DEV avec `?tracks=1`
+		 * (l'OSD arrive avec #37) ; aucun contrôle n'est livré en production.
 		 */
 		trackControls?: boolean;
 	} = $props();
@@ -539,26 +539,27 @@
 	{/if}
 
 	{#if trackControls && decision && item}
-		<!-- Déclencheur minimal de #35 : l'OSD complet est #37. -->
+		<!-- Déclencheur minimal de #35, uniquement activé par la route en DEV
+		     (l'OSD #37 le remplacera) : rien n'est livré en production. -->
 		<div class="track-test-controls" data-testid="track-test-controls">
 			<button
 				type="button"
 				class="track-test-button"
 				data-testid="track-audio-next"
-				aria-label={i18n.t('App.PlaybackAudioLabel')}
+				aria-label={i18n.t('App.AudioTrack')}
 				onclick={cycleAudio}
 			>
-				{i18n.t('App.PlaybackAudioLabel')}
+				{i18n.t('App.AudioTrack')}
 				<span data-testid="track-audio-index">{decision.audioIndex ?? '—'}</span>
 			</button>
 			<button
 				type="button"
 				class="track-test-button"
 				data-testid="track-subtitle-next"
-				aria-label={i18n.t('App.SubtitlesShort')}
+				aria-label={i18n.t('App.Subtitles')}
 				onclick={cycleSubtitle}
 			>
-				{i18n.t('App.SubtitlesShort')}
+				{i18n.t('App.Subtitles')}
 				<span data-testid="track-subtitle-index">{decision.subtitleIndex ?? '—'}</span>
 			</button>
 		</div>

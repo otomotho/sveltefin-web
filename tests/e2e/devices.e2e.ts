@@ -71,14 +71,9 @@ async function mockDevices(
 	const updates: DevicesMock['updates'] = [];
 	const deletes: string[][] = [];
 
-	await page.route('**/Devices**', (route) => {
+	await page.route(/\/Devices(\?.*)?$/, (route) => {
 		const request = route.request();
 		const url = new URL(request.url());
-		const path = url.pathname;
-
-		if (path === '/Devices/Options' && request.method() === 'POST') {
-			return route.fulfill({ status: 204 });
-		}
 
 		if (request.method() === 'DELETE') {
 			const ids = url.searchParams.getAll('id');
@@ -98,7 +93,7 @@ async function mockDevices(
 		});
 	});
 
-	await page.route('**/Devices/Options**', async (route) => {
+	await page.route(/\/Devices\/Options(\?.*)?$/, async (route) => {
 		const url = new URL(route.request().url());
 		const id = url.searchParams.get('id') ?? '';
 		const body = (await route.request().postDataJSON()) as { CustomName?: string };
@@ -186,13 +181,15 @@ test.describe('appareils — table du dashboard', () => {
 		await expect(page.getByRole('row', { name: /Salon/ })).toBeVisible();
 		await page.getByRole('button', { name: 'Filtrer' }).click();
 
-		await page.getByLabel('Appareil').fill('android');
+		await page
+			.getByRole('textbox', { name: "Nom de l'application", exact: true })
+			.fill('android');
 		await page.getByRole('button', { name: 'Appliquer' }).click();
 		await expect(page.getByRole('row', { name: /Téléphone de Bob/ })).toBeVisible();
 		await expect(page.getByRole('row', { name: /Salon/ })).toHaveCount(0);
 
-		await page.getByLabel('Appareil').fill('');
-		await page.getByLabel('Utilisateur').selectOption('Alice');
+		await page.getByRole('textbox', { name: "Nom de l'application", exact: true }).fill('');
+		await page.getByRole('combobox', { name: 'Utilisateur' }).selectOption('Alice');
 		await page.getByRole('button', { name: 'Appliquer' }).click();
 		await expect(page.getByRole('row', { name: /Salon/ })).toBeVisible();
 		await expect(page.getByRole('row', { name: /Téléphone de Bob/ })).toHaveCount(0);
@@ -211,6 +208,15 @@ test.describe('appareils — table du dashboard', () => {
 			await page.setViewportSize({ width, height: 844 });
 			await page.goto(`/web/?validation=${width}#/dashboard/devices`);
 			await expect(page.getByRole('row', { name: /Salon/ })).toBeVisible();
+
+			// La feuille de style de l'écran arrive avec le chunk dynamique : on
+			// attend qu'elle soit appliquée avant de mesurer les débordements.
+			await page.waitForFunction(() => {
+				const sheet = [...document.styleSheets].find((entry) =>
+					entry.href?.includes('DevicesPage')
+				);
+				return Boolean(sheet && sheet.cssRules.length > 0);
+			});
 
 			const overflow = await page.evaluate(
 				() => document.documentElement.scrollWidth - document.documentElement.clientWidth

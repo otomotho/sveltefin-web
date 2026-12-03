@@ -689,9 +689,9 @@
 
 	table {
 		width: 100%;
-		min-width: 860px;
+		min-width: 0;
 		border-collapse: collapse;
-		table-layout: fixed;
+		table-layout: auto;
 		font-size: var(--font-size-14);
 	}
 
@@ -724,32 +724,36 @@
 	}
 
 	.col-date {
-		width: 180px;
+		width: 150px;
 	}
 
 	.col-name {
-		width: 240px;
+		width: 205px;
 	}
 
 	.col-app {
-		width: 200px;
+		width: 150px;
 	}
 
 	.col-user {
-		width: 160px;
+		width: 105px;
 	}
 
 	.col-actions {
-		width: 100px;
+		width: 120px;
 		text-align: end;
 	}
 
 	td.col-date,
-	td.col-app,
 	td.col-user {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+
+	td.col-name,
+	td.col-app {
+		overflow-wrap: anywhere;
 	}
 
 	.device-name {
@@ -935,7 +939,7 @@
 
 		td {
 			display: grid;
-			grid-template-columns: 96px minmax(0, 1fr);
+			grid-template-columns: 112px minmax(0, 1fr);
 			gap: var(--space-8);
 			padding: 0;
 			overflow: visible;

@@ -330,7 +330,18 @@ describe('store QuickConnect — succès et refus', () => {
 });
 
 describe('store QuickConnect — annulation au démontage', () => {
-	it('dispose vide le timer et interrompt la requête en cours', async () => {
+	it('dispose annule le poll planifié', async () => {
+		const { api } = fakeClient();
+		const { store, scheduler } = createStore(api);
+		await store.start();
+		expect(scheduler.pending).toBe(1);
+
+		store.dispose();
+
+		expect(scheduler.pending).toBe(0);
+	});
+
+	it('dispose interrompt la requête en cours', async () => {
 		let signal: AbortSignal | undefined;
 		const { api } = fakeClient();
 		const scheduler = new ManualScheduler();

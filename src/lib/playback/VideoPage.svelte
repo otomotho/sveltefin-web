@@ -38,9 +38,13 @@
 		adjustSubtitleOffset,
 		clampSubtitleOffset,
 		nextSubtitleTextSize,
+		createSyncPlayTransport,
+		SyncPlayMachine,
+		TICKS_PER_MILLISECOND,
 		type DeclaredCapabilities,
 		type PlaybackDecision,
 		type PlaybackReportingConfig,
+		type SyncPlayPlayer,
 		type TrackSelection
 	} from '#lib/playback/index.js';
 	import { getPlaybackSession } from './playback-session.svelte.js';
@@ -62,6 +66,7 @@
 	import HlsPlayer from './HlsPlayer.svelte';
 	import PlayAccessDenied from './PlayAccessDenied.svelte';
 	import PlayerOsd from './PlayerOsd.svelte';
+	import SyncPlayMenu from './SyncPlayMenu.svelte';
 	import StillWatchingDialog from './StillWatchingDialog.svelte';
 	import { StillWatchingSession } from './still-watching.js';
 
@@ -158,6 +163,9 @@
 
 	/** Élément média exposé par le lecteur monté, piloté par l'OSD (#37). */
 	let mediaElement = $state<HTMLMediaElement | null>(null);
+	/** Session SyncPlay de la page (#41), `null` sans client API. */
+	let syncPlay = $state<SyncPlayMachine | null>(null);
+	let syncPlayOpen = $state(false);
 	/** Conteneur du lecteur : cible du plein écran et des gestes. */
 	let playerShell = $state<HTMLElement | null>(null);
 	/** Épisode suivant résolu à l'avance, pour le bouton « suivant » de l'OSD. */
@@ -763,8 +771,69 @@
 		};
 	});
 
+	/**
+	 * Pont lecteur de SyncPlay (#41) : les commandes du groupe agissent sur le
+	 * `<video>` courant, et les actions locales sont remontées au groupe.
+	 */
+	$effect(() => {
+		const machine = syncPlay;
+		const media = mediaElement;
+		if (!machine || !media) return;
+
+		const onPlay = (): void => machine.notifyLocalCommand('Unpause');
+		const onPause = (): void => machine.notifyLocalCommand('Pause');
+		const onSeeked = (): void =>
+			machine.notifyLocalCommand(
+				'Seek',
+				Math.round(media.currentTime * TICKS_PER_MILLISECOND)
+			);
+		const onTimeUpdate = (): void =>
+			machine.noteTimeUpdate(Math.round(media.currentTime * TICKS_PER_MILLISECOND));
+
+		media.addEventListener('play', onPlay);
+		media.addEventListener('pause', onPause);
+		media.addEventListener('seeked', onSeeked);
+		media.addEventListener('timeupdate', onTimeUpdate);
+
+		return () => {
+			media.removeEventListener('play', onPlay);
+			media.removeEventListener('pause', onPause);
+			media.removeEventListener('seeked', onSeeked);
+			media.removeEventListener('timeupdate', onTimeUpdate);
+		};
+	});
+
 	onMount(() => {
 		void load();
+
+		const client = resolvedClient;
+		if (!client) return;
+
+		const player: SyncPlayPlayer = {
+			pause: () => mediaElement?.pause(),
+			unpause: () => {
+				void mediaElement?.play().catch(() => undefined);
+			},
+			seek: (positionTicks) => {
+				if (mediaElement) mediaElement.currentTime = positionTicks / TICKS_PER_MILLISECOND;
+			},
+			next: () => startNextEpisode(),
+			stop: () => closePlayer(),
+			getPositionTicks: () =>
+				Math.round((mediaElement?.currentTime ?? 0) * TICKS_PER_MILLISECOND),
+			isPlaying: () => Boolean(mediaElement && !mediaElement.paused && !mediaElement.ended)
+		};
+
+		const machine = new SyncPlayMachine({
+			transport: createSyncPlayTransport(client),
+			player
+		});
+		syncPlay = machine;
+
+		return () => {
+			machine.dispose();
+			syncPlay = null;
+		};
 	});
 
 	onDestroy(() => {
@@ -866,6 +935,23 @@
 					onClose={closePlayer}
 				/>
 			{/if}
+
+			{#if syncPlay}
+				<button
+					type="button"
+					class="syncplay-toggle"
+					data-testid="syncplay-toggle"
+					aria-expanded={syncPlayOpen}
+					onclick={() => (syncPlayOpen = !syncPlayOpen)}
+				>
+					{i18n.t('App.SyncPlayOpen')}
+				</button>
+				<SyncPlayMenu
+					machine={syncPlay}
+					open={syncPlayOpen}
+					onClose={() => (syncPlayOpen = false)}
+				/>
+			{/if}
 		</div>
 	{/if}
 
@@ -955,6 +1041,26 @@
 	}
 
 	.track-test-button:focus-visible {
+		outline: 3px solid var(--color-accent);
+		outline-offset: 2px;
+	}
+
+	.syncplay-toggle {
+		position: absolute;
+		top: calc(var(--space-16) + var(--safe-area-top));
+		right: var(--space-16);
+		z-index: 20;
+		min-height: var(--control-min);
+		padding: var(--space-8) var(--space-12);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-sm);
+		background: var(--color-surface-raised);
+		color: var(--color-text);
+		font-size: var(--font-size-14);
+		cursor: pointer;
+	}
+
+	.syncplay-toggle:focus-visible {
 		outline: 3px solid var(--color-accent);
 		outline-offset: 2px;
 	}

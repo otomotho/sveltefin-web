@@ -67,13 +67,25 @@ Même paquet et même version que la référence (`package.json` de `jellyfin-we
 - expose `setTimeOffset` pour le décalage à chaud et `dispose` à chaque changement de
   piste/démontage.
 
-Le worker, son wasm, le worker legacy et `default.woff2` sont copiés dans
-`build/libass/` par un plugin Vite (`libassStaticAssets` / `libassDevAssets`), comme
-`pdfjs` dans l'ADR-0007. Le `COPYRIGHT` du paquet est distribué avec les binaires.
-libass insère son conteneur de canvas **après** la vidéo dans le DOM ; le composant
-force `position: absolute; inset: 0` sur `.libassjs-canvas-parent` (surcharge
-`!important` du style inline posé au resize) pour qu'il se superpose à la vidéo au lieu
-d'atterrir à sa droite dans le conteneur flex.
+Le worker, son wasm et `default.woff2` sont copiés dans `build/libass/` par un plugin
+Vite (`libassStaticAssets` / `libassDevAssets`), comme `pdfjs` dans l'ADR-0007. Le
+`COPYRIGHT` du paquet est distribué avec les binaires.
+
+**Ils sont servis en `.txt`**, pas sous leur extension d'origine : quand le build remplace
+le client de Jellyfin (`JELLYFIN_WEB_DIR=/web`), le serveur ne sert pas `.wasm` (et
+selon la version `.woff2`) depuis `/web` — mesuré par la porte `qa/dropin/run.sh`. Le
+composant crée un wrapper de worker (`src/lib/playback/libass-worker.ts`) qui télécharge
+le texte du worker et le wasm `.txt`, fournit le binaire à Emscripten via
+`Module.wasmBinary` (donc aucun `fetch` relatif à l'URL du worker), puis `importScripts`
+le worker depuis un blob JavaScript. Les messages `worker-init` reçus pendant le
+téléchargement sont mis en file et rejoués après l'import, sinon le worker perd son
+initialisation. Les assets `.txt` répondent 200 en `text/plain` dans Jellyfin comme dans
+Ferrofin, et restent servis tels quels par le serveur statique local.
+
+libass insère son conteneur de canvas **après** la vidéo dans le DOM ; le composant force
+`position: absolute; inset: 0` sur `.libassjs-canvas-parent` (surcharge `!important` du
+style inline posé au resize) pour qu'il se superpose à la vidéo au lieu d'atterrir à sa
+droite dans le conteneur flex.
 `fallbackFont` pointe explicitement sur `libass/default.woff2` pour ne pas dépendre de la
 racine du site.
 

@@ -58,6 +58,8 @@ function contentType(path: string): string {
 			return 'font/ttf';
 		case '.woff2':
 			return 'font/woff2';
+		case '.txt':
+			return 'text/plain; charset=utf-8';
 		case '.icc':
 			return 'application/octet-stream';
 		case '.wasm':
@@ -124,25 +126,15 @@ function libassAssets(): StaticAsset[] {
 	return [
 		{
 			source: join(LIBASS_ROOT, 'subtitles-octopus-worker.js'),
-			target: 'libass/subtitles-octopus-worker.js'
-		},
-		{
-			source: join(LIBASS_ROOT, 'subtitles-octopus-worker-legacy.js'),
-			target: 'libass/subtitles-octopus-worker-legacy.js'
+			target: 'libass/subtitles-octopus-worker.js.txt'
 		},
 		{
 			source: join(LIBASS_ROOT, 'subtitles-octopus-worker.wasm'),
-			target: 'libass/subtitles-octopus-worker.wasm'
-		},
-		{
-			// Le paquet ne publie que le wasm moderne ; le worker legacy le cherche
-			// sous ce nom. On duplique le binaire pour éviter un 404 de repli.
-			source: join(LIBASS_ROOT, 'subtitles-octopus-worker.wasm'),
-			target: 'libass/subtitles-octopus-worker-legacy.wasm'
+			target: 'libass/subtitles-octopus-worker.wasm.txt'
 		},
 		{
 			source: join(LIBASS_ROOT, 'default.woff2'),
-			target: 'libass/default.woff2'
+			target: 'libass/default.woff2.txt'
 		},
 		{
 			source: join(LIBASS_ROOT, 'COPYRIGHT'),

@@ -7,6 +7,11 @@ import {
 	type AssRendererOptions,
 	type LibassModule
 } from '../../src/lib/playback/ass.js';
+import {
+	createLibassWorkerUrl,
+	libassWorkerSource,
+	releaseLibassWorkerUrl
+} from '../../src/lib/playback/libass-worker.js';
 
 const ASS = readFileSync(
 	fileURLToPath(new URL('../fixtures/subtitles/harbor-lights.fr.ass', import.meta.url)),
@@ -131,5 +136,33 @@ describe('rendu ASS via libass-wasm', () => {
 		expect(result.handle).toBeNull();
 		expect(result.error).toBeInstanceOf(Error);
 		expect(result.fallbackCues).toHaveLength(2);
+	});
+});
+
+
+describe('worker libass servi par Jellyfin', () => {
+	it('construit un wrapper qui charge le worker .txt et fournit le wasm', () => {
+		const source = libassWorkerSource(
+			'/web/libass/subtitles-octopus-worker.js.txt',
+			'/web/libass/subtitles-octopus-worker.wasm.txt'
+		);
+
+		expect(source).toContain('/web/libass/subtitles-octopus-worker.js.txt');
+		expect(source).toContain('/web/libass/subtitles-octopus-worker.wasm.txt');
+		expect(source).toContain('wasmBinary');
+		expect(source).toContain('importScripts');
+		expect(source).toContain("credentials: 'same-origin'");
+	});
+
+	it('crée et libère une URL blob quand le runtime le permet', () => {
+		const url = createLibassWorkerUrl('/web/worker.txt', '/web/worker.wasm.txt');
+		if (url === null) {
+			// Runtime sans Blob/URL.createObjectURL : le repli texte reste possible.
+			expect(url).toBeNull();
+			return;
+		}
+
+		expect(url.startsWith('blob:')).toBe(true);
+		releaseLibassWorkerUrl(url);
 	});
 });

@@ -16,6 +16,7 @@
 		type AssRendererOptions,
 		type AssRendererResult
 	} from './ass.js';
+	import { createLibassWorkerUrl, releaseLibassWorkerUrl } from './libass-worker.js';
 	import type { MediaSourceWithReasons } from './decision.js';
 	import {
 		SUBTITLE_OFFSET_STEP_SECONDS,
@@ -310,26 +311,42 @@
 			if (generation !== loadGeneration) return;
 
 			if (kind === 'ass') {
+				const workerSourceUrl = libassAsset('subtitles-octopus-worker.js.txt');
+				const wasmUrl = libassAsset('subtitles-octopus-worker.wasm.txt');
+				const workerBlobUrl = createLibassWorkerUrl(workerSourceUrl, wasmUrl);
+				const workerUrl = workerBlobUrl ?? workerSourceUrl;
+
 				const result = await loadAss({
 					video: element as HTMLVideoElement,
 					content,
 					fonts,
-					workerUrl: libassAsset('subtitles-octopus-worker.js'),
-					legacyWorkerUrl: libassAsset('subtitles-octopus-worker-legacy.js'),
-					fallbackFont: libassAsset('default.woff2'),
+					workerUrl,
+					legacyWorkerUrl: workerUrl,
+					fallbackFont: libassAsset('default.woff2.txt'),
 					timeOffset: initialOffset,
 					targetFps
 				});
 
 				if (generation !== loadGeneration) {
 					result.handle?.dispose();
+					releaseLibassWorkerUrl(workerBlobUrl);
 					return;
 				}
 
 				if (result.handle) {
-					currentAss = result.handle;
+					const handle = result.handle;
+					currentAss = {
+						setTimeOffset(value: number) {
+							handle.setTimeOffset(value);
+						},
+						dispose() {
+							handle.dispose();
+							releaseLibassWorkerUrl(workerBlobUrl);
+						}
+					};
 					status = 'ready';
 				} else {
+					releaseLibassWorkerUrl(workerBlobUrl);
 					cues = result.fallbackCues?.length ? [...result.fallbackCues] : parseAssCues(content);
 					status = 'fallback';
 				}

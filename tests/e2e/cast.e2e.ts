@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
 import { DEMO_SERVER_ID } from '../fixtures/api';
+import { validateRenderedDocument, messagesOf } from '../helpers/html';
 import { signInWithFixture } from './session';
 import { DIRECT_ITEM_ID, mockVideoRoutes } from './video';
 
@@ -280,6 +281,13 @@ test('le SDK Google n’est demandé qu’à l’ouverture du menu Cast', async 
 
 	await openCastMenu(page);
 	await expect(page.getByTestId('cast-device')).toBeVisible();
+
+	// Le DOM rendu du menu Cast passe html-validate (zéro erreur console exigée plus bas).
+	const panel = await page
+		.getByTestId('cast-menu')
+		.evaluate((element) => element.outerHTML);
+	const report = await validateRenderedDocument(panel);
+	expect(messagesOf(report)).toEqual([]);
 
 	const sdkRequests = log.requests.filter((url) => url === CAST_SDK_URL);
 	expect(sdkRequests).toHaveLength(1);

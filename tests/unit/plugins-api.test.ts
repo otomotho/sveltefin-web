@@ -185,7 +185,7 @@ describe('client API — plugins et paquets', () => {
 
 	it('liste les pages de configuration', async () => {
 		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/Plugins/ConfigurationPages`, () =>
+			http.get(`${JELLYFIN_ORIGIN}/web/ConfigurationPages`, () =>
 				HttpResponse.json([{ Name: 'AudioDbPage', PluginId: PLUGIN_ID }])
 			)
 		);
@@ -194,6 +194,6 @@ describe('client API — plugins et paquets', () => {
 		const pages = await client.getConfigurationPages();
 
 		expect(pages).toHaveLength(1);
-		expect(traces[0].path).toBe('/Plugins/ConfigurationPages');
+		expect(traces[0].path).toBe('/web/ConfigurationPages');
 	});
 });

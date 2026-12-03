@@ -31,7 +31,7 @@ function serve(state: State): void {
 	server.use(
 		http.get(`${JELLYFIN_ORIGIN}/Plugins`, () => HttpResponse.json(state.plugins)),
 		http.get(`${JELLYFIN_ORIGIN}/Packages`, () => HttpResponse.json(state.packages)),
-		http.get(`${JELLYFIN_ORIGIN}/Plugins/ConfigurationPages`, () =>
+		http.get(`${JELLYFIN_ORIGIN}/web/ConfigurationPages`, () =>
 			HttpResponse.json([{ Name: 'AudioDbPage', PluginId: PLUGIN_ID }])
 		),
 		http.get(`${JELLYFIN_ORIGIN}/Repositories`, () => HttpResponse.json(state.repositories)),

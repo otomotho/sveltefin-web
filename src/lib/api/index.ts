@@ -44,6 +44,7 @@ export type {
 	CodecProfile,
 	CodecType,
 	CollectionType,
+	ConfigurationPageInfo,
 	ContainerProfile,
 	CountryInfo,
 	CultureDto,
@@ -59,6 +60,7 @@ export type {
 	ItemSortBy,
 	LibraryOptions,
 	LocalizationOption,
+	PackageInfo,
 	MediaProtocol,
 	MediaSourceInfo,
 	MediaStream,
@@ -76,10 +78,12 @@ export type {
 	PlaybackStartInfo,
 	PlaybackStopInfo,
 	PlayMethod,
+	PluginInfo,
 	ProfileCondition,
 	QueryFilters,
 	QueryFiltersLegacy,
 	ReadyRequestDto,
+	RepositoryInfo,
 	SendCommand,
 	SeriesStatus,
 	ServerConfiguration,
@@ -97,6 +101,7 @@ export type {
 	UserDto,
 	UserItemDataDto,
 	UtcTimeResponse,
+	VersionInfo,
 	VideoType,
 	VirtualFolderInfo,
 	XbmcMetadataOptions
@@ -108,6 +113,13 @@ export {
 	TaskState,
 	TaskTriggerInfoType
 } from '@jellyfin/sdk/lib/generated-client/models';
+/** Statut de chargement d'un plugin (`Active`, `Restart`, `Disabled`…). */
+export { PluginStatus } from '@jellyfin/sdk/lib/generated-client/models/plugin-status';
+export type {
+	PluginApiGetConfigurationPagesRequest,
+	PluginApiGetPackageInfoRequest,
+	PluginApiInstallPackageRequest
+} from '@jellyfin/sdk/lib/generated-client/api/plugin-api';
 export type {
 	LibraryApiGetItemRequest,
 	LibraryApiGetItemsRequest,

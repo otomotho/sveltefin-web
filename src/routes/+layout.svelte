@@ -7,6 +7,7 @@
 	import ConnectionRequired from '#lib/layout/ConnectionRequired.svelte';
 	import { getInputService } from '#lib/input/index.js';
 	import AudioEngine from '#lib/playback/AudioEngine.svelte';
+	import Screensaver from '#lib/playback/Screensaver.svelte';
 	import { guardAccessForHash } from '#lib/session/access.js';
 	import { setConnectionStore } from '#lib/session/connection.svelte.js';
 	import { getSessionStore } from '#lib/session/session.svelte.js';
@@ -73,3 +74,6 @@
 		<AudioEngine />
 	</ConnectionRequired>
 </AppShell>
+
+<!-- Écran de veille global (#42) : au-dessus de tout, y compris la garde. -->
+<Screensaver />

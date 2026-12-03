@@ -35,8 +35,18 @@ function fakeWindow() {
 
 describe('suivi d’inactivité', () => {
 	it('écoute souris, clavier et tactile (réveil à toute entrée)', () => {
-		for (const event of ['pointermove', 'pointerdown', 'mousemove', 'mousedown', 'keydown', 'touchstart', 'touchmove', 'wheel']) {
-			expect(IDLE_EVENTS).toContain(event);
+		const events: readonly string[] = [
+			'pointermove',
+			'pointerdown',
+			'mousemove',
+			'mousedown',
+			'keydown',
+			'touchstart',
+			'touchmove',
+			'wheel'
+		];
+		for (const event of events) {
+			expect(IDLE_EVENTS as readonly string[]).toContain(event);
 		}
 	});
 

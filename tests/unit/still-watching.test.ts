@@ -135,22 +135,22 @@ describe('still-watching — décision', () => {
 		for (let index = 0; index < 3; index += 1) {
 			session.evaluate({
 				...episode(`e${index}`),
-				option: 'short',
+				option: 'default',
 				now: index * 30 * 60_000,
 				idleMs: 0
 			});
 		}
 
 		expect(
-			session.evaluate({ ...episode('e3'), option: 'short', now: HOUR, idleMs: 0 })
+			session.evaluate({ ...episode('e3'), option: 'default', now: 1.5 * HOUR, idleMs: 0 })
 		).toBe('prompt');
 
-		session.continueAfterPrompt('e3', HOUR);
+		session.continueAfterPrompt('e3', 1.5 * HOUR);
 		expect(session.playedCount).toBe(1);
 
-		// Même instant, même item : la session a repris, aucun double dialogue.
+		// Même instant : la session a repris, aucun double dialogue.
 		expect(
-			session.evaluate({ ...episode('e4'), option: 'short', now: HOUR, idleMs: 0 })
+			session.evaluate({ ...episode('e4'), option: 'default', now: 1.5 * HOUR, idleMs: 0 })
 		).toBe('play');
 	});
 
@@ -160,14 +160,14 @@ describe('still-watching — décision', () => {
 		for (let index = 0; index < 3; index += 1) {
 			session.evaluate({
 				...episode(`e${index}`),
-				option: 'short',
+				option: 'default',
 				now: index * 30 * 60_000,
 				idleMs: 0
 			});
 		}
 
 		expect(
-			session.evaluate({ ...episode('e3'), option: 'short', now: HOUR, idleMs: 0 })
+			session.evaluate({ ...episode('e3'), option: 'default', now: 1.5 * HOUR, idleMs: 0 })
 		).toBe('prompt');
 		session.stop();
 		expect(session.playedCount).toBe(3);
@@ -176,7 +176,7 @@ describe('still-watching — décision', () => {
 		session.reset(2 * HOUR);
 		expect(session.playedCount).toBe(0);
 		expect(
-			session.evaluate({ ...episode('e9'), option: 'short', now: 2 * HOUR, idleMs: 0 })
+			session.evaluate({ ...episode('e9'), option: 'default', now: 2 * HOUR, idleMs: 0 })
 		).toBe('play');
 	});
 });

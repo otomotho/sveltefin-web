@@ -10,16 +10,14 @@ import {
 } from '../../src/lib/session/play-access.js';
 
 const RATINGS = [
-	{ Name: 'G', RatingScore: { Value: 1 } },
-	{ Name: 'PG-13', RatingScore: { Value: 13 } },
-	{ Name: 'R', RatingScore: { Value: 17 } },
-	{ Name: 'TV-MA', RatingScore: { Value: 18 } }
+	{ Name: 'G', RatingScore: { score: 1 } },
+	{ Name: 'PG-13', RatingScore: { score: 13 } },
+	{ Name: 'R', RatingScore: { score: 17 } },
+	{ Name: 'TV-MA', RatingScore: { score: 18 } }
 ];
 
-function user(policy: Partial<UserDto['Policy']> = {}): UserDto {
+function user(policy: Partial<UserDto['Policy']> = {}): Pick<UserDto, 'Policy'> {
 	return {
-		Id: 'user-1',
-		Name: 'child',
 		Policy: {
 			EnableMediaPlayback: true,
 			EnableAllFolders: true,
@@ -29,7 +27,7 @@ function user(policy: Partial<UserDto['Policy']> = {}): UserDto {
 			AllowedTags: [],
 			BlockUnratedItems: [],
 			...policy
-		}
+		} as UserDto['Policy']
 	};
 }
 

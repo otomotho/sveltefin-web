@@ -32,6 +32,9 @@ function manualScheduler(start = 0) {
 		get current(): number {
 			return now;
 		},
+		now(): number {
+			return now;
+		},
 		advance(ms: number): void {
 			now += ms;
 		},

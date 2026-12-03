@@ -5,7 +5,9 @@
 		ApiRequestError,
 		createJellyfinApiClient,
 		type BaseItemDto,
-		type JellyfinApiClient
+		type JellyfinApiClient,
+		type ParentalRating,
+		type UserDto
 	} from '#lib/api/index.js';
 	import {
 		defaultStorage,
@@ -15,6 +17,7 @@
 		type StorageLike
 	} from '#lib/connection/index.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
+	import { getIdleTracker } from '#lib/input/idle.js';
 	import {
 		PlaybackNegotiationError,
 		PlaybackReporter,
@@ -49,6 +52,7 @@
 		type SubtitleAppearance
 	} from '#lib/prefs/index.js';
 	import type { PlaybackRequest } from '#lib/music/playback.js';
+	import { evaluatePlayAccess } from '#lib/session/play-access.js';
 	import { DEVICE_NAME } from '#lib/session/device.js';
 	import { getSessionStore } from '#lib/session/session.svelte.js';
 	import ErrorState from '#lib/ui/states/ErrorState.svelte';
@@ -56,7 +60,10 @@
 
 	import DirectPlayer from './DirectPlayer.svelte';
 	import HlsPlayer from './HlsPlayer.svelte';
+	import PlayAccessDenied from './PlayAccessDenied.svelte';
 	import PlayerOsd from './PlayerOsd.svelte';
+	import StillWatchingDialog from './StillWatchingDialog.svelte';
+	import { StillWatchingSession } from './still-watching.js';
 
 	let {
 		itemId,
@@ -137,7 +144,7 @@
 		};
 	});
 
-	type PageStatus = 'idle' | 'loading' | 'ready' | 'stopped' | 'error';
+	type PageStatus = 'idle' | 'loading' | 'ready' | 'stopped' | 'denied' | 'error';
 
 	let status = $state<PageStatus>('idle');
 	/** Vrai quand l'audio a interrompu la page : la négociation ne monte plus. */
@@ -181,6 +188,19 @@
 	 */
 	let currentReporter = $state.raw<PlaybackReporter | null>(null);
 	let reporterItemId: string | null = null;
+
+	/** « Vous regardez toujours ? » (#42) : une session par montage de page. */
+	const stillWatching = new StillWatchingSession();
+	let stillWatchingOpen = $state(false);
+	let stillWatchingItemId: string | null = null;
+
+	/**
+	 * Politique de l'utilisateur et barème de notes, chargés une fois par page.
+	 * `undefined` = pas encore demandé ; `null` = serveur sans politique lisible
+	 * (on laisse alors le serveur trancher à la négociation).
+	 */
+	let currentPolicy: UserDto['Policy'] | null | undefined = undefined;
+	let parentalRatings: readonly ParentalRating[] | null = null;
 
 	const errorMessage = $derived(
 		error instanceof PlaybackNegotiationError ? error.message : undefined
@@ -280,6 +300,31 @@
 		else window.location.hash = '#/home';
 	}
 
+	/** « Continuer » : la session repart de zéro et la lecture reprend. */
+	function continueStillWatching(): void {
+		const id = stillWatchingItemId;
+		stillWatchingOpen = false;
+		stillWatchingItemId = null;
+		stillWatching.continueAfterPrompt(id, Date.now());
+		void load();
+	}
+
+	/**
+	 * « Arrêter » : aucun épisode suivant n'est négocié, la lecture est close
+	 * proprement (`Stopped` idempotent) et la page revient d'où elle vient.
+	 */
+	function stopStillWatching(): void {
+		stillWatchingOpen = false;
+		stillWatchingItemId = null;
+		stillWatching.stop();
+
+		const reporter = currentReporter;
+		const position = reporter?.positionTicks ?? initialPositionTicks;
+		status = 'stopped';
+		if (reporter) void reporter.stop(position);
+		closePlayer();
+	}
+
 	async function resolveBitrate(client: JellyfinApiClient): Promise<number> {
 		if (maxStreamingBitrate !== undefined) return maxStreamingBitrate;
 
@@ -351,6 +396,67 @@
 		});
 	}
 
+	/** Politique de `/Users/Me`, mémorisée pour la durée de la page. */
+	async function loadPolicy(client: JellyfinApiClient): Promise<UserDto['Policy'] | null> {
+		if (currentPolicy !== undefined) return currentPolicy;
+
+		const user = await client.getCurrentUser();
+		// La référence lit `User.Configuration` (sous-titres, enchaînement) sur
+		// l'utilisateur ; ces préférences `userConfig` ne vivent pas en localStorage.
+		prefsStore.hydrateUserConfiguration(
+			(user.Configuration ?? {}) as Readonly<Record<string, unknown>>
+		);
+		currentPolicy = user.Policy ?? null;
+		return currentPolicy;
+	}
+
+	/** Barème `Localization/ParentalRatings`, mémorisé (une requête par page). */
+	async function loadParentalRatings(client: JellyfinApiClient): Promise<readonly ParentalRating[]> {
+		if (parentalRatings !== null) return parentalRatings;
+
+		parentalRatings = await client.getParentalRatings();
+		return parentalRatings;
+	}
+
+	/**
+	 * Contrôle d'accès (#42) : la politique utilisateur est évaluée avant toute
+	 * négociation. Un item interdit rend `false` et la page n'affiche que le
+	 * refus de la référence — aucun `<video>` n'est monté.
+	 */
+	async function isPlaybackAllowed(
+		client: JellyfinApiClient,
+		loadedItem: BaseItemDto,
+		userId: string
+	): Promise<boolean> {
+		try {
+			const policy = await loadPolicy(client);
+			if (!policy) return true;
+
+			const itemKey = loadedItem.Id ?? activeItemId;
+			const [ancestors, ratings] = await Promise.all([
+				policy.EnableAllFolders === false
+					? client.getItemAncestors(itemKey, userId).catch(() => null)
+					: Promise.resolve(null),
+				typeof policy.MaxParentalRating === 'number'
+					? loadParentalRatings(client).catch(() => null)
+					: Promise.resolve(null)
+			]);
+
+			return (
+				evaluatePlayAccess({
+					user: { Policy: policy },
+					item: loadedItem,
+					ancestors,
+					parentalRatings: ratings
+				}) === null
+			);
+		} catch {
+			// Politique illisible : ne pas bloquer sur une panne réseau, le serveur
+			// appliquera ses propres règles à la lecture.
+			return true;
+		}
+	}
+
 	async function load(): Promise<void> {
 		status = 'loading';
 		preempted = false;
@@ -372,6 +478,28 @@
 			const loadedItem = await client.getItem(activeItemId, { userId });
 			item = loadedItem;
 			const loadedItemId = loadedItem.Id ?? activeItemId;
+
+			// Refus de la politique utilisateur avant toute négociation (#42).
+			if (!(await isPlaybackAllowed(client, loadedItem, userId))) {
+				status = 'denied';
+				return;
+			}
+
+			// Still-watching intercepte avant la lecture de chaque épisode (#42).
+			// La décision peut suspendre le chargement : le dialogue rend la main
+			// via `continueStillWatching` / `stopStillWatching`.
+			const verdict = stillWatching.evaluate({
+				itemId: loadedItemId,
+				itemType: loadedItem.Type,
+				option: prefsStore.get(prefs.stillWatchingPrompt),
+				now: Date.now(),
+				idleMs: getIdleTracker().idleMs()
+			});
+			if (verdict === 'prompt') {
+				stillWatchingItemId = loadedItemId;
+				stillWatchingOpen = true;
+				return;
+			}
 
 			// L'épisode suivant est résolu en parallèle de la négociation : le
 			// bouton de l'OSD n'attend pas la fin de lecture (#36/#37). La
@@ -607,11 +735,40 @@
 	// une musique lancée pendant la négociation doit pouvoir l'arrêter.
 	$effect(() => getPlaybackSession().register('video', () => stopForAudio()));
 
+	// L'écran de veille (#42) a besoin de savoir si une vidéo joue réellement :
+	// `isPlayingVideo() && !paused()` dans la référence (screensavermanager.js:129).
+	$effect(() => {
+		const media = mediaElement;
+		const session = getPlaybackSession();
+		if (!media) {
+			session.setVideoPlaying(false);
+			return;
+		}
+
+		const sync = (): void => session.setVideoPlaying(!media.paused && !media.ended);
+		media.addEventListener('play', sync);
+		media.addEventListener('playing', sync);
+		media.addEventListener('pause', sync);
+		media.addEventListener('ended', sync);
+		media.addEventListener('emptied', sync);
+		sync();
+
+		return () => {
+			media.removeEventListener('play', sync);
+			media.removeEventListener('playing', sync);
+			media.removeEventListener('pause', sync);
+			media.removeEventListener('ended', sync);
+			media.removeEventListener('emptied', sync);
+			session.setVideoPlaying(false);
+		};
+	});
+
 	onMount(() => {
 		void load();
 	});
 
 	onDestroy(() => {
+		getPlaybackSession().setVideoPlaying(false);
 		getPlaybackSession().release('video');
 
 		const reporter = currentReporter;
@@ -624,10 +781,12 @@
 </script>
 
 <div class="video-page" data-testid="video-page" data-status={status}>
-	{#if status === 'idle' || status === 'loading'}
+	{#if (status === 'idle' || status === 'loading') && !stillWatchingOpen}
 		<div class="state-block">
 			<Loading />
 		</div>
+	{:else if status === 'denied'}
+		<PlayAccessDenied onBack={closePlayer} />
 	{:else if status === 'error'}
 		<div class="state-block">
 			<ErrorState
@@ -709,6 +868,12 @@
 			{/if}
 		</div>
 	{/if}
+
+	<StillWatchingDialog
+		open={stillWatchingOpen}
+		onContinue={continueStillWatching}
+		onStop={stopStillWatching}
+	/>
 
 	{#if trackControls && decision && item}
 		<!-- Déclencheur minimal de #35, uniquement activé par la route en DEV

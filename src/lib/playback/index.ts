@@ -195,6 +195,36 @@ export {
 	type PlayerOsdOptions
 } from './osd.svelte.js';
 
+export {
+	REFERENCE_SCREENSAVER_TIME_SECONDS,
+	SCREENSAVER_PLUGIN_IDS,
+	SCREENSAVER_POLL_MS,
+	backdropSlides,
+	pickScreensaverPlugin,
+	screensaverDelayMs,
+	shouldShowScreensaver,
+	type BackdropSlide,
+	type ScreensaverDecision,
+	type ScreensaverVariant
+} from './screensaver.js';
+
+export {
+	ScreensaverController,
+	defaultScreensaverScheduler,
+	type ScreensaverControllerOptions,
+	type ScreensaverScheduler
+} from './screensaver.svelte.js';
+
+export {
+	MILLISECONDS_PER_HOUR,
+	STILL_WATCHING_CONFIGURATION,
+	StillWatchingSession,
+	type StillWatchingInfo,
+	type StillWatchingInput,
+	type StillWatchingOption,
+	type StillWatchingVerdict
+} from './still-watching.js';
+
 export type {
 	PlaybackProgressReport,
 	PlaybackStartInfo,

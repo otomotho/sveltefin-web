@@ -59,6 +59,7 @@ export type {
 	MediaStreamProtocol,
 	MediaType,
 	NameValuePair,
+	ParentalRating,
 	PersonKind,
 	PlaybackErrorCode,
 	PlaybackInfoDto,

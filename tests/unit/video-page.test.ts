@@ -5,8 +5,9 @@ import { http, HttpResponse } from 'msw';
 import { createJellyfinApiClient, type BaseItemDto } from '../../src/lib/api/index.js';
 import VideoPage from '../../src/lib/playback/VideoPage.svelte';
 import { createPrefsStore, prefs, type PrefsStore } from '../../src/lib/prefs/index.js';
+import { userResponse } from '../fixtures/api/index.js';
 import { createReferenceCapabilities } from '../fixtures/playback/capabilities.js';
-import { JELLYFIN_ORIGIN, server, setupJellyfinApi } from '../helpers/msw';
+import { JELLYFIN_ORIGIN, jellyfinHandlers, server, setupJellyfinApi } from '../helpers/msw';
 import { memoryStorage } from '../helpers/memory-storage';
 import { renderWithProviders } from '../helpers/render';
 
@@ -386,6 +387,12 @@ describe('page vidéo — reprise et reporting (#36)', () => {
 
 	it('n’enchaîne pas quand la préférence EnableNextEpisodeAutoPlay est fausse', async () => {
 		const recorded = useApi({ item: EPISODE_1, episodes: [EPISODE_1, EPISODE_2] });
+		server.use(
+			jellyfinHandlers.currentUser({
+				...userResponse,
+				Configuration: { ...userResponse.Configuration, EnableNextEpisodeAutoPlay: false }
+			})
+		);
 		const prefsStore = createPrefsStore({ storage: memoryStorage(), userId: USER_ID });
 		const view = await renderPageWithPrefs(prefsStore, { itemId: 'episode-1' });
 		const video = (await view.findByTestId('direct-media')) as HTMLVideoElement;
@@ -616,6 +623,17 @@ describe('page vidéo — changement de piste (#35)', () => {
 	it('sous-titre externe : aucun redémarrage du flux, aucun PlaybackInfo', async () => {
 		const recorded = useApi({ item: TRACKS_ITEM, playbackInfo: tracksResponse() });
 		server.use(
+			// Pas de piste initiale : un clic doit activer le SRT externe (3). Sans
+			// cette configuration vide, l'hydratation `Smart` sélectionnerait déjà 3.
+			jellyfinHandlers.currentUser({
+				...userResponse,
+				Configuration: {
+					...userResponse.Configuration,
+					SubtitleMode: 'None',
+					SubtitleLanguagePreference: '',
+					AudioLanguagePreference: ''
+				}
+			}),
 			http.get(
 				`${JELLYFIN_ORIGIN}/Videos/${TRACKS_ITEM_ID}/ms-tracks/Subtitles/3/Stream.vtt`,
 				() => HttpResponse.text('WEBVTT\n\n00:00:01.000 --> 00:00:04.000\nBonjour\n')
@@ -635,5 +653,63 @@ describe('page vidéo — changement de piste (#35)', () => {
 		expect(view.getByTestId('direct-media')).toBe(before);
 
 		view.unmount();
+	});
+});
+
+describe('page vidéo — contrôle d’accès (#42)', () => {
+	it('EnableMediaPlayback faux : refus dédié, aucun lecteur, aucune négociation', async () => {
+		const recorded = useApi({});
+		server.use(
+			jellyfinHandlers.currentUser({
+				...userResponse,
+				Policy: { ...userResponse.Policy, EnableMediaPlayback: false }
+			})
+		);
+
+		const view = await renderPage();
+
+		await view.findByTestId('play-access-denied');
+		expect(view.getByText(/restreinte/)).toBeInTheDocument();
+		expect(view.queryByTestId('direct-media')).not.toBeInTheDocument();
+		expect(view.queryByTestId('hls-media')).not.toBeInTheDocument();
+		expect(recorded.playbackInfo).toHaveLength(0);
+	});
+
+	it('note parentale au-dessus du maximum : même refus, avant PlaybackInfo', async () => {
+		const recorded = useApi({ item: { ...item, OfficialRating: 'R' } });
+		server.use(
+			jellyfinHandlers.currentUser({
+				...userResponse,
+				Policy: { ...userResponse.Policy, MaxParentalRating: 13 }
+			}),
+			http.get(`${JELLYFIN_ORIGIN}/Localization/ParentalRatings`, () =>
+				HttpResponse.json([{ Name: 'R', RatingScore: { score: 17 } }])
+			)
+		);
+
+		const view = await renderPage();
+
+		await view.findByTestId('play-access-denied');
+		expect(view.queryByTestId('direct-media')).not.toBeInTheDocument();
+		expect(recorded.playbackInfo).toHaveLength(0);
+	});
+
+	it('note autorisée : la lecture démarre normalement', async () => {
+		const recorded = useApi({ item: { ...item, OfficialRating: 'PG-13' } });
+		server.use(
+			jellyfinHandlers.currentUser({
+				...userResponse,
+				Policy: { ...userResponse.Policy, MaxParentalRating: 13 }
+			}),
+			http.get(`${JELLYFIN_ORIGIN}/Localization/ParentalRatings`, () =>
+				HttpResponse.json([{ Name: 'PG-13', RatingScore: { score: 13 } }])
+			)
+		);
+
+		const view = await renderPage();
+
+		await view.findByTestId('direct-media');
+		expect(view.queryByTestId('play-access-denied')).not.toBeInTheDocument();
+		expect(recorded.playbackInfo).toHaveLength(1);
 	});
 });

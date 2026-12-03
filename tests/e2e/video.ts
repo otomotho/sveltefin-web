@@ -16,6 +16,12 @@ export const SUBTITLE_ITEM_ID = 'subtitle-item-34';
 export const AUDIO_TRACK_ITEM_ID = 'audio-track-item-35';
 /** Film direct avec chapitres et vignettes trickplay, pour l'OSD #37. */
 export const OSD_ITEM_ID = 'osd-item-37';
+/** Épisode 1 et 2 d'une même série, pour still-watching (#42). */
+export const STILL_WATCHING_ITEM_ID = 'episode-still-42-1';
+export const STILL_WATCHING_NEXT_ID = 'episode-still-42-2';
+export const STILL_WATCHING_SERIES_ID = 'series-still-42';
+/** Film classé R, pour le refus de contrôle parental (#42). */
+export const ACCESS_ITEM_ID = 'movie-access-42';
 /** Index de la piste DTS non supportée de `AUDIO_TRACK_ITEM_ID`. */
 export const AUDIO_DTS_INDEX = 2;
 /** Index des pistes de la source `SUBTITLE_ITEM_ID`. */
@@ -257,6 +263,35 @@ const osdMovie: BaseItemDto = {
 	}
 };
 
+/** Deux épisodes consécutifs de la même série (still-watching #42). */
+const stillEpisodeOne: BaseItemDto = {
+	...directMovie,
+	Id: STILL_WATCHING_ITEM_ID,
+	Name: 'Le début',
+	Type: 'Episode',
+	SeriesId: STILL_WATCHING_SERIES_ID,
+	SeriesName: 'Severance — test #42',
+	SeasonName: 'Saison 1',
+	ParentIndexNumber: 1,
+	IndexNumber: 1,
+	OfficialRating: '12'
+};
+
+const stillEpisodeTwo: BaseItemDto = {
+	...stillEpisodeOne,
+	Id: STILL_WATCHING_NEXT_ID,
+	Name: 'La suite',
+	IndexNumber: 2
+};
+
+/** Film classé R : le compte enfant (note max 13) doit être refusé (#42). */
+const accessMovie: BaseItemDto = {
+	...directMovie,
+	Id: ACCESS_ITEM_ID,
+	Name: 'Interdit — contrôle parental',
+	OfficialRating: 'R'
+};
+
 /** Réponse `PlaybackInfo` ; le corps permet de simuler le choix d'une piste. */
 function playbackInfo(id: string, body: Record<string, unknown> = {}): unknown {
 	if (id === TRANSCODE_ITEM_ID) {
@@ -324,9 +359,24 @@ export async function mockVideoRoutes(page: Page): Promise<void> {
 			if (id === TRANSCODE_ITEM_ID) return json(route, transcodeMovie);
 			if (id === AUDIO_TRACK_ITEM_ID) return json(route, audioTrackMovie);
 			if (id === OSD_ITEM_ID) return json(route, osdMovie);
+			if (id === STILL_WATCHING_ITEM_ID) return json(route, stillEpisodeOne);
+			if (id === STILL_WATCHING_NEXT_ID) return json(route, stillEpisodeTwo);
+			if (id === ACCESS_ITEM_ID) return json(route, accessMovie);
 			return route.fallback();
 		}
 	);
+
+	// Liste d'épisodes de la série de test #42 ; les autres séries retombent sur
+	// les routes de détails déjà enregistrées.
+	await page.route((url) => /^\/Shows\/[^/]+\/Episodes$/.test(url.pathname), (route) => {
+		const seriesId = new URL(route.request().url()).pathname.split('/')[2];
+		if (seriesId !== STILL_WATCHING_SERIES_ID) return route.fallback();
+		return json(route, {
+			Items: [stillEpisodeOne, stillEpisodeTwo],
+			TotalRecordCount: 2,
+			StartIndex: 0
+		});
+	});
 
 	// Sous-titres texte et ASS servis par le serveur (DeliveryUrl relatif).
 	await page.route(

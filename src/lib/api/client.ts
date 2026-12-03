@@ -21,6 +21,7 @@ import type {
 	CultureDto,
 	ItemSortBy,
 	LocalizationOption,
+	ParentalRating,
 	PlaybackInfoResponse,
 	PlaybackInfoDto,
 	PlaybackProgressInfo,
@@ -387,6 +388,21 @@ export interface JellyfinApiClient {
 	getCultures(options?: ApiRequestOptions): Promise<CultureDto[]>;
 	/** `GET /Localization/Countries` — pays/régions des métadonnées. */
 	getCountries(options?: ApiRequestOptions): Promise<CountryInfo[]>;
+	/**
+	 * `GET /Localization/ParentalRatings` — barème des notes du serveur.
+	 * Sert au contrôle d'accès de lecture (#42) : `MaxParentalRating` est un
+	 * score numérique, pas le libellé `OfficialRating`.
+	 */
+	getParentalRatings(options?: ApiRequestOptions): Promise<ParentalRating[]>;
+	/**
+	 * `GET /Items/{id}/Ancestors` — chaîne de parents jusqu'à la médiathèque.
+	 * Permet de vérifier `EnabledFolders` sans supposer que `ParentId` est la vue.
+	 */
+	getItemAncestors(
+		itemId: string,
+		userId?: string,
+		options?: ApiRequestOptions
+	): Promise<BaseItemDto[]>;
 	/** `GET /Library/VirtualFolders` — médiathèques configurées. */
 	getVirtualFolders(options?: ApiRequestOptions): Promise<VirtualFolderInfo[]>;
 	/**
@@ -1212,6 +1228,29 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 					method: 'GET',
 					path: '/Localization/Countries',
 					send: (signal) => getLocalizationApi(api).getCountries({ signal })
+				},
+				requestOptions
+			);
+		},
+
+		getParentalRatings(requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/Localization/ParentalRatings',
+					send: (signal) => getLocalizationApi(api).getParentalRatings({ signal })
+				},
+				requestOptions
+			);
+		},
+
+		getItemAncestors(itemId, userId, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: `/Items/${encodeSegment(itemId)}/Ancestors`,
+					query: userId ? { userId } : undefined,
+					send: (signal) => getLibraryApi(api).getAncestors({ itemId, userId }, { signal })
 				},
 				requestOptions
 			);

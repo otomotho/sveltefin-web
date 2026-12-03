@@ -75,6 +75,7 @@ export type {
 	MediaType,
 	MetadataConfiguration,
 	NameValuePair,
+	NetworkConfiguration,
 	ParentalRating,
 	PersonKind,
 	PlaybackErrorCode,

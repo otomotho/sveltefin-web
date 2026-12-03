@@ -131,12 +131,10 @@ describe('écran réseau — annulation', () => {
 describe('écran réseau — enregistrement', () => {
 	it('envoie la configuration complète et affiche la confirmation', async () => {
 		let received: Record<string, unknown> | null = null;
-		let current = configuration();
+		let current: Record<string, unknown> = configuration();
 
 		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/System/Configuration/network`, () =>
-				HttpResponse.json(current)
-			),
+			http.get(`${JELLYFIN_ORIGIN}/System/Configuration/network`, () => HttpResponse.json(current)),
 			http.post(`${JELLYFIN_ORIGIN}/System/Configuration/network`, async ({ request }) => {
 				received = (await request.json()) as Record<string, unknown>;
 				current = received;
@@ -181,7 +179,9 @@ describe('écran réseau — enregistrement', () => {
 		await fireEvent.input(httpPort, { target: { value: '70000' } });
 		await fireEvent.click(view.getByRole('button', { name: 'Sauvegarder' }));
 
-		expect(await view.findByText('Saisissez un numéro de port entre 1 et 65535.')).toBeInTheDocument();
+		expect(
+			await view.findByText('Saisissez un numéro de port entre 1 et 65535.')
+		).toBeInTheDocument();
 		expect(httpPort).toHaveAttribute('aria-invalid', 'true');
 		expect(posts).toBe(0);
 	});

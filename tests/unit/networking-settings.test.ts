@@ -13,7 +13,15 @@ import {
 } from '#lib/dashboard/networking/settings.js';
 
 function settings(overrides: Partial<NetworkSettings> = {}): NetworkSettings {
-	return { ...readNetworkSettings({}), ...overrides };
+	return {
+		...readNetworkSettings({
+			InternalHttpPort: 8096,
+			InternalHttpsPort: 8920,
+			PublicHttpPort: 8096,
+			PublicHttpsPort: 8920
+		}),
+		...overrides
+	};
 }
 
 describe('configuration réseau — lecture', () => {
@@ -77,7 +85,10 @@ describe('configuration réseau — lecture', () => {
 
 	it('bascule sur les URI interne/externe quand elles sont séparées', () => {
 		const values = readNetworkSettings({
-			PublishedServerUriBySubnet: ['internal=http://lan.local:8096', 'external=https://media.example.com']
+			PublishedServerUriBySubnet: [
+				'internal=http://lan.local:8096',
+				'external=https://media.example.com'
+			]
 		});
 
 		expect(values.useSamePublishedUri).toBe(false);

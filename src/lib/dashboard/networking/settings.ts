@@ -127,7 +127,8 @@ export function encodePublishedServerUris(uris: PublishedServerUris): string[] {
 export function readNetworkSettings(configuration: NetworkConfiguration): NetworkSettings {
 	const published = getPublishedServerUris(configuration.PublishedServerUriBySubnet ?? []);
 	const useSamePublishedUri =
-		published.all !== undefined || (published.internal === undefined && published.external === undefined);
+		published.all !== undefined ||
+		(published.internal === undefined && published.external === undefined);
 
 	return {
 		baseUrl: configuration.BaseUrl ?? '',

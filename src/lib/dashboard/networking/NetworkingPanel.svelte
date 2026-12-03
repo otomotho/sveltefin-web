@@ -60,9 +60,7 @@
 	}
 
 	function describedBy(field: NetworkField): string {
-		return errorFor(field)
-			? `net-${field}-help net-${field}-error`
-			: `net-${field}-help`;
+		return errorFor(field) ? `net-${field}-help net-${field}-error` : `net-${field}-help`;
 	}
 
 	function update(field: StringField, value: string): void {
@@ -139,23 +137,26 @@
 		<input
 			id={`net-${field}`}
 			name={field}
-			type={type}
+			{type}
 			value={values[field]}
 			oninput={(event) => update(field, event.currentTarget.value)}
+			autocomplete={type === 'password' ? 'new-password' : undefined}
 			aria-invalid={errorFor(field) ? 'true' : undefined}
 			aria-describedby={describedBy(field)}
 			disabled={saving}
 		/>
 		<p class="help" id={`net-${field}-help`}>{i18n.t(helpKey)}</p>
 		{#if errorCode(field)}
-			<p class="field-error" id={`net-${field}-error`}>{errorMessage(errorCode(field) ?? 'port')}</p>
+			<p class="field-error" id={`net-${field}-error`}>
+				{errorMessage(errorCode(field) ?? 'port')}
+			</p>
 		{/if}
 	</div>
 {/snippet}
 
 {#snippet checkField(field: BooleanField, labelKey: string, helpKey?: string)}
 	<div class="field check-field">
-		<label class="check" for={`net-${field}`}>
+		<label class="check">
 			<input
 				id={`net-${field}`}
 				name={field}
@@ -177,12 +178,7 @@
 {:else if status === 'error'}
 	<ErrorState message={i18n.t('NetworkingPageLoadError')} onRetry={() => load()} />
 {:else}
-	<form
-		class="settings"
-		data-testid="networking-form"
-		novalidate
-		onsubmit={(event) => void save(event)}
-	>
+	<form class="settings" data-testid="networking-form" onsubmit={(event) => void save(event)}>
 		{#if saved}
 			<p class="notice success" role="status">{i18n.t('SettingsSaved')}</p>
 		{/if}
@@ -239,11 +235,7 @@
 		<section class="group" aria-labelledby="networking-remote-access">
 			<h2 id="networking-remote-access">{i18n.t('HeaderRemoteAccessSettings')}</h2>
 
-			{@render checkField(
-				'enableRemoteAccess',
-				'AllowRemoteAccess',
-				'AllowRemoteAccessHelp'
-			)}
+			{@render checkField('enableRemoteAccess', 'AllowRemoteAccess', 'AllowRemoteAccessHelp')}
 			{@render textField(
 				'remoteIPFilter',
 				'LabelAllowedRemoteAddresses',
@@ -251,9 +243,7 @@
 			)}
 
 			<div class="field">
-				<label for="net-remoteIPFilterBlacklist"
-					>{i18n.t('LabelAllowedRemoteAddressesMode')}</label
-				>
+				<label for="net-remoteIPFilterBlacklist">{i18n.t('LabelAllowedRemoteAddressesMode')}</label>
 				<select
 					id="net-remoteIPFilterBlacklist"
 					name="remoteIPFilterBlacklist"
@@ -291,10 +281,7 @@
 		<section class="group" aria-labelledby="networking-firewall">
 			<h2 id="networking-firewall">{i18n.t('HeaderPortRanges')}</h2>
 
-			{@render checkField(
-				'useSamePublishedUri',
-				'LabelUseSamePublishedServerUri'
-			)}
+			{@render checkField('useSamePublishedUri', 'LabelUseSamePublishedServerUri')}
 
 			{#if values.useSamePublishedUri}
 				{@render textField(

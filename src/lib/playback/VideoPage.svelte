@@ -877,11 +877,13 @@
 
 	function handleCastSnapshot(snapshot: CastSnapshot): void {
 		castDeviceName = snapshot.deviceName;
-		if (
-			snapshot.connection === 'connected' &&
-			snapshot.media !== 'none' &&
-			snapshot.media !== 'loading'
-		) {
+		// Seul un média réellement actif bascule la page en mode cast : un
+		// `Stop` sur une session connectée ne doit pas démonter le lecteur local.
+		const activeMedia =
+			snapshot.media === 'playing' ||
+			snapshot.media === 'paused' ||
+			snapshot.media === 'buffering';
+		if (snapshot.connection === 'connected' && activeMedia) {
 			enterCastMode();
 		}
 	}

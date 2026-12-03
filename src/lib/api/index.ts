@@ -46,6 +46,8 @@ export type {
 	AccessSchedule,
 	ActivityLogEntry,
 	ActivityLogEntryQueryResult,
+	AuthenticationInfo,
+	AuthenticationInfoQueryResult,
 	BaseItemDto,
 	BaseItemDtoQueryResult,
 	BaseItemKind,

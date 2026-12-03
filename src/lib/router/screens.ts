@@ -176,7 +176,10 @@ export const SCREEN_REGISTRY = {
 		props: ({ resolution }) => ({ resolution })
 	},
 	'dashboard-settings': dashboardPage,
-	'dashboard-keys': dashboardPage,
+	'dashboard-keys': {
+		load: () => import('#lib/dashboard/keys/KeysPage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	},
 	'dashboard-libraries': {
 		load: () => import('#lib/dashboard/libraries/LibrariesPage.svelte'),
 		props: ({ resolution }) => ({ resolution })

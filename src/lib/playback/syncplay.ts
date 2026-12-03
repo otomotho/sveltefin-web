@@ -714,6 +714,17 @@ export class SyncPlayMachine {
 	}
 
 	#enterGroup(group: SyncPlayGroupInfo): void {
+		// Le serveur renvoie `GroupJoined` pour le groupe déjà rejoint : ne pas
+		// réinitialiser l'horloge ni la commande en file (`Manager.js:enableSyncPlay`
+		// sort tôt quand l'identifiant est identique).
+		if (this.#group?.groupId === group.groupId) {
+			const ready = this.#state === 'ready';
+			this.#group = group;
+			this.#state = ready ? 'ready' : 'joined';
+			this.#emit();
+			return;
+		}
+
 		this.#group = group;
 		this.#state = 'joined';
 		this.#error = null;

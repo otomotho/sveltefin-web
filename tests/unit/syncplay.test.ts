@@ -538,4 +538,15 @@ describe('SyncPlay — mises à jour de groupe', () => {
 		expect(machine.state).toBe('outOfGroup');
 		expect(player.calls).toEqual([]);
 	});
+
+	it('ne réinitialise pas l’horloge quand GroupJoined répète le groupe courant', async () => {
+		const { machine, transport, scheduler } = setup();
+		await joinedAndReady(scheduler, machine);
+		const pingsBefore = transport.calls.filter((call) => call.startsWith('ping:')).length;
+
+		machine.handleGroupUpdate({ type: 'GroupJoined', group: GROUP });
+
+		expect(machine.state).toBe('ready');
+		expect(transport.calls.filter((call) => call.startsWith('ping:'))).toHaveLength(pingsBefore);
+	});
 });

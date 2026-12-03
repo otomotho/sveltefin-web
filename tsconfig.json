@@ -4,5 +4,6 @@
 		"strict": true,
 		"types": ["$app/types", "node", "bun"]
 	},
-	"include": ["src", "tests", "vite.config.ts", "playwright.config.ts"]
+	"include": ["src", "tests", "vite.config.ts", "playwright.config.ts"],
+	"exclude": ["tests/fixtures/media/**"]
 }

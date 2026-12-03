@@ -24,4 +24,5 @@ Sveltefin-web est distribué sous **GPL-2.0-or-later** (voir `LICENSE`).
 ## Dépendances
 
 - `@jellyfin/sdk` 1.0.2 — MPL-2.0.
+- `hls.js` 1.7.4 — Apache-2.0 (lecteur HLS, voir ADR-0008).
 - Voir `docs/adr/0004-licence-et-dependances.md` pour la politique de licence.

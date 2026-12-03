@@ -67,6 +67,29 @@ export {
 export { buildAudioDecision, buildAudioStreamUrl, type AudioStreamUrlOptions } from './audio.js';
 
 export {
+	HLS_MIME_TYPE,
+	HLS_MIME_TYPE_LEGACY,
+	HlsRecoveryController,
+	REFERENCE_HLS,
+	browserFlagsFromCapabilities,
+	buildHlsConfig,
+	resolveHlsPlayback,
+	shouldUseHlsJs,
+	type HlsBrowserFlags,
+	type HlsConfigOptions,
+	type HlsErrorAction,
+	type HlsErrorInfo,
+	type HlsJsConfig,
+	type HlsPlaybackPlan,
+	type HlsPlaybackSource,
+	type HlsPlaybackUnavailableReason,
+	type HlsRecoveryOptions,
+	type HlsStrategy,
+	type ReferenceHlsValues,
+	type ResolveHlsPlaybackOptions
+} from './hls.js';
+
+export {
 	resolveDirectPlayback,
 	ticksToSeconds,
 	type DirectPlaybackResolution,

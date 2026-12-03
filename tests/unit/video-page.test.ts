@@ -179,20 +179,20 @@ describe('page vidéo — direct play négocié sans transcodage', () => {
 		expect(body.EnableDirectStream).toBe(true);
 	});
 
-	it('affiche une erreur explicite pour une décision transcode, sans lecteur', async () => {
+	it('monte le lecteur HLS sur une décision transcode, sans requête de négociation supplémentaire', async () => {
 		const recorded = useApi({ playbackInfo: transcodeResponse() });
 		const view = await renderPage();
 
-		const alert = await view.findByRole('alert');
+		const video = (await view.findByTestId('hls-media')) as HTMLVideoElement;
 
-		expect(alert).toHaveTextContent('transcription');
-		expect(alert).toHaveTextContent('VideoCodecNotSupported');
+		expect(video.tagName).toBe('VIDEO');
+		expect(video.getAttribute('src')).toContain('/videos/movie-1/master.m3u8');
+		expect(video.getAttribute('src')).toContain('MediaSourceId=ms-4k');
+		expect(view.queryByRole('alert')).not.toBeInTheDocument();
 		expect(view.queryByTestId('direct-media')).not.toBeInTheDocument();
-		expect(view.container.querySelector('video')).toBeNull();
-		expect(view.container.textContent).not.toContain('master.m3u8');
-		expect(view.container.textContent).not.toContain('secret-token');
 
-		// La négociation n'a jamais demandé l'URL de transcode.
+		// La négociation n'a jamais demandé l'URL de transcode : c'est le lecteur
+		// qui ouvre la playlist, après la décision.
 		expect(recorded.requests.some((url) => /master\.m3u8/.test(url))).toBe(false);
 	});
 

@@ -232,7 +232,7 @@ function parseCueBlocks(content: string, format: 'srt' | 'vtt'): SubtitleCue[] {
 		while (index < lines.length && (lines[index] ?? '').trim() === '') index += 1;
 		if (index >= lines.length) break;
 
-		let line = lines[index] ?? '';
+		const line = lines[index] ?? '';
 		const trimmed = line.trim();
 
 		if (format === 'vtt' && /^(NOTE|STYLE|REGION)\b/.test(trimmed)) {
@@ -565,7 +565,7 @@ export function selectSubtitleIndex(
 			if (serverDefault !== null) return serverDefault;
 			if (preferences.length > 0) {
 				const chosen = preferredTrack(tracks, preferences);
-				if (chosen) return chosen.Index;
+				if (chosen?.Index != null) return chosen.Index;
 			}
 			return null;
 	}
@@ -626,16 +626,16 @@ function fontFamilyFor(font: string): { family: string; variant: string } {
 function textShadowFor(style: string): string {
 	switch (style) {
 		case 'raised':
-			return '-0.04em -0.04em #fff, 0px -0.04em #fff, -0.04em 0px #fff, 0.04em 0.04em #000, 0px 0.04em #000, 0.04em 0px #000';
+			return '-0.04em -0.04em white, 0px -0.04em white, -0.04em 0px white, 0.04em 0.04em black, 0px 0.04em black, 0.04em 0px black';
 		case 'depressed':
-			return '0.04em 0.04em #fff, 0px 0.04em #fff, 0.04em 0px #fff, -0.04em -0.04em #000, 0px -0.04em #000, -0.04em 0px #000';
+			return '0.04em 0.04em white, 0px 0.04em white, 0.04em 0px white, -0.04em -0.04em black, 0px -0.04em black, -0.04em 0px black';
 		case 'uniform':
-			return '#000 0px 0.03em, #000 0px -0.03em, #000 0px 0.05em, #000 0px -0.05em, #000 0.03em 0px, #000 -0.03em 0px, #000 0.03em 0.03em, #000 -0.03em 0.03em, #000 0.03em -0.03em, #000 -0.03em -0.03em, #000 0.03em 0.05em, #000 -0.03em 0.05em, #000 0.03em -0.05em, #000 -0.03em -0.05em, #000 0.05em 0px, #000 -0.05em 0px, #000 0.05em 0.03em, #000 -0.05em 0.03em, #000 0.05em -0.03em, #000 -0.05em -0.03em';
+			return 'black 0px 0.03em, black 0px -0.03em, black 0px 0.05em, black 0px -0.05em, black 0.03em 0px, black -0.03em 0px, black 0.03em 0.03em, black -0.03em 0.03em, black 0.03em -0.03em, black -0.03em -0.03em, black 0.03em 0.05em, black -0.03em 0.05em, black 0.03em -0.05em, black -0.03em -0.05em, black 0.05em 0px, black -0.05em 0px, black 0.05em 0.03em, black -0.05em 0.03em, black 0.05em -0.03em, black -0.05em -0.03em';
 		case 'none':
 			return 'none';
 		case 'dropshadow':
 		default:
-			return '#000000 0px 0px 7px';
+			return 'black 0px 0px 7px';
 	}
 }
 
@@ -651,12 +651,13 @@ export function subtitleAppearanceStyles(
 	const rawPosition = Number(appearance.verticalPosition);
 	const position = Number.isFinite(rawPosition) ? rawPosition : -3;
 	const margin = Math.abs(position + 1) * SUBTITLE_LINE_HEIGHT;
+	const em = (value: number): string => `${Math.round(value * 100) / 100}em`;
 
 	return {
 		container:
 			position < 0
-				? { bottom: `${margin}em`, top: '' }
-				: { top: `${position * SUBTITLE_LINE_HEIGHT}em`, bottom: '' },
+				? { bottom: em(margin), top: '' }
+				: { top: em(position * SUBTITLE_LINE_HEIGHT), bottom: '' },
 		text: {
 			'font-size': fontSizeFor(appearance.textSize),
 			'font-weight': appearance.textWeight === 'bold' ? 'bold' : 'normal',

@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 
 import { createJellyfinApiClient, type BaseItemDto } from '../../src/lib/api/index.js';
 import VideoPage from '../../src/lib/playback/VideoPage.svelte';
-import { createPrefsStore, prefs } from '../../src/lib/prefs/index.js';
+import { createPrefsStore, prefs, type PrefsStore } from '../../src/lib/prefs/index.js';
 import { createReferenceCapabilities } from '../fixtures/playback/capabilities.js';
 import { JELLYFIN_ORIGIN, server, setupJellyfinApi } from '../helpers/msw';
 import { memoryStorage } from '../helpers/memory-storage';
@@ -144,6 +144,7 @@ function renderPage(overrides: {
 	startPositionTicks?: number;
 	mediaSourceId?: string;
 	storage?: ReturnType<typeof memoryStorage>;
+	prefs?: PrefsStore;
 } = {}) {
 	return renderWithProviders(VideoPage, {
 		props: {
@@ -154,6 +155,7 @@ function renderPage(overrides: {
 			userId: USER_ID,
 			deviceId: DEVICE_ID,
 			storage: overrides.storage ?? memoryStorage(),
+			prefs: overrides.prefs,
 			capabilities: createReferenceCapabilities(),
 			maxStreamingBitrate: 140_000_000,
 			autoplay: false
@@ -464,12 +466,16 @@ describe('page vidéo — piste de sous-titre choisie par les préférences', ()
 			)
 		);
 
-		const storage = memoryStorage({
-			[`${USER_ID}-subtitleMode`]: 'Always',
-			[`${USER_ID}-subtitleLanguagePreference`]: 'fre'
+		const prefs = createPrefsStore({
+			storage: memoryStorage(),
+			userId: USER_ID
+		});
+		prefs.hydrateUserConfiguration({
+			SubtitleMode: 'Always',
+			SubtitleLanguagePreference: 'fre'
 		});
 
-		await renderPage({ storage });
+		await renderPage({ prefs });
 
 		await waitFor(() => expect(recorded.playbackInfo).toHaveLength(1));
 		expect(recorded.playbackInfo[0]!.SubtitleStreamIndex).toBe(4);

@@ -288,7 +288,9 @@ describe('SubtitleOverlay — décalage et taille persistés par utilisateur', (
 
 		const stored = JSON.parse(storage.values.get(`${USER}-localplayersubtitleappearance3`) ?? '{}');
 		expect(stored.textSize).toBe('large');
-		expect(await view.getByTestId('subtitle-overlay').getAttribute('style')).toContain('1.72em');
+		expect(
+			await view.getByTestId('subtitle-text').getAttribute('style')
+		).toContain('1.72em');
 	});
 
 	it('relit le décalage persisté au montage', async () => {
@@ -313,6 +315,7 @@ describe('SubtitleOverlay — décalage et taille persistés par utilisateur', (
 		await waitFor(() =>
 			expect(view.getByTestId('subtitle-text').textContent).toContain('Le port au petit matin.')
 		);
+		await fireEvent.click(view.getByTestId('subtitle-toggle'));
 		expect(view.getByTestId('subtitle-offset-value').textContent).toContain('1.5');
 	});
 });

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getI18nStore } from '#lib/i18n/runtime.js';
+	import type { PrefsStore } from '#lib/prefs/index.js';
 	import ErrorState from '#lib/ui/states/ErrorState.svelte';
 
 	import { resolveDirectPlayback } from './direct.js';
@@ -9,6 +10,7 @@
 		PlaybackReporter,
 		type PlaybackReportingConfig
 	} from './reporting.js';
+	import SubtitleOverlay from './SubtitleOverlay.svelte';
 
 	type MediaKind = 'video' | 'audio';
 
@@ -17,7 +19,11 @@
 		kind = 'video',
 		autoplay = true,
 		startPositionTicks = undefined,
-		reporting = null
+		reporting = null,
+		itemId = null,
+		baseUrl = '',
+		accessToken = null,
+		prefsStore = null
 	}: {
 		decision: PlaybackDecision;
 		/** Balise native à monter ; `video` par défaut. */
@@ -28,6 +34,10 @@
 		startPositionTicks?: number | null;
 		/** Reporting `Sessions/Playing*` (#36) ; absent en test unitaire. */
 		reporting?: PlaybackReportingConfig | null;
+		itemId?: string | null;
+		baseUrl?: string;
+		accessToken?: string | null;
+		prefsStore?: Pick<PrefsStore, 'get' | 'set'> | null;
 	} = $props();
 
 	const i18n = getI18nStore();
@@ -38,9 +48,9 @@
 
 	let status = $state<Status>('loading');
 	let attempt = $state(0);
+	let mediaElement = $state<HTMLMediaElement | null>(null);
 	/** Dernière source montée : une nouvelle décision repart d'un état propre. */
 	let loadedSrc: string | null = null;
-	let mediaElement = $state<HTMLMediaElement | null>(null);
 
 	// Un reporter par élément : le démontage/remplacement envoie `Stopped` avec
 	// la position courante et coupe le timer (#36).
@@ -146,6 +156,18 @@
 				onplaying={onPlaying}
 			></svelte:element>
 		{/key}
+
+		{#if kind === 'video'}
+			<SubtitleOverlay
+				media={mediaElement}
+				mediaSource={decision.mediaSource}
+				{itemId}
+				{baseUrl}
+				{accessToken}
+				{prefsStore}
+				initialIndex={decision.subtitleIndex}
+			/>
+		{/if}
 	</div>
 {:else}
 	<ErrorState

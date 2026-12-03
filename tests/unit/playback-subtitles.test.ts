@@ -97,7 +97,7 @@ describe('parsing SRT', () => {
 		expect(cues[0]).toEqual({
 			start: 1,
 			end: 4,
-			text: 'Bienvenue à Harbor Lights'
+			text: 'Bienvenue à Harbor Lights.'
 		});
 		expect(cues[1]).toEqual({
 			start: 5.5,
@@ -482,7 +482,7 @@ describe('apparence des sous-titres', () => {
 		expect(styles.text['background-color']).toBe('#00000099');
 		expect(styles.text['font-weight']).toBe('bold');
 		expect(styles.text['font-family']).toContain('Consolas');
-		expect(styles.text['text-shadow']).toContain('#000');
+		expect(styles.text['text-shadow']).toContain('black');
 	});
 });
 

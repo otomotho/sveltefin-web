@@ -52,6 +52,8 @@ export interface AssRendererOptions {
 	readonly fonts?: readonly string[];
 	readonly workerUrl: string;
 	readonly legacyWorkerUrl?: string;
+	/** Police de repli servie avec le worker (`default.woff2`). */
+	readonly fallbackFont?: string;
 	readonly timeOffset?: number;
 	readonly targetFps?: number;
 	readonly onError?: (error?: unknown) => void;
@@ -87,6 +89,7 @@ export async function createAssRenderer(
 			availableFonts: [...(options.fonts ?? [])],
 			workerUrl: options.workerUrl,
 			...(options.legacyWorkerUrl ? { legacyWorkerUrl: options.legacyWorkerUrl } : {}),
+			...(options.fallbackFont ? { fallbackFont: options.fallbackFont } : {}),
 			timeOffset: options.timeOffset ?? 0,
 			renderMode: 'wasm-blend',
 			dropAllAnimations: false,

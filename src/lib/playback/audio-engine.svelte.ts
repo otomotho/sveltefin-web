@@ -14,11 +14,7 @@
  * paramètres que la référence) ; le reporting est celui de #36, une session
  * par piste, sans double envoi.
  */
-import {
-	createJellyfinApiClient,
-	type BaseItemDto,
-	type JellyfinApiClient
-} from '../api/index.js';
+import { createJellyfinApiClient, type BaseItemDto, type JellyfinApiClient } from '../api/index.js';
 import {
 	defaultStorage,
 	getLastUsedServer,

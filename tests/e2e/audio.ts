@@ -59,18 +59,24 @@ export async function mockAudioRoutes(page: Page): Promise<void> {
 				: route.fallback()
 	);
 
-	await page.route((url) => url.pathname === '/Items', (route) => {
-		const params = new URL(route.request().url()).searchParams;
-		if (params.get('parentId') === AUDIO_ALBUM_ID) return json(route, query(TRACKS));
-		return route.fallback();
-	});
+	await page.route(
+		(url) => url.pathname === '/Items',
+		(route) => {
+			const params = new URL(route.request().url()).searchParams;
+			if (params.get('parentId') === AUDIO_ALBUM_ID) return json(route, query(TRACKS));
+			return route.fallback();
+		}
+	);
 
-	await page.route((url) => /^\/Items\/[^/]+$/.test(url.pathname), (route) => {
-		const id = new URL(route.request().url()).pathname.split('/')[2] ?? '';
-		const match = TRACKS.find((entry) => entry.Id === id);
-		if (match) return json(route, match);
-		return route.fallback();
-	});
+	await page.route(
+		(url) => /^\/Items\/[^/]+$/.test(url.pathname),
+		(route) => {
+			const id = new URL(route.request().url()).pathname.split('/')[2] ?? '';
+			const match = TRACKS.find((entry) => entry.Id === id);
+			if (match) return json(route, match);
+			return route.fallback();
+		}
+	);
 
 	await page.route(
 		(url) => /^\/Audio\/[^/]+\/universal$/.test(url.pathname),

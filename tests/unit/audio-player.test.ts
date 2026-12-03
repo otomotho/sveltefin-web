@@ -12,9 +12,7 @@ import {
 	type AudioStatus
 } from '#lib/playback/audio-player.js';
 import { PlaybackReporter } from '#lib/playback/reporting.js';
-import {
-	PlaybackQueue
-} from '#lib/playback/playback-queue.svelte.js';
+import { PlaybackQueue } from '#lib/playback/playback-queue.svelte.js';
 import type { PlaybackReporterClient, ProgressScheduler } from '#lib/playback/reporting.js';
 
 /** Élément `<audio>` factice : le temps et les erreurs sont pilotés par le test. */

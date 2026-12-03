@@ -16,12 +16,7 @@
 	});
 </script>
 
-<audio
-	bind:this={element}
-	class="audio-engine"
-	data-testid="audio-element"
-	preload="auto"
-	hidden
+<audio bind:this={element} class="audio-engine" data-testid="audio-element" preload="auto" hidden
 ></audio>
 
 {#if dev}

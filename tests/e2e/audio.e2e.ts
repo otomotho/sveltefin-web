@@ -51,9 +51,7 @@ test('album : lecture, piste suivante automatique, file retrouvée après rechar
 	// Le WAV dure 2 s : à la fin, le lecteur enchaîne seul sur la piste 2.
 	await expect(state).toHaveAttribute('data-index', '1', { timeout: 20_000 });
 	await expect(state).toHaveAttribute('data-status', 'playing');
-	expect(new URL(audioRequests.at(-1)!).pathname).toBe(
-		`/Audio/${AUDIO_TRACK_IDS[1]}/universal`
-	);
+	expect(new URL(audioRequests.at(-1)!).pathname).toBe(`/Audio/${AUDIO_TRACK_IDS[1]}/universal`);
 
 	await page.reload();
 

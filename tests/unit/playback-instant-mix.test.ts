@@ -20,7 +20,10 @@ function client(items: BaseItemDto[]) {
 		calls,
 		getInstantMix(itemId: string, params: Record<string, unknown> = {}) {
 			calls.push({ itemId, params });
-			return Promise.resolve({ Items: items, TotalRecordCount: items.length } as BaseItemDtoQueryResult);
+			return Promise.resolve({
+				Items: items,
+				TotalRecordCount: items.length
+			} as BaseItemDtoQueryResult);
 		}
 	};
 }

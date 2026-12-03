@@ -74,7 +74,13 @@ describe('file de lecture — opérations de base', () => {
 		queue.setIndex(1);
 
 		queue.enqueueNext(['x', 'y']);
-		expect(queue.items.map((entry) => entry.itemId)).toEqual(['track-1', 'track-2', 'x', 'y', 'track-3']);
+		expect(queue.items.map((entry) => entry.itemId)).toEqual([
+			'track-1',
+			'track-2',
+			'x',
+			'y',
+			'track-3'
+		]);
 		expect(queue.currentItemId).toBe('track-2');
 		expect(queue.next()?.itemId).toBe('x');
 	});

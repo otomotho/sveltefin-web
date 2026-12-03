@@ -22,6 +22,7 @@ import type {
 	CountryInfo,
 	CultureDto,
 	DeviceInfoDtoQueryResult,
+	DeviceOptionsDto,
 	GroupInfoDto,
 	GroupUpdate,
 	GuideInfo,
@@ -72,6 +73,7 @@ import type {
 import type { MediaInfoApiGetPlaybackInfoRequest } from '@jellyfin/sdk/lib/generated-client/api/media-info-api';
 import type { PersonApiGetPersonsRequest } from '@jellyfin/sdk/lib/generated-client/api/person-api';
 import type { SystemApiGetLogEntriesRequest } from '@jellyfin/sdk/lib/generated-client/api/system-api';
+import type { DeviceApiGetDevicesRequest } from '@jellyfin/sdk/lib/generated-client/api/device-api';
 import type { PlaylistApiGetPlaylistItemsRequest } from '@jellyfin/sdk/lib/generated-client/api/playlist-api';
 import type { GenreApiGetGenresRequest } from '@jellyfin/sdk/lib/generated-client/api/genre-api';
 import type { InstantMixApiGetInstantMixFromItemRequest } from '@jellyfin/sdk/lib/generated-client/api/instant-mix-api';
@@ -197,6 +199,28 @@ export interface JellyfinApiClient {
 		params?: SystemApiGetLogEntriesRequest,
 		options?: ApiRequestOptions
 	): Promise<ActivityLogEntryQueryResult>;
+	/**
+	 * `GET /Devices` — appareils connus du serveur (#64), comme
+	 * `useDevices` de la référence. `userId` filtre sur le dernier utilisateur.
+	 */
+	getDevices(
+		params?: DeviceApiGetDevicesRequest,
+		options?: ApiRequestOptions
+	): Promise<DeviceInfoDtoQueryResult>;
+	/**
+	 * `POST /Devices/Options?id=…` — enregistre le nom personnalisé d'un
+	 * appareil (`updateDeviceOptions` de la référence).
+	 */
+	updateDevice(
+		id: string,
+		deviceOptions: DeviceOptionsDto,
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/**
+	 * `DELETE /Devices?id=…` — supprime un ou plusieurs appareils
+	 * (`deleteDevice` de la référence) ; les sessions associées sont fermées.
+	 */
+	deleteDevice(ids: readonly string[], options?: ApiRequestOptions): Promise<void>;
 	authenticate(
 		username: string,
 		password: string,
@@ -257,8 +281,6 @@ export interface JellyfinApiClient {
 		params?: ChannelApiGetChannelsRequest,
 		options?: ApiRequestOptions
 	): Promise<BaseItemDtoQueryResult>;
-	/** `GET /Devices` — appareils connus du serveur (contrôle par appareil). */
-	getDevices(userId?: string, options?: ApiRequestOptions): Promise<DeviceInfoDtoQueryResult>;
 	/** `GET /Auth/Providers` — fournisseurs d'authentification installés. */
 	getAuthProviders(options?: ApiRequestOptions): Promise<NameIdPair[]>;
 	/** `GET /Auth/PasswordResetProviders` — fournisseurs de réinitialisation. */
@@ -909,6 +931,45 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 			);
 		},
 
+		getDevices(params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/Devices',
+					query: params,
+					send: (signal) => getDeviceApi(api).getDevices(params, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		updateDevice(id, deviceOptions, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/Devices/Options',
+					query: { id },
+					send: (signal) =>
+						getDeviceApi(api).updateDeviceOptions({ id, deviceOptionsDto: deviceOptions }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		deleteDevice(ids, requestOptions) {
+			const id = [...ids];
+
+			return run(
+				{
+					method: 'DELETE',
+					path: '/Devices',
+					query: { id },
+					send: (signal) => getDeviceApi(api).deleteDevice({ id }, { signal })
+				},
+				requestOptions
+			);
+		},
+
 		async authenticate(username, password, requestOptions) {
 			const result = await run(
 				{
@@ -1061,18 +1122,6 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 					path: '/Channels',
 					query: params,
 					send: (signal) => getChannelApi(api).getChannels(params, { signal })
-				},
-				requestOptions
-			);
-		},
-
-		getDevices(userId, requestOptions) {
-			return run(
-				{
-					method: 'GET',
-					path: '/Devices',
-					query: userId ? { userId } : undefined,
-					send: (signal) => getDeviceApi(api).getDevices(userId ? { userId } : {}, { signal })
 				},
 				requestOptions
 			);

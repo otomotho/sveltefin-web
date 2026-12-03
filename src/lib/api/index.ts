@@ -59,6 +59,7 @@ export type {
 	CultureDto,
 	DeviceInfoDto,
 	DeviceInfoDtoQueryResult,
+	DeviceOptionsDto,
 	DeviceProfile,
 	DirectPlayProfile,
 	DlnaProfileType,
@@ -141,6 +142,7 @@ export {
 /** Statut de chargement d'un plugin (`Active`, `Restart`, `Disabled`…). */
 export { PluginStatus } from '@jellyfin/sdk/lib/generated-client/models/plugin-status';
 export type { SystemApiGetLogEntriesRequest } from '@jellyfin/sdk/lib/generated-client/api/system-api';
+export type { DeviceApiGetDevicesRequest } from '@jellyfin/sdk/lib/generated-client/api/device-api';
 export type {
 	PluginApiGetConfigurationPagesRequest,
 	PluginApiGetPackageInfoRequest,

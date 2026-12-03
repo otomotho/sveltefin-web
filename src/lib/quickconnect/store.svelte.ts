@@ -237,11 +237,7 @@ export class QuickConnectStore {
 		}
 	}
 
-	async #exchange(
-		client: JellyfinApiClient,
-		secret: string,
-		signal: AbortSignal
-	): Promise<void> {
+	async #exchange(client: JellyfinApiClient, secret: string, signal: AbortSignal): Promise<void> {
 		this.#clearTimer();
 		this.#phase = 'authenticating';
 

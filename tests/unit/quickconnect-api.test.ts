@@ -58,9 +58,7 @@ describe('client API — QuickConnect', () => {
 		expect(result.Code).toBe(CODE);
 		expect(result.Secret).toBe(SECRET);
 		expect(authorization ?? '').toContain('Token=""');
-		expect(traces).toMatchObject([
-			{ method: 'POST', path: '/QuickConnect/Initiate', status: 200 }
-		]);
+		expect(traces).toMatchObject([{ method: 'POST', path: '/QuickConnect/Initiate', status: 200 }]);
 	});
 
 	it('polling : GET /QuickConnect/Connect?secret=… avec le secret exact', async () => {
@@ -78,9 +76,7 @@ describe('client API — QuickConnect', () => {
 
 		expect(received.secret).toBe(SECRET);
 		expect(state.Authenticated).toBe(true);
-		expect(traces).toMatchObject([
-			{ method: 'GET', path: '/QuickConnect/Connect', status: 200 }
-		]);
+		expect(traces).toMatchObject([{ method: 'GET', path: '/QuickConnect/Connect', status: 200 }]);
 		// Le secret est une clé sensible : la trace ne le contient jamais.
 		expect(traces[0]?.query).toEqual({});
 	});

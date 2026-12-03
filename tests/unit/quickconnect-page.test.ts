@@ -87,7 +87,11 @@ function mockQuickConnect(
 		}),
 		http.post(`${JELLYFIN_ORIGIN}/Users/AuthenticateWithQuickConnect`, () => {
 			counters.exchanges += 1;
-			return HttpResponse.json({ User: userResponse, AccessToken: TOKEN, ServerId: DEMO_SERVER_ID });
+			return HttpResponse.json({
+				User: userResponse,
+				AccessToken: TOKEN,
+				ServerId: DEMO_SERVER_ID
+			});
 		})
 	);
 

@@ -180,7 +180,9 @@
 	});
 
 	const waitingLabel = $derived(
-		store.phase === 'authenticating' ? i18n.t('App.LoginLoading') : i18n.t('App.QuickConnectWaiting')
+		store.phase === 'authenticating'
+			? i18n.t('App.LoginLoading')
+			: i18n.t('App.QuickConnectWaiting')
 	);
 
 	const failed = $derived(errorView !== null);
@@ -212,7 +214,8 @@
 	}
 
 	onMount(() => {
-		canCopy = typeof navigator !== 'undefined' && typeof navigator.clipboard?.writeText === 'function';
+		canCopy =
+			typeof navigator !== 'undefined' && typeof navigator.clipboard?.writeText === 'function';
 		void boot();
 	});
 

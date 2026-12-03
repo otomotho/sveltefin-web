@@ -125,7 +125,11 @@
 		"App.SearchClear": "Clear search",
 		"App.SearchInitialTitle": "Start typing",
 		"App.SearchInitialHelp": "Results appear as you type.",
-		"App.RemoveFilter": "Remove filter {0}"
+		"App.RemoveFilter": "Remove filter {0}",
+		"App.Breadcrumb": "Breadcrumb",
+		"App.SelectionCount": "{0} selected",
+		"App.ClearSelection": "Clear selection",
+		"App.SelectItem": "Select {0}"
 	},
 	"fr": {
 		"App.SkipToContent": "Aller au contenu",
@@ -253,6 +257,10 @@
 		"App.SearchClear": "Effacer la recherche",
 		"App.SearchInitialTitle": "Commencez à taper",
 		"App.SearchInitialHelp": "Les résultats s’affichent au fil de la saisie.",
-		"App.RemoveFilter": "Retirer le filtre {0}"
+		"App.RemoveFilter": "Retirer le filtre {0}",
+		"App.Breadcrumb": "Fil d’Ariane",
+		"App.SelectionCount": "{0} sélectionné(s)",
+		"App.ClearSelection": "Effacer la sélection",
+		"App.SelectItem": "Sélectionner {0}"
 	}
 }

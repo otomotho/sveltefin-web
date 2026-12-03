@@ -38,7 +38,7 @@ describe('colonnes de la vue liste', () => {
 describe('formats de la vue liste', () => {
 	it('durée : même découpage que `getDisplayRunningTime`', () => {
 		expect(formatRuntimeTicks(72_000_000_000)).toBe('2:00:00');
-		expect(formatRuntimeTicks(7_250_000_000)).toBe('2:00:50');
+		expect(formatRuntimeTicks(72_500_000_000)).toBe('2:00:50');
 		expect(formatRuntimeTicks(6_000_000_000)).toBe('10:00');
 		expect(formatRuntimeTicks(650_000_000)).toBe('1:05');
 		expect(formatRuntimeTicks(0)).toBe('0:00');

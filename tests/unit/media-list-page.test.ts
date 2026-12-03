@@ -95,13 +95,6 @@ function serve(options: Fixture): { requests: URL[] } {
 				StartIndex: startIndex
 			});
 		}),
-		http.get(`${JELLYFIN_ORIGIN}/Items/:itemId`, ({ params }) => {
-			const id = String(params.itemId);
-			if (options.missing?.includes(id)) return new HttpResponse(null, { status: 404 });
-			const item = folders.get(id);
-			if (!item) return new HttpResponse(null, { status: 404 });
-			return HttpResponse.json(item);
-		}),
 		http.get(`${JELLYFIN_ORIGIN}/Items/Filters`, () =>
 			HttpResponse.json({
 				Genres: ['Action', 'Drame'],
@@ -118,13 +111,20 @@ function serve(options: Fixture): { requests: URL[] } {
 		),
 		http.get(`${JELLYFIN_ORIGIN}/Persons`, () =>
 			HttpResponse.json({ Items: [], TotalRecordCount: 0 })
-		)
+		),
+		http.get(`${JELLYFIN_ORIGIN}/Items/:itemId`, ({ params }) => {
+			const id = String(params.itemId);
+			if (options.missing?.includes(id)) return new HttpResponse(null, { status: 404 });
+			const item = folders.get(id);
+			if (!item) return new HttpResponse(null, { status: 404 });
+			return HttpResponse.json(item);
+		})
 	);
 
 	return { requests };
 }
 
-function renderList(
+async function renderList(
 	props: {
 		parentId?: string | null;
 		type?: string | null;
@@ -139,7 +139,7 @@ function renderList(
 		}
 	};
 
-	const view = renderWithProviders(ListPage, {
+	const view = await renderWithProviders(ListPage, {
 		props: {
 			parentId: props.parentId ?? FOLDER_ID,
 			type: props.type ?? null,
@@ -161,7 +161,7 @@ const FULL_TREE: Record<string, BaseItemDto[]> = {
 describe('page #/list — colonnes et navigation', () => {
 	it('affiche les cinq colonnes conformes et les lignes du dossier', async () => {
 		serve({ items: FULL_TREE });
-		const { view } = renderList();
+		const { view } = await renderList();
 
 		expect(await view.findByRole('heading', { level: 1, name: 'Saga' })).toBeInTheDocument();
 		expect(view.getByRole('columnheader', { name: 'Nom' })).toBeInTheDocument();
@@ -181,7 +181,7 @@ describe('page #/list — colonnes et navigation', () => {
 
 	it('une ligne dossier descend dans #/list, une ligne média ouvre les détails', async () => {
 		serve({ items: FULL_TREE });
-		const { view } = renderList();
+		const { view } = await renderList();
 
 		await view.findAllByTestId('media-list-item');
 		const folderLink = view.getByRole('link', { name: /Années 90/ });
@@ -193,7 +193,7 @@ describe('page #/list — colonnes et navigation', () => {
 
 	it('ne divulgue jamais le chemin absolu serveur', async () => {
 		serve({ items: FULL_TREE });
-		const { view } = renderList();
+		const { view } = await renderList();
 
 		await view.findAllByTestId('media-list-item');
 		expect(view.container.textContent).not.toContain('/srv/media');
@@ -201,7 +201,7 @@ describe('page #/list — colonnes et navigation', () => {
 
 	it('affiche le fil d’Ariane et ramène au dossier parent', async () => {
 		serve({ items: FULL_TREE });
-		const { view } = renderList();
+		const { view } = await renderList();
 
 		const breadcrumb = await view.findByTestId('media-list-breadcrumb');
 		expect(breadcrumb).toHaveTextContent('Vidéos');
@@ -222,8 +222,9 @@ describe('page #/list — colonnes et navigation', () => {
 describe('#/list — tri par colonne', () => {
 	it('premier clic : tri croissant, second clic : décroissant, indicateur à jour', async () => {
 		const { requests } = serve({ items: FULL_TREE });
-		const { view } = renderList();
+		const { view } = await renderList();
 
+		await view.findAllByTestId('media-list-item');
 		const year = await view.findByTestId('media-list-sort-year');
 		await fireEvent.click(year);
 
@@ -241,7 +242,9 @@ describe('#/list — tri par colonne', () => {
 			)
 		);
 
-		await fireEvent.click(year);
+		await waitFor(() => expect(requests.at(-1)?.searchParams.getAll('sortOrder')).toEqual(['Ascending']));
+		await view.findAllByTestId('media-list-item');
+		await fireEvent.click(view.getByTestId('media-list-sort-year'));
 		await waitFor(() =>
 			expect(requests.at(-1)?.searchParams.getAll('sortOrder')).toEqual(['Descending'])
 		);
@@ -253,11 +256,13 @@ describe('#/list — tri par colonne', () => {
 
 	it('changer de colonne repart en croissant', async () => {
 		const { requests } = serve({ items: FULL_TREE });
-		const { view } = renderList();
+		const { view } = await renderList();
 
-		await view.findByTestId('media-list-sort-year');
+		await view.findAllByTestId('media-list-item');
 		await fireEvent.click(view.getByTestId('media-list-sort-year'));
+		await view.findAllByTestId('media-list-item');
 		await fireEvent.click(view.getByTestId('media-list-sort-year'));
+		await view.findAllByTestId('media-list-item');
 		await fireEvent.click(view.getByTestId('media-list-sort-runtime'));
 
 		await waitFor(() =>
@@ -270,7 +275,7 @@ describe('#/list — tri par colonne', () => {
 describe('#/list — sélection multiple', () => {
 	it('tout, partiel, aucun, avec compteur', async () => {
 		serve({ items: FULL_TREE });
-		const { view } = renderList();
+		const { view } = await renderList();
 
 		const boxes = await view.findAllByTestId('media-list-checkbox');
 		expect(boxes).toHaveLength(3);
@@ -311,7 +316,7 @@ describe('#/list — sélection multiple', () => {
 describe('#/list — filtres, état d’URL et états', () => {
 	it('un filtre repart de la première page et s’écrit dans l’URL', async () => {
 		const { requests } = serve({ items: { [FOLDER_ID]: [MATRIX] } });
-		const { view, read } = renderList();
+		const { view, read } = await renderList();
 
 		await view.findByTestId('media-grid-filter-bar');
 		await fireEvent.click(view.getByRole('button', { name: /Filtrer/ }));
@@ -329,7 +334,7 @@ describe('#/list — filtres, état d’URL et états', () => {
 
 	it('restaure tri et page depuis un lien partagé', async () => {
 		const { requests } = serve({ items: FULL_TREE });
-		const { view } = renderList({
+		const { view } = await renderList({
 			hash: `#/list?parentId=${FOLDER_ID}&sortBy=DateCreated&sortBy=SortName&sortOrder=Descending&startIndex=100`
 		});
 
@@ -344,7 +349,7 @@ describe('#/list — filtres, état d’URL et états', () => {
 
 	it('vue grille : réutilise la grille existante, sans tableau', async () => {
 		serve({ items: FULL_TREE });
-		const { view } = renderList({
+		const { view } = await renderList({
 			hash: `#/list?parentId=${FOLDER_ID}&view=grid`
 		});
 
@@ -355,7 +360,7 @@ describe('#/list — filtres, état d’URL et états', () => {
 
 	it('dossier vide : état vide explicite', async () => {
 		serve({ items: { [FOLDER_ID]: [] } });
-		const { view } = renderList();
+		const { view } = await renderList();
 
 		expect(
 			await view.findByRole('heading', {
@@ -367,7 +372,7 @@ describe('#/list — filtres, état d’URL et états', () => {
 
 	it('dossier 404 : erreur typée, sans liste', async () => {
 		serve({ items: {}, missing: [FOLDER_ID] });
-		const { view } = renderList();
+		const { view } = await renderList();
 
 		expect(await view.findByRole('alert')).toHaveTextContent('Une erreur est survenue');
 		expect(view.getByRole('alert')).toHaveTextContent('Le contenu demandé n’existe pas.');

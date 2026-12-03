@@ -25,7 +25,7 @@ function serveTree(items: Record<string, ReturnType<typeof makeItem>>): string[]
 	server.use(
 		http.get(`${JELLYFIN_ORIGIN}/Items/:itemId`, ({ params, request }) => {
 			const id = String(params.itemId);
-			requested.push(new URL(request.url()).pathname);
+			requested.push(new URL(request.url).pathname);
 			const item = items[id];
 			if (!item) return new HttpResponse(null, { status: 404 });
 			return HttpResponse.json(item);

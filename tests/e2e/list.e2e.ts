@@ -40,14 +40,17 @@ test('trier par colonne, filtrer, recharger : même URL et même vue', async ({ 
 	await expect(page).toHaveURL(/sortBy=ProductionYear/);
 	await expect(page).toHaveURL(/sortBy=SortName/);
 	await expect(page).toHaveURL(/sortOrder=Ascending/);
+	await expect(page.getByTestId('media-list-item').first()).toBeVisible();
 
 	await page.getByTestId('media-list-sort-year').click();
+	await expect(page.getByTestId('media-list-item').first()).toBeVisible();
 	await expect(page).toHaveURL(/sortOrder=Descending/);
 	await expect(page.getByRole('columnheader', { name: 'Année' })).toHaveAttribute(
 		'aria-sort',
 		'descending'
 	);
 
+	await expect(page.getByTestId('media-grid-filter-bar')).toBeVisible();
 	await page.getByRole('button', { name: /^filtrer$/i }).click();
 	await page.getByRole('checkbox', { name: 'Action', exact: true }).check();
 
@@ -105,7 +108,9 @@ test('la sélection multiple couvre tout, partiel, aucun', async ({ page }) => {
 });
 
 test('focus clavier ligne par ligne, flèches haut/bas', async ({ page }) => {
-	await openSaga(page);
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto(`/web/#/list?parentId=${LIST_90S_ID}`);
+	await expect(page.getByTestId('media-list-item').first()).toBeVisible();
 
 	let focusedHref = '';
 	for (let index = 0; index < 80; index += 1) {
@@ -148,6 +153,16 @@ test('le DOM rendu passe html-validate', async ({ page }) => {
 	for (const route of routes) {
 		await page.goto(`/web/${route}`);
 		await expect(page.getByTestId('media-list-page')).toBeVisible();
+		if (route.includes(LIST_EMPTY_ID)) {
+			await expect(
+				page.getByRole('heading', {
+					level: 2,
+					name: "Aucun article n'est actuellement disponible."
+				})
+			).toBeVisible();
+		} else {
+			await expect(page.getByTestId('media-list-item').first()).toBeVisible();
+		}
 
 		const report = await createHtmlValidator({ frameworkShell: true }).validateString(
 			await page.content()
@@ -206,7 +221,8 @@ test.describe('porte visuelle', () => {
 			await page.setViewportSize(viewport);
 			await page.goto(`/web/#/list?parentId=${LIST_SAGA_ID}`);
 			await expect(page.getByTestId('media-list-item').first()).toBeVisible();
-			await page.getByTestId('media-list-sort-year').click();
+			await page.getByTestId('media-list-sort-name').click();
+			await expect(page.getByTestId('media-list-item').first()).toBeVisible();
 			await page.waitForLoadState('networkidle');
 			await page.screenshot({ path: `${SCREENSHOTS}/tri-actif-${width}.png` });
 		});

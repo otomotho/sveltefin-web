@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 
+import { GRID_PAGE_SIZE } from '../../src/lib/media-grid/routes.js';
 import {
-	GRID_PAGE_SIZE,
 	buildMediaListRequest,
 	MEDIA_LIST_FIELDS
 } from '../../src/lib/media-list/request.js';

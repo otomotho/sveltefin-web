@@ -81,6 +81,12 @@ export {
 } from './audio-engine.svelte.js';
 
 export {
+	PlaybackSession,
+	getPlaybackSession,
+	type PlaybackSessionKind
+} from './playback-session.svelte.js';
+
+export {
 	INSTANT_MIX_LIMIT,
 	applyInstantMix,
 	fetchInstantMixItems,

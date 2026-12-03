@@ -32,6 +32,7 @@ import { buildAudioStreamUrl } from './audio.js';
 import { detectCapabilities } from './capabilities.js';
 import { buildDeviceProfile } from './device-profile.js';
 import { applyInstantMix, fetchInstantMixItems } from './instant-mix.js';
+import { getPlaybackSession } from './playback-session.svelte.js';
 import { PlaybackQueue } from './playback-queue.svelte.js';
 import { readPlaybackQuality } from './quality.js';
 import { PlaybackReporter } from './reporting.js';
@@ -63,6 +64,9 @@ export class AudioEngine {
 
 		this.queue = new PlaybackQueue({ storage, userId });
 		this.#prefsStore = createPrefsStore({ storage, userId });
+
+		// Une seule sortie média : une vidéo qui démarre met la musique en pause.
+		getPlaybackSession().register('audio', () => this.pause());
 	}
 
 	get status(): AudioStatus {
@@ -81,6 +85,9 @@ export class AudioEngine {
 			createReporter: (item, itemId) => this.#createReporter(item, itemId),
 			onStatusChange: (status) => {
 				this.#status = status;
+				if (status === 'idle' || status === 'error') {
+					getPlaybackSession().release('audio');
+				}
 			}
 		});
 	}
@@ -95,6 +102,8 @@ export class AudioEngine {
 	}
 
 	play(): void {
+		// Coupe la vidéo en cours (une seule session média, comme la référence).
+		getPlaybackSession().claim('audio');
 		this.#player?.play();
 	}
 
@@ -103,7 +112,8 @@ export class AudioEngine {
 	}
 
 	toggle(): void {
-		this.#player?.toggle();
+		if (this.#status === 'playing') this.pause();
+		else this.play();
 	}
 
 	next(): void {

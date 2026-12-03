@@ -26,7 +26,7 @@ function track(id: string, index: number): BaseItemDto {
 		AlbumArtist: 'Daft Punk',
 		IndexNumber: index,
 		ParentIndexNumber: 1,
-		RunTimeTicks: 20_000_000
+		RunTimeTicks: 60_000_000
 	};
 }
 

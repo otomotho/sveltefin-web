@@ -37,6 +37,7 @@
 		type PlaybackReportingConfig,
 		type TrackSelection
 	} from '#lib/playback/index.js';
+	import { getPlaybackSession } from './playback-session.svelte.js';
 	import { selectSubtitleIndex } from './subtitles.js';
 	import { createPrefsStore, prefs, type PrefsStore } from '#lib/prefs/index.js';
 	import type { PlaybackRequest } from '#lib/music/playback.js';
@@ -127,9 +128,11 @@
 		};
 	});
 
-	type PageStatus = 'idle' | 'loading' | 'ready' | 'error';
+	type PageStatus = 'idle' | 'loading' | 'ready' | 'stopped' | 'error';
 
 	let status = $state<PageStatus>('idle');
+	/** Vrai quand l'audio a interrompu la page : la négociation ne monte plus. */
+	let preempted = $state(false);
 	let error = $state<unknown>(null);
 	let item = $state.raw<BaseItemDto | null>(null);
 	let decision = $state.raw<PlaybackDecision | null>(null);
@@ -283,6 +286,7 @@
 
 	async function load(): Promise<void> {
 		status = 'loading';
+		preempted = false;
 		error = null;
 		decision = null;
 		effectiveBitrate = undefined;
@@ -331,6 +335,10 @@
 				allowVideoStreamCopy: true,
 				allowAudioStreamCopy: true
 			});
+
+			// L'audio a pris la main pendant la négociation : ne pas monter le
+			// lecteur après coup, la page reste arrêtée.
+			if (preempted) return;
 
 			decision = nextDecision;
 			ensureReporter(loadedItem, nextDecision);
@@ -479,11 +487,37 @@
 		if (next != null) void changeSubtitle(next);
 	}
 
+	/**
+	 * L'audio a pris la main : la vidéo s'arrête et rapporte `Stopped` une seule
+	 * fois (#36). Le reporter reste attaché au composant pour que sa config ne
+	 * change pas pendant le démontage ; `PlaybackReporter.stop` est idempotent.
+	 */
+	function stopForAudio(): void {
+		if (status === 'stopped') return;
+
+		const reporter = currentReporter;
+		const position = reporter?.positionTicks ?? initialPositionTicks;
+		preempted = true;
+		status = 'stopped';
+		if (reporter) void reporter.stop(position);
+	}
+
+	/** La vidéo démarre (ou reprend) : l'audio se met en pause. */
+	function claimVideoSession(): void {
+		getPlaybackSession().claim('video');
+	}
+
+	// L'arbitre connaît la page tant qu'elle est montée, même avant lecture :
+	// une musique lancée pendant la négociation doit pouvoir l'arrêter.
+	$effect(() => getPlaybackSession().register('video', () => stopForAudio()));
+
 	onMount(() => {
 		void load();
 	});
 
 	onDestroy(() => {
+		getPlaybackSession().release('video');
+
 		const reporter = currentReporter;
 		if (reporter) void reporter.stop(reporter.positionTicks);
 	});
@@ -508,6 +542,8 @@
 				onRetry={retry}
 			/>
 		</div>
+	{:else if status === 'stopped'}
+		<div class="state-block" data-testid="video-stopped"></div>
 	{:else if decision && item}
 		{#if decision.mode === 'transcode'}
 			<HlsPlayer
@@ -516,6 +552,7 @@
 				{autoplay}
 				startPositionTicks={initialPositionTicks}
 				{reporting}
+				onPlaybackStart={claimVideoSession}
 				maxStreamingBitrate={effectiveBitrate}
 				capabilities={activeCapabilities ?? undefined}
 				itemId={item.Id ?? null}
@@ -530,6 +567,7 @@
 				{autoplay}
 				startPositionTicks={initialPositionTicks}
 				{reporting}
+				onPlaybackStart={claimVideoSession}
 				itemId={item.Id ?? null}
 				baseUrl={resolvedClient?.baseUrl ?? ''}
 				accessToken={resolvedClient?.accessToken ?? null}

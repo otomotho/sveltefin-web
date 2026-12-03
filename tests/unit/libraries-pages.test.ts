@@ -75,12 +75,14 @@ describe('liste des médiathèques', () => {
 		expect(view.getByRole('status', { name: 'Chargement…' })).toBeInTheDocument();
 
 		resolve?.();
-		await waitFor(() => expect(view.getByText('Films')).toBeInTheDocument());
+		await waitFor(() =>
+			expect(view.getByRole('heading', { level: 3, name: 'Films' })).toBeInTheDocument()
+		);
 
 		const films = view.getByRole('article', { name: 'Films' });
 		expect(within(films).getByRole('heading', { name: 'Films' })).toBeInTheDocument();
 		expect(within(films).getByText('/media/films')).toBeInTheDocument();
-		expect(view.getByText('Séries')).toBeInTheDocument();
+		expect(view.getByRole('heading', { level: 3, name: 'Séries' })).toBeInTheDocument();
 	});
 
 	it('affiche l’état vide explicite quand aucune bibliothèque n’existe', async () => {
@@ -109,7 +111,9 @@ describe('liste des médiathèques', () => {
 		expect(await view.findByText('Échec du chargement des bibliothèques')).toBeInTheDocument();
 		await fireEvent.click(view.getByRole('button', { name: 'Réessayer' }));
 
-		await waitFor(() => expect(view.getByText('Films')).toBeInTheDocument());
+		await waitFor(() =>
+			expect(view.getByRole('heading', { level: 3, name: 'Films' })).toBeInTheDocument()
+		);
 	});
 });
 
@@ -140,11 +144,11 @@ describe('suppression d’une médiathèque', () => {
 			within(card).queryByText('Voulez-vous vraiment supprimer ce dossier multimédia ?')
 		).not.toBeInTheDocument();
 		expect(deleted).toBe(false);
-		expect(view.getByText('Films')).toBeInTheDocument();
+		expect(view.getByRole('heading', { level: 3, name: 'Films' })).toBeInTheDocument();
 	});
 
 	it('supprime après confirmation et retire la carte de la liste', async () => {
-		let folders = [FOLDER, SERIES];
+		let folders: unknown[] = [FOLDER, SERIES];
 		let query: URLSearchParams | undefined;
 		server.use(
 			http.get(`${JELLYFIN_ORIGIN}/Library/VirtualFolders`, () =>
@@ -163,10 +167,14 @@ describe('suppression d’une médiathèque', () => {
 		await fireEvent.click(within(card).getByRole('button', { name: 'Supprimer Films' }));
 		await fireEvent.click(within(card).getByRole('button', { name: 'Confirmer la suppression' }));
 
-		await waitFor(() => expect(view.queryByText('Films')).not.toBeInTheDocument());
+		await waitFor(() =>
+			expect(view.queryByRole('heading', { level: 3, name: 'Films' })).not.toBeInTheDocument()
+		);
 		expect(query?.get('name')).toBe('Films');
 		expect(query?.get('refreshLibrary')).toBe('true');
-		expect(view.getByText('Séries')).toBeInTheDocument();
+		await waitFor(() =>
+			expect(view.getByRole('heading', { level: 3, name: 'Séries' })).toBeInTheDocument()
+		);
 	});
 });
 
@@ -217,7 +225,9 @@ describe('ajout d’une médiathèque', () => {
 		});
 		await fireEvent.click(view.getByRole('button', { name: 'Ajouter' }));
 
-		await waitFor(() => expect(view.getByText('Séries')).toBeInTheDocument());
+		await waitFor(() =>
+			expect(view.getByRole('heading', { level: 3, name: 'Séries' })).toBeInTheDocument()
+		);
 		expect(query?.get('name')).toBe('Séries');
 		expect(query?.get('collectionType')).toBe('tvshows');
 		expect(query?.getAll('paths')).toEqual(['/media/series']);
@@ -263,7 +273,7 @@ describe('réglages d’affichage', () => {
 		await fireEvent.click(folderView);
 		await fireEvent.change(
 			view.getByLabelText("Choix de la date d'ajout pour le nouveau contenu"),
-			{ target: { value: '1' } }
+			{ target: { value: 'file' } }
 		);
 		await fireEvent.click(view.getByRole('button', { name: 'Sauvegarder' }));
 

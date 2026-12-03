@@ -44,8 +44,7 @@ describe('réglages d’affichage', () => {
 	});
 
 	it('n’écrit que les options exposées, sans champ fantôme', () => {
-		const values = readDisplaySettings(CONFIGURATION, {});
-		const { configuration, metadata } = applyDisplaySettings(CONFIGURATION, values, {
+		const { configuration, metadata } = applyDisplaySettings(CONFIGURATION, {
 			dateAddedBehavior: 'file',
 			displayFolderView: false,
 			displaySpecialsWithinSeasons: true,
@@ -140,7 +139,7 @@ describe('réglages NFO', () => {
 		});
 
 		expect(
-			applyNfoSettings(named, {
+			applyNfoSettings({
 				userId: '',
 				saveImagePathsInNfo: false,
 				enablePathSubstitution: true,
@@ -156,7 +155,7 @@ describe('réglages NFO', () => {
 	});
 
 	it('n’expose que les cinq clés du contrat serveur', () => {
-		const result = applyNfoSettings({}, readNfoSettings({}));
+		const result = applyNfoSettings(readNfoSettings({}));
 		expect(Object.keys(result).sort()).toEqual([
 			'EnableExtraThumbsDuplication',
 			'EnablePathSubstitution',

@@ -102,7 +102,7 @@ describe('store des médiathèques', () => {
 	});
 
 	it('ajoute puis recharge la liste', async () => {
-		let folders = [FOLDER];
+		let folders: unknown[] = [FOLDER];
 		let query: URLSearchParams | undefined;
 		let posted: unknown;
 		server.use(

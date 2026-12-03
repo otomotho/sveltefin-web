@@ -172,7 +172,7 @@
 | `getLocalTrailers` | method | 2 fichiers | #10 | couvert | `src/components/playback/playbackmanager.js` |
 | `getMaxBandwidth` | property | 1 fichier | #10 | non couvert | `src/lib/jellyfin-apiclient/ServerConnections.js` |
 | `getMusicGenre` | method | 1 fichier | #10 | non couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
-| `getNamedConfiguration` | method | 1 fichier | #10 | non couvert | `src/plugins/htmlVideoPlayer/plugin.js` |
+| `getNamedConfiguration` | method | 1 fichier | #10 | couvert | `src/plugins/htmlVideoPlayer/plugin.js` |
 | `getNewLiveTvTimerDefaults` | method | 2 fichiers | #39 | non couvert | `src/components/recordingcreator/recordingcreator.js` |
 | `getNextUpEpisodes` | method | 2 fichiers | #10 | non couvert | `src/apps/legacy/controllers/list.js` |
 | `getPeople` | method | 4 fichiers | #10 | non couvert | `src/apps/legacy/controllers/favorites.js` |
@@ -201,7 +201,7 @@
 | `markUnplayed` | method | 2 fichiers | #43 | non couvert | `src/components/multiSelect/multiSelect.js` |
 | `normalizeImageOptions` | property | 1 fichier | #10 | non couvert | `src/lib/jellyfin-apiclient/ServerConnections.js` |
 | `onAuthenticated` | method | 2 fichiers | #12 | non couvert | `src/apps/legacy/controllers/session/login/index.js` |
-| `refreshItem` | method | 1 fichier | #10 | non couvert | `src/components/refreshdialog/refreshdialog.js` |
+| `refreshItem` | method | 1 fichier | #10 | couvert | `src/components/refreshdialog/refreshdialog.js` |
 | `reportCapabilities` | method | 1 fichier | #10 | non couvert | `src/lib/jellyfin-apiclient/connectionManager.js` |
 | `requestSyncPlayBuffering` | method | 1 fichier | #41 | non couvert | `src/plugins/syncPlay/core/PlaybackCore.js` |
 | `requestSyncPlayMovePlaylistItem` | method | 1 fichier | #41 | non couvert | `src/plugins/syncPlay/core/Controller.js` |

@@ -147,10 +147,22 @@ export const SCREEN_REGISTRY = {
 	'dashboard-devices': dashboardPage,
 	'dashboard-settings': dashboardPage,
 	'dashboard-keys': dashboardPage,
-	'dashboard-libraries': dashboardPage,
-	'dashboard-libraries-display': dashboardPage,
-	'dashboard-libraries-metadata': dashboardPage,
-	'dashboard-libraries-nfo': dashboardPage,
+	'dashboard-libraries': {
+		load: () => import('#lib/dashboard/libraries/LibrariesPage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	},
+	'dashboard-libraries-display': {
+		load: () => import('#lib/dashboard/libraries/DisplayPage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	},
+	'dashboard-libraries-metadata': {
+		load: () => import('#lib/dashboard/libraries/MetadataPage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	},
+	'dashboard-libraries-nfo': {
+		load: () => import('#lib/dashboard/libraries/NfoPage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	},
 	'dashboard-livetv': dashboardPage,
 	'dashboard-livetv-recordings': dashboardPage,
 	'dashboard-logs': dashboardPage,

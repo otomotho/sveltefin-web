@@ -1,8 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 4173;
+// Ports surchargeables : plusieurs worktrees peuvent tourner en parallèle sur la
+// même machine sans se voler les serveurs de test.
+const PORT = Number(process.env.PLAYWRIGHT_PORT ?? 4173);
 // Serveur de dev : la démonstration `#/_states` n'existe qu'en DEV.
-const DEV_PORT = 4174;
+const DEV_PORT = Number(process.env.PLAYWRIGHT_DEV_PORT ?? 4174);
 
 export default defineConfig({
 	testDir: './tests/e2e',

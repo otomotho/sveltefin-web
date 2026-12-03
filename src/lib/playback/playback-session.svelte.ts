@@ -12,9 +12,11 @@
  * - `AudioEngine` réclame `audio` avant de jouer et se met en pause si la
  *   vidéo démarre ;
  * - `VideoPage` réclame `video` quand le média démarre et s'arrête (un seul
- *   `Stopped` #36) si l'audio prend la main.
+ *   `Stopped` #36) si l'audio prend la main ;
+ * - `CastMenu` réclame `cast` quand une session receiver joue : la vidéo
+ *   locale est mise en pause, aucun contrôle ne pilote deux sorties (#40).
  */
-export type PlaybackSessionKind = 'audio' | 'video';
+export type PlaybackSessionKind = 'audio' | 'video' | 'cast';
 
 interface Participant {
 	readonly kind: PlaybackSessionKind;

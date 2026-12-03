@@ -32,6 +32,7 @@
 		type OsdMenu,
 		type OsdScheduler
 	} from './osd.svelte.js';
+	import CastButton from './CastButton.svelte';
 
 	let {
 		media = null,
@@ -58,6 +59,8 @@
 		onSelectAudio = undefined,
 		onSelectSubtitle = undefined,
 		onNextEpisode = undefined,
+		castActive = false,
+		onCast = undefined,
 		onClose = undefined
 	}: {
 		/** Élément média piloté (le lecteur direct ou HLS). */
@@ -92,6 +95,10 @@
 		onSelectAudio?: (index: number) => void;
 		onSelectSubtitle?: (index: number) => void;
 		onNextEpisode?: () => void;
+		/** Vrai quand une session Cast pilote la lecture (#40). */
+		castActive?: boolean;
+		/** Fourni quand l'envoi Cast est disponible : affiche le bouton. */
+		onCast?: () => void;
 		onClose?: () => void;
 	} = $props();
 
@@ -786,6 +793,10 @@
 						/></svg
 					>
 				</button>
+
+				{#if onCast}
+					<CastButton active={castActive} onclick={onCast} />
+				{/if}
 
 				{#if osd.pipAvailable}
 					<button

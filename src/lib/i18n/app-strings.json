@@ -370,7 +370,13 @@
 		"App.LibrariesConfirmDelete": "Confirm deletion",
 		"App.LibrariesInvalidDuration": "Enter a positive whole number of seconds (0 disables generation).",
 		"App.LibrariesSaveError": "The settings could not be saved.",
-		"App.LibrariesActionError": "The action could not be completed."
+		"App.LibrariesActionError": "The action could not be completed.",
+		"App.NetworkingValidationSummary": "Check the highlighted fields.",
+		"App.NetworkingInvalidPort": "Enter a port number between 1 and 65535.",
+		"App.NetworkingInvalidBaseUrl": "The base URL must start with /, must not end with /, and cannot contain spaces, //, ? or #.",
+		"App.NetworkingInvalidCertificatePath": "Enter an absolute path to the certificate file.",
+		"App.NetworkingRestartRequiredTitle": "Restart required",
+		"App.NetworkingRestartRequiredHelp": "Some changes (ports, HTTPS, certificate, base URL, network binding) only take effect after the server is restarted."
 	},
 	"fr": {
 		"App.SkipToContent": "Aller au contenu",
@@ -743,6 +749,12 @@
 		"App.LibrariesConfirmDelete": "Confirmer la suppression",
 		"App.LibrariesInvalidDuration": "Saisissez une durée entière positive (0 pour désactiver).",
 		"App.LibrariesSaveError": "Les paramètres n’ont pas pu être enregistrés.",
-		"App.LibrariesActionError": "L’action n’a pas pu être effectuée."
+		"App.LibrariesActionError": "L’action n’a pas pu être effectuée.",
+		"App.NetworkingValidationSummary": "Vérifiez les champs signalés.",
+		"App.NetworkingInvalidPort": "Saisissez un numéro de port entre 1 et 65535.",
+		"App.NetworkingInvalidBaseUrl": "L’URL de base doit commencer par /, ne pas finir par / et ne contenir ni espace, ni //, ni ?, ni #.",
+		"App.NetworkingInvalidCertificatePath": "Saisissez un chemin absolu vers le fichier de certificat.",
+		"App.NetworkingRestartRequiredTitle": "Redémarrage requis",
+		"App.NetworkingRestartRequiredHelp": "Certaines modifications (ports, HTTPS, certificat, URL de base, liaison réseau) ne prennent effet qu’après un redémarrage du serveur."
 	}
 }

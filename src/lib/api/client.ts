@@ -26,6 +26,7 @@ import type {
 	GuideInfo,
 	ItemSortBy,
 	LocalizationOption,
+	NetworkConfiguration,
 	PackageInfo,
 	ParentalRating,
 	PlaybackInfoResponse,
@@ -582,6 +583,16 @@ export interface JellyfinApiClient {
 	updateNamedConfiguration(
 		key: string,
 		body: unknown,
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/**
+	 * `GET /System/Configuration/network` — configuration réseau du serveur
+	 * (`NetworkConfiguration`), même pipeline que `getNamedConfiguration`.
+	 */
+	getNetworkConfiguration(options?: ApiRequestOptions): Promise<NetworkConfiguration>;
+	/** `POST /System/Configuration/network` — écrit la configuration réseau (§2 ter). */
+	updateNetworkConfiguration(
+		configuration: NetworkConfiguration,
 		options?: ApiRequestOptions
 	): Promise<void>;
 	/** `GET /GetUtcTime` — horloge serveur (ping d'offset SyncPlay). */
@@ -1857,6 +1868,35 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 					path: `/System/Configuration/${encodeSegment(key)}`,
 					send: (signal) =>
 						getSystemApi(api).updateNamedConfiguration({ key, body }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getNetworkConfiguration(requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/System/Configuration/network',
+					send: (signal) =>
+						getSystemApi(api).getNamedConfiguration({ key: 'network' }, { signal }) as unknown as Promise<
+							AxiosResponse<NetworkConfiguration>
+						>
+				},
+				requestOptions
+			);
+		},
+
+		updateNetworkConfiguration(configuration, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/System/Configuration/network',
+					send: (signal) =>
+						getSystemApi(api).updateNamedConfiguration(
+							{ key: 'network', body: configuration },
+							{ signal }
+						)
 				},
 				requestOptions
 			);

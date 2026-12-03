@@ -8,6 +8,7 @@
 		isDashboardNavLinkActive,
 		isNavigationGroup
 	} from './navigation.js';
+	import { isGroupExpanded, setGroupExpanded } from './nav-state.svelte.js';
 
 	let {
 		activePath,
@@ -18,6 +19,22 @@
 	} = $props();
 
 	const i18n = getI18nStore();
+	const groups = DASHBOARD_NAV_SECTIONS.flatMap((section) => section.entries).filter(
+		isNavigationGroup
+	);
+
+	// Comme `ServerDrawerSection` : une section contenant la route courante est
+	// ouverte d'office. Le composant peut être remonté à chaque navigation ; cet
+	// effet rouvre alors la section, même après un repli manuel hors de propos.
+	$effect(() => {
+		for (const group of groups) {
+			if (isDashboardNavGroupActive(group, activePath)) setGroupExpanded(group.id, true);
+		}
+	});
+
+	function toggleGroup(id: string): void {
+		setGroupExpanded(id, !isGroupExpanded(id));
+	}
 </script>
 
 <nav class="dashboard-nav" aria-label={i18n.t('App.AdminNavigation')}>
@@ -28,31 +45,53 @@
 				{#each section.entries as entry (entry.id)}
 					{#if isNavigationGroup(entry)}
 						{@const groupActive = isDashboardNavGroupActive(entry, activePath)}
+						{@const expanded = isGroupExpanded(entry.id)}
 						<li class="group">
-							<a
-								class="nav-link"
+							<button
+								class="nav-link group-toggle"
 								class:active={groupActive}
-								href={entry.href}
-								onclick={() => onNavigate?.()}
+								type="button"
+								aria-expanded={expanded}
+								aria-controls={`admin-group-${entry.id}`}
+								onclick={() => toggleGroup(entry.id)}
 							>
-								{i18n.t(entry.labelKey)}
-							</a>
-							<ul class="children">
-								{#each entry.children as child (child.id)}
-									{@const childActive = isDashboardNavLinkActive(child, activePath)}
-									<li>
-										<a
-											class="nav-link child"
-											class:active={childActive}
-											href={child.href}
-											aria-current={childActive ? 'page' : undefined}
-											onclick={() => onNavigate?.()}
-										>
-											{i18n.t(child.labelKey)}
-										</a>
-									</li>
-								{/each}
-							</ul>
+								<span>{i18n.t(entry.labelKey)}</span>
+								<svg
+									class="chevron"
+									class:expanded
+									data-testid={`group-chevron-${entry.id}`}
+									viewBox="0 0 24 24"
+									width="20"
+									height="20"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="1.8"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+									focusable="false"
+								>
+									<path d="M6 9l6 6 6-6" />
+								</svg>
+							</button>
+							{#if expanded}
+								<ul class="children" id={`admin-group-${entry.id}`}>
+									{#each entry.children as child (child.id)}
+										{@const childActive = isDashboardNavLinkActive(child, activePath)}
+										<li>
+											<a
+												class="nav-link child"
+												class:active={childActive}
+												href={child.href}
+												aria-current={childActive ? 'page' : undefined}
+												onclick={() => onNavigate?.()}
+											>
+												{i18n.t(child.labelKey)}
+											</a>
+										</li>
+									{/each}
+								</ul>
+							{/if}
 						</li>
 					{:else}
 						{@const active = isDashboardNavLinkActive(entry, activePath)}
@@ -140,6 +179,24 @@
 		border-color: var(--color-accent);
 		background: var(--color-accent-soft);
 		color: var(--color-text);
+	}
+
+	.group-toggle {
+		width: 100%;
+		justify-content: space-between;
+		background: transparent;
+		font-family: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+
+	.chevron {
+		flex: none;
+		transition: transform var(--transition-fast);
+	}
+
+	.chevron.expanded {
+		transform: rotate(180deg);
 	}
 
 	.nav-link.child {

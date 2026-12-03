@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'bun:test';
 import { tick } from 'svelte';
 
 import DashboardPage from '#lib/dashboard/DashboardPage.svelte';
+import { resetDashboardNavState } from '#lib/dashboard/nav-state.svelte.js';
 import { resolveLocation, type MatchedResolution } from '#lib/router/match.js';
 
 function dashboardOf(hash: string): MatchedResolution {
@@ -24,6 +25,7 @@ async function settle(): Promise<void> {
 afterEach(() => {
 	window.location.hash = '';
 	window.innerWidth = 1024;
+	resetDashboardNavState();
 });
 
 describe('page conteneur du dashboard — cadre', () => {
@@ -91,6 +93,72 @@ describe('page conteneur du dashboard — cadre', () => {
 		const view = renderDashboard('#/dashboard/networking');
 
 		expect(view.queryByRole('navigation', { name: /sous-navigation/i })).not.toBeInTheDocument();
+	});
+});
+
+describe('page conteneur du dashboard — sous-sections repliables', () => {
+	it('replie les sous-sections par défaut et les déplie au clic', async () => {
+		window.innerWidth = 1440;
+		const view = renderDashboard('#/dashboard');
+		const navigation = view.getByRole('navigation', { name: /navigation de l’administration/i });
+		const libraries = within(navigation).getByRole('button', { name: 'Médiathèques' });
+		const playback = within(navigation).getByRole('button', { name: 'Lecture' });
+
+		expect(libraries).toHaveAttribute('aria-expanded', 'false');
+		expect(playback).toHaveAttribute('aria-expanded', 'false');
+		expect(within(navigation).queryByRole('link', { name: 'Affichage' })).not.toBeInTheDocument();
+		expect(
+			within(navigation).queryByRole('link', { name: 'Transcodage' })
+		).not.toBeInTheDocument();
+
+		await fireEvent.click(libraries);
+
+		expect(libraries).toHaveAttribute('aria-expanded', 'true');
+		expect(within(navigation).getByRole('link', { name: 'Affichage' })).toBeInTheDocument();
+		expect(playback).toHaveAttribute('aria-expanded', 'false');
+
+		await fireEvent.click(within(navigation).getByTestId('group-chevron-playback'));
+
+		expect(playback).toHaveAttribute('aria-expanded', 'true');
+		expect(within(navigation).getByRole('link', { name: 'Transcodage' })).toBeInTheDocument();
+
+		await fireEvent.click(libraries);
+
+		expect(libraries).toHaveAttribute('aria-expanded', 'false');
+		expect(within(navigation).queryByRole('link', { name: 'Affichage' })).not.toBeInTheDocument();
+	});
+
+	it('ouvre automatiquement la section de la route courante', () => {
+		window.innerWidth = 1440;
+		const view = renderDashboard('#/dashboard/libraries/display');
+		const navigation = view.getByRole('navigation', { name: /navigation de l’administration/i });
+		const libraries = within(navigation).getByRole('button', { name: 'Médiathèques' });
+
+		expect(libraries).toHaveAttribute('aria-expanded', 'true');
+		expect(within(navigation).getByRole('link', { name: 'Affichage' })).toHaveAttribute(
+			'aria-current',
+			'page'
+		);
+	});
+
+	it('garde la section ouverte en naviguant à l’intérieur', () => {
+		window.innerWidth = 1440;
+		const first = renderDashboard('#/dashboard/libraries/display');
+		first.unmount();
+
+		const second = renderDashboard('#/dashboard/libraries/nfo');
+		const navigation = second.getByRole('navigation', {
+			name: /navigation de l’administration/i
+		});
+
+		expect(within(navigation).getByRole('button', { name: 'Médiathèques' })).toHaveAttribute(
+			'aria-expanded',
+			'true'
+		);
+		expect(within(navigation).getByRole('link', { name: 'Paramètres NFO' })).toHaveAttribute(
+			'aria-current',
+			'page'
+		);
 	});
 });
 

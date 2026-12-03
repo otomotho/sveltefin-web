@@ -61,6 +61,29 @@ test.describe('dashboard administrateur', () => {
 		await expect(page.getByRole('heading', { level: 1, name: 'Paramètres NFO' })).toBeVisible();
 	});
 
+	test('replie les sous-sections et les ouvre au clic', async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.goto('/web/#/dashboard');
+
+		const navigation = adminNavigation(page);
+		const libraries = navigation.getByRole('button', { name: 'Médiathèques' });
+
+		await expect(libraries).toHaveAttribute('aria-expanded', 'false');
+		await expect(navigation.getByRole('link', { name: 'Affichage' })).toHaveCount(0);
+
+		await libraries.click();
+		await expect(libraries).toHaveAttribute('aria-expanded', 'true');
+		await expect(navigation.getByRole('link', { name: 'Affichage' })).toBeVisible();
+
+		await navigation.getByRole('link', { name: 'Affichage' }).click();
+		await expect(page).toHaveURL(/#\/dashboard\/libraries\/display$/);
+		await expect(libraries).toHaveAttribute('aria-expanded', 'true');
+
+		await libraries.click();
+		await expect(libraries).toHaveAttribute('aria-expanded', 'false');
+		await expect(navigation.getByRole('link', { name: 'Affichage' })).toHaveCount(0);
+	});
+
 	test('un utilisateur standard est redirigé sans charger d’écran admin', async ({ page }) => {
 		await signInAsStandardUser(page);
 		const adminRequests: string[] = [];

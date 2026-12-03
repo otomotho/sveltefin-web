@@ -24,10 +24,25 @@ interface Participant {
 export class PlaybackSession {
 	#active = $state<PlaybackSessionKind | null>(null);
 	#participants: Participant[] = [];
+	#videoPlaying = $state(false);
 
 	/** Type qui possède la sortie média, `null` si rien n'est réclamé. */
 	get active(): PlaybackSessionKind | null {
 		return this.#active;
+	}
+
+	/**
+	 * Vrai quand un `<video>` joue réellement (ni pause, ni fin). L'écran de
+	 * veille s'appuie dessus comme `playbackManager.isPlayingVideo() && !paused()`
+	 * (`screensavermanager.js:129-131`) : une vidéo en pause n'empêche pas la veille.
+	 */
+	get videoPlaying(): boolean {
+		return this.#videoPlaying;
+	}
+
+	/** Alimenté par la page de lecture au fil des événements du média. */
+	setVideoPlaying(playing: boolean): void {
+		this.#videoPlaying = playing;
 	}
 
 	/** Enregistre le `preempt` d'un participant ; retourne le désabonnement. */

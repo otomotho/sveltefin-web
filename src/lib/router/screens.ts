@@ -106,7 +106,11 @@ export const SCREEN_REGISTRY = {
 			startPositionTicks:
 				typeof resolution.query.startPositionTicks === 'number'
 					? resolution.query.startPositionTicks
-					: 0
+					: 0,
+			// Déclencheur minimal du changement de piste (#35), jamais livré en
+			// production : l'OSD est #37. Lu dans `rawQuery` (paramètre applicatif,
+			// hors schéma de la référence) et gardé par `import.meta.env.DEV`.
+			trackControls: import.meta.env.DEV && resolution.rawQuery.get('tracks') === '1'
 		})
 	},
 	'wizard-start': { load: () => import('#lib/wizard/StartPage.svelte') },

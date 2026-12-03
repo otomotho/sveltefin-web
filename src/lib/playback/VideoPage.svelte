@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
+	import { onDestroy, onMount, untrack } from 'svelte';
 
 	import {
 		ApiRequestError,
@@ -17,16 +17,25 @@
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 	import {
 		PlaybackNegotiationError,
+		PlaybackReporter,
 		buildDeviceProfile,
+		defaultAudioTrackIndex,
 		detectBitrate,
 		detectCapabilities,
+		listAudioTracks,
+		listSubtitleTracks,
 		negotiatePlayback,
+		nextAudioIndex,
 		nextEpisodePlaybackRequest,
+		nextSubtitleIndex,
 		readPlaybackQuality,
 		resolveNextEpisode,
+		selectAudioTrack,
+		selectSubtitleTrack,
 		type DeclaredCapabilities,
 		type PlaybackDecision,
-		type PlaybackReportingConfig
+		type PlaybackReportingConfig,
+		type TrackSelection
 	} from '#lib/playback/index.js';
 	import { selectSubtitleIndex } from './subtitles.js';
 	import { createPrefsStore, prefs, type PrefsStore } from '#lib/prefs/index.js';
@@ -52,7 +61,8 @@
 		maxStreamingBitrate = undefined,
 		autoplay = true,
 		autoPlayNext = undefined,
-		onPlaybackRequest = undefined
+		onPlaybackRequest = undefined,
+		trackControls = false
 	}: {
 		itemId: string;
 		mediaSourceId?: string | null;
@@ -74,6 +84,12 @@
 		autoPlayNext?: boolean;
 		/** Reçoit la `PlaybackRequest` de l'épisode suivant (#36). */
 		onPlaybackRequest?: (request: PlaybackRequest) => void;
+		/**
+		 * Déclencheur minimal de #35 : deux boutons de test qui cyclent audio et
+		 * sous-titres. La route `#/video` ne l'active qu'en DEV avec `?tracks=1`
+		 * (l'OSD arrive avec #37) ; aucun contrôle n'est livré en production.
+		 */
+		trackControls?: boolean;
 	} = $props();
 
 	const i18n = getI18nStore();
@@ -128,9 +144,24 @@
 	/** Position réellement appliquée : query, sinon `UserData.PlaybackPositionTicks`. */
 	let initialPositionTicks = $state(0);
 
+	/**
+	 * Reporter possédé par la page (#35) : un changement de piste ré-ouvre le
+	 * flux mais reste la même lecture, sans `Stopped` ni second `Playing`.
+	 */
+	let currentReporter = $state.raw<PlaybackReporter | null>(null);
+	let reporterItemId: string | null = null;
+
 	const errorMessage = $derived(
 		error instanceof PlaybackNegotiationError ? error.message : undefined
 	);
+
+	function playMethodOf(target: PlaybackDecision | null): 'DirectPlay' | 'DirectStream' | 'Transcode' {
+		return target?.mode === 'transcode'
+			? 'Transcode'
+			: target?.mode === 'remux'
+				? 'DirectStream'
+				: 'DirectPlay';
+	}
 
 	function positiveTicks(ticks: number | null | undefined): number {
 		return typeof ticks === 'number' && Number.isFinite(ticks) && ticks > 0 ? ticks : 0;
@@ -147,14 +178,10 @@
 					itemId: item.Id ?? activeItemId,
 					mediaSourceId: decision?.mediaSourceId ?? mediaSourceId ?? null,
 					playSessionId: decision?.playSessionId ?? null,
-					playMethod:
-						decision?.mode === 'transcode'
-							? 'Transcode'
-							: decision?.mode === 'remux'
-								? 'DirectStream'
-								: 'DirectPlay',
+					playMethod: playMethodOf(decision),
 					runTimeTicks: item.RunTimeTicks ?? null,
-					onEnded: handleEnded
+					onEnded: handleEnded,
+					reporter: currentReporter ?? undefined
 				} satisfies PlaybackReportingConfig)
 			: null
 	);
@@ -210,15 +237,34 @@
 		});
 	}
 
+	function selectedSource(loadedItem: BaseItemDto) {
+		const sources = loadedItem.MediaSources ?? [];
+		return (
+			(mediaSourceId ? sources.find((entry) => entry.Id === mediaSourceId) : undefined) ??
+			sources[0]
+		);
+	}
+
+	/**
+	 * Piste audio à demander dès la négociation : `AudioLanguagePreference`
+	 * sauf si `PlayDefaultAudioTrack` impose le défaut du fichier (#35/#18).
+	 */
+	function initialAudioIndex(loadedItem: BaseItemDto): number | null {
+		const source = selectedSource(loadedItem);
+		if (!source) return null;
+
+		return defaultAudioTrackIndex(source, {
+			playDefaultAudioTrack: prefsStore.get(prefs.playDefaultAudioTrack),
+			languagePreference: prefsStore.get(prefs.audioLanguagePreference)
+		});
+	}
+
 	/**
 	 * Piste de sous-titre à demander dès la négociation, selon les préférences
 	 * `SubtitleMode`/`SubtitleLanguagePreference` de l'utilisateur (#18).
 	 */
 	function initialSubtitleIndex(loadedItem: BaseItemDto): number | null {
-		const sources = loadedItem.MediaSources ?? [];
-		const source =
-			(mediaSourceId ? sources.find((entry) => entry.Id === mediaSourceId) : undefined) ??
-			sources[0];
+		const source = selectedSource(loadedItem);
 		const streams = source?.MediaStreams ?? [];
 
 		return selectSubtitleIndex(streams, {
@@ -262,12 +308,13 @@
 			const maxBitrate = await resolveBitrate(client);
 			const caps = capabilities ?? detectCapabilities();
 			const profile = buildProfile(caps);
+			const audioIndex = initialAudioIndex(loadedItem);
 			const subtitleIndex = initialSubtitleIndex(loadedItem);
 
 			activeCapabilities = caps;
 			effectiveBitrate = maxBitrate;
 
-			decision = await negotiatePlayback({
+			const nextDecision = await negotiatePlayback({
 				client,
 				item: loadedItem,
 				userId,
@@ -275,6 +322,7 @@
 				profile,
 				maxStreamingBitrate: maxBitrate,
 				startTimeTicks: initialPositionTicks,
+				audioStreamIndex: audioIndex,
 				subtitleStreamIndex: subtitleIndex,
 				mediaSourceId: mediaSourceId || null,
 				isPlayback: true,
@@ -284,6 +332,8 @@
 				allowAudioStreamCopy: true
 			});
 
+			decision = nextDecision;
+			ensureReporter(loadedItem, nextDecision);
 			status = 'ready';
 		} catch (caught) {
 			status = 'error';
@@ -291,8 +341,151 @@
 		}
 	}
 
+	/**
+	 * Un seul reporter pour toute la lecture de l'item : un changement de piste
+	 * (#35) le réutilise pour ne pas renvoyer `Stopped` puis `Playing`.
+	 */
+	function ensureReporter(
+		loadedItem: BaseItemDto,
+		activeDecision: PlaybackDecision
+	): void {
+		const client = resolvedClient;
+		if (!client) return;
+
+		const itemKey = loadedItem.Id ?? activeItemId;
+		const reusable = currentReporter !== null && reporterItemId === itemKey && currentReporter.active;
+
+		if (currentReporter && !reusable) {
+			void currentReporter.stop(currentReporter.positionTicks);
+			currentReporter = null;
+		}
+
+		if (!currentReporter) {
+			currentReporter = new PlaybackReporter({
+				client,
+				itemId: itemKey,
+				mediaSourceId: activeDecision.mediaSourceId,
+				playSessionId: activeDecision.playSessionId ?? null,
+				playMethod: playMethodOf(activeDecision),
+				runTimeTicks: loadedItem.RunTimeTicks ?? null
+			});
+			reporterItemId = itemKey;
+			return;
+		}
+
+		currentReporter.setStream({
+			mediaSourceId: activeDecision.mediaSourceId,
+			playSessionId: activeDecision.playSessionId ?? null,
+			playMethod: playMethodOf(activeDecision)
+		});
+	}
+
+	/** Position courante alimentée par `timeupdate` du lecteur (#36). */
+	function currentPositionTicks(): number {
+		return currentReporter?.positionTicks ?? initialPositionTicks;
+	}
+
+	function applyTrackSelection(selection: TrackSelection): void {
+		if (selection.restart) {
+			// Le flux va être ré-ouvert : le reporter garde la session et la
+			// position, le nouveau lecteur seekera à `positionTicks`.
+			currentReporter?.setStream({
+				mediaSourceId: selection.decision.mediaSourceId,
+				playSessionId: selection.decision.playSessionId ?? null,
+				playMethod: playMethodOf(selection.decision)
+			});
+			currentReporter?.setPosition(selection.positionTicks);
+			initialPositionTicks = selection.positionTicks;
+		}
+
+		decision = selection.decision;
+	}
+
+	async function changeAudio(index: number): Promise<TrackSelection | null> {
+		const client = resolvedClient;
+		const currentItem = item;
+		const currentDecision = decision;
+		if (!client || !currentItem || !currentDecision || !resolvedUserId || !resolvedDeviceId) {
+			return null;
+		}
+
+		const selection = await selectAudioTrack(
+			{
+				client,
+				item: currentItem,
+				userId: resolvedUserId,
+				deviceId: resolvedDeviceId,
+				profile: buildProfile(activeCapabilities ?? detectCapabilities()),
+				maxStreamingBitrate: effectiveBitrate ?? 0,
+				decision: currentDecision,
+				positionTicks: currentPositionTicks()
+			},
+			index
+		);
+
+		applyTrackSelection(selection);
+		return selection;
+	}
+
+	async function changeSubtitle(index: number): Promise<TrackSelection | null> {
+		const client = resolvedClient;
+		const currentItem = item;
+		const currentDecision = decision;
+		if (!client || !currentItem || !currentDecision || !resolvedUserId || !resolvedDeviceId) {
+			return null;
+		}
+
+		const selection = await selectSubtitleTrack(
+			{
+				client,
+				item: currentItem,
+				userId: resolvedUserId,
+				deviceId: resolvedDeviceId,
+				profile: buildProfile(activeCapabilities ?? detectCapabilities()),
+				maxStreamingBitrate: effectiveBitrate ?? 0,
+				decision: currentDecision,
+				positionTicks: currentPositionTicks()
+			},
+			index
+		);
+
+		applyTrackSelection(selection);
+		return selection;
+	}
+
+	/**
+	 * API exposée de la page (#35) : l'OSD #37 branchera ses menus dessus.
+	 * Ne fait rien sans décision (avant la première négociation).
+	 */
+	export async function selectAudio(index: number): Promise<TrackSelection | null> {
+		return changeAudio(index);
+	}
+
+	export async function selectSubtitle(index: number): Promise<TrackSelection | null> {
+		return changeSubtitle(index);
+	}
+
+	function cycleAudio(): void {
+		if (!decision) return;
+		const tracks = listAudioTracks(decision.mediaSource);
+		const next = nextAudioIndex(tracks, decision.audioIndex);
+		if (next != null) void changeAudio(next);
+	}
+
+	function cycleSubtitle(): void {
+		if (!decision) return;
+		const tracks = listSubtitleTracks(decision.mediaSource);
+		const next = nextSubtitleIndex(tracks, decision.subtitleIndex);
+		if (next != null) void changeSubtitle(next);
+	}
+
 	onMount(() => {
 		void load();
+	});
+
+	onDestroy(() => {
+		const reporter = currentReporter;
+		if (reporter) void reporter.stop(reporter.positionTicks);
 	});
 
 	function retry(): void {
@@ -344,6 +537,33 @@
 			/>
 		{/if}
 	{/if}
+
+	{#if trackControls && decision && item}
+		<!-- Déclencheur minimal de #35, uniquement activé par la route en DEV
+		     (l'OSD #37 le remplacera) : rien n'est livré en production. -->
+		<div class="track-test-controls" data-testid="track-test-controls">
+			<button
+				type="button"
+				class="track-test-button"
+				data-testid="track-audio-next"
+				aria-label={i18n.t('App.AudioTrack')}
+				onclick={cycleAudio}
+			>
+				{i18n.t('App.AudioTrack')}
+				<span data-testid="track-audio-index">{decision.audioIndex ?? '—'}</span>
+			</button>
+			<button
+				type="button"
+				class="track-test-button"
+				data-testid="track-subtitle-next"
+				aria-label={i18n.t('App.Subtitles')}
+				onclick={cycleSubtitle}
+			>
+				{i18n.t('App.Subtitles')}
+				<span data-testid="track-subtitle-index">{decision.subtitleIndex ?? '—'}</span>
+			</button>
+		</div>
+	{/if}
 </div>
 
 <style>
@@ -362,6 +582,30 @@
 	.state-block {
 		width: 100%;
 		padding: var(--space-32) 0;
+	}
+
+	.track-test-controls {
+		display: flex;
+		gap: var(--space-8);
+		margin-top: var(--space-12);
+	}
+
+	.track-test-button {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-8);
+		padding: var(--space-8) var(--space-12);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-sm);
+		background: var(--color-surface-raised);
+		color: var(--color-text);
+		font-size: var(--font-size-14);
+		cursor: pointer;
+	}
+
+	.track-test-button:focus-visible {
+		outline: 3px solid var(--color-accent);
+		outline-offset: 2px;
 	}
 
 	@media (min-width: 640px) {

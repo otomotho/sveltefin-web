@@ -131,6 +131,15 @@
 	}
 
 	let selectedIndex = $state<number | null>(startIndex());
+	// La page peut changer la piste sans redémarrer le lecteur (#35) : suivre
+	// la prop tant qu'elle change, sans écraser un choix local identique.
+	let lastInitialIndex = $state<number | null | undefined>(undefined);
+	$effect(() => {
+		const value = initialIndex;
+		if (value === lastInitialIndex) return;
+		lastInitialIndex = value;
+		if (value !== undefined && value !== null) selectedIndex = value;
+	});
 	let open = $state(false);
 	let now = $state(0);
 	let cues = $state.raw<SubtitleCue[]>([]);

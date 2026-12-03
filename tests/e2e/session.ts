@@ -51,8 +51,8 @@ const ARTWORK_BY_ITEM: ReadonlyMap<string, string> = new Map([
  * Les images servies sont les affiches committées, avec un 404 explicite pour
  * un identifiant inconnu (ce qui exerce le repli des cartes).
  */
-export async function mockHomeRoutes(page: Page): Promise<void> {
-	await page.route(`${ORIGIN}/UserViews**`, (route) =>
+export async function mockHomeRoutes(page: Page, origin: string = ORIGIN): Promise<void> {
+	await page.route(`${origin}/UserViews**`, (route) =>
 		route.fulfill({
 			status: 200,
 			contentType: 'application/json',
@@ -66,7 +66,7 @@ export async function mockHomeRoutes(page: Page): Promise<void> {
 			body: JSON.stringify(librariesResponse)
 		})
 	);
-	await page.route(`${ORIGIN}/UserItems/Resume**`, (route) => {
+	await page.route(`${origin}/UserItems/Resume**`, (route) => {
 		const mediaTypes = new URL(route.request().url()).searchParams.getAll('mediaTypes').join(',');
 
 		const body = mediaTypes.includes('Audio')
@@ -81,14 +81,14 @@ export async function mockHomeRoutes(page: Page): Promise<void> {
 			body: JSON.stringify(body)
 		});
 	});
-	await page.route(`${ORIGIN}/Shows/NextUp**`, (route) =>
+	await page.route(`${origin}/Shows/NextUp**`, (route) =>
 		route.fulfill({
 			status: 200,
 			contentType: 'application/json',
 			body: JSON.stringify(nextUpResponse)
 		})
 	);
-	await page.route(`${ORIGIN}/Items/Latest**`, (route) => {
+	await page.route(`${origin}/Items/Latest**`, (route) => {
 		const parentId = new URL(route.request().url()).searchParams.get('parentId');
 		return route.fulfill({
 			status: 200,
@@ -118,18 +118,18 @@ export async function mockHomeRoutes(page: Page): Promise<void> {
  * référence, on répond à `GET /Users/Me` pour que `restore()` aboutisse et on
  * sert les sections de l'accueil depuis les fixtures.
  */
-export async function signInWithFixture(page: Page): Promise<void> {
-	await page.route(`${ORIGIN}/Users/Me**`, (route) =>
+export async function signInWithFixture(page: Page, origin: string = ORIGIN): Promise<void> {
+	await page.route(`${origin}/Users/Me**`, (route) =>
 		route.fulfill({
 			status: 200,
 			contentType: 'application/json',
 			body: JSON.stringify(ADMIN_USER)
 		})
 	);
-	await mockHomeRoutes(page);
+	await mockHomeRoutes(page, origin);
 
 	await page.addInitScript(
-		({ serverId, userId }) => {
+		({ serverId, userId, origin }) => {
 			localStorage.setItem(
 				'jellyfin_credentials',
 				JSON.stringify({
@@ -137,7 +137,7 @@ export async function signInWithFixture(page: Page): Promise<void> {
 						{
 							Id: serverId,
 							Name: 'guinness',
-							ManualAddress: 'http://127.0.0.1:4173',
+							ManualAddress: origin,
 							LastConnectionMode: 2,
 							DateLastAccessed: 1,
 							AccessToken: 'e2e-session-token',
@@ -147,6 +147,6 @@ export async function signInWithFixture(page: Page): Promise<void> {
 				})
 			);
 		},
-		{ serverId: DEMO_SERVER_ID, userId: DEMO_USER_ID }
+		{ serverId: DEMO_SERVER_ID, userId: DEMO_USER_ID, origin }
 	);
 }

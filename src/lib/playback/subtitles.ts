@@ -478,13 +478,19 @@ export function resolveSubtitleUrl(options: ResolveSubtitleUrlOptions): string |
 	return parsed.toString();
 }
 
-function normalizeLanguage(code: string): string {
+/**
+ * Code langue ISO 639-1/639-2 (ou BCP 47) normalisé, partagé avec le service
+ * de pistes (#35) pour que l'audio et les sous-titres comparent les mêmes
+ * codes.
+ */
+export function normalizeLanguage(code: string): string {
 	const normalized = code.trim().toLowerCase().replace(/_/g, '-');
 	const primary = normalized.split('-')[0] ?? normalized;
 	return ISO_639_3_TO_1[primary] ?? primary;
 }
 
-function parseLanguagePreferences(preference: string | null | undefined): string[] {
+/** Liste de langues préférées (`fr,en` ou `fr|en`) normalisée. */
+export function parseLanguagePreferences(preference: string | null | undefined): string[] {
 	if (!preference) return [];
 	return preference
 		.split(/[,|;\s]+/)

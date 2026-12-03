@@ -161,3 +161,23 @@ export {
 	type AssRendererOptions,
 	type AssRendererResult
 } from './ass.js';
+
+export {
+	TrackSelectionError,
+	defaultAudioTrackIndex,
+	defaultSubtitleTrackIndex,
+	isAudioStreamSupported,
+	isVideoCopied,
+	listAudioTracks,
+	listSubtitleTracks,
+	nextAudioIndex,
+	nextSubtitleIndex,
+	selectAudioTrack,
+	selectSubtitleTrack,
+	type AudioTrackInfo,
+	type DefaultAudioTrackOptions,
+	type SubtitleTrackInfo,
+	type TrackChangeContext,
+	type TrackInfo,
+	type TrackSelection
+} from './tracks.js';

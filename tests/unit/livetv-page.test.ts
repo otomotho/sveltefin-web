@@ -154,7 +154,7 @@ describe('page Live TV', () => {
 		const view = await renderPage();
 
 		await view.findByTestId('livetv-channel');
-		await fireEvent.click(view.getByRole('button', { name: 'Guide' }));
+		await fireEvent.click(view.getByRole('tab', { name: 'Guide' }));
 
 		expect(await view.findByTestId('livetv-guide')).toBeTruthy();
 	});

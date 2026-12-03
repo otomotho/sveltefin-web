@@ -160,10 +160,10 @@
 | `getItems` | method | 17 fichiers | #10 | couvert | `src/apps/legacy/controllers/favorites.js` |
 | `getJSON` | method | 6 fichiers | #10 | non couvert | `src/apps/wizard/controllers/settings/index.js` |
 | `getLiveTvChannel` | method | 1 fichier | #39 | non couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
-| `getLiveTvChannels` | method | 2 fichiers | #39 | non couvert | `src/apps/legacy/controllers/livetv/livetvchannels.js` |
-| `getLiveTvGuideInfo` | method | 1 fichier | #39 | non couvert | `src/components/guide/guide.js` |
+| `getLiveTvChannels` | method | 2 fichiers | #39 | couvert | `src/apps/legacy/controllers/livetv/livetvchannels.js` |
+| `getLiveTvGuideInfo` | method | 1 fichier | #39 | couvert | `src/components/guide/guide.js` |
 | `getLiveTvProgram` | method | 2 fichiers | #39 | non couvert | `src/components/recordingcreator/recordingcreator.js` |
-| `getLiveTvPrograms` | method | 4 fichiers | #39 | non couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
+| `getLiveTvPrograms` | method | 4 fichiers | #39 | couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
 | `getLiveTvRecommendedPrograms` | method | 1 fichier | #39 | non couvert | `src/apps/legacy/controllers/list.js` |
 | `getLiveTvRecordings` | method | 3 fichiers | #39 | non couvert | `src/apps/legacy/controllers/list.js` |
 | `getLiveTvSeriesTimer` | method | 3 fichiers | #39 | non couvert | `src/apps/legacy/controllers/itemDetails/index.js` |

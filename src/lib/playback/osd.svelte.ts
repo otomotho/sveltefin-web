@@ -270,7 +270,23 @@ export class PlayerOsdController {
 		if (!media) return;
 
 		const duration = Number.isFinite(media.duration) && media.duration > 0 ? media.duration : 0;
-		const target = Math.max(0, duration > 0 ? Math.min(seconds, duration) : seconds);
+		let target: number;
+
+		if (duration > 0) {
+			target = Math.max(0, Math.min(seconds, duration));
+		} else {
+			// Direct : la durée est infinie. Le navigateur ne peut pas aller
+			// au-delà de la fenêtre seekable (buffer serveur) ; on borne donc
+			// explicitement au lieu de laisser un seek hors buffer échouer.
+			target = seconds;
+			const seekable = media.seekable;
+			if (seekable && seekable.length > 0) {
+				const liveStart = finiteOr(seekable.start(0), 0);
+				const liveEnd = finiteOr(seekable.end(seekable.length - 1), target);
+				target = Math.max(liveStart, Math.min(target, liveEnd));
+			}
+		}
+
 		media.currentTime = target;
 		this.position = target;
 	}

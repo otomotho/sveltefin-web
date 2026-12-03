@@ -21,6 +21,7 @@ import type {
 	CultureDto,
 	GroupInfoDto,
 	GroupUpdate,
+	GuideInfo,
 	ItemSortBy,
 	LocalizationOption,
 	ParentalRating,
@@ -59,6 +60,10 @@ import type { PlaylistApiGetPlaylistItemsRequest } from '@jellyfin/sdk/lib/gener
 import type { GenreApiGetGenresRequest } from '@jellyfin/sdk/lib/generated-client/api/genre-api';
 import type { InstantMixApiGetInstantMixFromItemRequest } from '@jellyfin/sdk/lib/generated-client/api/instant-mix-api';
 import type {
+	LiveTvApiGetLiveTvChannelsRequest,
+	LiveTvApiGetLiveTvProgramsRequest
+} from '@jellyfin/sdk/lib/generated-client/api/live-tv-api';
+import type {
 	ShowApiGetEpisodesRequest,
 	ShowApiGetNextUpRequest,
 	ShowApiGetSeasonsRequest
@@ -72,6 +77,7 @@ import {
 	getGenreApi,
 	getInstantMixApi,
 	getLibraryApi,
+	getLiveTvApi,
 	getMediaInfoApi,
 	getPersonApi,
 	getPlaylistApi,
@@ -266,6 +272,26 @@ export interface JellyfinApiClient {
 		params?: Omit<InstantMixApiGetInstantMixFromItemRequest, 'itemId'>,
 		options?: ApiRequestOptions
 	): Promise<BaseItemDtoQueryResult>;
+	/**
+	 * `GET /LiveTv/Channels` — chaînes configurées sur le serveur.
+	 * Même pipeline que les autres appels (`run()`) ; un serveur sans tuner
+	 * renvoie `Items: []`, pas une erreur.
+	 */
+	getLiveTvChannels(
+		params?: LiveTvApiGetLiveTvChannelsRequest,
+		options?: ApiRequestOptions
+	): Promise<BaseItemDtoQueryResult>;
+	/**
+	 * `GET /LiveTv/Programs` — programmes du guide sur une fenêtre temporelle.
+	 * La référence (`src/components/guide/guide.js:330-347`) borne avec
+	 * `MinEndDate` / `MaxStartDate` ; l'appelant fournit les mêmes bornes.
+	 */
+	getLiveTvPrograms(
+		params?: LiveTvApiGetLiveTvProgramsRequest,
+		options?: ApiRequestOptions
+	): Promise<BaseItemDtoQueryResult>;
+	/** `GET /LiveTv/GuideInfo` — premières et dernières dates du guide. */
+	getLiveTvGuideInfo(options?: ApiRequestOptions): Promise<GuideInfo>;
 	getItem(
 		itemId: string,
 		params?: Omit<LibraryApiGetItemRequest, 'itemId'>,
@@ -898,6 +924,41 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 					query: params,
 					send: (signal) =>
 						getInstantMixApi(api).getInstantMixFromItem({ itemId, ...params }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getLiveTvChannels(params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/LiveTv/Channels',
+					query: params,
+					send: (signal) => getLiveTvApi(api).getLiveTvChannels(params, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getLiveTvPrograms(params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/LiveTv/Programs',
+					query: params,
+					send: (signal) => getLiveTvApi(api).getLiveTvPrograms(params, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getLiveTvGuideInfo(requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/LiveTv/GuideInfo',
+					send: (signal) => getLiveTvApi(api).getGuideInfo({ signal })
 				},
 				requestOptions
 			);

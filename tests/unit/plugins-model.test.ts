@@ -11,6 +11,7 @@ import {
 	findPluginEntry,
 	isValidRepositoryUrl,
 	mergePluginEntries,
+	pluginImageUrl,
 	pluginStatusKey
 } from '#lib/dashboard/plugins/model.js';
 
@@ -75,7 +76,11 @@ describe('fusion installés + catalogue', () => {
 	it('unit les identifiants, garde le statut installé et signale la mise à jour', () => {
 		const entries = mergePluginEntries(installed, packages, configurationPages);
 
-		expect(entries.map((entry) => entry.name)).toEqual(['AudioDb', 'Open Subtitles', 'Studio Images']);
+		expect(entries.map((entry) => entry.name)).toEqual([
+			'AudioDb',
+			'Open Subtitles',
+			'Studio Images'
+		]);
 
 		const audioDb = findPluginEntry(entries, AUDIODB_ID);
 		expect(audioDb).toMatchObject({
@@ -120,9 +125,9 @@ describe('filtres de la liste', () => {
 
 	it('sépare installés et catalogue (non installés), tous par défaut', () => {
 		expect(filterPluginEntries(entries, { status: 'installed' })).toHaveLength(2);
-		expect(filterPluginEntries(entries, { status: 'available' }).map((entry) => entry.name)).toEqual([
-			'Open Subtitles'
-		]);
+		expect(
+			filterPluginEntries(entries, { status: 'available' }).map((entry) => entry.name)
+		).toEqual(['Open Subtitles']);
 		expect(filterPluginEntries(entries, { status: 'all' })).toHaveLength(3);
 	});
 
@@ -133,6 +138,63 @@ describe('filtres de la liste', () => {
 		expect(
 			filterPluginEntries(entries, { status: 'all', query: 'subt' }).map((entry) => entry.name)
 		).toEqual(['Open Subtitles']);
+	});
+});
+
+describe('image du plugin', () => {
+	it('sert l’image du plugin installé depuis la base du client, jamais /web', () => {
+		const entries = mergePluginEntries(
+			[
+				{
+					Id: AUDIODB_ID,
+					Name: 'AudioDb',
+					Version: '1.0.0.0',
+					HasImage: true,
+					Status: 'Active'
+				}
+			],
+			[
+				{
+					name: 'AudioDb',
+					guid: AUDIODB_ID,
+					imageUrl: 'https://repo.jellyfin.org/files/plugins/a/image.png'
+				}
+			]
+		);
+
+		expect(pluginImageUrl(entries[0], 'http://jellyfin.test/')).toBe(
+			`http://jellyfin.test/Plugins/${AUDIODB_ID}/1.0.0.0/Image`
+		);
+		expect(pluginImageUrl(entries[0], 'http://jellyfin.test/jellyfin')).toBe(
+			`http://jellyfin.test/jellyfin/Plugins/${AUDIODB_ID}/1.0.0.0/Image`
+		);
+	});
+
+	it('retombe sur l’imageUrl du catalogue quand le plugin n’a pas d’image locale', () => {
+		const entries = mergePluginEntries(
+			[],
+			[
+				{
+					name: 'Open Subtitles',
+					guid: 'f1e2d3c4b5a697887766554433221100',
+					imageUrl: 'https://repo.jellyfin.org/files/plugins/o/image.png',
+					versions: []
+				}
+			]
+		);
+
+		expect(pluginImageUrl(entries[0], 'http://jellyfin.test')).toBe(
+			'https://repo.jellyfin.org/files/plugins/o/image.png'
+		);
+	});
+
+	it('ne retourne aucune image sans image locale ni catalogue', () => {
+		const entries = mergePluginEntries(
+			[{ Id: STUDIO_ID, Name: 'Studio Images', Version: '2.0.0.0', Status: 'Restart' }],
+			[]
+		);
+
+		expect(pluginImageUrl(entries[0], 'http://jellyfin.test')).toBeUndefined();
 	});
 });
 
@@ -155,7 +217,9 @@ describe('page de configuration', () => {
 
 describe('validation des dépôts', () => {
 	it('n’accepte qu’une URL http(s) absolue', () => {
-		expect(isValidRepositoryUrl('https://repo.jellyfin.org/files/plugins/manifest.json')).toBe(true);
+		expect(isValidRepositoryUrl('https://repo.jellyfin.org/files/plugins/manifest.json')).toBe(
+			true
+		);
 		expect(isValidRepositoryUrl('http://example.test/repo')).toBe(true);
 		expect(isValidRepositoryUrl('repo.jellyfin.org')).toBe(false);
 		expect(isValidRepositoryUrl('ftp://example.test/repo')).toBe(false);

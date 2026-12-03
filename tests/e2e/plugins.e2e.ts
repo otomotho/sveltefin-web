@@ -1,10 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { signInWithFixture } from './session';
 
 const SCREENSHOTS = join('qa', 'visual', 'plugins');
+
+// Affiche réelle des fixtures : le logo du plugin est servi par `/Plugins/.../Image`.
+const PLUGIN_LOGO = readFileSync(join('qa', 'fixtures', 'artwork', 'e2e', 'dune-part-two.png'));
 
 const AUDIODB_ID = 'a629c0dafac54c7e931a7174223f14c8';
 const STUDIO_ID = '872a78491171458da6fb3de3d442ad30';
@@ -17,7 +20,8 @@ const installed = [
 		Version: '1.0.0.0',
 		Status: 'Active',
 		Description: 'Music metadata from TheAudioDB.',
-		CanUninstall: true
+		CanUninstall: true,
+		HasImage: true
 	},
 	{
 		Id: STUDIO_ID,
@@ -34,17 +38,13 @@ const packages = [
 		guid: AUDIODB_ID,
 		category: 'Music',
 		owner: 'jellyfin',
-		versions: [
-			{ version: '1.0.1.0', repositoryUrl: 'https://repo.jellyfin.org/files/plugins/a' }
-		]
+		versions: [{ version: '1.0.1.0', repositoryUrl: 'https://repo.jellyfin.org/files/plugins/a' }]
 	},
 	{
 		name: 'Open Subtitles',
 		guid: OPEN_SUBS_ID,
 		category: 'Subtitles',
-		versions: [
-			{ version: '0.2.0.0', repositoryUrl: 'https://repo.jellyfin.org/files/plugins/o' }
-		]
+		versions: [{ version: '0.2.0.0', repositoryUrl: 'https://repo.jellyfin.org/files/plugins/o' }]
 	}
 ];
 
@@ -57,10 +57,17 @@ async function mockPlugins(
 	await page.route(/\/Plugins$/, (route) =>
 		route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(installed) })
 	);
+	await page.route(/\/Plugins\/[^/]+\/[^/]+\/Image(\?.*)?$/, (route) =>
+		route.fulfill({ status: 200, contentType: 'image/png', body: PLUGIN_LOGO })
+	);
 	await page.route(/\/Packages$/, (route) =>
 		options.offlineCatalog
 			? route.fulfill({ status: 503, body: 'Service Unavailable' })
-			: route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(packages) })
+			: route.fulfill({
+					status: 200,
+					contentType: 'application/json',
+					body: JSON.stringify(packages)
+				})
 	);
 	await page.route(/\/web\/ConfigurationPages(\?.*)?$/, (route) =>
 		route.fulfill({
@@ -118,6 +125,10 @@ test.describe('plugins — écrans admin', () => {
 		await expect(page.getByText('Redémarrage requis')).toBeVisible();
 		await expect(page.getByText('Version 1.0.1.0 disponible')).toBeVisible();
 		await expect(page.getByText(/redémarrage du serveur est nécessaire/i)).toBeVisible();
+		// AudioDb déclare une image : logo dans un slot 40 × 40.
+		await expect(list.getByTestId('plugin-logo')).toBeVisible();
+		// Studio Images n'en a pas : icône puzzle de repli.
+		await expect(list.getByTestId('plugin-logo-fallback')).toBeVisible();
 	});
 
 	test('le catalogue ne liste que les plugins non installés', async ({ page }) => {
@@ -135,7 +146,9 @@ test.describe('plugins — écrans admin', () => {
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await page.goto('/web/#/dashboard/plugins');
 
-		await expect(page.getByTestId('plugins-list').getByText('AudioDb', { exact: true })).toBeVisible();
+		await expect(
+			page.getByTestId('plugins-list').getByText('AudioDb', { exact: true })
+		).toBeVisible();
 		await expect(page.getByRole('alert')).toContainText(/catalogue de plugins est indisponible/i);
 	});
 
@@ -152,7 +165,9 @@ test.describe('plugins — écrans admin', () => {
 		const origin = new URL(page.url()).origin;
 		await expect(frame).toHaveAttribute('src', `${origin}/web/configurationpage?name=AudioDbPage`);
 		await expect(
-			page.frameLocator('iframe[title="Configuration du plugin"]').getByText('AudioDb configuration')
+			page
+				.frameLocator('iframe[title="Configuration du plugin"]')
+				.getByText('AudioDb configuration')
 		).toBeVisible();
 	});
 
@@ -162,9 +177,7 @@ test.describe('plugins — écrans admin', () => {
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await page.goto('/web/#/configurationpage?name=Inconnu');
 
-		await expect(page.getByRole('alert')).toContainText(
-			/ne fournit pas de page de configuration/i
-		);
+		await expect(page.getByRole('alert')).toContainText(/ne fournit pas de page de configuration/i);
 		await expect(page.getByTitle('Configuration du plugin')).toHaveCount(0);
 	});
 
@@ -183,6 +196,13 @@ test.describe('plugins — écrans admin', () => {
 			await expect(
 				page.getByTestId('plugins-list').getByText('AudioDb', { exact: true })
 			).toBeVisible();
+			// Le logo est lazy : attendre son décodage avant la capture, sinon la
+			// comparaison visuelle fige un slot vide.
+			const logo = page.getByTestId('plugin-logo');
+			await expect
+				.poll(() => logo.evaluate((element) => (element as HTMLImageElement).naturalWidth))
+				.toBeGreaterThan(0);
+			await expect(page.getByTestId('plugin-logo-fallback')).toBeVisible();
 			await page.screenshot({
 				path: join(SCREENSHOTS, `${viewport.name}-liste.png`),
 				fullPage: true

@@ -17,6 +17,7 @@
 	import {
 		filterPluginEntries,
 		pluginCategoryLabelKey,
+		pluginImageUrl,
 		pluginStatusKey,
 		type PluginStatusOption
 	} from './model.js';
@@ -69,18 +70,24 @@
 	let category = $state(initial.category);
 	let query = $state(initial.query);
 
-	const { store } = untrack(() => {
+	const { store, client } = untrack(() => {
 		const resolvedClient =
 			clientProp !== undefined ? clientProp : resolvePluginsClient(session, storage);
-		return { store: storeProp ?? new PluginsStore({ client: resolvedClient }) };
+		return {
+			store: storeProp ?? new PluginsStore({ client: resolvedClient }),
+			client: resolvedClient
+		};
 	});
+
+	/* Logos dont le chargement a échoué, par URL : le repli puzzle est statique. */
+	let failedLogos = $state<Record<string, boolean>>({});
+
+	const baseUrl = $derived(client?.baseUrl);
 
 	const entries = $derived(store.entries);
 	const filtered = $derived(filterPluginEntries(entries, { status, category, query }));
 	const filteredByQuery = $derived(filterPluginEntries(entries, { status, category, query: '' }));
-	const isFiltered = $derived(
-		status !== 'installed' || category !== '' || query.trim() !== ''
-	);
+	const isFiltered = $derived(status !== 'installed' || category !== '' || query.trim() !== '');
 
 	onMount(() => {
 		void store.loadPlugins();
@@ -216,24 +223,42 @@
 	{:else}
 		<ul class="grid" data-testid="plugins-list">
 			{#each filtered as entry (entry.id)}
+				{@const logo = pluginImageUrl(entry, baseUrl)}
 				<li class="card">
 					<a class="card-link" href={pluginHref(entry.id, entry.name)}>
-						<span class="icon" aria-hidden="true">
-							<svg
-								viewBox="0 0 24 24"
-								width="24"
-								height="24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="1.6"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								focusable="false"
-							>
-								<path
-									d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4a2 2 0 0 0-2 2v4h1.5a2.5 2.5 0 0 1 0 5H2v4a2 2 0 0 0 2 2h4v-1.5a2.5 2.5 0 0 1 5 0V21h4a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"
+						<span class="logo" aria-hidden="true">
+							{#if logo && !failedLogos[logo]}
+								<img
+									class="logo-image"
+									data-testid="plugin-logo"
+									src={logo}
+									alt=""
+									width="40"
+									height="40"
+									loading="lazy"
+									decoding="async"
+									onerror={() => {
+										failedLogos[logo] = true;
+									}}
 								/>
-							</svg>
+							{:else}
+								<svg
+									data-testid="plugin-logo-fallback"
+									viewBox="0 0 24 24"
+									width="24"
+									height="24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="1.6"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									focusable="false"
+								>
+									<path
+										d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4a2 2 0 0 0-2 2v4h1.5a2.5 2.5 0 0 1 0 5H2v4a2 2 0 0 0 2 2h4v-1.5a2.5 2.5 0 0 1 5 0V21h4a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"
+									/>
+								</svg>
+							{/if}
 						</span>
 						<span class="content">
 							<span class="card-title">{entry.name}</span>
@@ -403,15 +428,23 @@
 		background: var(--color-surface-raised);
 	}
 
-	.icon {
+	.logo {
 		display: grid;
 		flex: none;
 		place-items: center;
-		width: var(--space-48);
-		height: var(--space-48);
+		width: calc(var(--space-32) + var(--space-8));
+		height: calc(var(--space-32) + var(--space-8));
+		overflow: hidden;
 		border-radius: var(--radius-sm);
 		background: var(--color-accent-soft);
 		color: var(--color-accent-text);
+	}
+
+	.logo-image {
+		display: block;
+		width: calc(var(--space-32) + var(--space-8));
+		height: calc(var(--space-32) + var(--space-8));
+		object-fit: cover;
 	}
 
 	.content {

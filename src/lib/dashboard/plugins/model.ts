@@ -28,6 +28,8 @@ export interface PluginEntry {
 	readonly isEnabled: boolean;
 	readonly canUninstall: boolean;
 	readonly hasImage: boolean;
+	/** Image fournie par le catalogue des dépôts (repli sans image locale). */
+	readonly imageUrl?: string;
 	readonly installedVersion?: string;
 	/** Version affichée : installée si connue, sinon la dernière du dépôt. */
 	readonly version?: VersionInfo;
@@ -175,6 +177,7 @@ export function mergePluginEntries(
 				isEnabled: info?.Status !== PluginStatus.Disabled,
 				canUninstall: Boolean(info?.CanUninstall),
 				hasImage: Boolean(info?.HasImage),
+				imageUrl: pkg?.imageUrl ?? undefined,
 				installedVersion,
 				version,
 				versions: pkg?.versions ?? [],
@@ -212,10 +215,7 @@ export function filterPluginEntries(
 			if (wantedCategory === 'other') {
 				// La référence range dans « Autre » toute catégorie absente de la
 				// liste principale (`MAIN_CATEGORIES`), y compris vide ou inconnue.
-				if (
-					!entry.category ||
-					MAIN_CATEGORIES.has(entry.category.toLowerCase())
-				) {
+				if (!entry.category || MAIN_CATEGORIES.has(entry.category.toLowerCase())) {
 					return false;
 				}
 			} else if (entry.category?.toLowerCase() !== wantedCategory) {
@@ -232,6 +232,26 @@ export function findPluginEntry(
 	id: string
 ): PluginEntry | undefined {
 	return entries.find((entry) => entry.id === id);
+}
+
+/**
+ * Image d'un plugin, même repli que la référence (`plugin.tsx`, lignes 106-115) :
+ * image servie par le serveur pour un plugin installé qui en déclare une, sinon
+ * `imageUrl` du catalogue, sinon aucune image (icône de repli côté écran).
+ *
+ * L'URL passe par la base du client API (`JellyfinApiClient.baseUrl`), jamais
+ * par `/web` : le serveur la sert à la racine (`/Plugins/{id}/{version}/Image`).
+ */
+export function pluginImageUrl(
+	entry: PluginEntry,
+	baseUrl: string | null | undefined
+): string | undefined {
+	if (entry.isInstalled && entry.hasImage && entry.installedVersion && baseUrl) {
+		const root = baseUrl.replace(/\/+$/, '');
+		return `${root}/Plugins/${encodeURIComponent(entry.id)}/${encodeURIComponent(entry.installedVersion)}/Image`;
+	}
+
+	return entry.imageUrl;
 }
 
 /** Dépôt : URL http(s) absolue, seule forme acceptée par le serveur. */
@@ -261,7 +281,10 @@ export function configurationPageUrl(name: string, base?: string): string {
 	const absolute = ABSOLUTE_ORIGIN.test(usable);
 	const resolved = absolute
 		? new URL('configurationpage', usable)
-		: new URL('configurationpage', `http://localhost${usable.startsWith('/') ? usable : DEFAULT_WEB_BASE}`);
+		: new URL(
+				'configurationpage',
+				`http://localhost${usable.startsWith('/') ? usable : DEFAULT_WEB_BASE}`
+			);
 
 	if (name) resolved.searchParams.set('name', name);
 

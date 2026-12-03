@@ -23,7 +23,13 @@ interface State {
 	packages: Array<Record<string, unknown>>;
 	installs: string[];
 	uninstalls: string[];
+	images: string[];
 }
+
+const LOGO_PNG = Buffer.from(
+	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+	'base64'
+);
 
 function route(state: State): void {
 	server.use(
@@ -32,6 +38,10 @@ function route(state: State): void {
 		http.get(`${JELLYFIN_ORIGIN}/web/ConfigurationPages`, () =>
 			HttpResponse.json([{ Name: 'AudioDbPage', PluginId: AUDIODB_ID }])
 		),
+		http.get(`${JELLYFIN_ORIGIN}/Plugins/:pluginId/:version/Image`, ({ params }) => {
+			state.images.push(`/Plugins/${params.pluginId}/${params.version}/Image`);
+			return new HttpResponse(LOGO_PNG, { headers: { 'Content-Type': 'image/png' } });
+		}),
 		http.post(`${JELLYFIN_ORIGIN}/Packages/Installed/:name`, ({ request }) => {
 			state.installs.push(new URL(request.url).search);
 			return new HttpResponse(null, { status: 204 });
@@ -52,7 +62,8 @@ function state(overrides: Partial<State> = {}): State {
 				Version: '1.0.0.0',
 				Status: 'Active',
 				Description: 'Music metadata.',
-				CanUninstall: true
+				CanUninstall: true,
+				HasImage: true
 			},
 			{
 				Id: STUDIO_ID,
@@ -79,6 +90,7 @@ function state(overrides: Partial<State> = {}): State {
 		],
 		installs: [],
 		uninstalls: [],
+		images: [],
 		...overrides
 	};
 }
@@ -126,6 +138,54 @@ describe('liste des plugins', () => {
 		expect(view.getByText('Version 1.0.1.0 disponible')).toBeInTheDocument();
 		expect(view.getByText(/redémarrage du serveur est nécessaire/i)).toBeInTheDocument();
 		expect(view.queryByText('Open Subtitles')).not.toBeInTheDocument();
+	});
+
+	it('affiche le logo du plugin installé dans un slot 40 × 40', async () => {
+		const data = state();
+		route(data);
+		window.innerWidth = 1440;
+
+		const view = render(PluginsPage, {
+			props: { resolution: resolution('#/dashboard/plugins'), client: client() }
+		});
+		await settle();
+
+		await view.findByText('AudioDb');
+		const logo = view.getByTestId('plugin-logo');
+		expect(logo).toHaveAttribute('src', `${JELLYFIN_ORIGIN}/Plugins/${AUDIODB_ID}/1.0.0.0/Image`);
+		expect(logo).toHaveAttribute('alt', '');
+		expect(logo).toHaveAttribute('width', '40');
+		expect(logo).toHaveAttribute('height', '40');
+		expect(logo).toHaveAttribute('loading', 'lazy');
+		expect(logo).toHaveAttribute('decoding', 'async');
+
+		// happy-dom ne charge pas les `<img>` : on rejoue l'URL posée par la carte
+		// pour prouver via MSW que le chemin demandé est bien celui du serveur.
+		const source = logo.getAttribute('src');
+		const response = await fetch(source ?? '');
+		expect(response.ok).toBe(true);
+		expect(data.images).toEqual([`/Plugins/${AUDIODB_ID}/1.0.0.0/Image`]);
+
+		// Studio Images n'a pas de HasImage : repli sur l'icône puzzle.
+		expect(view.getAllByTestId('plugin-logo-fallback')).toHaveLength(1);
+	});
+
+	it('remplace un logo qui ne charge pas par l’icône puzzle', async () => {
+		const data = state();
+		route(data);
+		window.innerWidth = 1440;
+
+		const view = render(PluginsPage, {
+			props: { resolution: resolution('#/dashboard/plugins'), client: client() }
+		});
+		await settle();
+
+		await view.findByText('AudioDb');
+		await fireEvent.error(view.getByTestId('plugin-logo'));
+		await settle();
+
+		expect(view.queryByTestId('plugin-logo')).not.toBeInTheDocument();
+		expect(view.getAllByTestId('plugin-logo-fallback')).toHaveLength(2);
 	});
 
 	it('le catalogue ne montre que les plugins non installés', async () => {

@@ -1,10 +1,14 @@
+<script lang="ts" module>
+	// Compteur partagé par toutes les instances : deux dialogues ouverts en même
+	// temps ne doivent jamais produire deux fois le même `aria-labelledby`.
+	let dialogCounter = 0;
+</script>
+
 <script lang="ts">
 	import { tick } from 'svelte';
 
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 	import { getFocusableElements, trapTabKey } from '#lib/layout/focus-trap.js';
-
-	let dialogCounter = 0;
 
 	let {
 		open,

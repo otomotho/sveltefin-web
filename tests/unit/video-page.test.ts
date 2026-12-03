@@ -143,6 +143,7 @@ function renderPage(overrides: {
 	itemId?: string;
 	startPositionTicks?: number;
 	mediaSourceId?: string;
+	storage?: ReturnType<typeof memoryStorage>;
 } = {}) {
 	return renderWithProviders(VideoPage, {
 		props: {
@@ -152,7 +153,7 @@ function renderPage(overrides: {
 			client: client(),
 			userId: USER_ID,
 			deviceId: DEVICE_ID,
-			storage: memoryStorage(),
+			storage: overrides.storage ?? memoryStorage(),
 			capabilities: createReferenceCapabilities(),
 			maxStreamingBitrate: 140_000_000,
 			autoplay: false
@@ -419,5 +420,58 @@ describe('page vidéo — reprise et reporting (#36)', () => {
 		expect(recorded.sessions.some((entry) => entry.path === '/Sessions/Playing/Stopped')).toBe(
 			true
 		);
+	});
+});
+
+describe('page vidéo — piste de sous-titre choisie par les préférences', () => {
+	it('envoie SubtitleStreamIndex de la langue préférée dans PlaybackInfo', async () => {
+		const english = {
+			Type: 'Subtitle' as const,
+			Index: 2,
+			Codec: 'subrip',
+			Language: 'eng',
+			DisplayTitle: 'English',
+			IsTextSubtitleStream: true,
+			DeliveryMethod: 'External' as const,
+			DeliveryUrl: '/Videos/movie-1/ms-1/Subtitles/2/Stream.vtt'
+		};
+		const french = {
+			...english,
+			Index: 4,
+			Language: 'fre',
+			DisplayTitle: 'Français',
+			DeliveryUrl: '/Videos/movie-1/ms-1/Subtitles/4/Stream.vtt'
+		};
+
+		const source = {
+			...(directResponse().MediaSources[0]! as Record<string, unknown>),
+			MediaStreams: [
+				{ Type: 'Video', Index: 0, Codec: 'h264' },
+				{ Type: 'Audio', Index: 1, Codec: 'aac', Language: 'eng' },
+				english,
+				french
+			],
+			DefaultSubtitleStreamIndex: 2
+		};
+
+		const recorded = useApi({
+			item: { ...item, MediaSources: [source as never] },
+			playbackInfo: { MediaSources: [source], PlaySessionId: 'ps-sub' }
+		});
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/Videos/:item/:source/Subtitles/:index/Stream.vtt`, () =>
+				HttpResponse.text('WEBVTT\n\n00:00:01.000 --> 00:00:04.000\nBonjour\n')
+			)
+		);
+
+		const storage = memoryStorage({
+			[`${USER_ID}-subtitleMode`]: 'Always',
+			[`${USER_ID}-subtitleLanguagePreference`]: 'fre'
+		});
+
+		await renderPage({ storage });
+
+		await waitFor(() => expect(recorded.playbackInfo).toHaveLength(1));
+		expect(recorded.playbackInfo[0]!.SubtitleStreamIndex).toBe(4);
 	});
 });

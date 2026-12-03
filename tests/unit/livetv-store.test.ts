@@ -132,6 +132,28 @@ describe('store Live TV', () => {
 		expect(harness.requests).toEqual(['guide', 'channels', 'programs']);
 	});
 
+	it('garde une chaîne sans programme, sans erreur', async () => {
+		const harness = createHarness();
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/LiveTv/Programs`, () =>
+				HttpResponse.json({ Items: [], TotalRecordCount: 0, StartIndex: 0 })
+			)
+		);
+		const store = createLiveTvStore({
+			client: harness.client,
+			userId: USER_ID,
+			now: () => NOW
+		});
+
+		await store.load();
+
+		expect(store.status).toBe('ready');
+		expect(store.programsStatus).toBe('ready');
+		expect(store.entries[0]?.current).toBeNull();
+		expect(store.entries[0]?.next).toBeNull();
+		expect(store.programsFor('channel-1')).toEqual([]);
+	});
+
 	it('demande les programmes sur la fenêtre exacte de la référence', async () => {
 		const harness = createHarness();
 		const store = createLiveTvStore({

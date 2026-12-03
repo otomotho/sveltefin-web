@@ -120,6 +120,22 @@ describe('page Live TV', () => {
 		expect(card.getAttribute('href')).toBe('#/video?id=channel-1');
 	});
 
+	it('affiche une chaîne sans programme sans erreur technique', async () => {
+		installHandlers();
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/LiveTv/Programs`, () =>
+				HttpResponse.json({ Items: [], TotalRecordCount: 0, StartIndex: 0 })
+			)
+		);
+		const view = await renderPage();
+
+		const card = await view.findByTestId('livetv-channel');
+		expect(card.textContent).toContain('Beer Lover TV');
+		expect(card.textContent).toContain('Aucune information de programme');
+		expect(card.textContent).not.toContain('À suivre');
+		expect(view.queryByRole('alert')).toBeNull();
+	});
+
 	it('affiche la grille du guide et ouvre le détail d’un programme', async () => {
 		installHandlers();
 		const view = await renderPage('guide');

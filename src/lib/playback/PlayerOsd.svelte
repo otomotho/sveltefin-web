@@ -244,7 +244,12 @@
 	}
 
 	function onContainerPointerMove(event: PointerEvent): void {
-		if (targetInsideOsd(event.target)) return;
+		if (targetInsideOsd(event.target)) {
+			// Survoler les contrôles garde l'OSD vivant (la référence montre l'OSD
+			// à chaque mouvement, sans seuil quand le pointeur est sur l'OSD).
+			if (!dragging) osd.show();
+			return;
+		}
 		const x = event.clientX;
 		const y = event.clientY;
 		if (!lastPointer.valid) {

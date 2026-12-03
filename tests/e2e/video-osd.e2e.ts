@@ -137,6 +137,21 @@ test('OSD : plein écran Chromium puis sortie', async ({ page }) => {
 	await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
 });
 
+test('OSD : PiP Chromium entre et sort de l’incrustation', async ({ page }) => {
+	await page.goto(`/web/#/video?id=${OSD_ITEM_ID}`);
+	await waitForPlayback(page);
+	await revealOsd(page);
+
+	const pip = page.getByTestId('osd-pip');
+	test.skip((await pip.count()) === 0, 'PiP non exposé par ce navigateur');
+
+	await pip.click();
+	await expect.poll(() => page.evaluate(() => document.pictureInPictureElement !== null)).toBe(true);
+
+	await pip.click();
+	await expect.poll(() => page.evaluate(() => document.pictureInPictureElement === null)).toBe(true);
+});
+
 test('OSD : chapitres et vignette trickplay au survol', async ({ page }) => {
 	const trickplayRequests: string[] = [];
 	page.on('request', (request) => {

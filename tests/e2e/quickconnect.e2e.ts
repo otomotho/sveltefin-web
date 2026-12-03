@@ -3,183 +3,133 @@ import { mkdirSync } from 'node:fs';
 
 import { userResponse } from '../fixtures/api';
 import { createHtmlValidator, messagesOf } from '../helpers/html';
-import { mockHomeRoutes } from './session';
+import { signInWithFixture } from './session';
 
 const SCREENSHOTS = 'qa/visual/quickconnect';
-const SERVER_ID = '9c8f0e0a1b2c4d3e8f7a6b5c4d3e2f10';
 const CODE = '482913';
-const SECRET = 'e2e-quick-connect-secret';
-const TOKEN = 'e2e-quick-connect-token';
+const OTHER_USER_ID = '7a6b5c4d3e2f10908172a3b4c5d6e7f8';
 
-async function seedCredentials(page: Page): Promise<void> {
-	await page.addInitScript(
-		(serialized) => localStorage.setItem('jellyfin_credentials', serialized),
-		JSON.stringify({
-			Servers: [
-				{
-					Id: SERVER_ID,
-					Name: 'guinness',
-					ManualAddress: 'http://127.0.0.1:4173',
-					LastConnectionMode: 2,
-					DateLastAccessed: 1
-				}
-			]
-		})
-	);
+const OTHER_USER = { ...userResponse, Id: OTHER_USER_ID, Name: 'invité' };
+const DISABLED_USER = {
+	...userResponse,
+	Id: '5e4d3c2b1a09182736455463728190a1',
+	Name: 'désactivé',
+	Policy: { ...userResponse.Policy, IsDisabled: true }
+};
+
+interface AuthorizeOptions {
+	readonly status?: number;
 }
 
-interface QuickConnectOptions {
-	/** Nombre de polls avant que la demande soit approuvée ; `null` = jamais. */
-	approveAfter?: number | null;
-	/** Statut renvoyé par le polling à partir du premier appel. */
-	connectStatus?: number;
-	/** Statut renvoyé par l'initiation. */
-	initiateStatus?: number;
-	code?: string;
-}
-
-function mockQuickConnect(page: Page, options: QuickConnectOptions = {}) {
-	const state = { polls: 0, exchanges: 0 };
-
-	page.route('**/QuickConnect/Initiate', (route: Route) => {
-		const status = options.initiateStatus ?? 200;
-		return route.fulfill({
-			status,
-			contentType: 'application/json',
-			body:
-				status === 200
-					? JSON.stringify({
-							Secret: SECRET,
-							Code: options.code ?? CODE,
-							Authenticated: false
-						})
-					: JSON.stringify({ message: 'Quick connect is disabled' })
-		});
-	});
-
-	page.route('**/QuickConnect/Connect**', (route: Route) => {
-		state.polls += 1;
-
-		if (options.connectStatus && options.connectStatus !== 200) {
-			return route.fulfill({
-				status: options.connectStatus,
-				contentType: 'application/json',
-				body: JSON.stringify({ message: 'Unknown secret' })
-			});
-		}
-
-		const approved =
-			options.approveAfter !== undefined &&
-			options.approveAfter !== null &&
-			state.polls >= options.approveAfter;
-
-		return route.fulfill({
-			status: 200,
-			contentType: 'application/json',
-			body: JSON.stringify({
-				Secret: SECRET,
-				Code: options.code ?? CODE,
-				Authenticated: approved
-			})
-		});
-	});
-
-	page.route('**/Users/AuthenticateWithQuickConnect', (route: Route) => {
-		state.exchanges += 1;
-		return route.fulfill({
-			status: 200,
-			contentType: 'application/json',
-			body: JSON.stringify({ User: userResponse, AccessToken: TOKEN, ServerId: SERVER_ID })
-		});
-	});
-
-	page.route(/\/Users\/Me$/, (route: Route) =>
+function mockUsers(page: Page): void {
+	page.route(/\/Users$/, (route: Route) =>
 		route.fulfill({
 			status: 200,
 			contentType: 'application/json',
-			body: JSON.stringify(userResponse)
+			body: JSON.stringify([userResponse, OTHER_USER, DISABLED_USER])
 		})
 	);
-
-	return state;
 }
 
-async function openQuickConnect(page: Page, hash = '#/quickconnect'): Promise<void> {
-	await page.goto(`/web/${hash}`);
-	await expect(page.getByRole('heading', { level: 1, name: /connexion rapide/i })).toBeVisible();
-	await expect(page.getByTestId('quickconnect-code')).toContainText(/482 913/);
+function mockAuthorize(page: Page, options: AuthorizeOptions = {}) {
+	const calls: Array<{ code: string | null; userId: string | null }> = [];
+
+	page.route('**/QuickConnect/Authorize**', (route: Route) => {
+		const url = new URL(route.request().url());
+		calls.push({ code: url.searchParams.get('code'), userId: url.searchParams.get('userId') });
+
+		const status = options.status ?? 200;
+		return route.fulfill({
+			status,
+			contentType: 'application/json',
+			body: status === 200 ? 'true' : JSON.stringify({ message: 'refusé' })
+		});
+	});
+
+	return calls;
 }
 
-test('approbation simulée : le code s’affiche, la session s’ouvre et #/home arrive', async ({
-	page
-}) => {
-	await seedCredentials(page);
-	const state = mockQuickConnect(page, { approveAfter: 1 });
-	await mockHomeRoutes(page);
+async function openAuthorizer(page: Page): Promise<void> {
+	await page.goto('/web/#/quickconnect');
+	await expect(
+		page.getByRole('heading', { level: 1, name: /connexion rapide/i })
+	).toBeVisible();
+	await expect(page.getByLabel(/code de connexion rapide/i)).toBeVisible();
+}
 
-	await openQuickConnect(page);
+test('autorisation : le code saisi est envoyé, le succès mène à l’accueil', async ({ page }) => {
+	await signInWithFixture(page);
+	mockUsers(page);
+	const calls = mockAuthorize(page);
+	await openAuthorizer(page);
 
-	// Le code est annoncé chiffre par chiffre aux lecteurs d'écran.
-	await expect(page.getByTestId('quickconnect-announcement')).toContainText(
-		/saisir le code 4 8 2 9 1 3/i
-	);
+	// Le code est recopié depuis la TV : espaces compris.
+	await page.getByLabel(/code de connexion rapide/i).fill('482 913');
+	await page.getByLabel(/^utilisateur$/i).selectOption(OTHER_USER_ID);
+	await page.getByRole('button', { name: /^autoriser$/i }).click();
 
-	await expect(page).toHaveURL(/#\/home$/, { timeout: 15_000 });
+	await expect(page.getByRole('status')).toContainText(/authentifié votre appareil/i);
+	expect(calls).toEqual([{ code: CODE, userId: OTHER_USER_ID }]);
+
+	await page.getByRole('link', { name: /retour à l’accueil/i }).click();
+	await expect(page).toHaveURL(/#\/home$/);
 	await expect(page.getByTestId('home-page')).toBeVisible();
-	expect(state.polls).toBe(1);
-	expect(state.exchanges).toBe(1);
-
-	const stored = await page.evaluate(() => localStorage.getItem('jellyfin_credentials') ?? '');
-	expect(stored).toContain(TOKEN);
 });
 
-test('code expiré : alerte annoncée, polling arrêté après le 404', async ({ page }) => {
-	await seedCredentials(page);
-	const state = mockQuickConnect(page, { connectStatus: 404 });
+test('code inconnu : alerte dédiée, aucun départ de l’écran', async ({ page }) => {
+	await signInWithFixture(page);
+	mockUsers(page);
+	mockAuthorize(page, { status: 404 });
+	await openAuthorizer(page);
 
-	await openQuickConnect(page);
+	await page.getByLabel(/code de connexion rapide/i).fill(CODE);
+	await page.getByRole('button', { name: /^autoriser$/i }).click();
 
-	const alert = page.getByRole('alert');
-	await expect(alert).toContainText(/code expiré/i, { timeout: 15_000 });
-
-	// Laisse passer plus d'un intervalle de polling : aucune requête supplémentaire.
-	await page.waitForTimeout(6_000);
-	expect(state.polls).toBe(1);
+	await expect(page.getByRole('alert')).toContainText(/code de connexion rapide inconnu/i);
 	await expect(page).toHaveURL(/#\/quickconnect$/);
 });
 
-test('connexion rapide désactivée : message distinct à l’initiation', async ({ page }) => {
-	await seedCredentials(page);
-	mockQuickConnect(page, { initiateStatus: 401 });
+test('code incomplet : refus local, aucune requête d’autorisation', async ({ page }) => {
+	await signInWithFixture(page);
+	mockUsers(page);
+	const calls = mockAuthorize(page);
+	await openAuthorizer(page);
 
+	await page.getByLabel(/code de connexion rapide/i).fill('12');
+	await page.getByRole('button', { name: /^autoriser$/i }).click();
+
+	await expect(page.getByRole('alert')).toContainText(/code de connexion rapide invalide/i);
+	expect(calls).toEqual([]);
+});
+
+test('route protégée : sans session, l’autorisation exige une connexion', async ({ page }) => {
 	await page.goto('/web/#/quickconnect');
 
-	const alert = page.getByRole('alert');
-	await expect(alert).toContainText(/connexion rapide indisponible/i);
-	await expect(alert).toContainText(/n'est pas activée sur ce serveur/i);
+	await expect(
+		page.getByRole('heading', { level: 1, name: /connexion requise/i })
+	).toBeVisible();
 });
 
-test('focus clavier : le bouton de copie est le premier arrêt et reste visible', async ({
-	page
-}) => {
-	await seedCredentials(page);
-	mockQuickConnect(page);
-	await openQuickConnect(page);
+test('focus initial : la saisie du code est le premier point d’entrée', async ({ page }) => {
+	await signInWithFixture(page);
+	mockUsers(page);
+	mockAuthorize(page);
+	await openAuthorizer(page);
 
-	await page.keyboard.press('Tab');
-	await expect(page.getByRole('button', { name: /copier le code/i })).toBeFocused();
+	await expect(page.getByLabel(/code de connexion rapide/i)).toBeFocused();
 });
 
-test('le DOM rendu du quick connect passe html-validate sans erreur', async ({ page }) => {
-	await seedCredentials(page);
-	mockQuickConnect(page);
+test('le DOM rendu de l’autorisation passe html-validate sans erreur', async ({ page }) => {
+	await signInWithFixture(page);
+	mockUsers(page);
+	mockAuthorize(page);
 
 	for (const viewport of [
 		{ width: 390, height: 844 },
 		{ width: 1440, height: 900 }
 	]) {
 		await page.setViewportSize(viewport);
-		await openQuickConnect(page);
+		await openAuthorizer(page);
 
 		const report = await createHtmlValidator({ frameworkShell: true }).validateString(
 			await page.content()
@@ -199,35 +149,58 @@ test.describe('captures de la porte visuelle', () => {
 	];
 
 	for (const viewport of viewports) {
-		test(`attente-${viewport.name}`, async ({ page }) => {
+		test(`saisie-${viewport.name}`, async ({ page }) => {
 			await page.setViewportSize(viewport);
-			await seedCredentials(page);
-			mockQuickConnect(page);
-			await openQuickConnect(page);
+			await signInWithFixture(page);
+			mockUsers(page);
+			mockAuthorize(page);
+			await openAuthorizer(page);
 
-			await expect(page.getByText(/en attente de l’approbation/i)).toBeVisible();
-			await page.screenshot({ path: `${SCREENSHOTS}/attente-${viewport.name}.png` });
+			await page.screenshot({ path: `${SCREENSHOTS}/saisie-${viewport.name}.png` });
 		});
 
 		test(`erreur-${viewport.name}`, async ({ page }) => {
 			await page.setViewportSize(viewport);
-			await seedCredentials(page);
-			mockQuickConnect(page, { connectStatus: 404 });
-			await openQuickConnect(page);
+			await signInWithFixture(page);
+			mockUsers(page);
+			mockAuthorize(page, { status: 404 });
+			await openAuthorizer(page);
 
-			await expect(page.getByRole('alert')).toContainText(/code expiré/i, { timeout: 15_000 });
+			await page.getByLabel(/code de connexion rapide/i).fill(CODE);
+			await page.getByRole('button', { name: /^autoriser$/i }).click();
+			await expect(page.getByRole('alert')).toContainText(/inconnu/i);
+
 			await page.screenshot({ path: `${SCREENSHOTS}/erreur-${viewport.name}.png` });
 		});
 	}
 
-	test('focus-copier-1440x900', async ({ page }) => {
+	test('succes-1440x900', async ({ page }) => {
 		await page.setViewportSize({ width: 1440, height: 900 });
-		await seedCredentials(page);
-		mockQuickConnect(page);
-		await openQuickConnect(page);
+		await signInWithFixture(page);
+		mockUsers(page);
+		mockAuthorize(page);
+		await openAuthorizer(page);
 
+		await page.getByLabel(/code de connexion rapide/i).fill('482 913');
+		await page.getByRole('button', { name: /^autoriser$/i }).click();
+		await expect(page.getByRole('status')).toContainText(/authentifié votre appareil/i);
+
+		await page.screenshot({ path: `${SCREENSHOTS}/succes-1440x900.png` });
+	});
+
+	test('focus-bouton-1440x900', async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await signInWithFixture(page);
+		mockUsers(page);
+		mockAuthorize(page);
+		await openAuthorizer(page);
+
+		// Saisie → utilisateur → bouton : trois Tab depuis le champ code.
+		await page.getByLabel(/code de connexion rapide/i).focus();
 		await page.keyboard.press('Tab');
-		await expect(page.getByRole('button', { name: /copier le code/i })).toBeFocused();
-		await page.screenshot({ path: `${SCREENSHOTS}/focus-copier-1440x900.png` });
+		await page.keyboard.press('Tab');
+		await expect(page.getByRole('button', { name: /^autoriser$/i })).toBeFocused();
+
+		await page.screenshot({ path: `${SCREENSHOTS}/focus-bouton-1440x900.png` });
 	});
 });

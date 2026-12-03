@@ -1,10 +1,9 @@
 import { fireEvent, waitFor } from '@testing-library/svelte';
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { describe, expect, it } from 'bun:test';
 import { http, HttpResponse } from 'msw';
 
-import { readCredentials, writeCredentials } from '#lib/connection/index.js';
+import { writeCredentials } from '#lib/connection/index.js';
 import QuickConnectPage from '#lib/quickconnect/QuickConnectPage.svelte';
-import type { QuickConnectScheduler } from '#lib/quickconnect/store.svelte.js';
 import { createSessionStore } from '#lib/session/session.svelte.js';
 import { DEMO_SERVER_ID, DEMO_USER_ID, userResponse } from '../fixtures/api';
 import { JELLYFIN_ORIGIN, server, setupJellyfinApi } from '../helpers/msw';
@@ -12,34 +11,22 @@ import { renderWithProviders } from '../helpers/render';
 
 setupJellyfinApi();
 
-const TOKEN = 'quick-connect-e2e-token';
-const CODE = '482913';
-const SECRET = 'secret-482913';
+const TOKEN = 'quick-connect-authorizer-token';
+const OTHER_USER_ID = '7a6b5c4d3e2f10908172a3b4c5d6e7f8';
+const DISABLED_USER_ID = '5e4d3c2b1a09182736455463728190a1';
 
-class ManualScheduler implements QuickConnectScheduler {
-	#queue: Array<{ handle: symbol; callback: () => void; delayMs: number }> = [];
+const ADMIN_USER = {
+	...userResponse,
+	Policy: { ...userResponse.Policy, IsAdministrator: true }
+};
 
-	get pending(): number {
-		return this.#queue.length;
-	}
-
-	set(callback: () => void, delayMs: number): unknown {
-		const handle = Symbol('timer');
-		this.#queue.push({ handle, callback, delayMs });
-		return handle;
-	}
-
-	clear(handle: unknown): void {
-		this.#queue = this.#queue.filter((entry) => entry.handle !== handle);
-	}
-
-	async runNext(): Promise<void> {
-		const next = this.#queue.shift();
-		if (!next) throw new Error('Aucun poll planifié.');
-		next.callback();
-		await new Promise((resolve) => setTimeout(resolve, 0));
-	}
-}
+const OTHER_USER = { ...userResponse, Id: OTHER_USER_ID, Name: 'invité' };
+const DISABLED_USER = {
+	...userResponse,
+	Id: DISABLED_USER_ID,
+	Name: 'désactivé',
+	Policy: { ...userResponse.Policy, IsDisabled: true }
+};
 
 function seededStorage(): Storage {
 	localStorage.clear();
@@ -51,7 +38,9 @@ function seededStorage(): Storage {
 					Name: 'guinness',
 					ManualAddress: JELLYFIN_ORIGIN,
 					LastConnectionMode: 2,
-					DateLastAccessed: 1
+					DateLastAccessed: 1,
+					AccessToken: TOKEN,
+					UserId: DEMO_USER_ID
 				}
 			]
 		},
@@ -61,264 +50,178 @@ function seededStorage(): Storage {
 	return localStorage;
 }
 
-function mockQuickConnect(
-	options: {
-		initiateStatus?: number;
-		code?: string;
-		state?: () => { status?: number; body?: unknown };
-	} = {}
-): { polls: number; exchanges: number } {
-	const counters = { polls: 0, exchanges: 0 };
+interface AuthorizationCall {
+	readonly code: string | null;
+	readonly userId: string | null;
+}
+
+interface HarnessOptions {
+	readonly admin?: boolean;
+	readonly query?: Record<string, string>;
+	readonly authorizeStatus?: number;
+	readonly usersStatus?: number;
+}
+
+async function renderAuthorizer(options: HarnessOptions = {}) {
+	const storage = seededStorage();
+	const admin = options.admin ?? false;
+	const calls: AuthorizationCall[] = [];
 
 	server.use(
-		http.post(`${JELLYFIN_ORIGIN}/QuickConnect/Initiate`, () =>
-			options.initiateStatus && options.initiateStatus !== 200
-				? HttpResponse.json({ message: 'nope' }, { status: options.initiateStatus })
-				: HttpResponse.json({ Secret: SECRET, Code: options.code ?? CODE, Authenticated: false })
+		http.get(`${JELLYFIN_ORIGIN}/Users/Me`, () =>
+			HttpResponse.json(admin ? ADMIN_USER : userResponse)
 		),
-		http.get(`${JELLYFIN_ORIGIN}/QuickConnect/Connect`, () => {
-			counters.polls += 1;
-			const next = options.state?.() ?? {
-				status: 200,
-				body: { Secret: SECRET, Code: options.code ?? CODE, Authenticated: false }
-			};
+		http.get(`${JELLYFIN_ORIGIN}/Users`, () =>
+			options.usersStatus && options.usersStatus !== 200
+				? HttpResponse.json({ message: 'forbidden' }, { status: options.usersStatus })
+				: HttpResponse.json([userResponse, OTHER_USER, DISABLED_USER])
+		),
+		http.post(`${JELLYFIN_ORIGIN}/QuickConnect/Authorize`, ({ request }) => {
+			const url = new URL(request.url);
+			calls.push({ code: url.searchParams.get('code'), userId: url.searchParams.get('userId') });
 
-			return HttpResponse.json(next.body ?? {}, { status: next.status ?? 200 });
-		}),
-		http.post(`${JELLYFIN_ORIGIN}/Users/AuthenticateWithQuickConnect`, () => {
-			counters.exchanges += 1;
-			return HttpResponse.json({
-				User: userResponse,
-				AccessToken: TOKEN,
-				ServerId: DEMO_SERVER_ID
-			});
+			const status = options.authorizeStatus ?? 200;
+			return status === 200
+				? HttpResponse.json(true)
+				: HttpResponse.json({ message: 'refusé' }, { status });
 		})
 	);
 
-	return counters;
-}
-
-function createSession(storage: Storage = seededStorage()) {
-	return createSessionStore({
+	const session = createSessionStore({
 		storage,
 		serverId: DEMO_SERVER_ID,
 		retry: { maxRetries: 0, delayMs: 0 },
 		timeoutMs: 1_000
 	});
-}
-
-interface RenderOptions {
-	storage?: Storage;
-	session?: ReturnType<typeof createSession>;
-	query?: Record<string, string>;
-	scheduler?: ManualScheduler;
-	navigate?: (hash: string, options?: { replace?: boolean }) => void;
-}
-
-async function renderPage(options: RenderOptions = {}) {
-	const storage = options.storage ?? seededStorage();
-	const session = options.session ?? createSession(storage);
-	const scheduler = options.scheduler ?? new ManualScheduler();
-	const navigations: string[] = [];
+	await session.restore();
 
 	const view = await renderWithProviders(QuickConnectPage, {
-		props: {
-			session,
-			storage,
-			scheduler,
-			query: options.query ?? {},
-			navigate:
-				options.navigate ??
-				((hash: string) => {
-					navigations.push(hash);
-				})
-		}
+		props: { session, storage, query: options.query ?? {} }
 	});
 
-	return { ...view, session, scheduler, storage, navigations };
+	return { ...view, calls, session };
 }
 
-beforeEach(() => {
-	// Pas de presse-papiers par défaut : chaque test qui en a besoin le pose.
-	Object.defineProperty(window.navigator, 'clipboard', {
-		configurable: true,
-		value: undefined
-	});
-});
+async function submitCode(
+	view: Awaited<ReturnType<typeof renderAuthorizer>>,
+	code: string
+): Promise<void> {
+	const input = await view.findByLabelText(/code de connexion rapide/i);
+	await fireEvent.input(input, { target: { value: code } });
+	await fireEvent.submit(view.container.querySelector('form')!);
+}
 
-afterEach(() => {
-	Object.defineProperty(window.navigator, 'clipboard', {
-		configurable: true,
-		value: undefined
-	});
-});
+describe('écran QuickConnect — autoriseur', () => {
+	it('affiche le formulaire, décrit le code et place le focus sur la saisie', async () => {
+		const view = await renderAuthorizer();
 
-describe('écran QuickConnect — attente', () => {
-	it('initie, affiche le code groupé et l’annonce chiffre par chiffre', async () => {
-		mockQuickConnect();
-		const { getByTestId, getByRole } = await renderPage();
+		expect(
+			view.getByRole('heading', { level: 1, name: /connexion rapide/i })
+		).toBeInTheDocument();
+		expect(view.getByText(/entrez le code affiché ci-dessous/i)).toBeInTheDocument();
 
-		await waitFor(() => expect(getByTestId('quickconnect-code')).toHaveTextContent('482 913'));
-
-		const announcement = getByTestId('quickconnect-announcement');
-		expect(announcement).toHaveAttribute('role', 'status');
-		expect(announcement).toHaveTextContent('Saisir le code 4 8 2 9 1 3 pour se connecter');
-		expect(getByRole('link', { name: /annuler/i })).toHaveAttribute('href', '#/login');
+		const input = view.getByLabelText(/code de connexion rapide/i);
+		await waitFor(() => expect(input).toHaveFocus());
+		expect(view.getByRole('button', { name: /^autoriser$/i })).toBeEnabled();
+		// Un utilisateur non administrateur autorise pour lui-même : pas de sélecteur.
+		expect(view.queryByLabelText(/^utilisateur$/i)).not.toBeInTheDocument();
 	});
 
-	it('copie le code depuis le bouton et annonce la copie', async () => {
-		const copied: string[] = [];
-		Object.defineProperty(window.navigator, 'clipboard', {
-			configurable: true,
-			value: { writeText: async (value: string) => void copied.push(value) }
+	it('normalise les espaces puis autorise le code pour l’utilisateur courant', async () => {
+		const view = await renderAuthorizer();
+
+		await submitCode(view, '482 913');
+
+		await waitFor(() => expect(view.calls).toEqual([{ code: '482913', userId: DEMO_USER_ID }]));
+		expect(await view.findByRole('status')).toHaveTextContent(/authentifié votre appareil/i);
+		expect(view.getByRole('link', { name: /retour à l’accueil/i })).toHaveAttribute(
+			'href',
+			'#/home'
+		);
+	});
+
+	it('administrateur : liste filtrée des comptes, utilisateur courant par défaut', async () => {
+		const view = await renderAuthorizer({ admin: true });
+
+		const select = await view.findByLabelText(/^utilisateur$/i);
+		expect(select).toHaveValue(DEMO_USER_ID);
+
+		const options = Array.from((select as HTMLSelectElement).options).map((option) => option.text);
+		expect(options).toEqual(['thomas', 'invité']);
+	});
+
+	it('administrateur : ?userId= présélectionne l’utilisateur demandé', async () => {
+		const view = await renderAuthorizer({
+			admin: true,
+			query: { userId: OTHER_USER_ID }
 		});
-		mockQuickConnect();
-		const { findByRole, getByTestId } = await renderPage();
 
-		await fireEvent.click(await findByRole('button', { name: /copier le code/i }));
+		const select = await view.findByLabelText(/^utilisateur$/i);
+		expect(select).toHaveValue(OTHER_USER_ID);
+	});
 
-		expect(copied).toEqual([CODE]);
+	it('administrateur : le choix du sélecteur est envoyé à l’autorisation', async () => {
+		const view = await renderAuthorizer({ admin: true });
+
+		const select = await view.findByLabelText(/^utilisateur$/i);
+		await fireEvent.change(select, { target: { value: OTHER_USER_ID } });
+		await submitCode(view, '482913');
+
 		await waitFor(() =>
-			expect(getByTestId('quickconnect-announcement')).toHaveTextContent(/code copié/i)
+			expect(view.calls).toEqual([{ code: '482913', userId: OTHER_USER_ID }])
 		);
 	});
-});
 
-describe('écran QuickConnect — succès', () => {
-	it('après approbation, enregistre le jeton, ouvre la session et redirige vers #/home', async () => {
-		mockQuickConnect({
-			state: () => ({
-				status: 200,
-				body: { Secret: SECRET, Code: CODE, Authenticated: true }
-			})
-		});
-		const { scheduler, session, storage, navigations, findByTestId } = await renderPage();
+	it('un code incomplet est refusé localement, sans requête, et le champ reprend le focus', async () => {
+		const view = await renderAuthorizer();
 
-		await findByTestId('quickconnect-code');
-		await scheduler.runNext();
+		await submitCode(view, '12');
 
-		await waitFor(() => expect(navigations).toEqual(['#/home']));
-		expect(session.status).toBe('signedIn');
-		expect(session.currentUser?.id).toBe(DEMO_USER_ID);
-
-		const stored = readCredentials(storage).Servers.find((entry) => entry.Id === DEMO_SERVER_ID);
-		expect(stored?.AccessToken).toBe(TOKEN);
-		expect(stored?.UserId).toBe(DEMO_USER_ID);
+		const alert = await view.findByRole('alert');
+		expect(alert).toHaveTextContent(/code de connexion rapide invalide/i);
+		expect(view.calls).toEqual([]);
+		const input = view.getByLabelText(/code de connexion rapide/i);
+		expect(input).toHaveAttribute('aria-invalid', 'true');
+		await waitFor(() => expect(input).toHaveFocus());
 	});
 
-	it('respecte ?returnUrl= comme le login', async () => {
-		mockQuickConnect({
-			state: () => ({
-				status: 200,
-				body: { Secret: SECRET, Code: CODE, Authenticated: true }
-			})
-		});
-		const { scheduler, navigations, findByTestId } = await renderPage({
-			query: { returnUrl: '#/movies' }
-		});
+	it('un code inconnu (404) est annoncé comme tel, l’alerte prend le focus', async () => {
+		const view = await renderAuthorizer({ authorizeStatus: 404 });
 
-		await findByTestId('quickconnect-code');
-		await scheduler.runNext();
+		await submitCode(view, '482913');
 
-		await waitFor(() => expect(navigations).toEqual(['#/movies']));
-	});
-});
-
-describe('écran QuickConnect — échecs', () => {
-	it('code expiré : alerte, polling arrêté, « Réessayer » demande un nouveau code', async () => {
-		const counters = mockQuickConnect({
-			state: () => ({ status: 404, body: { message: 'Unknown secret' } })
-		});
-		const { scheduler, findByTestId, findByRole, getByRole, container } = await renderPage();
-
-		await findByTestId('quickconnect-code');
-		await scheduler.runNext();
-
-		const alert = await findByRole('alert');
-		expect(alert).toHaveTextContent(/code expiré/i);
-		expect(scheduler.pending).toBe(0);
-		expect(counters.polls).toBe(1);
-
-		const codes: string[] = [];
-		server.use(
-			http.post(`${JELLYFIN_ORIGIN}/QuickConnect/Initiate`, () =>
-				HttpResponse.json({ Secret: 'secret-2', Code: '111222', Authenticated: false })
-			),
-			http.get(`${JELLYFIN_ORIGIN}/QuickConnect/Connect`, () => {
-				codes.push('poll');
-				return HttpResponse.json({ Secret: 'secret-2', Code: '111222', Authenticated: false });
-			})
-		);
-
-		await fireEvent.click(getByRole('button', { name: /réessayer/i }));
-
-		await waitFor(() => expect(getByTestIdText(container, 'quickconnect-code')).toBe('111 222'));
-		expect(scheduler.pending).toBe(1);
-		expect(codes).toEqual([]);
+		const alert = await view.findByRole('alert');
+		expect(alert).toHaveTextContent(/code de connexion rapide inconnu/i);
+		await waitFor(() => expect(alert).toHaveFocus());
 	});
 
-	it('refus explicite : message distinct et arrêt du polling', async () => {
-		mockQuickConnect({
-			state: () => ({
-				status: 200,
-				body: { Secret: SECRET, Code: CODE, Authenticated: true }
-			})
-		});
-		server.use(
-			http.post(`${JELLYFIN_ORIGIN}/Users/AuthenticateWithQuickConnect`, () =>
-				HttpResponse.json({ message: 'nope' }, { status: 403 })
-			)
-		);
-		const { scheduler, findByTestId, findByRole } = await renderPage();
+	it('un utilisateur invalide (403) est distinct d’un code inconnu', async () => {
+		const view = await renderAuthorizer({ authorizeStatus: 403 });
 
-		await findByTestId('quickconnect-code');
-		await scheduler.runNext();
+		await submitCode(view, '482913');
 
-		const alert = await findByRole('alert');
-		expect(alert).toHaveTextContent(/approbation refusée/i);
-		expect(alert).toHaveTextContent(/désactivée avant/i);
-		expect(scheduler.pending).toBe(0);
+		const alert = await view.findByRole('alert');
+		expect(alert).toHaveTextContent(/utilisateur sélectionné n’est pas disponible/i);
+		expect(alert).not.toHaveTextContent(/inconnu/i);
 	});
 
-	it('erreur réseau à l’initiation : alerte serveur injoignable, pas de polling', async () => {
-		mockQuickConnect({ initiateStatus: 503 });
-		const { findByRole, scheduler } = await renderPage();
+	it('un serveur injoignable est une erreur de connexion, pas un code invalide', async () => {
+		const view = await renderAuthorizer({ authorizeStatus: 503 });
 
-		const alert = await findByRole('alert');
+		await submitCode(view, '482913');
+
+		const alert = await view.findByRole('alert');
 		expect(alert).toHaveTextContent(/échec de connexion/i);
 		expect(alert).toHaveTextContent(/impossibilité de nous connecter/i);
-		expect(scheduler.pending).toBe(0);
 	});
 
-	it('un 5xx répété pendant le polling finit en erreur bornée', async () => {
-		const counters = mockQuickConnect({
-			state: () => ({ status: 503, body: { message: 'down' } })
-		});
-		const { scheduler, findByTestId, findByRole } = await renderPage();
+	it('si la liste des comptes échoue, l’administrateur autorise encore pour lui-même', async () => {
+		const view = await renderAuthorizer({ admin: true, usersStatus: 500 });
 
-		await findByTestId('quickconnect-code');
-		for (let attempt = 0; attempt < 3; attempt += 1) await scheduler.runNext();
-
-		const alert = await findByRole('alert');
-		expect(alert).toHaveTextContent(/échec de connexion/i);
-		expect(counters.polls).toBe(3);
-		expect(scheduler.pending).toBe(0);
+		const select = await view.findByLabelText(/^utilisateur$/i);
+		expect(Array.from((select as HTMLSelectElement).options).map((o) => o.text)).toEqual([
+			'thomas'
+		]);
+		expect(select).toHaveValue(DEMO_USER_ID);
 	});
 });
-
-describe('écran QuickConnect — démontage', () => {
-	it('aucun timer résiduel après démontage', async () => {
-		mockQuickConnect();
-		const { scheduler, findByTestId, unmount } = await renderPage();
-
-		await findByTestId('quickconnect-code');
-		expect(scheduler.pending).toBe(1);
-
-		unmount();
-		expect(scheduler.pending).toBe(0);
-	});
-});
-
-function getByTestIdText(container: HTMLElement, testId: string): string {
-	return container.querySelector(`[data-testid="${testId}"]`)?.textContent?.trim() ?? '';
-}

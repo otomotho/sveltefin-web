@@ -127,7 +127,18 @@
 				</button>
 			</div>
 		{:else}
-			<h3 class="section-title">{i18n.t('App.SyncPlayGroups')}</h3>
+			<div class="section-header">
+				<h3 class="section-title">{i18n.t('App.SyncPlayGroups')}</h3>
+				<button
+					type="button"
+					class="link-button"
+					data-testid="syncplay-refresh"
+					disabled={busy}
+					onclick={() => void machine?.listGroups()}
+				>
+					{i18n.t('App.SyncPlayRefresh')}
+				</button>
+			</div>
 			{#if !snapshot || snapshot.groups.length === 0}
 				<p class="empty" data-testid="syncplay-empty">{i18n.t('App.SyncPlayNoGroups')}</p>
 			{:else}
@@ -277,10 +288,34 @@
 		color: var(--color-accent-text);
 	}
 
+	.section-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-8);
+	}
+
 	.section-title {
 		margin: 0;
 		font-size: var(--font-size-14);
 		color: var(--color-text-muted);
+	}
+
+	.link-button {
+		min-height: var(--control-min);
+		padding: var(--space-4) var(--space-8);
+		border: 0;
+		border-radius: var(--radius-sm);
+		background: transparent;
+		color: var(--color-accent-text);
+		font: inherit;
+		font-size: var(--font-size-12);
+		cursor: pointer;
+	}
+
+	.link-button:focus-visible {
+		outline: 3px solid var(--color-accent);
+		outline-offset: 2px;
 	}
 
 	.members,

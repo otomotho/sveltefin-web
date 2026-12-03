@@ -1,10 +1,10 @@
 /**
- * Code de connexion rapide : six chiffres, produit par le serveur.
+ * Code de connexion rapide : six chiffres, affichés par l'appareil à connecter
+ * et **saisis ici** par l'utilisateur déjà connecté.
  *
- * Le code est **affiché** par cet appareil et **saisi** sur un appareil déjà
- * connecté. On le normalise donc de façon défensive (le serveur envoie
- * `"482913"`), et on l'annonce chiffre par chiffre : lu comme un entier, six
- * chiffres deviennent un nombre illisible pour un lecteur d'écran.
+ * La copie se fait à la main depuis un autre écran : espaces, espaces
+ * insécables et tirets arrivent, et la saisie peut dépasser six chiffres. La
+ * normalisation est donc défensive ; le serveur ne reçoit que des chiffres.
  */
 export const QUICK_CONNECT_CODE_LENGTH = 6;
 
@@ -15,16 +15,4 @@ export function normalizeCode(raw: string): string {
 
 export function isCompleteCode(code: string): boolean {
 	return code.length === QUICK_CONNECT_CODE_LENGTH && /^\d+$/.test(code);
-}
-
-/** Affichage : `482913` → `482 913` (groupe de trois, chiffres tabulaires en CSS). */
-export function formatCode(code: string): string {
-	if (code.length !== QUICK_CONNECT_CODE_LENGTH) return code;
-
-	return `${code.slice(0, 3)} ${code.slice(3)}`;
-}
-
-/** Annonce vocale : `482913` → `4 8 2 9 1 3`. */
-export function spellCode(code: string): string {
-	return code.split('').join(' ');
 }

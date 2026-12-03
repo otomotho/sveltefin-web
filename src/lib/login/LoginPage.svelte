@@ -329,7 +329,6 @@
 
 			<nav class="secondary" aria-label={i18n.t('App.LoginSecondaryActions')}>
 				<a class="text-link" href="#/forgotpassword">{i18n.t('ButtonForgotPassword')}</a>
-				<a class="text-link" href="#/quickconnect">{i18n.t('ButtonUseQuickConnect')}</a>
 				<a class="text-link" href="#/selectserver">{i18n.t('ButtonChangeServer')}</a>
 			</nav>
 		{/if}

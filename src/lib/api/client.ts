@@ -21,7 +21,6 @@ import type {
 	PublicSystemInfo,
 	QueryFilters,
 	QueryFiltersLegacy,
-	QuickConnectResult,
 	UserDto,
 	UserItemDataDto
 } from '@jellyfin/sdk/lib/generated-client/models';
@@ -121,25 +120,21 @@ export interface JellyfinApiClient {
 		options?: ApiRequestOptions
 	): Promise<AuthenticationResult>;
 	/**
-	 * `POST /QuickConnect/Initiate` — ouvre une demande de connexion rapide.
-	 * Rend le code à six chiffres (montré à l'utilisateur) et le secret qui
-	 * identifie la demande pendant le polling.
+	 * `POST /QuickConnect/Authorize?code=…&userId=…` — approuve une demande
+	 * initiée par un autre appareil (TV, application). `userId` désigne le
+	 * compte sous lequel cet appareil sera connecté ; absent, le serveur prend
+	 * l'utilisateur du jeton.
 	 */
-	initiateQuickConnect(options?: ApiRequestOptions): Promise<QuickConnectResult>;
-	/**
-	 * `GET /QuickConnect/Connect?secret=…` — état d'une demande.
-	 * Le secret est une clé sensible : la trace ne le contient jamais.
-	 */
-	getQuickConnectState(secret: string, options?: ApiRequestOptions): Promise<QuickConnectResult>;
-	/**
-	 * `POST /Users/AuthenticateWithQuickConnect` — échange le secret d'une
-	 * demande approuvée contre une session. Le jeton est adopté par le client,
-	 * comme `authenticate`.
-	 */
-	authenticateWithQuickConnect(
-		secret: string,
+	authorizeQuickConnect(
+		code: string,
+		userId?: string,
 		options?: ApiRequestOptions
-	): Promise<AuthenticationResult>;
+	): Promise<boolean>;
+	/**
+	 * `GET /Users` — comptes du serveur (administrateur uniquement). Sert au
+	 * sélecteur d'utilisateur de l'autorisation QuickConnect.
+	 */
+	getUsers(options?: ApiRequestOptions): Promise<UserDto[]>;
 	getItems(
 		params?: LibraryApiGetItemsRequest,
 		options?: ApiRequestOptions
@@ -532,47 +527,30 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 			return result;
 		},
 
-		initiateQuickConnect(requestOptions) {
+		authorizeQuickConnect(code, userId, requestOptions) {
+			const query = userId ? { code, userId } : { code };
+
 			return run(
 				{
 					method: 'POST',
-					path: '/QuickConnect/Initiate',
-					send: (signal) => getAuthenticationApi(api).initiateQuickConnect({ signal })
+					path: '/QuickConnect/Authorize',
+					query,
+					send: (signal) =>
+						getAuthenticationApi(api).authorizeQuickConnect({ code, userId }, { signal })
 				},
 				requestOptions
 			);
 		},
 
-		getQuickConnectState(secret, requestOptions) {
+		getUsers(requestOptions) {
 			return run(
 				{
 					method: 'GET',
-					path: '/QuickConnect/Connect',
-					query: { secret },
-					send: (signal) => getAuthenticationApi(api).getQuickConnectState({ secret }, { signal })
+					path: '/Users',
+					send: (signal) => getUserApi(api).getUsers({}, { signal })
 				},
 				requestOptions
 			);
-		},
-
-		async authenticateWithQuickConnect(secret, requestOptions) {
-			const result = await run(
-				{
-					method: 'POST',
-					path: '/Users/AuthenticateWithQuickConnect',
-					// `Secret` est filtré de la trace par `sanitizeQuery`.
-					query: { Secret: secret },
-					send: (signal) =>
-						getAuthenticationApi(api).authenticateWithQuickConnect(
-							{ quickConnectDto: { Secret: secret } },
-							{ signal }
-						)
-				},
-				requestOptions
-			);
-
-			setAccessToken(result.AccessToken);
-			return result;
 		},
 
 		getItems(params = {}, requestOptions) {

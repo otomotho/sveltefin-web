@@ -31,7 +31,6 @@ export { MINIMUM_VERSION } from '@jellyfin/sdk/lib/versions';
  * `src/lib/api/` reste le seul module autorisé à importer `@jellyfin/sdk`.
  */
 export type {
-	AuthenticationResult,
 	BaseItemDto,
 	BaseItemDtoQueryResult,
 	BaseItemKind,
@@ -61,7 +60,6 @@ export type {
 	ProfileCondition,
 	QueryFilters,
 	QueryFiltersLegacy,
-	QuickConnectResult,
 	SeriesStatus,
 	SortOrder,
 	SubtitleDeliveryMethod,

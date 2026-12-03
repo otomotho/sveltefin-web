@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { onDestroy, onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 
-	import { createJellyfinApiClient, type AuthenticationResult } from '#lib/api/index.js';
+	import { createJellyfinApiClient, isApiError, type JellyfinApiClient } from '#lib/api/index.js';
 	import {
 		defaultStorage,
 		getLastUsedServer,
@@ -10,451 +10,314 @@
 		type StorageLike
 	} from '#lib/connection/index.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
-	import { LOGIN_HOME, readLoginQuery, resolveLoginTarget } from '#lib/login/target.js';
+	import { readLoginQuery } from '#lib/login/target.js';
 	import { DEVICE_NAME } from '#lib/session/device.js';
 	import { getSessionStore, type SessionStore } from '#lib/session/session.svelte.js';
 
-	import { formatCode, spellCode } from './code.js';
-	import { rememberQuickConnectSession } from './session.js';
-	import {
-		QuickConnectStore,
-		defaultQuickConnectScheduler,
-		type QuickConnectScheduler
-	} from './store.svelte.js';
+	import { isCompleteCode, normalizeCode } from './code.js';
 
-	// Marque invariante de l'application (même repère que le login).
-	const BRAND_MARK = 'S';
-	const BRAND_NAME = 'Sveltefin';
-
-	interface NavigateOptions {
-		readonly replace?: boolean;
+	interface UserOption {
+		readonly Id: string;
+		readonly Name: string;
 	}
+
+	type ErrorKind =
+		'invalid-code' | 'unknown-code' | 'invalid-user' | 'disabled' | 'unreachable' | 'unknown';
 
 	let {
 		session = getSessionStore(),
 		query = readLoginQuery(),
-		navigate = defaultNavigate,
-		storage = defaultStorage(),
-		scheduler = defaultQuickConnectScheduler,
-		now = undefined
+		storage = defaultStorage()
 	}: {
 		session?: SessionStore;
 		query?: Readonly<Record<string, unknown>>;
-		navigate?: (hash: string, options?: NavigateOptions) => void;
 		storage?: StorageLike | null;
-		scheduler?: QuickConnectScheduler;
-		now?: () => number;
 	} = $props();
 
 	const i18n = getI18nStore();
+	// Query lue une seule fois : la référence `?userId=` est figée au montage.
+	const requestedUserId = untrack(() => (typeof query.userId === 'string' ? query.userId : ''));
 
-	let titleElement = $state<HTMLElement | null>(null);
-	let errorBox = $state<HTMLDivElement | null>(null);
-	let canCopy = $state(false);
-	// Code dont la copie vient d'aboutir : un nouveau code n'est donc plus annoncé
-	// comme copié, sans timer ni effet de remise à zéro.
-	let copiedCode = $state<string | null>(null);
-
-	function defaultNavigate(hash: string, options: NavigateOptions = {}): void {
-		if (typeof window === 'undefined') return;
-
-		if (options.replace) {
-			// `replaceState` ne déclenche pas `hashchange` : même choix que le login.
-			window.location.replace(hash);
-			return;
-		}
-
-		window.location.hash = hash;
-	}
-
-	// Server et client sont résolus au montage : une navigation ne doit pas
-	// changer le serveur sous le code affiché.
-	const { server, store } = untrack(() => {
+	// Client et utilisateur courants sont résolus au montage : la page est
+	// derrière la garde `user`, le jeton est donc présent.
+	const { client, currentUser, isAdmin } = untrack(() => {
 		const storageLike = storage === undefined ? defaultStorage() : storage;
 		const credentials = readCredentials(storageLike);
-		const resolvedServer =
-			(credentials.Servers.find((entry) => entry.Id === session.serverId) ??
-				getLastUsedServer(credentials)) ||
-			null;
-		const baseUrl = resolvedServer ? getServerAddress(resolvedServer) : undefined;
+		const server =
+			credentials.Servers.find((entry) => entry.Id === session.serverId) ??
+			getLastUsedServer(credentials);
+		const baseUrl = server ? getServerAddress(server) : undefined;
 
-		async function completeLogin(result: AuthenticationResult): Promise<void> {
-			if (!resolvedServer) throw new Error('Serveur inconnu au moment de la connexion rapide.');
-
-			const serverId = rememberQuickConnectSession(
-				resolvedServer,
-				result,
-				storageLike,
-				now ? now() : Date.now()
-			);
-			if (!serverId) throw new Error('Réponse de connexion rapide incomplète.');
-
-			const user = await session.restore();
-			if (!user) throw new Error('La session n’a pas pu être restaurée.');
-
-			navigate(resolveLoginTarget(query) ?? LOGIN_HOME);
-		}
-
-		const client =
-			resolvedServer && baseUrl
+		const resolved: JellyfinApiClient | null =
+			server?.AccessToken && baseUrl
 				? createJellyfinApiClient({
 						baseUrl,
-						deviceInfo: { id: session.deviceId, name: DEVICE_NAME },
-						// Le polling gère lui-même ses reprises (plafonnées) : pas de
-						// retry implicite dans le pipeline de la couche API.
-						retry: { maxRetries: 0, delayMs: 0 },
-						timeoutMs: 8_000
+						accessToken: server.AccessToken,
+						deviceInfo: { id: session.deviceId, name: DEVICE_NAME }
 					})
 				: null;
 
-		return {
-			server: resolvedServer,
-			store: new QuickConnectStore({
-				client,
-				onApproved: completeLogin,
-				scheduler,
-				now
-			})
-		};
+		const user = session.currentUser;
+
+		return { client: resolved, currentUser: user, isAdmin: user?.isAdmin === true };
 	});
 
-	const serverName = server?.Name ?? null;
+	let code = $state('');
+	let userId = $state(requestedUserId || currentUser?.id || '');
+	let submitting = $state(false);
+	let success = $state(false);
+	let errorKind = $state<ErrorKind | null>(null);
+	let users = $state<readonly UserOption[]>([]);
+	let usersReady = $state(!isAdmin);
+
+	let codeInput = $state<HTMLInputElement | null>(null);
+	let errorBox = $state<HTMLDivElement | null>(null);
 
 	const errorView = $derived.by(() => {
-		switch (store.phase) {
-			case 'expired':
+		switch (errorKind) {
+			case 'invalid-code':
 				return {
-					title: i18n.t('App.QuickConnectExpiredTitle'),
-					message: i18n.t('App.QuickConnectExpiredHelp'),
-					retry: true
+					title: i18n.t('App.QuickConnectErrorTitle'),
+					message: i18n.t('QuickConnectInvalidCode')
 				};
-			case 'refused':
+			case 'unknown-code':
 				return {
-					title: i18n.t('App.QuickConnectRefusedTitle'),
-					message: i18n.t('QuickConnectDeactivated'),
-					retry: true
+					title: i18n.t('App.QuickConnectErrorTitle'),
+					message: i18n.t('QuickConnectAuthorizeFail')
+				};
+			case 'invalid-user':
+				return {
+					title: i18n.t('App.QuickConnectErrorTitle'),
+					message: i18n.t('App.QuickConnectUserError')
 				};
 			case 'disabled':
 				return {
 					title: i18n.t('App.QuickConnectDisabledTitle'),
-					message: i18n.t('QuickConnectNotActive'),
-					retry: true
+					message: i18n.t('QuickConnectNotActive')
 				};
-			case 'error':
-				if (store.failure === 'unavailable') {
-					return { title: i18n.t('App.LoginErrorTitle'), message: i18n.t('App.LoginNoServer') };
-				}
-				if (store.failure === 'network') {
-					return {
-						title: i18n.t('HeaderConnectionFailure'),
-						message: i18n.t('MessageUnableToConnectToServer'),
-						retry: true
-					};
-				}
+			case 'unreachable':
 				return {
-					title: i18n.t('App.LoginErrorTitle'),
-					message: i18n.t('App.LoginUnknownError'),
-					retry: true
+					title: i18n.t('HeaderConnectionFailure'),
+					message: i18n.t('MessageUnableToConnectToServer')
+				};
+			case 'unknown':
+				return {
+					title: i18n.t('App.QuickConnectErrorTitle'),
+					message: i18n.t('App.QuickConnectAuthorizeError')
 				};
 			default:
 				return null;
 		}
 	});
 
-	const announcement = $derived.by(() => {
-		switch (store.phase) {
-			case 'initiating':
-				return i18n.t('App.QuickConnectInitiating');
-			case 'authenticating':
-				return i18n.t('App.LoginLoading');
-			case 'waiting':
-				if (store.code !== null && copiedCode === store.code) {
-					return i18n.t('App.QuickConnectCopied');
-				}
-				return store.code
-					? i18n.t('QuickConnectAuthorizeCode', [spellCode(store.code)])
-					: i18n.t('App.QuickConnectWaiting');
-			default:
-				return '';
-		}
-	});
-
-	const waitingLabel = $derived(
-		store.phase === 'authenticating'
-			? i18n.t('App.LoginLoading')
-			: i18n.t('App.QuickConnectWaiting')
-	);
-
 	const failed = $derived(errorView !== null);
 
-	async function copyCode(): Promise<void> {
-		const code = store.code;
-		if (!code) return;
+	function pickUser(list: readonly UserOption[]): string {
+		if (requestedUserId && list.some((entry) => entry.Id === requestedUserId)) {
+			return requestedUserId;
+		}
+		if (currentUser && list.some((entry) => entry.Id === currentUser.id)) {
+			return currentUser.id;
+		}
 
-		try {
-			await navigator.clipboard?.writeText(code);
-			copiedCode = code;
-		} catch {
-			// Presse-papiers refusé : le code reste lisible et sélectionnable à la main.
+		return list[0]?.Id ?? '';
+	}
+
+	async function loadUsers(): Promise<void> {
+		if (client) {
+			try {
+				const list = await client.getUsers();
+				users = list
+					.filter((entry) => entry.Policy?.IsDisabled !== true)
+					.map((entry) => ({ Id: entry.Id ?? '', Name: entry.Name ?? '' }))
+					.filter((entry) => entry.Id.length > 0);
+			} catch {
+				// Sans la liste, l'administrateur autorise encore pour lui-même ; il
+				// choisit un autre compte depuis les préférences si besoin.
+				users = currentUser ? [{ Id: currentUser.id, Name: currentUser.name }] : [];
+			}
+		} else {
+			users = currentUser ? [{ Id: currentUser.id, Name: currentUser.name }] : [];
+		}
+
+		usersReady = true;
+		userId = pickUser(users);
+
+		// Le formulaire vient d'apparaître (chargement de la liste) : la saisie
+		// du code est le premier point d'entrée, comme sur un écran déjà prêt.
+		await tick();
+		codeInput?.focus();
+	}
+
+	function classify(caught: unknown): ErrorKind {
+		if (!isApiError(caught)) return 'unknown';
+
+		switch (caught.kind) {
+			case 'notFound':
+				return 'unknown-code';
+			case 'unauthorized':
+				return 'disabled';
+			case 'network':
+			case 'timeout':
+				return 'unreachable';
+			case 'server':
+				if (caught.status === 403) return 'invalid-user';
+				if ((caught.status ?? 0) >= 500) return 'unreachable';
+				return 'unknown';
+			default:
+				return 'unknown';
 		}
 	}
 
-	async function boot(): Promise<void> {
-		titleElement?.focus();
+	async function onSubmit(event: SubmitEvent): Promise<void> {
+		event.preventDefault();
+		if (submitting) return;
 
-		// Un utilisateur déjà connecté n'a pas besoin d'un code : même renvoi que
-		// l'écran de connexion.
-		await session.restore();
-		if (session.status === 'signedIn') {
-			navigate(LOGIN_HOME, { replace: true });
+		const normalized = normalizeCode(code);
+		if (!isCompleteCode(normalized)) {
+			errorKind = 'invalid-code';
+			await tick();
+			codeInput?.focus();
 			return;
 		}
 
-		await store.start();
+		if (!client) {
+			errorKind = 'unknown';
+			return;
+		}
+
+		errorKind = null;
+		submitting = true;
+
+		try {
+			await client.authorizeQuickConnect(normalized, userId || currentUser?.id);
+			success = true;
+		} catch (caught) {
+			errorKind = classify(caught);
+			await tick();
+			errorBox?.focus();
+		} finally {
+			submitting = false;
+		}
 	}
 
 	onMount(() => {
-		canCopy =
-			typeof navigator !== 'undefined' && typeof navigator.clipboard?.writeText === 'function';
-		void boot();
+		codeInput?.focus();
+
+		if (isAdmin) void loadUsers();
+		else userId = pickUser(users);
 	});
 
+	// Le refus local ou l'échec serveur prend le focus, comme l'alerte du login.
 	$effect(() => {
 		if (failed && errorBox) errorBox.focus();
-	});
-
-	onDestroy(() => {
-		store.dispose();
 	});
 </script>
 
 <div class="quickconnect-page" data-testid="quickconnect-page">
-	<div class="backdrop" aria-hidden="true"></div>
+	<h1 id="quickconnect-title" class="page-title">{i18n.t('QuickConnect')}</h1>
 
-	<section class="panel" aria-labelledby="quickconnect-title">
-		<header class="brand">
-			<span class="brand-mark" aria-hidden="true">{BRAND_MARK}</span>
-			<div class="brand-text">
-				<span class="brand-name">{BRAND_NAME}</span>
-				<p class="server-line">
-					<span class="visually-hidden">{i18n.t('App.LoginServerLabel')} : </span>
-					<span class="server-name">{serverName ?? i18n.t('App.LoginServerFallback')}</span>
-				</p>
-			</div>
-		</header>
-
-		<h1 id="quickconnect-title" tabindex="-1" bind:this={titleElement}>
-			{i18n.t('QuickConnect')}
-		</h1>
-
-		{#if errorView}
-			<div
-				class="alert"
-				role="alert"
-				tabindex="-1"
-				bind:this={errorBox}
-				data-testid="quickconnect-error"
-			>
-				<strong>{errorView.title}</strong>
-				<p>{errorView.message}</p>
-			</div>
-
-			<div class="actions">
-				{#if errorView.retry}
-					<button type="button" class="primary" onclick={() => void store.start()}>
-						{i18n.t('App.Retry')}
-					</button>
-				{/if}
-				<a class="text-link" href="#/login">{i18n.t('ButtonCancel')}</a>
-			</div>
-		{:else if store.phase === 'success'}
-			<p class="state" role="status">
-				{i18n.t('App.QuickConnectSuccess')}
-			</p>
+	<div class="content">
+		{#if success}
+			<section class="success" role="status">
+				<p class="success-message">{i18n.t('QuickConnectAuthorizeSuccess')}</p>
+				<a class="button-link" href="#/home">{i18n.t('GoHome')}</a>
+			</section>
+		{:else if !usersReady}
+			<p class="state" role="status">{i18n.t('App.Loading')}</p>
 		{:else}
-			<p class="field-label">{i18n.t('LabelQuickConnectCode')}</p>
+			<p class="description">{i18n.t('QuickConnectDescription')}</p>
 
-			{#if store.code}
-				<p class="code" data-testid="quickconnect-code" aria-hidden="true">
-					{formatCode(store.code)}
-				</p>
-				<p class="instruction">
-					{i18n.t('App.QuickConnectHelp')}
-				</p>
-			{:else}
-				<p class="state" data-testid="quickconnect-initiating">
-					{i18n.t('App.QuickConnectInitiating')}
-				</p>
+			{#if errorView}
+				<div id="quickconnect-error" class="alert" role="alert" tabindex="-1" bind:this={errorBox}>
+					<strong>{errorView.title}</strong>
+					<p>{errorView.message}</p>
+				</div>
 			{/if}
 
-			<p class="waiting">
-				<span class="dot" aria-hidden="true"></span>
-				{waitingLabel}
-			</p>
-
-			<div class="actions">
-				{#if store.code && canCopy}
-					<button type="button" class="secondary" onclick={() => void copyCode()}>
-						{i18n.t('App.QuickConnectCopy')}
-					</button>
+			<form class="quickconnect-form" onsubmit={(event) => void onSubmit(event)}>
+				{#if isAdmin}
+					<div class="field">
+						<label for="quickconnect-user">{i18n.t('LabelUser')}</label>
+						<select
+							id="quickconnect-user"
+							value={userId}
+							disabled={submitting}
+							onchange={(event) => (userId = event.currentTarget.value)}
+						>
+							{#each users as option (option.Id)}
+								<option value={option.Id}>{option.Name}</option>
+							{/each}
+						</select>
+					</div>
 				{/if}
-				<a class="text-link" href="#/login">{i18n.t('ButtonCancel')}</a>
-			</div>
-		{/if}
 
-		<p class="visually-hidden" role="status" data-testid="quickconnect-announcement">
-			{announcement}
-		</p>
-	</section>
+				<div class="field">
+					<label for="quickconnect-code">{i18n.t('LabelQuickConnectCode')}</label>
+					<input
+						id="quickconnect-code"
+						bind:this={codeInput}
+						bind:value={code}
+						type="text"
+						name="code"
+						inputmode="numeric"
+						maxlength="7"
+						autocomplete="off"
+						autocapitalize="off"
+						spellcheck="false"
+						aria-required="true"
+						aria-invalid={errorView ? 'true' : undefined}
+						aria-describedby={errorView ? 'quickconnect-error' : undefined}
+						disabled={submitting}
+					/>
+				</div>
+
+				<button type="submit" class="submit" disabled={submitting} aria-busy={submitting}>
+					{submitting ? i18n.t('App.QuickConnectAuthorizing') : i18n.t('Authorize')}
+				</button>
+			</form>
+		{/if}
+	</div>
 </div>
 
 <style>
 	.quickconnect-page {
-		position: relative;
-		display: flex;
-		flex: 1;
-		align-items: center;
-		justify-content: center;
-		width: 100%;
-		min-height: 100vh;
-		min-height: 100dvh;
-		padding: var(--space-24) max(var(--space-16), var(--safe-area-right)) var(--space-24)
-			max(var(--space-16), var(--safe-area-left));
-		overflow-x: hidden;
-	}
-
-	.backdrop {
-		position: absolute;
-		inset: 0;
-		background:
-			radial-gradient(circle at 20% 0%, var(--color-accent-soft), transparent 55%),
-			radial-gradient(circle at 100% 100%, var(--color-accent-soft), transparent 45%),
-			linear-gradient(160deg, var(--color-surface) 0%, var(--color-bg) 70%);
-	}
-
-	.panel {
-		position: relative;
-		width: 100%;
-		max-width: 26rem;
-		padding: var(--space-32) var(--space-24);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-md);
-		background: var(--color-surface);
-		box-shadow: var(--shadow-card);
-	}
-
-	.brand {
-		display: flex;
-		align-items: center;
-		gap: var(--space-12);
-		margin-bottom: var(--space-32);
-	}
-
-	.brand-mark {
-		display: grid;
-		place-items: center;
-		width: var(--control-min);
-		height: var(--control-min);
-		flex: none;
-		border-radius: var(--radius-sm);
-		background: var(--color-accent);
-		color: var(--color-on-accent);
-		font-size: var(--font-size-20);
-		font-weight: var(--font-weight-bold);
-		line-height: 1;
-	}
-
-	.brand-text {
 		display: flex;
 		flex-direction: column;
+		gap: var(--space-24);
+		width: 100%;
+		max-width: var(--content-max);
 		min-width: 0;
+		margin: 0 auto;
+		padding: var(--space-24) var(--space-16) calc(var(--space-48) + var(--safe-area-bottom));
 	}
 
-	.brand-name {
-		font-size: var(--font-size-16);
-		font-weight: var(--font-weight-bold);
-		line-height: var(--line-height-tight);
-	}
-
-	.server-line {
+	.page-title {
 		margin: 0;
-		min-width: 0;
-		color: var(--color-text-muted);
-		font-size: var(--font-size-14);
-		line-height: var(--line-height-body);
-	}
-
-	.server-name {
-		display: block;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	h1 {
-		margin: 0 0 var(--space-24);
 		font-size: var(--font-size-32);
 		line-height: var(--line-height-tight);
 		letter-spacing: -0.02em;
 		text-wrap: balance;
 	}
 
-	h1:focus {
-		outline: none;
+	.content {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-16);
+		width: 100%;
+		max-width: 32rem;
+		min-width: 0;
 	}
 
-	.field-label {
-		margin: 0 0 var(--space-8);
-		color: var(--color-text-muted);
-		font-size: var(--font-size-12);
-		font-weight: var(--font-weight-bold);
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-	}
-
-	.code {
+	.description {
+		max-width: 62ch;
 		margin: 0;
-		padding: var(--space-16);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-sm);
-		background: var(--color-surface-raised);
-		color: var(--color-text);
-		font-size: var(--font-size-40);
-		font-weight: var(--font-weight-bold);
-		font-variant-numeric: tabular-nums;
-		letter-spacing: 0.08em;
-		line-height: var(--line-height-tight);
-		text-align: center;
-		/* Le code est destiné à être recopié : un clic sélectionne les six chiffres. */
-		user-select: all;
-	}
-
-	.instruction {
-		margin: var(--space-12) 0 0;
-		color: var(--color-text);
-		font-size: var(--font-size-14);
+		color: var(--color-text-muted);
+		font-size: var(--font-size-16);
 		line-height: var(--line-height-body);
 	}
 
-	.waiting {
-		display: flex;
-		align-items: center;
-		gap: var(--space-8);
-		margin: var(--space-16) 0 0;
-		color: var(--color-text-muted);
-		font-size: var(--font-size-14);
-	}
-
-	.dot {
-		width: var(--space-8);
-		height: var(--space-8);
-		flex: none;
-		border-radius: 50%;
-		background: var(--color-accent);
-	}
-
 	.alert {
-		margin-bottom: var(--space-24);
 		padding: var(--space-12);
 		border: 1px solid var(--color-accent);
 		border-left-width: var(--space-4);
@@ -479,23 +342,59 @@
 		font-size: var(--font-size-14);
 	}
 
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-8) var(--space-16);
-		margin-top: var(--space-24);
+	.quickconnect-form {
+		display: grid;
+		gap: var(--space-16);
 	}
 
-	.primary,
-	.secondary {
+	.field {
+		display: grid;
+		gap: var(--space-4);
+	}
+
+	.field label {
+		font-size: var(--font-size-14);
+		font-weight: var(--font-weight-medium);
+	}
+
+	.field input,
+	.field select {
+		width: 100%;
+		min-height: var(--control-min);
+		padding: 0 var(--space-12);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-sm);
+		background: var(--color-bg);
+		color: var(--color-text);
+		font: inherit;
+	}
+
+	.field input {
+		font-variant-numeric: tabular-nums;
+		letter-spacing: 0.08em;
+	}
+
+	.field input:hover,
+	.field select:hover {
+		border-color: var(--color-accent);
+	}
+
+	.field input:disabled,
+	.field select:disabled {
+		opacity: 0.7;
+	}
+
+	.submit {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
+		width: 100%;
 		min-height: var(--control-min);
 		padding: 0 var(--space-16);
 		border: 1px solid var(--color-accent);
 		border-radius: var(--radius-sm);
+		background: var(--color-accent);
+		color: var(--color-on-accent);
 		font-size: var(--font-size-16);
 		font-weight: var(--font-weight-bold);
 		cursor: pointer;
@@ -504,38 +403,51 @@
 			color var(--transition-fast);
 	}
 
-	.primary {
-		background: var(--color-accent);
-		color: var(--color-on-accent);
-	}
-
-	.primary:hover {
+	.submit:hover:not(:disabled) {
 		background: var(--color-accent-soft);
 		color: var(--color-text);
 	}
 
-	.secondary {
-		background: transparent;
-		color: var(--color-accent-text);
+	.submit:disabled {
+		border-color: var(--color-border);
+		background: var(--color-surface-raised);
+		color: var(--color-text-muted);
+		cursor: progress;
 	}
 
-	.secondary:hover {
-		background: var(--color-accent-soft);
-		color: var(--color-text);
+	.success {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--space-16);
+		padding: var(--space-24);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-md);
+		background: var(--color-surface);
 	}
 
-	/* Hauteur tactile garantie pour le lien d'annulation, sans casser le flux. */
-	.text-link {
+	.success-message {
+		margin: 0;
+		font-size: var(--font-size-16);
+		line-height: var(--line-height-body);
+	}
+
+	.button-link {
 		display: inline-flex;
 		align-items: center;
 		min-height: var(--control-min);
-		color: var(--color-accent-text);
-		font-size: var(--font-size-14);
-		font-weight: var(--font-weight-medium);
+		padding: 0 var(--space-24);
+		border: 1px solid var(--color-accent);
+		border-radius: var(--radius-sm);
+		background: var(--color-accent);
+		color: var(--color-on-accent);
+		font-weight: var(--font-weight-bold);
+		text-decoration: none;
 	}
 
-	.text-link:hover {
-		text-decoration: underline;
+	.button-link:hover {
+		background: var(--color-accent-soft);
+		color: var(--color-text);
 	}
 
 	.state {
@@ -545,24 +457,29 @@
 	}
 
 	@media (min-width: 640px) {
-		.panel {
-			max-width: 28rem;
-			padding: var(--space-48) var(--space-32);
-		}
-
 		.quickconnect-page {
-			padding-right: max(var(--space-24), var(--safe-area-right));
-			padding-left: max(var(--space-24), var(--safe-area-left));
+			padding-right: var(--space-24);
+			padding-left: var(--space-24);
 		}
 
-		h1 {
+		.page-title {
 			font-size: var(--font-size-40);
 		}
 	}
 
 	@media (min-width: 1024px) {
 		.quickconnect-page {
-			padding: var(--space-64) var(--space-32);
+			padding: var(--space-32) var(--space-32) calc(var(--space-64) + var(--safe-area-bottom));
+		}
+	}
+
+	@media (min-width: 1920px) {
+		.field input,
+		.field select,
+		.submit,
+		.button-link {
+			min-height: var(--control-tv);
+			font-size: var(--font-size-20);
 		}
 	}
 </style>

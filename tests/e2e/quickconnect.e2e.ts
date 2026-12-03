@@ -51,9 +51,7 @@ function mockAuthorize(page: Page, options: AuthorizeOptions = {}) {
 
 async function openAuthorizer(page: Page): Promise<void> {
 	await page.goto('/web/#/quickconnect');
-	await expect(
-		page.getByRole('heading', { level: 1, name: /connexion rapide/i })
-	).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: /connexion rapide/i })).toBeVisible();
 	await expect(page.getByLabel(/code de connexion rapide/i)).toBeVisible();
 }
 
@@ -71,7 +69,7 @@ test('autorisation : le code saisi est envoyé, le succès mène à l’accueil'
 	await expect(page.getByRole('status')).toContainText(/authentifié votre appareil/i);
 	expect(calls).toEqual([{ code: CODE, userId: OTHER_USER_ID }]);
 
-	await page.getByRole('link', { name: /retour à l’accueil/i }).click();
+	await page.getByRole('link', { name: /retour à l.accueil/i }).click();
 	await expect(page).toHaveURL(/#\/home$/);
 	await expect(page.getByTestId('home-page')).toBeVisible();
 });
@@ -105,9 +103,7 @@ test('code incomplet : refus local, aucune requête d’autorisation', async ({ 
 test('route protégée : sans session, l’autorisation exige une connexion', async ({ page }) => {
 	await page.goto('/web/#/quickconnect');
 
-	await expect(
-		page.getByRole('heading', { level: 1, name: /connexion requise/i })
-	).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: /connexion requise/i })).toBeVisible();
 });
 
 test('focus initial : la saisie du code est le premier point d’entrée', async ({ page }) => {
@@ -170,6 +166,10 @@ test.describe('captures de la porte visuelle', () => {
 			await page.getByRole('button', { name: /^autoriser$/i }).click();
 			await expect(page.getByRole('alert')).toContainText(/inconnu/i);
 
+			// Le clic a laissé le curseur sur le bouton : on le déplace pour ne pas
+			// capturer un état hover en pleine transition.
+			await page.mouse.move(0, 0);
+			await page.waitForTimeout(250);
 			await page.screenshot({ path: `${SCREENSHOTS}/erreur-${viewport.name}.png` });
 		});
 	}
@@ -195,9 +195,8 @@ test.describe('captures de la porte visuelle', () => {
 		mockAuthorize(page);
 		await openAuthorizer(page);
 
-		// Saisie → utilisateur → bouton : trois Tab depuis le champ code.
+		// Ordre du DOM pour un administrateur : utilisateur → code → bouton.
 		await page.getByLabel(/code de connexion rapide/i).focus();
-		await page.keyboard.press('Tab');
 		await page.keyboard.press('Tab');
 		await expect(page.getByRole('button', { name: /^autoriser$/i })).toBeFocused();
 

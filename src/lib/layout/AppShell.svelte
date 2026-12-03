@@ -37,9 +37,9 @@
 	);
 
 	let activePath = $state(readPath());
-	// La connexion et la connexion rapide sont des écrans autonomes : ni bandeau
-	// ni drawer, l'écran occupe tout l'espace.
-	const standalone = $derived(activePath === 'login' || activePath === 'quickconnect');
+	// La connexion est un écran autonome dans la référence : ni bandeau ni drawer,
+	// le formulaire occupe tout l'écran.
+	const standalone = $derived(activePath === 'login');
 	let drawerOpen = $state(false);
 	let trigger = $state<HTMLButtonElement | null>(null);
 

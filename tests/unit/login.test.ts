@@ -115,10 +115,6 @@ describe('login — état initial', () => {
 			'href',
 			'#/forgotpassword'
 		);
-		expect(view.getByRole('link', { name: /connexion rapide/i })).toHaveAttribute(
-			'href',
-			'#/quickconnect'
-		);
 		expect(view.getByRole('link', { name: /changer de serveur/i })).toHaveAttribute(
 			'href',
 			'#/selectserver'

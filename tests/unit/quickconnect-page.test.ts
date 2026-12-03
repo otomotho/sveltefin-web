@@ -115,9 +115,7 @@ describe('écran QuickConnect — autoriseur', () => {
 	it('affiche le formulaire, décrit le code et place le focus sur la saisie', async () => {
 		const view = await renderAuthorizer();
 
-		expect(
-			view.getByRole('heading', { level: 1, name: /connexion rapide/i })
-		).toBeInTheDocument();
+		expect(view.getByRole('heading', { level: 1, name: /connexion rapide/i })).toBeInTheDocument();
 		expect(view.getByText(/entrez le code affiché ci-dessous/i)).toBeInTheDocument();
 
 		const input = view.getByLabelText(/code de connexion rapide/i);
@@ -134,7 +132,7 @@ describe('écran QuickConnect — autoriseur', () => {
 
 		await waitFor(() => expect(view.calls).toEqual([{ code: '482913', userId: DEMO_USER_ID }]));
 		expect(await view.findByRole('status')).toHaveTextContent(/authentifié votre appareil/i);
-		expect(view.getByRole('link', { name: /retour à l’accueil/i })).toHaveAttribute(
+		expect(view.getByRole('link', { name: /retour à l.accueil/i })).toHaveAttribute(
 			'href',
 			'#/home'
 		);
@@ -163,13 +161,15 @@ describe('écran QuickConnect — autoriseur', () => {
 	it('administrateur : le choix du sélecteur est envoyé à l’autorisation', async () => {
 		const view = await renderAuthorizer({ admin: true });
 
-		const select = await view.findByLabelText(/^utilisateur$/i);
-		await fireEvent.change(select, { target: { value: OTHER_USER_ID } });
+		const select = (await view.findByLabelText(/^utilisateur$/i)) as HTMLSelectElement;
+		const option = Array.from(select.options).find((entry) => entry.value === OTHER_USER_ID);
+		if (!option) throw new Error('Option « invité » absente.');
+		option.selected = true;
+		await fireEvent.change(select);
+		expect(select).toHaveValue(OTHER_USER_ID);
 		await submitCode(view, '482913');
 
-		await waitFor(() =>
-			expect(view.calls).toEqual([{ code: '482913', userId: OTHER_USER_ID }])
-		);
+		await waitFor(() => expect(view.calls).toEqual([{ code: '482913', userId: OTHER_USER_ID }]));
 	});
 
 	it('un code incomplet est refusé localement, sans requête, et le champ reprend le focus', async () => {

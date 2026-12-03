@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 
-import { QUICK_CONNECT_CODE_LENGTH, isCompleteCode, normalizeCode } from '#lib/quickconnect/code.js';
+import {
+	QUICK_CONNECT_CODE_LENGTH,
+	isCompleteCode,
+	normalizeCode
+} from '#lib/quickconnect/code.js';
 
 describe('code de connexion rapide', () => {
 	it('normalise la saisie : espaces ignorés, chiffres seuls, six au plus', () => {

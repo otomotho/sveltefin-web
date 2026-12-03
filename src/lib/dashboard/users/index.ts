@@ -30,9 +30,12 @@ export {
 	userTabHref,
 	validatePasswordChange,
 	type AccessForm,
+	type AccessFormDraft,
 	type ParentalForm,
+	type ParentalFormDraft,
 	type PasswordValidation,
 	type ProfileForm,
+	type ProfileFormDraft,
 	type UserTab
 } from './model.js';
 export {

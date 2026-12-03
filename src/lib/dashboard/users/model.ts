@@ -83,8 +83,7 @@ export function filterUsers(users: readonly UserDto[], query: string): readonly 
 
 /* ----------------------------------------------------------------- profil */
 
-export interface ProfileForm {
-	readonly name: string;
+export interface ProfileForm {	readonly name: string;
 	readonly isAdministrator: boolean;
 	readonly isHidden: boolean;
 	readonly isDisabled: boolean;
@@ -111,6 +110,9 @@ export interface ProfileForm {
 	readonly syncPlayAccess: SyncPlayUserAccessType;
 }
 
+/** Version mutable pour l'état de formulaire Svelte (`bind:`). */
+export type ProfileFormDraft = { -readonly [K in keyof ProfileForm]: ProfileForm[K] };
+
 /** Mbps tel que saisi → octets/s, comme `Math.floor(1e6 * parseFloat(value))`. */
 export function parseBitrateLimit(value: string): number {
 	const parsed = Number.parseFloat(value);
@@ -123,7 +125,8 @@ export function formatBitrateLimit(value: number | null | undefined): string {
 }
 
 export function profileFormFromUser(user: UserDto): ProfileForm {
-	const userPolicy = user.Policy ?? {};
+	const userPolicy: UserPolicy =
+		user.Policy ?? { AuthenticationProviderId: '', PasswordResetProviderId: '' };
 	const deletionFromFolders = userPolicy.EnableContentDeletionFromFolders ?? [];
 
 	return {
@@ -213,6 +216,9 @@ export interface AccessForm {
 	readonly enabledDevices: readonly string[];
 }
 
+/** Version mutable pour l'état de formulaire Svelte (`bind:`). */
+export type AccessFormDraft = { -readonly [K in keyof AccessForm]: AccessForm[K] };
+
 export function accessFormFromPolicy(policy: UserPolicy | undefined): AccessForm {
 	return {
 		enableAllFolders: policy?.EnableAllFolders === true,
@@ -253,7 +259,7 @@ export const UNRATED_ITEM_OPTIONS: readonly {
 	{ value: 'ChannelContent', labelKey: 'Channels' },
 	{ value: 'LiveTvChannel', labelKey: 'LiveTV' },
 	{ value: 'Movie', labelKey: 'Movies' },
-	{ value: 'Music', labelKey: 'Music' },
+	{ value: 'Music', labelKey: 'App.Music' },
 	{ value: 'Trailer', labelKey: 'Trailers' },
 	{ value: 'Series', labelKey: 'Shows' }
 ];
@@ -270,9 +276,9 @@ export const SCHEDULE_DAYS: readonly {
 	{ value: 'Thursday', labelKey: 'Thursday' },
 	{ value: 'Friday', labelKey: 'Friday' },
 	{ value: 'Saturday', labelKey: 'Saturday' },
-	{ value: 'Everyday', labelKey: 'Everyday' },
-	{ value: 'Weekday', labelKey: 'Weekday' },
-	{ value: 'Weekend', labelKey: 'Weekend' }
+	{ value: 'Everyday', labelKey: 'App.DayEveryday' },
+	{ value: 'Weekday', labelKey: 'App.DayWeekday' },
+	{ value: 'Weekend', labelKey: 'App.DayWeekend' }
 ];
 
 /** Regroupe les notes de même score en un libellé « 12/12a », comme la référence. */
@@ -332,6 +338,9 @@ export interface ParentalForm {
 	readonly blockedTags: readonly string[];
 	readonly accessSchedules: readonly AccessSchedule[];
 }
+
+/** Version mutable pour l'état de formulaire Svelte (`bind:`). */
+export type ParentalFormDraft = { -readonly [K in keyof ParentalForm]: ParentalForm[K] };
 
 export function parentalFormFromPolicy(
 	policy: UserPolicy | undefined,

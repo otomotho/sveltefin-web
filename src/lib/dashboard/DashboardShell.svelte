@@ -12,9 +12,12 @@
 
 	let {
 		resolution,
+		title = undefined,
 		children
 	}: {
 		resolution: MatchedResolution;
+		/** Titre dynamique (ex. nom de l'utilisateur édité) ; sinon celui de la route. */
+		title?: string | undefined;
 		children: Snippet;
 	} = $props();
 
@@ -90,7 +93,7 @@
 					{/each}
 				</ol>
 			</nav>
-			<h1>{i18n.t(dashboardTitleKey(resolution))}</h1>
+			<h1>{title ?? i18n.t(dashboardTitleKey(resolution))}</h1>
 		</div>
 
 		<a

@@ -1,0 +1,81 @@
+{
+	"$comment": "Généré par scripts/gen-reference-hls-config.mjs depuis jellyfin-web. Ne pas éditer à la main.",
+	"source": {
+		"repository": "jellyfin/jellyfin-web",
+		"revision": "6d967b1",
+		"files": {
+			"plugin": "src/plugins/htmlVideoPlayer/plugin.js",
+			"helper": "src/components/htmlMediaHelper.js"
+		}
+	},
+	"defaults": {
+		"lowLatencyMode": {
+			"value": false,
+			"line": 123,
+			"file": "src/plugins/htmlVideoPlayer/plugin.js",
+			"label": "hls.DefaultConfig.lowLatencyMode"
+		},
+		"backBufferLength": {
+			"value": "Infinity",
+			"line": 124,
+			"file": "src/plugins/htmlVideoPlayer/plugin.js",
+			"label": "hls.DefaultConfig.backBufferLength"
+		},
+		"liveBackBufferLength": {
+			"value": 90,
+			"line": 127,
+			"file": "src/plugins/htmlVideoPlayer/plugin.js",
+			"label": "hls.DefaultConfig.liveBackBufferLength"
+		}
+	},
+	"buffer": {
+		"maxBufferLength": {
+			"value": 30,
+			"line": 557,
+			"file": "src/plugins/htmlVideoPlayer/plugin.js",
+			"label": "maxBufferLength initial"
+		},
+		"highBitrateMaxBufferLength": {
+			"value": 6,
+			"line": 564,
+			"file": "src/plugins/htmlVideoPlayer/plugin.js",
+			"label": "maxBufferLength haut débit"
+		},
+		"highBitrateThreshold": {
+			"value": 25000000,
+			"line": 563,
+			"file": "src/plugins/htmlVideoPlayer/plugin.js",
+			"label": "seuil haut débit"
+		}
+	},
+	"manifestLoadingTimeOut": {
+		"value": 20000,
+		"line": 569,
+		"file": "src/plugins/htmlVideoPlayer/plugin.js",
+		"label": "manifestLoadingTimeOut"
+	},
+	"videoPreference": {
+		"preferHDR": {
+			"value": true,
+			"line": 572,
+			"file": "src/plugins/htmlVideoPlayer/plugin.js",
+			"label": "videoPreference"
+		}
+	},
+	"recovery": {
+		"windowMs": {
+			"value": 3000,
+			"line": 94,
+			"file": "src/components/htmlMediaHelper.js",
+			"label": "fenêtre de reprise média"
+		}
+	},
+	"startPosition": {
+		"divisor": {
+			"value": 10000000,
+			"line": 568,
+			"file": "src/plugins/htmlVideoPlayer/plugin.js",
+			"label": "diviseur startPosition"
+		}
+	}
+}

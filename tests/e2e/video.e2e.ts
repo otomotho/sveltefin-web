@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { createHtmlValidator, messagesOf } from '../helpers/html';
 import { MATRIX_ID } from './details';
 import { mockDetailsRoutes } from './details';
 import { signInWithFixture } from './session';
-import { DIRECT_ITEM_ID, TRANSCODE_ITEM_ID, mockVideoRoutes } from './video';
+import { DIRECT_ITEM_ID, HLS_DIR, TRANSCODE_ITEM_ID, mockVideoRoutes } from './video';
 
 const SCREENSHOTS = 'qa/visual/video';
 
@@ -90,6 +91,8 @@ test('détails → lecture directe MP4, currentTime avance, aucun transcode', as
 
 	// Preuve côté client : aucune URL de transcode n'est demandée.
 	expect(requests.some((url) => /master\.m3u8|\/hls\/|TranscodingUrl/i.test(url))).toBe(false);
+	// Et hls.js n'est pas téléchargé pour une lecture directe.
+	expect(requests.some((url) => /\/assets\/(?:hls|Hls)[^/]*\.js/.test(url))).toBe(false);
 
 	// La négociation demande explicitement le direct play et un profil d'appareil.
 	expect(playbackBodies).toHaveLength(1);
@@ -104,13 +107,55 @@ test('détails → lecture directe MP4, currentTime avance, aucun transcode', as
 	expect(externalRequests).toEqual([]);
 });
 
-test('4K HEVC transcodé : message explicite, aucun lecteur vide', async ({ page }) => {
+test('4K HEVC transcodé : hls.js lit la playlist, currentTime avance', async ({ page }) => {
+	const { consoleErrors, pageErrors, externalRequests } = watchConsole(page);
+	const requests: string[] = [];
+	page.on('request', (request) => requests.push(request.url()));
+
+	await page.goto(`/web/#/video?id=${TRANSCODE_ITEM_ID}`);
+
+	const video = page.getByTestId('hls-media');
+	await expect(video).toBeVisible();
+	// hls.js attache un MediaSource : le <video> n'a pas d'URL native.
+	await expect(video).toHaveAttribute('src', /^blob:/);
+	await expect
+		.poll(() => video.evaluate((element) => (element as HTMLVideoElement).readyState))
+		.toBeGreaterThanOrEqual(2);
+	await expect
+		.poll(() => video.evaluate((element) => (element as HTMLVideoElement).currentTime))
+		.toBeGreaterThan(0.3);
+
+	expect(requests.some((url) => /master\.m3u8/i.test(url))).toBe(true);
+	expect(requests.some((url) => /segment\d+\.ts/i.test(url))).toBe(true);
+	// Le chunk hls.js est chargé dynamiquement, pas dans le bundle initial.
+	expect(requests.some((url) => /\/assets\/(?:hls|Hls)[^/]*\.js/.test(url))).toBe(true);
+
+	await expect(page.getByRole('alert')).toHaveCount(0);
+	expect(consoleErrors).toEqual([]);
+	expect(pageErrors).toEqual([]);
+	expect(externalRequests).toEqual([]);
+});
+
+test('playlist HLS 404 : message explicite et reprise bornée', async ({ page }) => {
+	let playlistRequests = 0;
+	await page.route(
+		(url) => /^\/videos\/[^/]+\/master\.m3u8$/i.test(url.pathname),
+		(route) => {
+			playlistRequests += 1;
+			return route.fulfill({ status: 404, contentType: 'text/plain', body: 'missing' });
+		}
+	);
+
 	await page.goto(`/web/#/video?id=${TRANSCODE_ITEM_ID}`);
 
 	const alert = page.getByRole('alert');
-	await expect(alert).toBeVisible();
-	await expect(alert).toContainText('transcription');
-	await expect(alert).toContainText('VideoCodecNotSupported');
+	await expect(alert).toBeVisible({ timeout: 20_000 });
+	await expect(alert).toContainText('flux');
+
+	const attempts = playlistRequests;
+	expect(attempts).toBeLessThanOrEqual(5);
+	await page.waitForTimeout(2500);
+	expect(playlistRequests).toBe(attempts);
 	await expect(page.locator('video')).toHaveCount(0);
 });
 
@@ -170,11 +215,64 @@ test('aucun débordement horizontal à 390 et 1440', async ({ page }) => {
 test.describe('porte visuelle', () => {
 	mkdirSync(SCREENSHOTS, { recursive: true });
 
+	const sizes = [
+		{ name: '1440x900', width: 1440, height: 900 },
+		{ name: '390x844', width: 390, height: 844 }
+	];
+
+	for (const size of sizes) {
+		test(`capture hls-lecture-${size.name}`, async ({ page }) => {
+			await page.setViewportSize({ width: size.width, height: size.height });
+			await page.goto(`/web/#/video?id=${TRANSCODE_ITEM_ID}`);
+
+			const video = page.getByTestId('hls-media');
+			await expect(video).toBeVisible();
+			await expect
+				.poll(() => video.evaluate((element) => (element as HTMLVideoElement).currentTime))
+				.toBeGreaterThan(0.4);
+
+			await page.waitForTimeout(200);
+			await page.screenshot({ path: `${SCREENSHOTS}/hls-lecture-${size.name}.png` });
+		});
+
+		test(`capture hls-buffering-${size.name}`, async ({ page }) => {
+			await page.route(
+				(url) => /\/segment000\.ts$/i.test(url.pathname),
+				async (route) => {
+					await new Promise((resolve) => setTimeout(resolve, 8000));
+					await route.fulfill({
+						status: 200,
+						contentType: 'video/mp2t',
+						body: readFileSync(join(HLS_DIR, 'segment000.ts'))
+					});
+				}
+			);
+
+			await page.setViewportSize({ width: size.width, height: size.height });
+			await page.goto(`/web/#/video?id=${TRANSCODE_ITEM_ID}`);
+
+			await expect(page.getByTestId('hls-buffering')).toBeVisible();
+			await page.screenshot({ path: `${SCREENSHOTS}/hls-buffering-${size.name}.png` });
+		});
+
+		test(`capture hls-erreur-${size.name}`, async ({ page }) => {
+			await page.route(
+				(url) => /^\/videos\/[^/]+\/master\.m3u8$/i.test(url.pathname),
+				(route) => route.fulfill({ status: 404, body: 'missing' })
+			);
+
+			await page.setViewportSize({ width: size.width, height: size.height });
+			await page.goto(`/web/#/video?id=${TRANSCODE_ITEM_ID}`);
+
+			await expect(page.getByRole('alert')).toBeVisible({ timeout: 20_000 });
+			await page.waitForTimeout(200);
+			await page.screenshot({ path: `${SCREENSHOTS}/hls-erreur-${size.name}.png` });
+		});
+	}
+
 	const captures = [
 		{ name: 'direct-1440x900', width: 1440, height: 900, id: DIRECT_ITEM_ID },
-		{ name: 'direct-390x844', width: 390, height: 844, id: DIRECT_ITEM_ID },
-		{ name: 'transcode-1440x900', width: 1440, height: 900, id: TRANSCODE_ITEM_ID },
-		{ name: 'transcode-390x844', width: 390, height: 844, id: TRANSCODE_ITEM_ID }
+		{ name: 'direct-390x844', width: 390, height: 844, id: DIRECT_ITEM_ID }
 	];
 
 	for (const capture of captures) {
@@ -182,15 +280,11 @@ test.describe('porte visuelle', () => {
 			await page.setViewportSize({ width: capture.width, height: capture.height });
 			await page.goto(`/web/#/video?id=${capture.id}`);
 
-			if (capture.id === DIRECT_ITEM_ID) {
-				const video = page.getByTestId('direct-media');
-				await expect(video).toBeVisible();
-				await expect
-					.poll(() => video.evaluate((element) => (element as HTMLVideoElement).currentTime))
-					.toBeGreaterThan(0.4);
-			} else {
-				await expect(page.getByRole('alert')).toBeVisible();
-			}
+			const video = page.getByTestId('direct-media');
+			await expect(video).toBeVisible();
+			await expect
+				.poll(() => video.evaluate((element) => (element as HTMLVideoElement).currentTime))
+				.toBeGreaterThan(0.4);
 
 			await page.waitForLoadState('networkidle');
 			await page.waitForTimeout(200);

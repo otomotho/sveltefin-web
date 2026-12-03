@@ -1,6 +1,6 @@
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models';
 import type { Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -18,6 +18,16 @@ const MEDIA_FILE = join(
 	'media',
 	'direct-play.mp4'
 );
+
+/** Playlist HLS réelle (ffmpeg, 12 s, segments MPEG-TS de 2 s). */
+export const HLS_DIR = join(
+	dirname(fileURLToPath(import.meta.url)),
+	'..',
+	'fixtures',
+	'media',
+	'hls'
+);
+const HLS_PLAYLIST = join(HLS_DIR, 'master.m3u8');
 
 const DIRECT_SOURCE = {
 	Id: 'ms-direct',
@@ -149,5 +159,30 @@ export async function mockVideoRoutes(page: Page): Promise<void> {
 				contentType: 'video/mp4',
 				body: readFileSync(MEDIA_FILE)
 			})
+	);
+
+	// Playlist et segments HLS réels (générés avec ffmpeg, 12 s, 6 segments).
+	await page.route(
+		(url) => /^\/videos\/[^/]+\/master\.m3u8$/i.test(url.pathname),
+		(route) =>
+			route.fulfill({
+				status: 200,
+				contentType: 'application/vnd.apple.mpegurl',
+				body: readFileSync(HLS_PLAYLIST)
+			})
+	);
+
+	await page.route(
+		(url) => /^\/videos\/[^/]+\/segment\d+\.ts$/i.test(url.pathname),
+		(route) => {
+			const name = new URL(route.request().url()).pathname.split('/').pop() ?? '';
+			const segment = join(HLS_DIR, name);
+			if (!existsSync(segment)) return route.fulfill({ status: 404, body: 'missing segment' });
+			return route.fulfill({
+				status: 200,
+				contentType: 'video/mp2t',
+				body: readFileSync(segment)
+			});
+		}
 	);
 }

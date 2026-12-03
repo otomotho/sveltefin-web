@@ -49,6 +49,7 @@ export {
 export {
 	MIN_SERVER_VERSION,
 	compareVersions,
+	isCertificateFailure,
 	parsePublicServerInfo,
 	validateServer,
 	type ServerProbe

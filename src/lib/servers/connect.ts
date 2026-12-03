@@ -1,4 +1,3 @@
-import { isApiError } from '#lib/api/index.js';
 import {
 	ServerValidationError,
 	candidateUrls,
@@ -6,6 +5,7 @@ import {
 	normalizeAddress,
 	probeServer,
 	validateServer,
+	type ConnectionFailureKind,
 	type PublicServerInfo,
 	type ServerProbe,
 	type StoredServer
@@ -15,13 +15,7 @@ import {
  * Motifs d'échec propres à l'écran d'ajout, au-delà de `ConnectionFailureKind` :
  * l'URL est refusée avant tout réseau et un doublon n'est pas une panne.
  */
-export type AddServerFailureKind =
-	| 'invalid-url'
-	| 'unreachable'
-	| 'not-jellyfin'
-	| 'version-too-old'
-	| 'certificate'
-	| 'id-mismatch';
+export type AddServerFailureKind = ConnectionFailureKind | 'invalid-url';
 
 export interface AddServerSuccess {
 	readonly ok: true;
@@ -41,18 +35,6 @@ export interface AddServerFailure {
 }
 
 export type AddServerOutcome = AddServerSuccess | AddServerFailure;
-
-// Les navigateurs et Axios n'exposent pas de code d'erreur TLS normalisé : la seule
-// information exploitable est le texte de la cause (`self-signed certificate`,
-// `ERR_CERT_AUTHORITY_INVALID`, `CERT_HAS_EXPIRED`, …).
-const CERTIFICATE_PATTERN = /certificate|certificat|CERT_|ERR_CERT|self[- ]signed|\bSSL\b|\bTLS\b/i;
-
-/** `true` si la panne réseau est un refus de certificat, pas un hôte injoignable. */
-export function isCertificateFailure(caught: unknown): boolean {
-	if (!isApiError(caught)) return false;
-
-	return CERTIFICATE_PATTERN.test(caught.causeText ?? caught.message ?? '');
-}
 
 function isHttpUrl(url: string): boolean {
 	try {
@@ -80,29 +62,29 @@ export function isValidServerAddress(raw: string): boolean {
 	return urls.length > 0 && urls.every(isHttpUrl);
 }
 
-function toFailure(caught: ServerValidationError, rawError: unknown, url: string): AddServerFailure {
-	const kind: AddServerFailureKind =
-		caught.kind === 'unreachable' && isCertificateFailure(rawError) ? 'certificate' : caught.kind;
-
-	return {
-		ok: false,
-		kind,
-		url,
-		...(caught.version === undefined ? {} : { version: caught.version })
-	};
-}
-
 function preferred(current: AddServerFailure | null, next: AddServerFailure): AddServerFailure {
 	if (!current) return next;
 	// `unreachable` est le repli le moins informatif : toute autre cause le remplace.
 	return current.kind === 'unreachable' ? next : current;
 }
 
+function toFailure(caught: unknown, url: string): AddServerFailure {
+	if (caught instanceof ServerValidationError) {
+		return {
+			ok: false,
+			kind: caught.kind,
+			url,
+			...(caught.version === undefined ? {} : { version: caught.version })
+		};
+	}
+
+	return { ok: false, kind: 'unreachable', url };
+}
+
 /**
  * Valide une adresse saisie avec la logique de #11 : sans protocole, `https://`
- * puis `http://`. Le certificat est distingué de l'injoignable grâce à la cause
- * brute de la sonde (la couche de connexion, elle, ne descend que jusqu'à
- * `unreachable`).
+ * puis `http://`. Les motifs d'échec viennent de `ServerValidationError.kind`,
+ * y compris `certificate`, classé par la couche de connexion.
  */
 export async function connectToAddress(
 	raw: string,
@@ -115,18 +97,8 @@ export async function connectToAddress(
 	let failure: AddServerFailure | null = null;
 
 	for (const url of candidateUrls(raw)) {
-		let rawError: unknown;
-		const recordingProbe: ServerProbe = async (target) => {
-			try {
-				return await probe(target);
-			} catch (caught) {
-				rawError = caught;
-				throw caught;
-			}
-		};
-
 		try {
-			const info = await validateServer(url, recordingProbe);
+			const info = await validateServer(url, probe);
 			return {
 				ok: true,
 				info,
@@ -134,10 +106,7 @@ export async function connectToAddress(
 				isLocal: classifyAddress(url, info) === 'local'
 			};
 		} catch (caught) {
-			const next =
-				caught instanceof ServerValidationError
-					? toFailure(caught, rawError, url)
-					: { ok: false as const, kind: 'unreachable' as const, url };
+			const next = toFailure(caught, url);
 			failure = preferred(failure, next);
 			// Une réponse HTTP tranche : inutile d'interroger l'autre schéma. Seul
 			// l'injoignable (dont le certificat) justifie le repli `https` → `http`.

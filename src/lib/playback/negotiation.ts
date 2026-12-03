@@ -105,13 +105,25 @@ export function buildPlaybackInfoRequest(
 	return body;
 }
 
+/**
+ * Type de média effectif pour la négociation. Une chaîne Live TV n'expose pas
+ * toujours `MediaType: 'Video'` dans `getLiveTvChannels` ; la référence la
+ * traite pourtant comme une vidéo (`playbackmanager.js:2698-2699`).
+ */
+function negotiableMediaType(
+	item: Pick<BaseItemDto, 'Type' | 'MediaType'>
+): 'Video' | 'Audio' | null {
+	if (item.Type === 'TvChannel' || item.Type === 'LiveTvChannel') return 'Video';
+	return item.MediaType === 'Video' || item.MediaType === 'Audio' ? item.MediaType : null;
+}
+
 function decisionContext(options: NegotiatePlaybackOptions, itemId: string): DecisionContext {
 	return {
 		baseUrl: options.client.baseUrl,
 		accessToken: options.client.accessToken,
 		deviceId: options.deviceId,
 		itemId,
-		mediaType: options.item.MediaType,
+		mediaType: negotiableMediaType(options.item),
 		startTimeTicks: options.startTimeTicks,
 		supportsRemoteVideo: options.supportsRemoteVideo,
 		isHostReachable: options.isHostReachable,
@@ -129,15 +141,16 @@ export async function negotiatePlayback(
 	options: NegotiatePlaybackOptions
 ): Promise<PlaybackDecision> {
 	const { item } = options;
+	const mediaType = negotiableMediaType(item);
 
-	if (item.MediaType !== 'Video' && item.MediaType !== 'Audio') {
+	if (mediaType === null) {
 		throw new PlaybackNegotiationError('unsupported-media-type');
 	}
 	if (!item.Id) {
 		throw new PlaybackNegotiationError('no-media-source');
 	}
 
-	if (item.MediaType === 'Audio' && options.useServerPlaybackInfoForAudio !== true) {
+	if (mediaType === 'Audio' && options.useServerPlaybackInfoForAudio !== true) {
 		return buildAudioDecision(options.profile, {
 			itemId: item.Id,
 			userId: options.userId,
@@ -172,7 +185,9 @@ export async function negotiatePlayback(
 	return buildPlaybackDecision(source, decisionContext(options, item.Id), response.PlaySessionId);
 }
 
-/** Indique si un item passe par la négociation (`Video`/`Audio` uniquement). */
-export function canNegotiate(item: Pick<BaseItemDto, 'MediaType'>): boolean {
-	return item.MediaType === 'Video' || item.MediaType === 'Audio';
+/** Indique si un item passe par la négociation (vidéo/audio, chaîne TV incluse). */
+export function canNegotiate(
+	item: Pick<BaseItemDto, 'Type' | 'MediaType'>
+): boolean {
+	return negotiableMediaType(item) !== null;
 }

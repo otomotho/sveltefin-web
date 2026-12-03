@@ -65,6 +65,7 @@ export type {
 	ParentalRating,
 	PersonKind,
 	PlaybackErrorCode,
+	GuideInfo,
 	PlaybackInfoDto,
 	PlaybackInfoResponse,
 	PlaybackProgressInfo,
@@ -108,6 +109,10 @@ export type {
 export type { PlaylistApiGetPlaylistItemsRequest } from '@jellyfin/sdk/lib/generated-client/api/playlist-api';
 export type { GenreApiGetGenresRequest } from '@jellyfin/sdk/lib/generated-client/api/genre-api';
 export type { InstantMixApiGetInstantMixFromItemRequest } from '@jellyfin/sdk/lib/generated-client/api/instant-mix-api';
+export type {
+	LiveTvApiGetLiveTvChannelsRequest,
+	LiveTvApiGetLiveTvProgramsRequest
+} from '@jellyfin/sdk/lib/generated-client/api/live-tv-api';
 export type {
 	ShowApiGetEpisodesRequest,
 	ShowApiGetNextUpRequest,

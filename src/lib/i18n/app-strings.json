@@ -235,7 +235,18 @@
 		"App.SyncPlayReady": "Ready",
 		"App.SyncPlayConnecting": "Syncing…",
 		"App.SyncPlayRefresh": "Refresh",
-		"App.SyncPlayError": "SyncPlay unavailable."
+		"App.SyncPlayError": "SyncPlay unavailable.",
+		"App.LiveTvEmptyTitle": "No channels configured",
+		"App.LiveTvEmptyHelp": "This server has no Live TV tuner configured.",
+		"App.LiveTvErrorTitle": "Live TV unavailable",
+		"App.LiveTvErrorHelp": "Channels could not be loaded.",
+		"App.LiveTvNextProgram": "Next",
+		"App.LiveTvNoProgram": "No program information",
+		"App.LiveTvGuideEmpty": "No programs for this day.",
+		"App.LiveTvProgramDetails": "Program details",
+		"App.LiveTvGuideDays": "Guide days",
+		"App.LiveTvChannelsLabel": "Channels list",
+		"App.LiveTvNotAiring": "This program is not airing right now."
 	},
 	"fr": {
 		"App.SkipToContent": "Aller au contenu",
@@ -473,6 +484,17 @@
 		"App.SyncPlayReady": "Prêt",
 		"App.SyncPlayConnecting": "Synchronisation…",
 		"App.SyncPlayRefresh": "Rafraîchir",
-		"App.SyncPlayError": "SyncPlay indisponible."
+		"App.SyncPlayError": "SyncPlay indisponible.",
+		"App.LiveTvEmptyTitle": "Aucune chaîne configurée",
+		"App.LiveTvEmptyHelp": "Ce serveur n’a pas de tuner Live TV configuré.",
+		"App.LiveTvErrorTitle": "TV en direct indisponible",
+		"App.LiveTvErrorHelp": "Les chaînes n’ont pas pu être chargées.",
+		"App.LiveTvNextProgram": "À suivre",
+		"App.LiveTvNoProgram": "Aucune information de programme",
+		"App.LiveTvGuideEmpty": "Aucun programme pour ce jour.",
+		"App.LiveTvProgramDetails": "Détails du programme",
+		"App.LiveTvGuideDays": "Jours du guide",
+		"App.LiveTvChannelsLabel": "Liste des chaînes",
+		"App.LiveTvNotAiring": "Ce programme n’est pas en cours de diffusion."
 	}
 }

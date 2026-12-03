@@ -72,6 +72,14 @@ export const SCREEN_REGISTRY = {
 	boxsets: mediaGrid('boxsets'),
 	playlists: mediaGrid('playlists'),
 	mixed: mediaGrid('mixed'),
+	livetv: {
+		load: () => import('#lib/livetv/LiveTvPage.svelte'),
+		props: ({ resolution }) => ({
+			// `?tab=guide` ouvre directement la grille ; la query reste hors
+			// schéma pour ne pas modifier la table de routes de la référence.
+			initialTab: resolution.rawQuery.get('tab') === 'guide' ? 'guide' : 'channels'
+		})
+	},
 	search: {
 		load: () => import('#lib/search/SearchPage.svelte'),
 		props: ({ resolution }) => ({
@@ -133,7 +141,6 @@ export const SCREEN_REGISTRY = {
 export const SCREEN_PLACEHOLDERS = [
 	'forgotpassword',
 	'forgotpasswordpin',
-	'livetv',
 	'mypreferencesdisplay',
 	'mypreferencesmenu',
 	'userprofile',

@@ -4,6 +4,7 @@ import { tick } from 'svelte';
 
 import type { BaseItemDto } from '../../src/lib/api/index.js';
 import PlayerOsd from '../../src/lib/playback/PlayerOsd.svelte';
+import { PlayerOsdController } from '../../src/lib/playback/osd.svelte.js';
 import {
 	OSD_HIDE_DELAY_MS,
 	chapterMarkers,
@@ -582,5 +583,54 @@ describe('OSD — clavier et focus', () => {
 
 		await fireEvent.keyDown(option, { key: 'l', code: 'KeyL', bubbles: true });
 		expect(media.currentTime).toBe(before);
+	});
+});
+
+describe('OSD — lecture en direct', () => {
+	function liveMedia(): HTMLMediaElement {
+		const media = document.createElement('video');
+		let currentTime = 120;
+
+		Object.defineProperties(media, {
+			currentTime: {
+				configurable: true,
+				get: () => currentTime,
+				set: (value: number) => {
+					currentTime = value;
+				}
+			},
+			duration: { configurable: true, get: () => Number.POSITIVE_INFINITY },
+			seekable: {
+				configurable: true,
+				get: () =>
+					({
+						length: 1,
+						start: () => 100,
+						end: () => 130
+					}) as unknown as TimeRanges
+			},
+			paused: { configurable: true, get: () => false }
+		});
+
+		return media;
+	}
+
+	it('borne le seek à la fenêtre du buffer quand le direct n’a pas de durée', () => {
+		const media = liveMedia();
+		const osd = new PlayerOsdController({
+			scheduler: { set: () => undefined, clear: () => undefined }
+		});
+		osd.attach(media);
+		osd.syncFromMedia();
+
+		expect(osd.duration).toBe(0);
+		osd.seekTo(500);
+		expect(media.currentTime).toBe(130);
+
+		osd.seekTo(10);
+		expect(media.currentTime).toBe(100);
+
+		osd.seekBy(60);
+		expect(media.currentTime).toBe(130);
 	});
 });

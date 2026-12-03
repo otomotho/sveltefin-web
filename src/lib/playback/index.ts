@@ -105,3 +105,26 @@ export {
 	type NegotiatePlaybackOptions,
 	type PlaybackInfoRequestBody
 } from './negotiation.js';
+
+export {
+	PLAYED_THRESHOLD_PERCENT,
+	PROGRESS_INTERVAL_MS,
+	PlaybackReporter,
+	attachPlaybackReporting,
+	defaultProgressScheduler,
+	playedThresholdReached,
+	secondsToTicks,
+	type AttachPlaybackReportingOptions,
+	type PlaybackReportingConfig,
+	type PlaybackReporterClient,
+	type PlaybackReporterOptions,
+	type ProgressScheduler
+} from './reporting.js';
+
+export { nextEpisodeOf, nextEpisodePlaybackRequest, resolveNextEpisode } from './next-episode.js';
+
+export type {
+	PlaybackProgressReport,
+	PlaybackStartInfo,
+	PlaybackStopInfo
+} from '../api/index.js';

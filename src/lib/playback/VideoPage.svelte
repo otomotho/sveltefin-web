@@ -21,11 +21,15 @@
 		detectBitrate,
 		detectCapabilities,
 		negotiatePlayback,
+		nextEpisodePlaybackRequest,
 		readPlaybackQuality,
+		resolveNextEpisode,
 		type DeclaredCapabilities,
-		type PlaybackDecision
+		type PlaybackDecision,
+		type PlaybackReportingConfig
 	} from '#lib/playback/index.js';
 	import { createPrefsStore, prefs, type PrefsStore } from '#lib/prefs/index.js';
+	import type { PlaybackRequest } from '#lib/music/playback.js';
 	import { DEVICE_NAME } from '#lib/session/device.js';
 	import { getSessionStore } from '#lib/session/session.svelte.js';
 	import ErrorState from '#lib/ui/states/ErrorState.svelte';
@@ -45,7 +49,9 @@
 		storage = undefined,
 		capabilities = undefined,
 		maxStreamingBitrate = undefined,
-		autoplay = true
+		autoplay = true,
+		autoPlayNext = undefined,
+		onPlaybackRequest = undefined
 	}: {
 		itemId: string;
 		mediaSourceId?: string | null;
@@ -60,6 +66,13 @@
 		/** Débit imposé en test ; lu depuis les préférences sinon. */
 		maxStreamingBitrate?: number;
 		autoplay?: boolean;
+		/**
+		 * Force l'enchaînement, sinon la préférence `EnableNextEpisodeAutoPlay`
+		 * (celle que la référence consulte) décide.
+		 */
+		autoPlayNext?: boolean;
+		/** Reçoit la `PlaybackRequest` de l'épisode suivant (#36). */
+		onPlaybackRequest?: (request: PlaybackRequest) => void;
 	} = $props();
 
 	const i18n = getI18nStore();
@@ -107,17 +120,67 @@
 	let activeCapabilities = $state<DeclaredCapabilities | null>(null);
 	let effectiveBitrate = $state<number | undefined>(undefined);
 
+	/** Épisode actif : change lors de l'enchaînement, sans toucher aux props. */
+	let activeItemId = $state(untrack(() => itemId));
+	/** Position demandée par la query ; remise à 0 pour l'épisode suivant. */
+	let activeStartTicks = $state<number | null>(untrack(() => startPositionTicks ?? null));
+	/** Position réellement appliquée : query, sinon `UserData.PlaybackPositionTicks`. */
+	let initialPositionTicks = $state(0);
+
 	const errorMessage = $derived(
 		error instanceof PlaybackNegotiationError ? error.message : undefined
 	);
 
-	const resumeTicks = $derived(
-		typeof startPositionTicks === 'number' &&
-			Number.isFinite(startPositionTicks) &&
-			startPositionTicks > 0
-			? startPositionTicks
-			: 0
+	function positiveTicks(ticks: number | null | undefined): number {
+		return typeof ticks === 'number' && Number.isFinite(ticks) && ticks > 0 ? ticks : 0;
+	}
+
+	/**
+	 * Contexte de reporting transmis au lecteur : mêmes champs que la
+	 * référence (`ItemId`, `MediaSourceId`, `PlaySessionId`, `PlayMethod`).
+	 */
+	const reporting = $derived(
+		item && resolvedClient
+			? ({
+					client: resolvedClient,
+					itemId: item.Id ?? activeItemId,
+					mediaSourceId: decision?.mediaSourceId ?? mediaSourceId ?? null,
+					playSessionId: decision?.playSessionId ?? null,
+					playMethod:
+						decision?.mode === 'transcode'
+							? 'Transcode'
+							: decision?.mode === 'remux'
+								? 'DirectStream'
+								: 'DirectPlay',
+					runTimeTicks: item.RunTimeTicks ?? null,
+					onEnded: handleEnded
+				} satisfies PlaybackReportingConfig)
+			: null
 	);
+
+	/** Enchaînement de l'épisode suivant, si la référence le ferait. */
+	async function handleEnded(): Promise<void> {
+		const client = resolvedClient;
+		const current = item;
+		if (!client || !current || current.Type !== 'Episode') return;
+
+		const enabled = autoPlayNext ?? prefsStore.get(prefs.nextEpisodeAutoPlay);
+		if (!enabled) return;
+
+		try {
+			const next = await resolveNextEpisode(client, current, resolvedUserId);
+			const request = next ? nextEpisodePlaybackRequest(next) : null;
+			const nextId = request?.itemIds[0];
+			if (!request || !nextId) return;
+
+			onPlaybackRequest?.(request);
+			activeItemId = nextId;
+			activeStartTicks = 0;
+			await load();
+		} catch {
+			// Un enchaînement raté laisse simplement la page sur l'épisode fini.
+		}
+	}
 
 	async function resolveBitrate(client: JellyfinApiClient): Promise<number> {
 		if (maxStreamingBitrate !== undefined) return maxStreamingBitrate;
@@ -152,15 +215,20 @@
 		const client = resolvedClient;
 		const userId = resolvedUserId;
 
-		if (!itemId || !client || !userId || !resolvedDeviceId) {
+		if (!activeItemId || !client || !userId || !resolvedDeviceId) {
 			status = 'error';
 			error = new ApiRequestError('unauthorized', '/Items');
 			return;
 		}
 
 		try {
-			const loadedItem = await client.getItem(itemId, { userId });
+			const loadedItem = await client.getItem(activeItemId, { userId });
 			item = loadedItem;
+
+			// Reprise : la query prime, sinon la position serveur (lue sur l'item
+			// comme `jellyfin-web@6d967b1`, `UserData.PlaybackPositionTicks`).
+			initialPositionTicks =
+				positiveTicks(activeStartTicks) || positiveTicks(loadedItem.UserData?.PlaybackPositionTicks);
 
 			const maxBitrate = await resolveBitrate(client);
 			const caps = capabilities ?? detectCapabilities();
@@ -176,7 +244,7 @@
 				deviceId: resolvedDeviceId,
 				profile,
 				maxStreamingBitrate: maxBitrate,
-				startTimeTicks: resumeTicks,
+				startTimeTicks: initialPositionTicks,
 				mediaSourceId: mediaSourceId || null,
 				isPlayback: true,
 				enableDirectPlay: true,
@@ -222,7 +290,8 @@
 				{decision}
 				kind={item.MediaType === 'Audio' ? 'audio' : 'video'}
 				{autoplay}
-				{startPositionTicks}
+				startPositionTicks={initialPositionTicks}
+				{reporting}
 				maxStreamingBitrate={effectiveBitrate}
 				capabilities={activeCapabilities ?? undefined}
 			/>
@@ -231,7 +300,8 @@
 				{decision}
 				kind={item.MediaType === 'Audio' ? 'audio' : 'video'}
 				{autoplay}
-				{startPositionTicks}
+				startPositionTicks={initialPositionTicks}
+				{reporting}
 			/>
 		{/if}
 	{/if}

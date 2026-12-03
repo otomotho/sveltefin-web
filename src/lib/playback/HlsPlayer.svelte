@@ -10,6 +10,11 @@
 	} from './hls.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 	import ErrorState from '#lib/ui/states/ErrorState.svelte';
+	import {
+		attachPlaybackReporting,
+		PlaybackReporter,
+		type PlaybackReportingConfig
+	} from './reporting.js';
 
 	const loadHlsModule = () => import('hls.js');
 
@@ -24,7 +29,8 @@
 		capabilities = undefined,
 		supportsMediaSource = undefined,
 		withCredentials = false,
-		loadHls = loadHlsModule
+		loadHls = loadHlsModule,
+		reporting = null
 	}: {
 		decision: PlaybackDecision;
 		/** Balise média à monter ; `video` pour le HLS vidéo. */
@@ -39,6 +45,8 @@
 		withCredentials?: boolean;
 		/** Chargement injectable du module hls.js (tests). */
 		loadHls?: () => Promise<typeof import('hls.js')>;
+		/** Reporting `Sessions/Playing*` (#36) ; absent en test unitaire. */
+		reporting?: PlaybackReportingConfig | null;
 	} = $props();
 
 	const i18n = getI18nStore();
@@ -71,6 +79,18 @@
 	let attempt = $state(0);
 	let mediaElement = $state<HTMLMediaElement | null>(null);
 	const recovery = new HlsRecoveryController();
+
+	// Reporting natif branché sur les événements du média (le HLS natif et
+	// hls.js alimentent le même `<video>`).
+	$effect(() => {
+		const element = mediaElement;
+		const config = reporting;
+		if (!element || !config) return;
+
+		const reporter = new PlaybackReporter(config);
+
+		return attachPlaybackReporting(element, reporter, { onEnded: config.onEnded });
+	});
 
 	function fail(): void {
 		status = 'error';

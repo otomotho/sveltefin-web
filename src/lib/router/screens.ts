@@ -1,0 +1,178 @@
+// Registre des écrans du routeur (issue 124).
+//
+// Ajouter un écran = ajouter une entrée ici (chargement dynamique + props dérivées de
+// la résolution), puis retirer l'identifiant de `SCREEN_PLACEHOLDERS`. `Router.svelte`
+// n'est plus modifié : deux écrans peuvent être livrés en parallèle sans conflit.
+//
+// Les routes pas encore livrées sont déclarées explicitement dans `SCREEN_PLACEHOLDERS` :
+// le routeur rend alors `RoutePlaceholder`. `scripts/generate-routes.mjs --check` échoue
+// si une route du manifeste n'est ni enregistrée ni déclarée en placeholder.
+//
+// Les routes auxiliaires (`dashboard`, `metadata`, `configurationpage`) ne sont pas des
+// écrans : elles restent hors du registre et rendent `RoutePlaceholder` par défaut.
+import type { Component } from 'svelte';
+
+import type { MediaGridRouteId } from '#lib/media-grid/routes.js';
+
+import type { MatchedResolution } from './match.js';
+import type { ScreenRouteId } from './routes.js';
+
+/**
+ * Module Svelte chargé à la demande : la forme d'un `import()` de composant.
+ *
+ * `Component<never>` est le type commun d'une table hétérogène : chaque composant du
+ * registre accepte ses propres props, et le routeur construit l'objet props à
+ * l'exécution (`props()` ci-dessous). Le rendu passe par `renderScreen`.
+ */
+export interface ScreenModule {
+	readonly default: Component<never>;
+}
+
+export interface ScreenContext {
+	readonly resolution: MatchedResolution;
+}
+
+export interface ScreenEntry {
+	/** `import()` dynamique : l'écran reste dans son propre chunk, hors bundle initial. */
+	readonly load: () => Promise<ScreenModule>;
+	/** Props de l'écran, dérivées de la résolution ; aucune par défaut. */
+	readonly props?: (context: ScreenContext) => Record<string, unknown>;
+}
+
+/**
+ * Vue rendue d'un composant du registre : les props sont hétérogènes par nature, donc
+ * leur vérification se fait dans l'entrée du registre, pas au point de rendu.
+ */
+export function renderScreen(module: ScreenModule): Component<Record<string, unknown>> {
+	return module.default as unknown as Component<Record<string, unknown>>;
+}
+
+/*
+ * Écrans livrés. Chaque entrée est vérifiée par `satisfies` : une faute de frappe dans
+ * un identifiant de route casse le typecheck, et le générateur signale les routes
+ * orphelines (celles qui ne sont ni ici ni dans `SCREEN_PLACEHOLDERS`).
+ */
+export const SCREEN_REGISTRY = {
+	login: {
+		load: () => import('#lib/login/LoginPage.svelte'),
+		props: ({ resolution }) => ({ query: Object.fromEntries(resolution.rawQuery.entries()) })
+	},
+	home: { load: () => import('#lib/home/HomePage.svelte') },
+	homevideos: mediaGrid('homevideos'),
+	movies: mediaGrid('movies'),
+	music: { load: () => import('#lib/music/MusicPage.svelte') },
+	books: mediaGrid('books'),
+	musicvideos: mediaGrid('musicvideos'),
+	boxsets: mediaGrid('boxsets'),
+	playlists: mediaGrid('playlists'),
+	mixed: mediaGrid('mixed'),
+	search: {
+		load: () => import('#lib/search/SearchPage.svelte'),
+		props: ({ resolution }) => ({
+			parentId: typeof resolution.query.parentId === 'string' ? resolution.query.parentId : null,
+			collectionType:
+				typeof resolution.query.collectionType === 'string'
+					? resolution.query.collectionType
+					: null,
+			initialQuery: typeof resolution.query.query === 'string' ? resolution.query.query : ''
+		})
+	},
+	tv: mediaGrid('tv'),
+	details: {
+		load: () => import('#lib/details/DetailsPage.svelte'),
+		props: ({ resolution }) => ({ itemId: String(resolution.query.id ?? '') })
+	},
+	list: {
+		load: () => import('#lib/media-list/ListPage.svelte'),
+		props: ({ resolution }) => ({
+			parentId: typeof resolution.query.parentId === 'string' ? resolution.query.parentId : null,
+			type: typeof resolution.query.type === 'string' ? resolution.query.type : null
+		})
+	}
+} as const satisfies Partial<Record<ScreenRouteId, ScreenEntry>>;
+
+/*
+ * Routes d'écran pas encore livrées : `RoutePlaceholder`, avec le titre et la query
+ * typée de la route. Déplacer un identifiant d'ici vers `SCREEN_REGISTRY` suffit à
+ * livrer l'écran.
+ */
+export const SCREEN_PLACEHOLDERS = [
+	'forgotpassword',
+	'addserver',
+	'selectserver',
+	'forgotpasswordpin',
+	'livetv',
+	'mypreferencesdisplay',
+	'mypreferencesmenu',
+	'quickconnect',
+	'userprofile',
+	'lyrics',
+	'mypreferencescontrols',
+	'mypreferenceshome',
+	'mypreferencesplayback',
+	'mypreferencessubtitles',
+	'queue',
+	'video',
+	'wizard-start',
+	'wizard-user',
+	'wizard-library',
+	'wizard-remoteaccess',
+	'wizard-settings',
+	'wizard-finish',
+	'dashboard-activity',
+	'dashboard-backups',
+	'dashboard-branding',
+	'dashboard-devices',
+	'dashboard-settings',
+	'dashboard-keys',
+	'dashboard-libraries',
+	'dashboard-libraries-display',
+	'dashboard-libraries-metadata',
+	'dashboard-libraries-nfo',
+	'dashboard-livetv',
+	'dashboard-livetv-recordings',
+	'dashboard-logs',
+	'dashboard-logs-file',
+	'dashboard-networking',
+	'dashboard-playback-resume',
+	'dashboard-playback-streaming',
+	'dashboard-playback-transcoding',
+	'dashboard-playback-trickplay',
+	'dashboard-plugins',
+	'dashboard-plugins-plugin',
+	'dashboard-plugins-repositories',
+	'dashboard-tasks',
+	'dashboard-tasks-task',
+	'dashboard-users',
+	'dashboard-users-add',
+	'dashboard-users-tab',
+	'dashboard-livetv-guide',
+	'dashboard-livetv-tuner'
+] as const satisfies readonly ScreenRouteId[];
+
+/**
+ * Garde de compilation : chaque route d'écran est soit enregistrée, soit déclarée en
+ * placeholder. Si une route manque, `UncoveredScreenRoute` n'est plus `never` et
+ * l'affectation échoue au typecheck (le générateur couvre aussi le cas côté script).
+ */
+type UncoveredScreenRoute = Exclude<
+	ScreenRouteId,
+	keyof typeof SCREEN_REGISTRY | (typeof SCREEN_PLACEHOLDERS)[number]
+>;
+export const SCREEN_COVERAGE_IS_EXHAUSTIVE: UncoveredScreenRoute extends never
+	? true
+	: UncoveredScreenRoute = true;
+
+/** Entrée de registre pour un identifiant donné, ou `null` (placeholder / route auxiliaire). */
+export function getScreenEntry(id: string): ScreenEntry | null {
+	return Object.hasOwn(SCREEN_REGISTRY, id)
+		? SCREEN_REGISTRY[id as keyof typeof SCREEN_REGISTRY]
+		: null;
+}
+
+function mediaGrid(routeId: MediaGridRouteId): ScreenEntry {
+	return {
+		load: () => import('#lib/media-grid/MediaGridPage.svelte'),
+		props: () => ({ routeId })
+	};
+}

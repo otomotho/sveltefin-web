@@ -4,15 +4,11 @@
 	import RouteBoundary from '#lib/ui/states/RouteBoundary.svelte';
 
 	import FallbackPlaceholder from './FallbackPlaceholder.svelte';
-	import DetailsPage from '#lib/details/DetailsPage.svelte';
-	import HomePage from '#lib/home/HomePage.svelte';
-	import MediaGridPage from '#lib/media-grid/MediaGridPage.svelte';
-	import MusicPage from '#lib/music/MusicPage.svelte';
 	import RoutePlaceholder from './RoutePlaceholder.svelte';
-	import ListPage from '#lib/media-list/ListPage.svelte';
-	import LoginPage from '#lib/login/LoginPage.svelte';
-	import SearchPage from '#lib/search/SearchPage.svelte';
+	import ScreenHost from './ScreenHost.svelte';
+	import ScrollRestore from './ScrollRestore.svelte';
 	import { resolveLocation, type Resolution } from './match.js';
+	import { getScreenEntry } from './screens.js';
 	import { ScrollMemory } from './scroll.js';
 
 	const scrollMemory = new ScrollMemory();
@@ -30,6 +26,9 @@
 	}
 
 	let resolution = $state<Resolution>(resolveLocation(readHash()));
+	// Cible de scroll de la route courante ; appliquée par `ScrollRestore`, après le
+	// montage du contenu (les écrans sont chargés à la demande).
+	let scrollTarget = $state(0);
 
 	onMount(() => {
 		const { history } = window;
@@ -40,21 +39,18 @@
 
 		function apply(hash: string): void {
 			const next = resolveLocation(hash);
-			scrollMemory.save(activeKey, window.scrollY);
+			// `hashchange` et `popstate` peuvent décrire la même navigation : ne
+			// sauvegarde la position de l'ancienne route qu'au vrai changement de clé,
+			// sinon le second événement écraserait la position mémorisée par le premier
+			// (scrollY n'est pas encore restauré) avec 0.
+			if (next.canonicalHash !== activeKey) {
+				scrollMemory.save(activeKey, window.scrollY);
+				activeKey = next.canonicalHash;
+			}
 			resolution = next;
-			activeKey = next.canonicalHash;
 			canonicalize(next);
 
-			const target = scrollMemory.restore(next.canonicalHash) ?? 0;
-			const restore = (): void => {
-				if (typeof window.scrollTo === 'function') window.scrollTo(0, target);
-			};
-
-			if (typeof window.requestAnimationFrame === 'function') {
-				window.requestAnimationFrame(restore);
-			} else {
-				restore();
-			}
+			scrollTarget = scrollMemory.restore(next.canonicalHash) ?? 0;
 		}
 
 		function onHashChange(): void {
@@ -79,54 +75,25 @@
 			<!-- Page interne de démonstration des états (M1) : _states n'est pas une route Jellyfin. -->
 			{#await import('#lib/ui/states/StatesPreview.svelte') then { default: StatesPreview }}
 				<StatesPreview scenario={resolution.rawQuery.get('scenario')} />
+				<ScrollRestore y={scrollTarget} />
 			{/await}
 		{:else if resolution.kind === 'route'}
-			{#if resolution.route.id === 'home'}
-				<HomePage />
-			{:else if resolution.route.id === 'login'}
-				<LoginPage query={Object.fromEntries(resolution.rawQuery.entries())} />
-			{:else if resolution.route.id === 'details'}
-				<DetailsPage itemId={String(resolution.query.id ?? '')} />
-			{:else if resolution.route.id === 'list'}
-				<ListPage
-					parentId={typeof resolution.query.parentId === 'string'
-						? resolution.query.parentId
-						: null}
-					type={typeof resolution.query.type === 'string' ? resolution.query.type : null}
-				/>
-			{:else if resolution.route.id === 'tv'}
-				<MediaGridPage routeId="tv" />
-			{:else if resolution.route.id === 'search'}
-				<SearchPage
-					parentId={typeof resolution.query.parentId === 'string'
-						? resolution.query.parentId
-						: null}
-					collectionType={typeof resolution.query.collectionType === 'string'
-						? resolution.query.collectionType
-						: null}
-					initialQuery={typeof resolution.query.query === 'string' ? resolution.query.query : ''}
-				/>
-			{:else if resolution.route.id === 'movies'}
-				<MediaGridPage routeId="movies" />
-			{:else if resolution.route.id === 'mixed'}
-				<MediaGridPage routeId="mixed" />
-			{:else if resolution.route.id === 'homevideos'}
-				<MediaGridPage routeId="homevideos" />
-			{:else if resolution.route.id === 'boxsets'}
-				<MediaGridPage routeId="boxsets" />
-			{:else if resolution.route.id === 'musicvideos'}
-				<MediaGridPage routeId="musicvideos" />
-			{:else if resolution.route.id === 'playlists'}
-				<MediaGridPage routeId="playlists" />
-			{:else if resolution.route.id === 'books'}
-				<MediaGridPage routeId="books" />
-			{:else if resolution.route.id === 'music'}
-				<MusicPage />
+			{@const screen = getScreenEntry(resolution.route.id)}
+			{#if screen}
+				<!-- Écran enregistré dans `screens.ts` : chargement à la demande, attente,
+				     erreur et reprise gérées par `ScreenHost`. Ajouter un écran ne touche
+				     pas ce fichier. -->
+				<ScreenHost entry={screen} {resolution} {scrollTarget} />
 			{:else}
+				<!-- Placeholder explicite : route d'écran pas encore livrée (`SCREEN_PLACEHOLDERS`)
+				     ou route auxiliaire non-écran (`dashboard`, `metadata`, `configurationpage`).
+				     Le générateur garantit qu'aucune route d'écran n'arrive ici par oubli. -->
 				<RoutePlaceholder {resolution} />
+				<ScrollRestore y={scrollTarget} />
 			{/if}
 		{:else}
 			<FallbackPlaceholder path={resolution.path} hash={resolution.normalizedHash} />
+			<ScrollRestore y={scrollTarget} />
 		{/if}
 	</RouteBoundary>
 {/key}

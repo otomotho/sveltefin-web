@@ -200,8 +200,8 @@ test.describe('tâches planifiées — serveur simulé', () => {
 		await page.goto(`/web/#/dashboard/tasks/${TASK_ID}`);
 
 		await expect(page.getByText('Toutes les 12 heures')).toBeVisible();
-		await page.getByLabel('Type de déclencheur').selectOption('IntervalTrigger');
-		await page.getByLabel('Toutes les').selectOption('9000000000');
+		await page.locator('#trigger-type').selectOption('IntervalTrigger');
+		await page.locator('#trigger-interval').selectOption('9000000000');
 		await page.getByRole('button', { name: 'Ajouter' }).click();
 
 		await expect.poll(() => mock.postedTriggers.length).toBe(1);
@@ -235,15 +235,17 @@ test.describe('tâches planifiées — serveur simulé', () => {
 	});
 
 	test('captures de la porte visuelle', async ({ page }) => {
-		await mockTasks(page);
-
 		for (const viewport of [
 			{ name: '390x844', width: 390, height: 844 },
 			{ name: '1440x900', width: 1440, height: 900 }
 		]) {
+			await mockTasks(page);
 			await page.setViewportSize({ width: viewport.width, height: viewport.height });
 
-			await page.goto('/web/#/dashboard/tasks');
+			// Chaque largeur part d'un serveur simulé neuf : une query différente force
+			// un chargement complet, sinon `goto` sur la même URL ne recharge pas et la
+			// tâche lancée pour la capture précédente fausserait l'état « au repos ».
+			await page.goto(`/web/?capture=${viewport.name}#/dashboard/tasks`);
 			await expect(page.getByText('Analyse de la médiathèque')).toBeVisible();
 			await page.screenshot({
 				path: join(SCREENSHOTS, `liste-${viewport.name}.png`),
@@ -290,9 +292,12 @@ test.describe('tâches planifiées — serveur QA réel', () => {
 		});
 		expect(auth.ok()).toBe(true);
 		const { AccessToken } = (await auth.json()) as { AccessToken: string };
+		const apiHeaders = {
+			Authorization: `MediaBrowser Token="${AccessToken}", Client="sveltefin-e2e", Device="Playwright", DeviceId="sveltefin-tasks-e2e", Version="1.0.0"`
+		};
 
 		const tasksResponse = await request.get(`${QA_ORIGIN}/ScheduledTasks`, {
-			headers: { 'X-Emby-Token': AccessToken }
+			headers: apiHeaders
 		});
 		expect(tasksResponse.ok()).toBe(true);
 		const tasks = (await tasksResponse.json()) as {
@@ -348,11 +353,11 @@ test.describe('tâches planifiées — serveur QA réel', () => {
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await page.goto('/web/#/dashboard/tasks');
 		await expect(page.getByRole('heading', { level: 1, name: 'Tâches planifiées' })).toBeVisible();
-		await expect(page.getByText(shortTask!.Name, { exact: true })).toBeVisible();
+		const taskLink = page.locator(`a[href="#/dashboard/tasks/${shortTask!.Id}"]`);
+		await expect(taskLink).toBeVisible();
 
-		await page
-			.getByRole('button', { name: new RegExp(`lancer la tâche.*${shortTask!.Name}`, 'i') })
-			.click();
+		const taskRow = taskLink.locator('xpath=ancestor::li[1]');
+		await taskRow.getByRole('button', { name: /lancer la tâche/i }).click();
 
 		// La tâche courte peut finir avant le premier poll : on accepte les deux issues,
 		// puis on vérifie que l'écran cesse d'appeler le serveur une fois quitté.
@@ -360,7 +365,7 @@ test.describe('tâches planifiées — serveur QA réel', () => {
 			.poll(
 				async () => {
 					const response = await request.get(`${QA_ORIGIN}/ScheduledTasks/${shortTask!.Id}`, {
-						headers: { 'X-Emby-Token': AccessToken }
+						headers: apiHeaders
 					});
 					const current = (await response.json()) as { State?: string };
 					return current.State;
@@ -369,13 +374,16 @@ test.describe('tâches planifiées — serveur QA réel', () => {
 			)
 			.toBe('Idle');
 
+		// Les 404 d'images de l'accueil QA ne concernent pas cet écran : on vérifie
+		// la console avant de quitter les tâches planifiées.
+		expect(consoleErrors).toEqual([]);
+
 		await page.goto('/web/#/home');
 		await expect(page.getByRole('link', { name: /quitter l’administration/i })).toHaveCount(0);
 		const count = scheduledRequests;
 		await page.waitForTimeout(2_000);
 
 		expect(scheduledRequests).toBe(count);
-		expect(consoleErrors).toEqual([]);
 		expect(pageErrors).toEqual([]);
 	});
 });

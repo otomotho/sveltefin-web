@@ -295,7 +295,7 @@
 						<caption class="visually-hidden">{i18n.t('HeaderTaskTriggers')}</caption>
 						<thead>
 							<tr>
-								<th scope="col">{i18n.t('LabelTriggerType')}</th>
+								<th scope="col">{i18n.t('LabelTime')}</th>
 								<th scope="col" class="actions-column">
 									<span class="visually-hidden">{i18n.t('ButtonRemove')}</span>
 								</th>

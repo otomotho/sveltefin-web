@@ -54,6 +54,23 @@
 	--color-scrim: rgb(0 0 0 / 60%);
 
 	/*
+	 * OSD vidéo (#37) : le lecteur est toujours sombre, quel que soit le thème,
+	 * pour garantir le contraste AA du texte blanc sur la vidéo. Ces valeurs ne
+	 * suivent donc pas les palettes clair/sombre.
+	 */
+	--color-osd-text: #ffffff;
+	--color-osd-text-muted: rgba(255, 255, 255, 0.76);
+	--color-osd-scrim: rgba(0, 0, 0, 0.85);
+	--color-osd-menu: rgba(16, 16, 16, 0.96);
+	--color-osd-bubble: rgba(16, 16, 16, 0.92);
+	--color-osd-hover: rgba(255, 255, 255, 0.16);
+	--color-osd-track: rgba(255, 255, 255, 0.28);
+	--color-osd-buffer: rgba(255, 255, 255, 0.45);
+	--color-osd-accent: #00a4dc;
+	--color-osd-focus: #ffffff;
+	--color-osd-border: rgba(255, 255, 255, 0.2);
+
+	/*
 	 * Papier du lecteur EPUB « clair » : indépendant du thème de l'application pour
 	 * que le livre reste lisible même dans un thème sombre. Le mode sombre du
 	 * lecteur réutilise --color-bg / --color-text.

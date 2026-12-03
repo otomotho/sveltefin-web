@@ -2,6 +2,7 @@
 	import { onMount, tick, untrack, type Snippet } from 'svelte';
 
 	import { normalizeHash } from '#lib/router/normalize.js';
+	import { resolveLocation } from '#lib/router/match.js';
 	import { getConnectionStore, type ConnectionStore } from '#lib/session/connection.svelte.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 	import { NetworkStatus } from '#lib/ui/states/network.svelte.js';
@@ -37,16 +38,19 @@
 	);
 
 	let activePath = $state(readPath());
-	// La connexion est un écran autonome dans la référence : ni bandeau ni drawer,
-	// le formulaire occupe tout l'écran.
-	// La connexion et l'assistant de premier lancement sont des écrans autonomes
-	// de la référence (`standalonePage`) : ni bandeau, ni tiroir de navigation.
-	const standalone = $derived(activePath === 'login' || activePath.startsWith('wizard'));
+	// Écran autonome de la référence (`standalonePage`) : ni bandeau, ni tiroir.
+	// Le drapeau vit dans le registre des écrans (`screens.ts`), pas dans le shell.
+	let standalone = $state(readStandalone());
 	let drawerOpen = $state(false);
 	let trigger = $state<HTMLButtonElement | null>(null);
 
 	function readPath(): string {
 		return typeof window === 'undefined' ? '' : normalizeHash(window.location.hash).path;
+	}
+
+	function readStandalone(): boolean {
+		if (typeof window === 'undefined') return false;
+		return resolveLocation(window.location.hash).route?.standalone === true;
 	}
 
 	onMount(() => {
@@ -56,6 +60,7 @@
 
 		const onHashChange = (): void => {
 			activePath = readPath();
+			standalone = readStandalone();
 		};
 		window.addEventListener('hashchange', onHashChange);
 
@@ -123,6 +128,12 @@
 		flex-direction: column;
 		min-height: 100vh;
 		min-height: 100dvh;
+		/* Consommé par les pages plein écran (lecteur vidéo #37, file #45). */
+		--app-header-offset: var(--header-height);
+	}
+
+	.shell[data-standalone='true'] {
+		--app-header-offset: 0px;
 	}
 
 	.main {

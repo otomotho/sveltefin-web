@@ -30,6 +30,11 @@ export interface RouteDefinition {
 	readonly group: RouteGroup;
 	readonly access: AccessLevel;
 	readonly kind: RouteKind;
+	/**
+	 * Écran autonome de la référence (standalonePage) : pas de bandeau ni de
+	 * tiroir. Donnée pure de routage, sans import de composant.
+	 */
+	readonly standalone?: boolean;
 	readonly title: string;
 	readonly params: readonly string[];
 	readonly query: QuerySchema;
@@ -72,6 +77,7 @@ export const SCREEN_ROUTES = [
 		group: "public",
 		access: "public",
 		kind: "legacy",
+		standalone: true,
 		title: "Connexion",
 		params: [],
 		query: {
@@ -351,6 +357,7 @@ export const SCREEN_ROUTES = [
 		group: "video",
 		access: "user",
 		kind: "video",
+		standalone: true,
 		title: "Lecteur vidéo",
 		params: [],
 		query: {
@@ -365,6 +372,7 @@ export const SCREEN_ROUTES = [
 		group: "wizard",
 		access: "wizard",
 		kind: "legacy",
+		standalone: true,
 		title: "Assistant — démarrage",
 		params: [],
 		query: {}
@@ -375,6 +383,7 @@ export const SCREEN_ROUTES = [
 		group: "wizard",
 		access: "wizard",
 		kind: "legacy",
+		standalone: true,
 		title: "Assistant — utilisateur",
 		params: [],
 		query: {}
@@ -385,6 +394,7 @@ export const SCREEN_ROUTES = [
 		group: "wizard",
 		access: "wizard",
 		kind: "legacy",
+		standalone: true,
 		title: "Assistant — bibliothèques",
 		params: [],
 		query: {}
@@ -395,6 +405,7 @@ export const SCREEN_ROUTES = [
 		group: "wizard",
 		access: "wizard",
 		kind: "legacy",
+		standalone: true,
 		title: "Assistant — accès distant",
 		params: [],
 		query: {}
@@ -405,6 +416,7 @@ export const SCREEN_ROUTES = [
 		group: "wizard",
 		access: "wizard",
 		kind: "legacy",
+		standalone: true,
 		title: "Assistant — paramètres",
 		params: [],
 		query: {}
@@ -415,6 +427,7 @@ export const SCREEN_ROUTES = [
 		group: "wizard",
 		access: "wizard",
 		kind: "legacy",
+		standalone: true,
 		title: "Assistant — fin",
 		params: [],
 		query: {}

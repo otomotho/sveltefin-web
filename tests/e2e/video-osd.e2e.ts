@@ -1,0 +1,242 @@
+import { expect, test, type Page } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+
+import { DEMO_USER_ID } from '../fixtures/api';
+import { mockDetailsRoutes } from './details';
+import { signInWithFixture } from './session';
+import {
+	OSD_ITEM_ID,
+	SUBTITLE_ITEM_ID,
+	SUBTITLE_SRT_INDEX,
+	TRANSCODE_ITEM_ID,
+	mockVideoRoutes
+} from './video';
+
+const SCREENSHOTS = 'qa/visual/video-osd';
+
+test.use({
+	serviceWorkers: 'block',
+	launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] }
+});
+
+test.beforeEach(async ({ page }) => {
+	await mockDetailsRoutes(page);
+	await signInWithFixture(page);
+	await mockVideoRoutes(page);
+	await page.addInitScript((userId) => {
+		localStorage.setItem('enableautobitratebitrate-Video-true', 'false');
+		localStorage.setItem('maxbitrate-Video-true', '140000000');
+		// Pas de seek de la référence : 10 s dans les deux sens (valeurs par défaut
+		// de `skipBackLength` et `skipForwardLength`, userSettings.js:392/405).
+		localStorage.setItem(`${userId}-skipBackLength`, '10000');
+		localStorage.setItem(`${userId}-skipForwardLength`, '10000');
+	}, DEMO_USER_ID);
+});
+
+async function waitForPlayback(page: Page, testId = 'direct-media'): Promise<void> {
+	const media = page.getByTestId(testId);
+	await expect(media).toBeVisible();
+	await expect
+		.poll(() => media.evaluate((element) => (element as HTMLMediaElement).readyState))
+		.toBeGreaterThanOrEqual(2);
+	await expect
+		.poll(() => media.evaluate((element) => (element as HTMLMediaElement).currentTime))
+		.toBeGreaterThan(0.2);
+}
+
+/** Ramène la souris sur le lecteur : l'OSD réapparaît (mouvement > 10 px). */
+async function revealOsd(page: Page): Promise<void> {
+	const shell = page.getByTestId('player-shell');
+	const box = await shell.boundingBox();
+	expect(box).not.toBeNull();
+	await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+	await page.mouse.move(box!.x + box!.width / 2 + 24, box!.y + box!.height / 2 + 24);
+	await expect(page.getByTestId('player-osd')).toHaveAttribute('data-visible', 'true');
+}
+
+test('OSD : visible puis masqué après 3 000 ms, réapparaît au mouvement', async ({ page }) => {
+	await page.goto(`/web/#/video?id=${OSD_ITEM_ID}`);
+	await waitForPlayback(page);
+
+	const osd = page.getByTestId('player-osd');
+	await expect(osd).toHaveAttribute('data-visible', 'true');
+
+	// Délai de la référence : `setTimeout(hideOsd, 3e3)` (video/index.js:297).
+	await expect(osd).toHaveAttribute('data-visible', 'false', { timeout: 4000 });
+
+	await revealOsd(page);
+	await expect(osd).toHaveAttribute('data-visible', 'true');
+});
+
+test('OSD : seek +10 s vérifié (L), retour de 10 s (J), puis pause', async ({ page }) => {
+	await page.goto(`/web/#/video?id=${TRANSCODE_ITEM_ID}`);
+	await waitForPlayback(page, 'hls-media');
+
+	const media = page.getByTestId('hls-media');
+	await revealOsd(page);
+
+	const before = await media.evaluate((element) => (element as HTMLMediaElement).currentTime);
+	await page.keyboard.press('l');
+	await expect
+		.poll(() => media.evaluate((element) => (element as HTMLMediaElement).currentTime))
+		.toBeGreaterThan(before + 8);
+
+	const forwarded = await media.evaluate((element) => (element as HTMLMediaElement).currentTime);
+	await page.keyboard.press('j');
+	await expect
+		.poll(() => media.evaluate((element) => (element as HTMLMediaElement).currentTime))
+		.toBeLessThan(forwarded - 8);
+
+	await page.keyboard.press(' ');
+	await expect
+		.poll(() => media.evaluate((element) => (element as HTMLMediaElement).paused))
+		.toBe(true);
+
+	// La barre reflète la position : aria-valuenow suit le média.
+	const slider = page.getByTestId('osd-progress');
+	const value = Number(await slider.getAttribute('aria-valuenow'));
+	const position = await media.evaluate((element) => (element as HTMLMediaElement).currentTime);
+	expect(Math.abs(value - position)).toBeLessThanOrEqual(2);
+});
+
+test('OSD : menu sous-titres alimenté par les pistes réelles', async ({ page }) => {
+	await page.goto(`/web/#/video?id=${SUBTITLE_ITEM_ID}`);
+	await waitForPlayback(page);
+	await expect(page.getByTestId('subtitle-overlay')).toBeVisible();
+
+	await revealOsd(page);
+	await page.getByTestId('osd-subtitles').click();
+	await expect(page.getByTestId('osd-subtitles-menu')).toBeVisible();
+	await expect(page.getByTestId('osd-subtitle-option-off')).toBeVisible();
+	await expect(page.getByTestId(`osd-subtitle-option-${SUBTITLE_SRT_INDEX}`)).toBeVisible();
+
+	await page.getByTestId('osd-subtitle-option-off').click();
+	await expect(page.getByTestId('subtitle-overlay')).toHaveCount(0);
+
+	await revealOsd(page);
+	await page.getByTestId('osd-subtitles').click();
+	await page.getByTestId(`osd-subtitle-option-${SUBTITLE_SRT_INDEX}`).click();
+
+	const media = page.getByTestId('direct-media');
+	await media.evaluate((element) => {
+		(element as HTMLMediaElement).currentTime = 1.2;
+		element.dispatchEvent(new Event('timeupdate'));
+	});
+	await expect(page.getByTestId('subtitle-overlay')).toBeVisible();
+});
+
+test('OSD : plein écran Chromium puis sortie', async ({ page }) => {
+	await page.goto(`/web/#/video?id=${OSD_ITEM_ID}`);
+	await waitForPlayback(page);
+	await revealOsd(page);
+
+	await page.getByTestId('osd-fullscreen').click();
+	await expect.poll(() => page.evaluate(() => document.fullscreenElement !== null)).toBe(true);
+
+	await page.getByTestId('osd-fullscreen').click();
+	await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
+});
+
+test('OSD : PiP Chromium entre et sort de l’incrustation', async ({ page }) => {
+	await page.goto(`/web/#/video?id=${OSD_ITEM_ID}`);
+	await waitForPlayback(page);
+	await revealOsd(page);
+
+	const pip = page.getByTestId('osd-pip');
+	test.skip((await pip.count()) === 0, 'PiP non exposé par ce navigateur');
+
+	await pip.click();
+	await expect.poll(() => page.evaluate(() => document.pictureInPictureElement !== null)).toBe(true);
+
+	await pip.click();
+	await expect.poll(() => page.evaluate(() => document.pictureInPictureElement === null)).toBe(true);
+});
+
+test('OSD : chapitres et vignette trickplay au survol', async ({ page }) => {
+	const trickplayRequests: string[] = [];
+	page.on('request', (request) => {
+		if (/\/Trickplay\/\d+\/\d+\.jpg$/.test(new URL(request.url()).pathname)) {
+			trickplayRequests.push(request.url());
+		}
+	});
+
+	await page.goto(`/web/#/video?id=${OSD_ITEM_ID}`);
+	await waitForPlayback(page);
+	await revealOsd(page);
+
+	await expect(page.getByTestId('osd-chapter-marker-0')).toBeVisible();
+	await expect(page.getByTestId('osd-chapter-marker-1')).toBeVisible();
+
+	const progress = page.getByTestId('osd-progress');
+	const box = await progress.boundingBox();
+	expect(box).not.toBeNull();
+	await page.mouse.move(box!.x + box!.width * 0.66, box!.y + box!.height / 2);
+	await expect(page.getByTestId('osd-trickplay')).toBeVisible();
+	await expect(page.getByTestId('osd-hover-chapter')).toHaveText('Middle');
+	expect(trickplayRequests.length).toBeGreaterThan(0);
+});
+
+test('OSD mobile 390 : cibles ≥ 44 px, pas de débordement, tap bascule l’OSD', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto(`/web/#/video?id=${OSD_ITEM_ID}`);
+	await waitForPlayback(page);
+
+	const osd = page.getByTestId('player-osd');
+	await expect(osd).toHaveAttribute('data-visible', 'true');
+
+	const tooSmall = await page.$$eval('.player-osd .icon-button', (buttons) =>
+		buttons
+			.map((button) => {
+				const rect = button.getBoundingClientRect();
+				return { label: button.getAttribute('aria-label'), height: rect.height, width: rect.width };
+			})
+			.filter((entry) => entry.height < 44 || entry.width < 44)
+	);
+	expect(tooSmall).toEqual([]);
+
+	const overflow = await page.evaluate(
+		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+	);
+	expect(overflow).toBe(0);
+
+	const shell = page.getByTestId('player-shell');
+	await shell.dispatchEvent('pointerdown', { pointerType: 'touch', bubbles: true });
+	await expect(osd).toHaveAttribute('data-visible', 'false');
+	await shell.dispatchEvent('pointerdown', { pointerType: 'touch', bubbles: true });
+	await expect(osd).toHaveAttribute('data-visible', 'true');
+});
+
+test.describe('porte visuelle OSD', () => {
+	mkdirSync(SCREENSHOTS, { recursive: true });
+
+	const sizes = [
+		{ name: '390x844', width: 390, height: 844 },
+		{ name: '1440x900', width: 1440, height: 900 },
+		{ name: '1920x1080', width: 1920, height: 1080 }
+	];
+
+	for (const size of sizes) {
+		test(`captures OSD ${size.name}`, async ({ page }) => {
+			await page.setViewportSize({ width: size.width, height: size.height });
+			await page.goto(`/web/#/video?id=${OSD_ITEM_ID}`);
+			await waitForPlayback(page);
+			await revealOsd(page);
+			await page.waitForTimeout(200);
+
+			await page.screenshot({ path: `${SCREENSHOTS}/osd-${size.name}.png` });
+
+			await page.getByTestId('osd-audio').click();
+			await expect(page.getByTestId('osd-audio-menu')).toBeVisible();
+			await page.screenshot({ path: `${SCREENSHOTS}/menu-audio-${size.name}.png` });
+			await page.getByTestId('osd-menu-close').click();
+
+			await page.getByTestId('osd-subtitles').click();
+			await expect(page.getByTestId('osd-subtitles-menu')).toBeVisible();
+			await page.screenshot({ path: `${SCREENSHOTS}/menu-sous-titres-${size.name}.png` });
+			await page.getByTestId('osd-menu-close').click();
+
+			await page.getByTestId('osd-progress').focus();
+			await page.screenshot({ path: `${SCREENSHOTS}/focus-barre-${size.name}.png` });
+		});
+	}
+});

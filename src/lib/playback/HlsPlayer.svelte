@@ -9,7 +9,7 @@
 		type HlsErrorAction
 	} from './hls.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
-	import type { PrefsStore } from '#lib/prefs/index.js';
+	import type { PrefsStore, SubtitleAppearance } from '#lib/prefs/index.js';
 	import ErrorState from '#lib/ui/states/ErrorState.svelte';
 	import {
 		attachPlaybackReporting,
@@ -37,7 +37,11 @@
 		itemId = null,
 		baseUrl = '',
 		accessToken = null,
-		prefsStore = null
+		prefsStore = null,
+		subtitleOffset = undefined,
+		subtitleAppearance = undefined,
+		showSubtitleControls = true,
+		onMediaElement = undefined
 	}: {
 		decision: PlaybackDecision;
 		/** Balise média à monter ; `video` pour le HLS vidéo. */
@@ -60,6 +64,14 @@
 		baseUrl?: string;
 		accessToken?: string | null;
 		prefsStore?: Pick<PrefsStore, 'get' | 'set'> | null;
+		/** Décalage des sous-titres piloté par l'OSD (#37). */
+		subtitleOffset?: number;
+		/** Apparence des sous-titres pilotée par l'OSD (#37). */
+		subtitleAppearance?: SubtitleAppearance;
+		/** Faux quand l'OSD fournit le menu de sous-titres (#37). */
+		showSubtitleControls?: boolean;
+		/** Expose l'élément média monté (OSD #37) ; `null` au démontage. */
+		onMediaElement?: (element: HTMLMediaElement | null) => void;
 	} = $props();
 
 	const i18n = getI18nStore();
@@ -92,6 +104,12 @@
 	let attempt = $state(0);
 	let mediaElement = $state<HTMLMediaElement | null>(null);
 	const recovery = new HlsRecoveryController();
+
+	// L'OSD (#37) pilote cet élément : il le reçoit dès le montage.
+	$effect(() => {
+		onMediaElement?.(mediaElement);
+		return () => onMediaElement?.(null);
+	});
 
 	// Reporting natif branché sur les événements du média (le HLS natif et
 	// hls.js alimentent le même `<video>`). Le reporter de la page est réutilisé
@@ -301,6 +319,9 @@
 				{accessToken}
 				{prefsStore}
 				initialIndex={decision.subtitleIndex}
+				offset={subtitleOffset}
+				appearance={subtitleAppearance}
+				showControls={showSubtitleControls}
 			/>
 		{/if}
 	</div>
@@ -327,7 +348,7 @@
 		display: block;
 		width: 100%;
 		max-width: 100%;
-		max-height: calc(100vh - var(--header-height) - var(--space-48));
+		max-height: calc(100vh - var(--app-header-offset, var(--header-height)) - var(--space-48));
 		border-radius: var(--radius-md);
 		background: var(--color-bg);
 	}

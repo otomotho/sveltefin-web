@@ -14,6 +14,8 @@ export const TRANSCODE_ITEM_ID = '3f2b1a4c5d6e7f8091a2b3c4d5e6f708';
 export const SUBTITLE_ITEM_ID = 'subtitle-item-34';
 /** Film direct avec deux pistes audio (AAC supportée, DTS non supportée) pour #35. */
 export const AUDIO_TRACK_ITEM_ID = 'audio-track-item-35';
+/** Film direct avec chapitres et vignettes trickplay, pour l'OSD #37. */
+export const OSD_ITEM_ID = 'osd-item-37';
 /** Index de la piste DTS non supportée de `AUDIO_TRACK_ITEM_ID`. */
 export const AUDIO_DTS_INDEX = 2;
 /** Index des pistes de la source `SUBTITLE_ITEM_ID`. */
@@ -228,6 +230,33 @@ const audioTrackMovie: BaseItemDto = {
 	MediaSources: [AUDIO_TRACK_SOURCE]
 };
 
+/**
+ * Item de l'OSD #37 : mêmes flux que #34, plus deux chapitres et une planche
+ * trickplay 2×2 de 160×90 px toutes les secondes (le clip dure 3 s).
+ */
+const osdMovie: BaseItemDto = {
+	...directMovie,
+	Id: OSD_ITEM_ID,
+	Name: 'Harbor Lights — OSD',
+	MediaSources: [SUBTITLE_SOURCE],
+	Chapters: [
+		{ Name: 'Opening', StartPositionTicks: 0 },
+		{ Name: 'Middle', StartPositionTicks: 15_000_000 }
+	],
+	Trickplay: {
+		'ms-sub': {
+			'160': {
+				Width: 160,
+				Height: 90,
+				TileWidth: 2,
+				TileHeight: 2,
+				ThumbnailCount: 3,
+				Interval: 1000
+			}
+		}
+	}
+};
+
 /** Réponse `PlaybackInfo` ; le corps permet de simuler le choix d'une piste. */
 function playbackInfo(id: string, body: Record<string, unknown> = {}): unknown {
 	if (id === TRANSCODE_ITEM_ID) {
@@ -235,6 +264,9 @@ function playbackInfo(id: string, body: Record<string, unknown> = {}): unknown {
 	}
 	if (id === SUBTITLE_ITEM_ID) {
 		return { MediaSources: [SUBTITLE_SOURCE], PlaySessionId: 'ps-sub' };
+	}
+	if (id === OSD_ITEM_ID) {
+		return { MediaSources: [SUBTITLE_SOURCE], PlaySessionId: 'ps-osd' };
 	}
 	if (id === AUDIO_TRACK_ITEM_ID) {
 		if (body.AudioStreamIndex === AUDIO_DTS_INDEX) {
@@ -291,6 +323,7 @@ export async function mockVideoRoutes(page: Page): Promise<void> {
 			if (id === SUBTITLE_ITEM_ID) return json(route, subtitleMovie);
 			if (id === TRANSCODE_ITEM_ID) return json(route, transcodeMovie);
 			if (id === AUDIO_TRACK_ITEM_ID) return json(route, audioTrackMovie);
+			if (id === OSD_ITEM_ID) return json(route, osdMovie);
 			return route.fallback();
 		}
 	);
@@ -323,6 +356,21 @@ export async function mockVideoRoutes(page: Page): Promise<void> {
 				status: 200,
 				contentType: 'video/mp4',
 				body: readFileSync(MEDIA_FILE)
+			})
+	);
+
+	// Planche trickplay de l'OSD #37 : un PNG 1×1 suffit, le test vérifie l'URL
+	// et la découpe côté client, pas le contenu de l'image.
+	await page.route(
+		(url) => /^\/Videos\/[^/]+\/Trickplay\/\d+\/\d+\.jpg$/.test(url.pathname),
+		(route) =>
+			route.fulfill({
+				status: 200,
+				contentType: 'image/jpeg',
+				body: Buffer.from(
+					'/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABBQJ//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPwF//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPwF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQAGPwJ//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPyF//9oADAMBAAIAAwAAABD/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oACAEDAQE/EB//xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oACAECAQE/EB//xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAE/EB//2Q==',
+					'base64'
+				)
 			})
 	);
 

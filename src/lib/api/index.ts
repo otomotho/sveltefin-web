@@ -77,6 +77,8 @@ export type {
 	SubtitleDeliveryMethod,
 	SubtitleProfile,
 	TranscodingProfile,
+	/** Planche de vignettes trickplay de l'OSD (#37), exposée en additif. */
+	TrickplayInfoDto,
 	UserDto,
 	UserItemDataDto,
 	VideoType,

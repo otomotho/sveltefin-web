@@ -32,6 +32,9 @@
 		resolveNextEpisode,
 		selectAudioTrack,
 		selectSubtitleTrack,
+		adjustSubtitleOffset,
+		clampSubtitleOffset,
+		nextSubtitleTextSize,
 		type DeclaredCapabilities,
 		type PlaybackDecision,
 		type PlaybackReportingConfig,
@@ -39,7 +42,12 @@
 	} from '#lib/playback/index.js';
 	import { getPlaybackSession } from './playback-session.svelte.js';
 	import { selectSubtitleIndex } from './subtitles.js';
-	import { createPrefsStore, prefs, type PrefsStore } from '#lib/prefs/index.js';
+	import {
+		createPrefsStore,
+		prefs,
+		type PrefsStore,
+		type SubtitleAppearance
+	} from '#lib/prefs/index.js';
 	import type { PlaybackRequest } from '#lib/music/playback.js';
 	import { DEVICE_NAME } from '#lib/session/device.js';
 	import { getSessionStore } from '#lib/session/session.svelte.js';
@@ -48,6 +56,7 @@
 
 	import DirectPlayer from './DirectPlayer.svelte';
 	import HlsPlayer from './HlsPlayer.svelte';
+	import PlayerOsd from './PlayerOsd.svelte';
 
 	let {
 		itemId,
@@ -140,6 +149,25 @@
 	let activeCapabilities = $state<DeclaredCapabilities | null>(null);
 	let effectiveBitrate = $state<number | undefined>(undefined);
 
+	/** Élément média exposé par le lecteur monté, piloté par l'OSD (#37). */
+	let mediaElement = $state<HTMLMediaElement | null>(null);
+	/** Conteneur du lecteur : cible du plein écran et des gestes. */
+	let playerShell = $state<HTMLElement | null>(null);
+	/** Épisode suivant résolu à l'avance, pour le bouton « suivant » de l'OSD. */
+	let nextEpisode = $state.raw<BaseItemDto | null>(null);
+
+	/**
+	 * Décalage et taille des sous-titres (#34/#37) : l'OSD les édite, l'overlay
+	 * les applique. Source de vérité côté page pour qu'un changement survive au
+	 * redémarrage de flux d'un changement de piste.
+	 */
+	let subtitleOffset = $state(
+		untrack(() => clampSubtitleOffset(prefsStore.get(prefs.subtitleOffset)))
+	);
+	let subtitleAppearance = $state<SubtitleAppearance>(
+		untrack(() => prefsStore.get(prefs.subtitleAppearance))
+	);
+
 	/** Épisode actif : change lors de l'enchaînement, sans toucher aux props. */
 	let activeItemId = $state(untrack(() => itemId));
 	/** Position demandée par la query ; remise à 0 pour l'épisode suivant. */
@@ -156,6 +184,21 @@
 
 	const errorMessage = $derived(
 		error instanceof PlaybackNegotiationError ? error.message : undefined
+	);
+
+	/** Pistes réelles de la source négociée, pour les menus de l'OSD (#37). */
+	const audioTracks = $derived(
+		decision?.mediaSource ? listAudioTracks(decision.mediaSource) : []
+	);
+	const subtitleTracks = $derived(
+		decision?.mediaSource ? listSubtitleTracks(decision.mediaSource) : []
+	);
+	/** Pas de seek de la référence (`skipBackLength`/`skipForwardLength`, en ms). */
+	const skipBackSeconds = $derived(
+		Math.max(0, prefsStore.get(prefs.skipBackLength)) / 1000
+	);
+	const skipForwardSeconds = $derived(
+		Math.max(0, prefsStore.get(prefs.skipForwardLength)) / 1000
 	);
 
 	function playMethodOf(target: PlaybackDecision | null): 'DirectPlay' | 'DirectStream' | 'Transcode' {
@@ -211,6 +254,30 @@
 		} catch {
 			// Un enchaînement raté laisse simplement la page sur l'épisode fini.
 		}
+	}
+
+	/**
+	 * Épisode suivant demandé depuis l'OSD (#37) : on ne dépend ni de la fin de
+	 * lecture ni de `EnableNextEpisodeAutoPlay`, c'est un choix explicite.
+	 */
+	function startNextEpisode(): void {
+		const next = nextEpisode;
+		const request = next ? nextEpisodePlaybackRequest(next) : null;
+		const nextId = request?.itemIds[0];
+		if (!request || !nextId) return;
+
+		onPlaybackRequest?.(request);
+		activeItemId = nextId;
+		activeStartTicks = 0;
+		nextEpisode = null;
+		void load();
+	}
+
+	/** Fermeture / retour : l'historique d'abord, sinon l'accueil. */
+	function closePlayer(): void {
+		if (typeof window === 'undefined') return;
+		if (window.history.length > 1) window.history.back();
+		else window.location.hash = '#/home';
 	}
 
 	async function resolveBitrate(client: JellyfinApiClient): Promise<number> {
@@ -290,6 +357,7 @@
 		error = null;
 		decision = null;
 		effectiveBitrate = undefined;
+		nextEpisode = null;
 
 		const client = resolvedClient;
 		const userId = resolvedUserId;
@@ -303,6 +371,21 @@
 		try {
 			const loadedItem = await client.getItem(activeItemId, { userId });
 			item = loadedItem;
+			const loadedItemId = loadedItem.Id ?? activeItemId;
+
+			// L'épisode suivant est résolu en parallèle de la négociation : le
+			// bouton de l'OSD n'attend pas la fin de lecture (#36/#37). La
+			// référence ne charge la suite que si `EnableNextEpisodeAutoPlay`.
+			if (
+				loadedItem.Type === 'Episode' &&
+				(autoPlayNext ?? prefsStore.get(prefs.nextEpisodeAutoPlay))
+			) {
+				void resolveNextEpisode(client, loadedItem, userId)
+					.then((next) => {
+						if (activeItemId === loadedItemId) nextEpisode = next;
+					})
+					.catch(() => undefined);
+			}
 
 			// Reprise : la query prime, sinon la position serveur (lue sur l'item
 			// comme `jellyfin-web@6d967b1`, `UserData.PlaybackPositionTicks`).
@@ -473,6 +556,19 @@
 		return changeSubtitle(index);
 	}
 
+	/** Décalage appliqué par l'OSD (#34) puis persisté dans `subtitleoffset`. */
+	function changeSubtitleOffset(delta: number): void {
+		subtitleOffset = adjustSubtitleOffset(subtitleOffset, delta);
+		prefsStore.set(prefs.subtitleOffset, subtitleOffset);
+	}
+
+	/** Taille du texte des sous-titres, persistée dans `subtitlesettings`. */
+	function changeSubtitleSize(direction: -1 | 1): void {
+		const textSize = nextSubtitleTextSize(subtitleAppearance.textSize, direction);
+		subtitleAppearance = { ...subtitleAppearance, textSize };
+		prefsStore.set(prefs.subtitleAppearance, subtitleAppearance);
+	}
+
 	function cycleAudio(): void {
 		if (!decision) return;
 		const tracks = listAudioTracks(decision.mediaSource);
@@ -545,35 +641,73 @@
 	{:else if status === 'stopped'}
 		<div class="state-block" data-testid="video-stopped"></div>
 	{:else if decision && item}
-		{#if decision.mode === 'transcode'}
-			<HlsPlayer
-				{decision}
-				kind={item.MediaType === 'Audio' ? 'audio' : 'video'}
-				{autoplay}
-				startPositionTicks={initialPositionTicks}
-				{reporting}
-				onPlaybackStart={claimVideoSession}
-				maxStreamingBitrate={effectiveBitrate}
-				capabilities={activeCapabilities ?? undefined}
-				itemId={item.Id ?? null}
-				baseUrl={resolvedClient?.baseUrl ?? ''}
-				accessToken={resolvedClient?.accessToken ?? null}
-				{prefsStore}
-			/>
-		{:else}
-			<DirectPlayer
-				{decision}
-				kind={item.MediaType === 'Audio' ? 'audio' : 'video'}
-				{autoplay}
-				startPositionTicks={initialPositionTicks}
-				{reporting}
-				onPlaybackStart={claimVideoSession}
-				itemId={item.Id ?? null}
-				baseUrl={resolvedClient?.baseUrl ?? ''}
-				accessToken={resolvedClient?.accessToken ?? null}
-				{prefsStore}
-			/>
-		{/if}
+		<div class="player-shell" bind:this={playerShell} data-testid="player-shell">
+			{#if decision.mode === 'transcode'}
+				<HlsPlayer
+					{decision}
+					kind={item.MediaType === 'Audio' ? 'audio' : 'video'}
+					{autoplay}
+					startPositionTicks={initialPositionTicks}
+					{reporting}
+					onPlaybackStart={claimVideoSession}
+					maxStreamingBitrate={effectiveBitrate}
+					capabilities={activeCapabilities ?? undefined}
+					itemId={item.Id ?? null}
+					baseUrl={resolvedClient?.baseUrl ?? ''}
+					accessToken={resolvedClient?.accessToken ?? null}
+					{prefsStore}
+					subtitleOffset={subtitleOffset}
+					subtitleAppearance={subtitleAppearance}
+					showSubtitleControls={false}
+					onMediaElement={(element) => (mediaElement = element)}
+				/>
+			{:else}
+				<DirectPlayer
+					{decision}
+					kind={item.MediaType === 'Audio' ? 'audio' : 'video'}
+					{autoplay}
+					startPositionTicks={initialPositionTicks}
+					{reporting}
+					onPlaybackStart={claimVideoSession}
+					itemId={item.Id ?? null}
+					baseUrl={resolvedClient?.baseUrl ?? ''}
+					accessToken={resolvedClient?.accessToken ?? null}
+					{prefsStore}
+					subtitleOffset={subtitleOffset}
+					subtitleAppearance={subtitleAppearance}
+					showSubtitleControls={false}
+					onMediaElement={(element) => (mediaElement = element)}
+				/>
+			{/if}
+
+			{#if item.MediaType !== 'Audio'}
+				<PlayerOsd
+					media={mediaElement}
+					container={playerShell}
+					{item}
+					mediaSourceId={decision.mediaSourceId}
+					baseUrl={resolvedClient?.baseUrl ?? ''}
+					accessToken={resolvedClient?.accessToken ?? null}
+					{audioTracks}
+					{subtitleTracks}
+					selectedAudioIndex={decision.audioIndex}
+					selectedSubtitleIndex={decision.subtitleIndex}
+					hasNextEpisode={nextEpisode !== null}
+					nextEpisodeLabel={nextEpisode?.Name ?? null}
+					{prefsStore}
+					seekBackSeconds={skipBackSeconds}
+					seekForwardSeconds={skipForwardSeconds}
+					{subtitleOffset}
+					subtitleAppearance={subtitleAppearance}
+					onSubtitleOffsetChange={changeSubtitleOffset}
+					onSubtitleSizeChange={changeSubtitleSize}
+					onSelectAudio={(index) => void changeAudio(index)}
+					onSelectSubtitle={(index) => void changeSubtitle(index)}
+					onNextEpisode={startNextEpisode}
+					onClose={closePlayer}
+				/>
+			{/if}
+		</div>
 	{/if}
 
 	{#if trackControls && decision && item}
@@ -610,16 +744,30 @@
 		flex-direction: column;
 		align-items: center;
 		width: 100%;
-		max-width: var(--content-max);
-		min-height: calc(100vh - var(--header-height));
+		max-width: none;
+		min-height: calc(100vh - var(--app-header-offset, var(--header-height)));
 		margin: 0 auto;
-		padding: var(--space-16);
+		padding: 0;
 		box-sizing: border-box;
 	}
 
 	.state-block {
 		width: 100%;
-		padding: var(--space-32) 0;
+		padding: var(--space-32) var(--space-16);
+	}
+
+	/* Cible du plein écran et des gestes de l'OSD ; le média définit sa hauteur.
+	   La scène occupe l'espace sous le header comme le lecteur de la référence :
+	   l'OSD est plaqué en haut et en bas de l'écran, pas sur les bords du média. */
+	.player-shell {
+		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		max-width: 100%;
+		min-height: calc(100vh - var(--app-header-offset, var(--header-height)));
+		background: var(--color-bg);
 	}
 
 	.track-test-controls {
@@ -647,14 +795,14 @@
 	}
 
 	@media (min-width: 640px) {
-		.video-page {
-			padding: var(--space-24);
+		.state-block {
+			padding-inline: var(--space-24);
 		}
 	}
 
 	@media (min-width: 1024px) {
-		.video-page {
-			padding: var(--space-32);
+		.state-block {
+			padding-inline: var(--space-32);
 		}
 	}
 </style>

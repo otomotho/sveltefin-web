@@ -26,7 +26,7 @@
 
 <div
 	class="wizard-page"
-	data-testid={`wizard-${step}`}
+	data-testid="wizard-step"
 	data-step={step}
 	data-status={busy ? 'loading' : 'ready'}
 >
@@ -85,7 +85,7 @@
 
 	.wizard-card {
 		width: 100%;
-		max-width: 44rem;
+		max-width: 56rem;
 		padding: var(--space-24);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
@@ -163,6 +163,14 @@
 
 	.busy {
 		padding: var(--space-16) 0;
+	}
+
+	@media (max-width: 480px) {
+		.steps ol {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: var(--space-8);
+		}
 	}
 
 	@media (min-width: 640px) {

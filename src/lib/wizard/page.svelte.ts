@@ -123,6 +123,18 @@ export class WizardPageController {
 		}
 	}
 
+	/** Efface l'erreur d'un champ dès que l'utilisateur le corrige. */
+	clearField(field: string): void {
+		if (!(field in this.fieldErrors)) return;
+
+		const next = { ...this.fieldErrors };
+		delete next[field];
+		this.fieldErrors = next;
+		if (Object.keys(next).length === 0 && this.errorKind === 'validation') {
+			this.errorKind = null;
+		}
+	}
+
 	/** Exécute une écriture ; conserve les données et l'erreur sans quitter la page. */
 	async run(action: (client: JellyfinApiClient) => Promise<void>): Promise<boolean> {
 		if (!this.client || this.busy) return false;

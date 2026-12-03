@@ -90,7 +90,10 @@
 					aria-required="true"
 					autocomplete="off"
 					value={store.data.serverName}
-					oninput={(event) => store.patch({ serverName: event.currentTarget.value })}
+					oninput={(event) => {
+						store.patch({ serverName: event.currentTarget.value });
+						page.clearField('serverName');
+					}}
 					aria-invalid={page.fieldErrors.serverName ? 'true' : undefined}
 					aria-describedby={page.fieldErrors.serverName
 						? 'wizard-server-name-help wizard-server-name-error'
@@ -111,7 +114,10 @@
 					id="wizard-ui-culture"
 					name="uiCulture"
 					value={store.data.uiCulture}
-					onchange={(event) => store.patch({ uiCulture: event.currentTarget.value })}
+					onchange={(event) => {
+						store.patch({ uiCulture: event.currentTarget.value });
+						page.clearField('uiCulture');
+					}}
 					disabled={page.busy}
 				>
 					{#each store.languages as language (language.Value)}

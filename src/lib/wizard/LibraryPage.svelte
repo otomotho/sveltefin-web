@@ -147,8 +147,12 @@
 					type="text"
 					name="libraryName"
 					value={store.data.libraryDraft.name}
-					oninput={(event) =>
-						store.patch({ libraryDraft: { ...store.data.libraryDraft, name: event.currentTarget.value } })}
+					oninput={(event) => {
+						store.patch({
+							libraryDraft: { ...store.data.libraryDraft, name: event.currentTarget.value }
+						});
+						page.clearField('name');
+					}}
 					aria-invalid={page.fieldErrors.name ? 'true' : undefined}
 					disabled={page.busy}
 				/>
@@ -165,8 +169,12 @@
 					name="libraryPath"
 					spellcheck="false"
 					value={store.data.libraryDraft.path}
-					oninput={(event) =>
-						store.patch({ libraryDraft: { ...store.data.libraryDraft, path: event.currentTarget.value } })}
+					oninput={(event) => {
+						store.patch({
+							libraryDraft: { ...store.data.libraryDraft, path: event.currentTarget.value }
+						});
+						page.clearField('path');
+					}}
 					aria-invalid={page.fieldErrors.path ? 'true' : undefined}
 					aria-describedby="wizard-library-path-help"
 					disabled={page.busy}
@@ -184,10 +192,12 @@
 						id="wizard-library-type"
 						name="libraryType"
 						value={store.data.libraryDraft.collectionType}
-						onchange={(event) =>
+						onchange={(event) => {
 							store.patch({
 								libraryDraft: { ...store.data.libraryDraft, collectionType: event.currentTarget.value }
-							})}
+							});
+							page.clearField('collectionType');
+						}}
 						aria-invalid={page.fieldErrors.collectionType ? 'true' : undefined}
 						disabled={page.busy}
 					>
@@ -207,13 +217,14 @@
 						id="wizard-library-language"
 						name="metadataLanguage"
 						value={store.data.libraryDraft.metadataLanguage}
-						onchange={(event) =>
+						onchange={(event) => {
 							store.patch({
 								libraryDraft: {
 									...store.data.libraryDraft,
 									metadataLanguage: event.currentTarget.value
 								}
-							})}
+							});
+						}}
 						disabled={page.busy}
 					>
 						<option value="">{i18n.t('App.WizardDefault')}</option>

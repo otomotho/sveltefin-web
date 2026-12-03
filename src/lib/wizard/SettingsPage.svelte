@@ -97,8 +97,10 @@
 					name="metadataLanguage"
 					aria-required="true"
 					value={store.data.preferredMetadataLanguage}
-					onchange={(event) =>
-						store.patch({ preferredMetadataLanguage: event.currentTarget.value })}
+					onchange={(event) => {
+						store.patch({ preferredMetadataLanguage: event.currentTarget.value });
+						page.clearField('preferredMetadataLanguage');
+					}}
 					aria-invalid={page.fieldErrors.preferredMetadataLanguage ? 'true' : undefined}
 					disabled={page.busy}
 				>
@@ -120,7 +122,10 @@
 					name="metadataCountry"
 					aria-required="true"
 					value={store.data.metadataCountryCode}
-					onchange={(event) => store.patch({ metadataCountryCode: event.currentTarget.value })}
+					onchange={(event) => {
+						store.patch({ metadataCountryCode: event.currentTarget.value });
+						page.clearField('metadataCountryCode');
+					}}
 					aria-invalid={page.fieldErrors.metadataCountryCode ? 'true' : undefined}
 					disabled={page.busy}
 				>

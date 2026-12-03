@@ -89,7 +89,10 @@
 					aria-required="true"
 					autocomplete="username"
 					value={store.data.username}
-					oninput={(event) => store.patch({ username: event.currentTarget.value })}
+					oninput={(event) => {
+						store.patch({ username: event.currentTarget.value });
+						page.clearField('username');
+					}}
 					aria-invalid={page.fieldErrors.username ? 'true' : undefined}
 					aria-describedby={page.fieldErrors.username
 						? 'wizard-username-help wizard-username-error'
@@ -113,7 +116,10 @@
 					aria-required="true"
 					autocomplete="new-password"
 					value={store.data.password}
-					oninput={(event) => store.patch({ password: event.currentTarget.value })}
+					oninput={(event) => {
+						store.patch({ password: event.currentTarget.value });
+						page.clearField('password');
+					}}
 					aria-invalid={page.fieldErrors.password ? 'true' : undefined}
 					aria-describedby={page.fieldErrors.password
 						? 'wizard-password-help wizard-password-error'
@@ -137,7 +143,10 @@
 					aria-required="true"
 					autocomplete="new-password"
 					value={store.data.passwordConfirm}
-					oninput={(event) => store.patch({ passwordConfirm: event.currentTarget.value })}
+					oninput={(event) => {
+						store.patch({ passwordConfirm: event.currentTarget.value });
+						page.clearField('passwordConfirm');
+					}}
 					aria-invalid={page.fieldErrors.passwordConfirm ? 'true' : undefined}
 					aria-describedby={page.fieldErrors.passwordConfirm
 						? 'wizard-password-confirm-error'

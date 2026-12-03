@@ -4,6 +4,8 @@
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 	import Loading from '#lib/ui/states/Loading.svelte';
 
+	import './wizard.css';
+
 	import { WIZARD_STEPS, stepIndex, type WizardStepId } from './steps.js';
 
 	let {

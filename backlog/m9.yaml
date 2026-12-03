@@ -1,0 +1,96 @@
+milestone:
+  title: "M9 — Pipeline et vélocité"
+  description: |
+    Réduire le temps de cycle sans perdre en rigueur : CI plus rapide, vérifications
+    visuelles mécaniques automatisées, et suppression du principal point de conflit
+    entre agents (le routeur). Aucun de ces chantiers ne change une fonctionnalité
+    produit ; ils changent le coût d'une PR.
+
+issues:
+  - key: m9-01
+    title: "M9: e2e dans l'image Playwright épinglée (supprimer l'install)"
+    labels: [area/ci, area/testing, type/chore]
+    depends_on: []
+    body: |
+      ## Constat
+      Le job `e2e` installe Chromium et ses dépendances système à chaque run
+      (`playwright install --with-deps`) : 1 à 3 min en régime normal, et **16 min de
+      blocage** observé le 2026-12-02 (installation figée, aucun test lancé).
+
+      ## Objectif
+      Supprimer l'installation du chemin critique en exécutant le job dans l'image
+      officielle, déjà utilisée par la porte visuelle :
+      `mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5`.
+
+      ## Périmètre
+      - `container:` sur le job e2e, suppression de l'étape `install`.
+      - `bun` toujours disponible (setup-bun), cache bun conservé, cache navigateur supprimé
+        (inutile, l'image les embarque).
+      - Vérifier que les rapports/artefacts sortent toujours en cas d'échec.
+
+      ## Critères d'acceptation
+      - [ ] Le job e2e passe sans étape d'installation de navigateur
+      - [ ] Durée mesurée avant/après (3 runs) documentée dans la PR
+      - [ ] Aucun téléchargement de navigateur dans les logs
+      - [ ] Le job échoue toujours avec les rapports Playwright en artefact
+
+  - key: m9-02
+    title: "M9: assertions visuelles mécaniques pour chaque écran"
+    labels: [area/testing, parity/visual, type/feature]
+    depends_on: [m0-10]
+    body: |
+      ## Constat
+      29 PR sur 34 ont eu au moins un aller-retour de revue, et la majorité des
+      corrections étaient mécaniques : alignement hors de la colonne de contenu,
+      texte tronqué, débordement, focus invisible, contraste insuffisant.
+
+      ## Objectif
+      Faire vérifier ces règles par le harnais, pour que la revue humaine ne traite
+      plus que la composition et l'esthétique.
+
+      ## Périmètre
+      Dans `qa/visual`, pour chaque vue déclarée :
+      - **colonne de contenu** : les blocs principaux de l'écran partagent le bord gauche
+        du header (tolérance 1 px) ;
+      - **troncature** : aucun élément texte avec `scrollWidth > clientWidth + 1` ;
+      - **débordement** : `document.scrollingElement.scrollWidth <= innerWidth` ;
+      - **focus** : un anneau visible (`outline` non nul) sur le premier élément focusable ;
+      - **contraste** : ratio ≥ 4,5 pour le texte, via les tokens résolus (au moins les
+        paires titre/corps/fond) ;
+      - chaque échec imprime `écran/vue — règle — attendu/constaté` sur stdout.
+
+      ## Critères d'acceptation
+      - [ ] Une marge hors colonne de 8 px fait échouer la règle d'alignement
+      - [ ] Un `white-space: nowrap` sur un titre long fait échouer la règle de troncature
+      - [ ] Un `outline: none` fait échouer la règle de focus
+      - [ ] Un gris trop clair fait échouer la règle de contraste
+      - [ ] Les 16 vues actuelles passent sans modification de baseline
+
+  - key: m9-03
+    title: "M9: routeur piloté par manifeste (fin des conflits Router.svelte)"
+    labels: [area/router, type/feature, risk/high]
+    depends_on: [m2-12]
+    body: |
+      ## Constat
+      Chaque écran ajoute une branche `{:else if resolution.route.id === …}` dans
+      `src/lib/router/Router.svelte` : deux PR d'écran en parallèle produisent un conflit
+      systématique, ce qui force la sérialisation des agents et allonge le cycle.
+
+      ## Objectif
+      Enregistrer les écrans dans une table de données (manifeste), consommée par un
+      composant unique. Ajouter un écran = une entrée, plus de conflit.
+
+      ## Périmètre
+      - Table `screenRegistry` (id → composant, chargé dynamiquement) dérivée du manifeste
+        de routes existant (`src/lib/router/routes.manifest.json`) et des routes de grille.
+      - `Router.svelte` ne contient plus qu'un rendu générique + les cas spéciaux
+        documentés (fallback, placeholders).
+      - Chargement dynamique par écran (pas de bundle initial qui grossit).
+      - `scripts/generate-routes.mjs` vérifie que chaque route a un écran ou un placeholder
+        explicite ; `--check` échoue sinon.
+
+      ## Critères d'acceptation
+      - [ ] Ajouter un écran ne touche pas `Router.svelte` (démontré par une PR factice)
+      - [ ] Toutes les routes existantes rendent le même composant qu'avant (tests e2e inchangés)
+      - [ ] Le bundle initial ne grossit pas (budget CI)
+      - [ ] `generate-routes --check` signale une route sans écran

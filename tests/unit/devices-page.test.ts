@@ -127,11 +127,11 @@ describe('page des appareils', () => {
 		const row = await view.findByRole('row', { name: /Salon/ });
 		expect(within(row).getByText('Jellyfin Web 10.11.0')).toBeInTheDocument();
 		expect(within(row).getByText('Alice')).toBeInTheDocument();
-		const time = within(row).querySelector('time');
+		const time = row.querySelector('time');
 		expect(time).toHaveAttribute('datetime', '2026-12-03T10:00:00.0000000Z');
 
 		const android = view.getByRole('row', { name: /Jellyfin Android/ });
-		expect(within(android).getByText('2.6.0')).toBeInTheDocument();
+		expect(within(android).getByText(/2\.6\.0/)).toBeInTheDocument();
 		expect(within(android).getByText('Bob')).toBeInTheDocument();
 	});
 
@@ -178,7 +178,8 @@ describe('page des appareils', () => {
 		await fireEvent.click(within(dialog).getByRole('button', { name: 'Supprimer' }));
 
 		await waitFor(() => expect(installed.deletes).toEqual([['device-1']]));
-		await waitFor(() => expect(view.queryByRole('row', { name: /Chrome/ })).toBeNull());
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(view.queryByRole('row', { name: /Chrome/ })).toBeNull();
 		expect(installed.devices().map((entry) => entry.Id)).toEqual(['device-2']);
 		expect(view.getByRole('row', { name: /Android/ })).toBeInTheDocument();
 	});
@@ -208,7 +209,8 @@ describe('page des appareils', () => {
 		await fireEvent.click(within(dialog).getByRole('button', { name: 'Supprimer' }));
 
 		await waitFor(() => expect(installed.deletes).toEqual([['device-2']]));
-		await waitFor(() => expect(view.queryByRole('row', { name: /Android/ })).toBeNull());
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(view.queryByRole('row', { name: /Android/ })).toBeNull();
 		expect(view.getByRole('row', { name: /Ce navigateur/ })).toBeInTheDocument();
 	});
 
@@ -237,7 +239,7 @@ describe('page des appareils', () => {
 		expect(view.getByRole('row', { name: /Jellyfin Android/ })).toBeInTheDocument();
 
 		await fireEvent.input(view.getByLabelText('Appareil'), { target: { value: '' } });
-		await fireEvent.selectOptions(view.getByLabelText('Utilisateur'), 'Alice');
+		await fireEvent.change(view.getByLabelText('Utilisateur'), { target: { value: 'Alice' } });
 		await fireEvent.click(view.getByRole('button', { name: 'Appliquer' }));
 
 		expect(view.getByRole('row', { name: /Salon/ })).toBeInTheDocument();

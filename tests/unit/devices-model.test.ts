@@ -5,7 +5,7 @@ import {
 	DEVICES_PAGE_SIZE,
 	deviceApp,
 	deviceInitial,
-	deviceName,
+	deviceDisplayName,
 	filterDevices,
 	hasNameChanged,
 	pageOf,
@@ -36,9 +36,9 @@ const EMPTY_FILTERS = { name: '', app: '', user: '', from: '', to: '' };
 
 describe('modèle des appareils', () => {
 	it('préfère le nom personnalisé au nom technique', () => {
-		expect(deviceName(DEVICES[0]!)).toBe('Salon');
-		expect(deviceName(DEVICES[1]!)).toBe('Jellyfin Android');
-		expect(deviceName({ Name: '  ' })).toBe('');
+		expect(deviceDisplayName(DEVICES[0]!)).toBe('Salon');
+		expect(deviceDisplayName(DEVICES[1]!)).toBe('Jellyfin Android');
+		expect(deviceDisplayName({ Name: '  ' })).toBe('');
 	});
 
 	it('joint l’application et sa version en ignorant les valeurs absentes', () => {

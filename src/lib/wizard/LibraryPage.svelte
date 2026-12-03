@@ -198,10 +198,13 @@
 							});
 							page.clearField('collectionType');
 						}}
-						aria-invalid={page.fieldErrors.collectionType ? 'true' : undefined}
+						aria-required="true"
+						aria-invalid={page.fieldErrors.collectionType || store.data.libraryDraft.collectionType === ''
+							? 'true'
+							: undefined}
 						disabled={page.busy}
 					>
-						<option value=""></option>
+						<option value="">{i18n.t('App.WizardSelectLibraryType')}</option>
 						{#each COLLECTION_TYPES as type (type.value)}
 							<option value={type.value}>{i18n.t(type.labelKey)}</option>
 						{/each}

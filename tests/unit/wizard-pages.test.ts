@@ -322,6 +322,10 @@ describe('assistant — étape médiathèques', () => {
 		const { view, navigations } = await renderPage(LibraryPage);
 		await view.findByRole('heading', { name: /configurer vos médiathèques/i });
 
+		const typeSelect = view.getByLabelText(/^type$/i);
+		expect(typeSelect).toHaveDisplayValue('Sélectionner un type');
+		expect(typeSelect).toHaveAttribute('aria-invalid', 'true');
+
 		await fireEvent.click(view.getByRole('button', { name: /ajouter une médiathèque/i }));
 		const alert = await view.findByRole('alert');
 		expect(alert).toHaveTextContent(/saisissez un nom de bibliothèque/i);
@@ -332,7 +336,8 @@ describe('assistant — étape médiathèques', () => {
 		await fireEvent.input(view.getByLabelText(/chemin/i), {
 			target: { value: '/media/Movies' }
 		});
-		await fireEvent.change(view.getByLabelText(/^type$/i), { target: { value: 'movies' } });
+		await fireEvent.change(typeSelect, { target: { value: 'movies' } });
+		expect(typeSelect).not.toHaveAttribute('aria-invalid');
 		await fireEvent.change(view.getByLabelText(/langue des métadonnées/i), {
 			target: { value: 'fr' }
 		});

@@ -197,7 +197,8 @@
 		"App.WizardCurrentStep": "Current step",
 		"App.WizardCompletedPlain": "That’s all we need for now. Jellyfin has begun collecting information about your media library. Check out some of our apps, and then choose Finish to view the Dashboard.",
 		"App.WizardLibraryName": "Library name",
-		"App.WizardLibraryPathHelp": "Absolute path on the server that contains the media."
+		"App.WizardLibraryPathHelp": "Absolute path on the server that contains the media.",
+		"App.WizardSelectLibraryType": "Select a type"
 	},
 	"fr": {
 		"App.SkipToContent": "Aller au contenu",
@@ -397,6 +398,7 @@
 		"App.WizardCurrentStep": "Étape actuelle",
 		"App.WizardCompletedPlain": "C’est tout ce dont nous avons besoin pour l’instant. Jellyfin a commencé à collecter les informations de votre médiathèque. Jetez un coup d’œil à quelques-unes de nos applications, puis choisissez Terminer pour consulter le Tableau de bord.",
 		"App.WizardLibraryName": "Nom de la bibliothèque",
-		"App.WizardLibraryPathHelp": "Chemin absolu sur le serveur qui contient les médias."
+		"App.WizardLibraryPathHelp": "Chemin absolu sur le serveur qui contient les médias.",
+		"App.WizardSelectLibraryType": "Sélectionner un type"
 	}
 }

@@ -234,23 +234,36 @@
 	}
 
 	@media (max-width: 639px) {
-		.log-head,
 		.log-link {
 			grid-template-columns: minmax(0, 1fr) auto;
 			gap: var(--space-4) var(--space-12);
 		}
 
 		.log-head {
+			grid-template-columns: minmax(0, 1fr) auto;
+			gap: 0 var(--space-12);
 			padding: 0;
 		}
 
+		.log-head .sort {
+			min-height: var(--control-min);
+		}
+
+		.log-head .sort:nth-child(1) {
+			grid-column: 1 / -1;
+			justify-content: flex-start;
+		}
+
 		.log-head .sort:nth-child(2) {
+			grid-column: 1;
+			grid-row: 2;
 			justify-content: flex-start;
 		}
 
 		.log-head .sort:nth-child(3) {
-			justify-content: flex-end;
 			grid-column: 2;
+			grid-row: 2;
+			justify-content: flex-end;
 		}
 
 		.log-name {

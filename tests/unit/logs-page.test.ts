@@ -45,7 +45,7 @@ afterEach(() => {
 	window.innerWidth = 1024;
 });
 
-function names(view: ReturnType<typeof render>): string[] {
+function names(view: { container: HTMLElement }): string[] {
 	return [...view.container.querySelectorAll('[data-testid="log-name"]')].map(
 		(node) => node.textContent?.trim() ?? ''
 	);

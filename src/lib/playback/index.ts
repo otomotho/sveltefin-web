@@ -1,0 +1,75 @@
+/**
+ * Négociation de lecture (#31) : capacités déclarées → `DeviceProfile` →
+ * requête `PlaybackInfo` → décision `direct | remux | transcode` et URL.
+ *
+ * Aucun composant n'importe `@jellyfin/sdk` : les types viennent de `$lib/api`.
+ * Point d'entrée unique du module.
+ */
+export {
+	detectCapabilities,
+	detectPlatform,
+	type DeclaredCapabilities,
+	type DetectCapabilitiesOptions,
+	type PlatformCapabilities
+} from './capabilities.js';
+
+export {
+	DEFAULT_PROFILE_SETTINGS,
+	REFERENCE_MAX_STATIC_BITRATE,
+	REFERENCE_MAX_STREAMING_BITRATE,
+	REFERENCE_MUSIC_TRANSCODING_BITRATE,
+	buildDeviceProfile,
+	type DeviceProfileOptions,
+	type PlaybackCodecProfile,
+	type PlaybackContainerProfile,
+	type PlaybackDeviceProfile,
+	type PlaybackDirectPlayProfile,
+	type PlaybackProfileCondition,
+	type PlaybackResponseProfile,
+	type PlaybackSubtitleProfile,
+	type PlaybackTranscodingProfile,
+	type ProfileSettings
+} from './device-profile.js';
+
+export {
+	BITRATE_CACHE_DURATION_MS,
+	BITRATE_OVERHEAD,
+	BITRATE_TESTS,
+	LAN_BITRATE,
+	MAX_BITRATE,
+	detectBitrate,
+	resetBitrateCache,
+	type DetectBitrateOptions
+} from './bitrate.js';
+
+export {
+	readPlaybackQuality,
+	type PlaybackQualityPreferences,
+	type PlaybackQualityRequest
+} from './quality.js';
+
+export {
+	PlaybackNegotiationError,
+	appendQuery,
+	buildPlaybackDecision,
+	chooseMediaSource,
+	mapPlaybackError,
+	resolveUrl,
+	supportsDirectPlay,
+	type DecisionContext,
+	type MediaSourceWithReasons,
+	type PlaybackDecision,
+	type PlaybackMode,
+	type PlaybackNegotiationErrorKind,
+	type SelectedMediaSource
+} from './decision.js';
+
+export { buildAudioDecision, buildAudioStreamUrl, type AudioStreamUrlOptions } from './audio.js';
+
+export {
+	buildPlaybackInfoRequest,
+	canNegotiate,
+	negotiatePlayback,
+	type NegotiatePlaybackOptions,
+	type PlaybackInfoRequestBody
+} from './negotiation.js';

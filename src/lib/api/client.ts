@@ -17,6 +17,7 @@ import type {
 	BaseItemKind,
 	ItemSortBy,
 	PlaybackInfoResponse,
+	PlaybackInfoDto,
 	PublicSystemInfo,
 	QueryFilters,
 	QueryFiltersLegacy,
@@ -254,6 +255,20 @@ export interface JellyfinApiClient {
 		params?: Omit<MediaInfoApiGetPlaybackInfoRequest, 'itemId'>,
 		options?: ApiRequestOptions
 	): Promise<PlaybackInfoResponse>;
+	/**
+	 * `POST /Items/{id}/PlaybackInfo` — négociation de lecture avec `DeviceProfile`
+	 * dans le corps, comme `jellyfin-web@6d967b1` (`getPostedPlaybackInfo`).
+	 */
+	getPostedPlaybackInfo(
+		itemId: string,
+		playbackInfo: PlaybackInfoDto,
+		options?: ApiRequestOptions
+	): Promise<PlaybackInfoResponse>;
+	/**
+	 * `GET /Playback/BitrateTest?size=…` — octets de mesure du débit réseau,
+	 * utilisés par la détection de bande passante de la référence.
+	 */
+	getBitrateTestBytes(size: number, options?: ApiRequestOptions): Promise<ArrayBuffer>;
 	/** `GET /Items/{id}/Similar` — médias similaires (12 par défaut côté appelant). */
 	getSimilarItems(
 		itemId: string,
@@ -808,6 +823,41 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 					path: `/Items/${encodeSegment(itemId)}/PlaybackInfo`,
 					query: params,
 					send: (signal) => getMediaInfoApi(api).getPlaybackInfo({ itemId, ...params }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getPostedPlaybackInfo(itemId, playbackInfo, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: `/Items/${encodeSegment(itemId)}/PlaybackInfo`,
+					query: playbackInfo,
+					send: (signal) =>
+						getMediaInfoApi(api).getPostedPlaybackInfo(
+							{ itemId, playbackInfoDto: playbackInfo },
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+		},
+
+		getBitrateTestBytes(size, requestOptions) {
+			return run<ArrayBuffer>(
+				{
+					method: 'GET',
+					path: '/Playback/BitrateTest',
+					query: { size },
+					send: (signal) =>
+						getMediaInfoApi(api).getBitrateTestBytes(
+							{ size },
+							{
+								signal,
+								responseType: 'arraybuffer'
+							}
+						) as unknown as Promise<AxiosResponse<ArrayBuffer>>
 				},
 				requestOptions
 			);

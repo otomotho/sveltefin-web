@@ -321,13 +321,6 @@ export class SyncPlayMachine {
 		this.#skipToSyncMs = options.skipToSyncMs ?? SYNC_PLAY_SKIP_TO_SYNC_MS;
 		this.#cooldownMs = options.cooldownMs ?? SYNC_PLAY_SYNC_COOLDOWN_MS;
 		this.#autoPing = options.autoPing ?? true;
-
-		this.#unsubscribe = this.#transport.subscribe({
-			onCommand: (command) => this.handleCommand(command),
-			onGroupUpdate: (update) => this.handleGroupUpdate(update),
-			onConnectionChange: (connected) => this.noteConnection(connected),
-			onError: (error) => this.#setError(error)
-		});
 	}
 
 	get state(): SyncPlayState {
@@ -414,12 +407,14 @@ export class SyncPlayMachine {
 	}
 
 	async createGroup(groupName: string): Promise<SyncPlayGroupInfo> {
+		this.#subscribe();
 		const group = await this.#transport.createGroup(groupName);
 		this.#enterGroup(group);
 		return group;
 	}
 
 	async joinGroup(groupId: string): Promise<SyncPlayGroupInfo> {
+		this.#subscribe();
 		const group = await this.#transport.joinGroup(groupId);
 		this.#enterGroup(group);
 		return group;
@@ -700,6 +695,18 @@ export class SyncPlayMachine {
 		this.#listeners.clear();
 	}
 
+	/** Ouvre le WebSocket SyncPlay au premier engagement seulement : un simple
+	 * écran de lecture sans groupe n'ouvre pas de socket (aucun bruit console). */
+	#subscribe(): void {
+		if (this.#unsubscribe) return;
+		this.#unsubscribe = this.#transport.subscribe({
+			onCommand: (command) => this.handleCommand(command),
+			onGroupUpdate: (update) => this.handleGroupUpdate(update),
+			onConnectionChange: (connected) => this.noteConnection(connected),
+			onError: (error) => this.#setError(error)
+		});
+	}
+
 	#canEmit(): boolean {
 		return this.#group !== null && this.#state === 'ready';
 	}
@@ -744,6 +751,8 @@ export class SyncPlayMachine {
 
 	#clearGroup(): void {
 		this.stopClock();
+		this.#unsubscribe?.();
+		this.#unsubscribe = null;
 		if (this.#commandHandle !== null) {
 			this.#scheduler.clearTimeout(this.#commandHandle);
 			this.#commandHandle = null;

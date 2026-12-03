@@ -83,7 +83,9 @@ test('scroll infini : 2 pages, aucun doublon, arrêt en fin de liste', async ({ 
 
 	await expect(page.getByTestId('media-grid-sentinel')).toHaveCount(0);
 	await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-	await page.waitForTimeout(400);
+	// État observable, pas un délai : le réseau doit être au repos (aucune
+	// requête /Items tardive) avant de figer la liste des pages demandées.
+	await page.waitForLoadState('networkidle');
 	await expect(page.getByTestId('media-grid-item')).toHaveCount(120);
 	expect(starts).toEqual(['0', '100']);
 });

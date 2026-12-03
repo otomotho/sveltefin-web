@@ -62,6 +62,9 @@ test('OSD : visible puis masqué après 3 000 ms, réapparaît au mouvement', as
 	await expect(osd).toHaveAttribute('data-visible', 'true');
 
 	// Délai de la référence : `setTimeout(hideOsd, 3e3)` (video/index.js:297).
+	// Plafond volontaire de 4 s (< 5 s) : il borne ce minuteur de 3 s lui-même,
+	// pour qu'un OSD qui ne se masque jamais échoue vite au lieu d'attendre le
+	// timeout global du harnais.
 	await expect(osd).toHaveAttribute('data-visible', 'false', { timeout: 4000 });
 
 	await revealOsd(page);

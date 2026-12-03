@@ -119,11 +119,24 @@ export async function mockHomeRoutes(page: Page, origin: string = ORIGIN): Promi
  * sert les sections de l'accueil depuis les fixtures.
  */
 export async function signInWithFixture(page: Page, origin: string = ORIGIN): Promise<void> {
+	await signInAs(page, ADMIN_USER, origin);
+}
+
+/** Session standard (non admin) : utilisée par la garde du dashboard. */
+export async function signInAsStandardUser(page: Page, origin: string = ORIGIN): Promise<void> {
+	await signInAs(page, userResponse, origin);
+}
+
+async function signInAs(
+	page: Page,
+	user: typeof userResponse,
+	origin: string = ORIGIN
+): Promise<void> {
 	await page.route(`${origin}/Users/Me**`, (route) =>
 		route.fulfill({
 			status: 200,
 			contentType: 'application/json',
-			body: JSON.stringify(ADMIN_USER)
+			body: JSON.stringify(user)
 		})
 	);
 	await mockHomeRoutes(page, origin);

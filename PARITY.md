@@ -191,7 +191,7 @@
 | `getSystemInfo` | method | 1 fichier | #10 | non couvert | `src/components/playbackSettings/playbackSettings.js` |
 | `getUrl` | method | 10 fichiers | #10 | non couvert | `src/apps/wizard/controllers/finish/index.js` |
 | `getUser` | method | 5 fichiers | #10 | couvert | `src/components/displaySettings/displaySettings.js` |
-| `getUserImageUrl` | method | 1 fichier | #45 | non couvert | `src/lib/jellyfin-apiclient/connectionManager.js` |
+| `getUserImageUrl` | method | 1 fichier | #45 | couvert | `src/lib/jellyfin-apiclient/connectionManager.js` |
 | `handleMessageReceived` | method | 1 fichier | #10 | non couvert | `src/lib/jellyfin-apiclient/connectionManager.js` |
 | `joinSyncPlayGroup` | method | 1 fichier | #41 | couvert | `src/plugins/syncPlay/ui/groupSelectionMenu.js` |
 | `leaveSyncPlayGroup` | method | 1 fichier | #41 | couvert | `src/plugins/syncPlay/ui/groupSelectionMenu.js` |

@@ -77,19 +77,38 @@ test('scroll infini : 3 pages, aucun doublon, arrêt en fin de liste', async ({ 
 		starts.push(url.searchParams.get('startIndex') ?? '');
 	});
 
+	// Le navigateur ancre le scroll sur la sentinelle quand des cartes sont
+	// ajoutées : elle peut rester intersectée, ou le devenir pendant que
+	// `loadMore` est en vol (l'événement est alors perdu). Repasser par le haut
+	// force la transition non-intersectée → intersectée que l'observer guette ;
+	// le double rAF laisse le premier état être livré.
+	const scrollToEnd = async (): Promise<void> => {
+		await page.evaluate(() => window.scrollTo(0, 0));
+		await page.evaluate(
+			() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+		);
+		await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+	};
+
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.goto('/web/#/movies');
 	await expect(page.getByTestId('media-grid-item')).toHaveCount(100);
+	// `aria-busy` est posé tant que la page suivante est en vol : scroller avant
+	// qu'il retombe peut perdre l'appel de `loadMore`.
+	await expect(page.getByTestId('media-grid')).not.toHaveAttribute('aria-busy', 'true');
 
-	await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+	await scrollToEnd();
 	await expect(page.getByTestId('media-grid-item')).toHaveCount(200);
+	await expect(page.getByTestId('media-grid')).not.toHaveAttribute('aria-busy', 'true');
 
-	await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+	await scrollToEnd();
 	await expect(page.getByTestId('media-grid-item')).toHaveCount(250);
 
 	await expect(page.getByTestId('media-grid-sentinel')).toHaveCount(0);
-	await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-	await page.waitForTimeout(400);
+	await scrollToEnd();
+	// État observable, pas un délai : le réseau doit être au repos (aucune
+	// requête /Items tardive) avant de figer la liste des pages demandées.
+	await page.waitForLoadState('networkidle');
 	await expect(page.getByTestId('media-grid-item')).toHaveCount(250);
 	expect(starts).toEqual(['0', '100', '200']);
 });

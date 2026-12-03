@@ -346,8 +346,10 @@ describe('file de lecture — aléatoire sans oubli', () => {
 		const second = queue.next()?.itemId;
 		const third = queue.next()?.itemId;
 
-		expect(queue.previous()?.itemId).toBe(second);
-		expect(queue.previous()?.itemId).toBe(first);
+		expect(second).toBeDefined();
+		expect(queue.previous()?.itemId).toBe(second as string);
+		expect(first).not.toBeNull();
+		expect(queue.previous()?.itemId).toBe(first as string);
 		expect(queue.previous()).toBeNull();
 		expect(third).not.toBeUndefined();
 	});
@@ -362,17 +364,19 @@ describe('file de lecture — aléatoire sans oubli', () => {
 		queue.setShuffle(false);
 
 		expect(queue.items.map((entry) => entry.itemId)).toEqual(ids(5));
-		expect(queue.items[queue.index]?.itemId).toBe(current);
+		expect(current).not.toBeNull();
+		expect(queue.items[queue.index]?.itemId).toBe(current as string);
 	});
 
 	it('une piste ajoutée en cours de cycle est jouée exactement une fois', () => {
 		const queue = queueOf(4, { seed: 11 });
 		queue.setShuffle(true);
 
+		const first = queue.currentItemId ?? '';
 		queue.next();
 		queue.enqueue(['nouvelle']);
 
-		const seen = new Set<string>([queue.currentItemId ?? '']);
+		const seen = new Set<string>([first, queue.currentItemId ?? '']);
 		let next = queue.next();
 		while (next) {
 			seen.add(next.itemId);

@@ -1,16 +1,21 @@
 import { describe, expect, it } from 'bun:test';
 
-import type { BaseItemDto, PlaybackStartInfo, PlaybackStopInfo } from '#lib/api/index.js';
+import type {
+	BaseItemDto,
+	PlaybackProgressReport,
+	PlaybackStartInfo,
+	PlaybackStopInfo
+} from '#lib/api/index.js';
 import {
 	AudioPlayer,
-	PlaybackReporter,
 	type AudioPlayerOptions,
 	type AudioStatus
 } from '#lib/playback/audio-player.js';
+import { PlaybackReporter } from '#lib/playback/reporting.js';
 import {
 	PlaybackQueue
 } from '#lib/playback/playback-queue.svelte.js';
-import type { PlaybackProgressReport, PlaybackReporterClient, ProgressScheduler } from '#lib/playback/reporting.js';
+import type { PlaybackReporterClient, ProgressScheduler } from '#lib/playback/reporting.js';
 
 /** Élément `<audio>` factice : le temps et les erreurs sont pilotés par le test. */
 class FakeAudio extends EventTarget {
@@ -354,7 +359,7 @@ describe('lecteur audio — reporting #36', () => {
 					client,
 					itemId,
 					mediaSourceId: itemId,
-					runTimeTicks: queueItem?.item?.RunTimeTicks ?? null,
+					runTimeTicks: queueItem?.RunTimeTicks ?? null,
 					scheduler,
 					playMethod: 'Transcode'
 				})
@@ -386,7 +391,7 @@ describe('lecteur audio — reporting #36', () => {
 					client,
 					itemId,
 					mediaSourceId: itemId,
-					runTimeTicks: queueItem?.item?.RunTimeTicks ?? null,
+					runTimeTicks: queueItem?.RunTimeTicks ?? null,
 					scheduler,
 					playMethod: 'Transcode'
 				})

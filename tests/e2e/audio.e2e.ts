@@ -68,7 +68,7 @@ test('le build de production ne rend ni déclencheur ni état audio', async ({ p
 	const origin = 'http://127.0.0.1:4173';
 	await signInWithFixture(page, origin);
 
-	await page.goto(`/web/#/details?id=${AUDIO_ALBUM_ID}&audio=1`);
+	await page.goto(`${origin}/web/#/details?id=${AUDIO_ALBUM_ID}&audio=1`);
 
 	await expect(page.getByTestId('details-page')).toBeVisible();
 	await expect(page.getByTestId('audio-dev-play-album')).toHaveCount(0);

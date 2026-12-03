@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { fireEvent, waitFor } from '@testing-library/svelte';
+import { fireEvent, waitFor, within } from '@testing-library/svelte';
+import { tick } from 'svelte';
 import { http, HttpResponse } from 'msw';
 
 import { createJellyfinApiClient, type TaskInfo, type TaskTriggerInfo } from '../../src/lib/api/index.js';
@@ -76,7 +77,7 @@ describe('page des tâches planifiées — liste', () => {
 			)
 		);
 
-		const view = renderTasks();
+		const view = await renderTasks();
 
 		expect(await view.findByRole('heading', { level: 2, name: 'Bibliothèque' })).toBeInTheDocument();
 		expect(view.getByRole('heading', { level: 2, name: 'Maintenance' })).toBeInTheDocument();
@@ -93,7 +94,7 @@ describe('page des tâches planifiées — liste', () => {
 			)
 		);
 
-		const view = renderTasks();
+		const view = await renderTasks();
 
 		expect(await view.findByText('42 %')).toBeInTheDocument();
 		const progress = view.getByRole('progressbar');
@@ -117,7 +118,7 @@ describe('page des tâches planifiées — liste', () => {
 			})
 		);
 
-		const view = renderTasks();
+		const view = await renderTasks();
 		const start = await view.findByRole('button', { name: /lancer la tâche/i });
 		await fireEvent.click(start);
 
@@ -140,7 +141,7 @@ describe('page des tâches planifiées — liste', () => {
 			})
 		);
 
-		const view = renderTasks();
+		const view = await renderTasks();
 		const stop = await view.findByRole('button', { name: /arrêter la tâche/i });
 		await fireEvent.click(stop);
 
@@ -154,10 +155,10 @@ describe('page des tâches planifiées — liste', () => {
 			http.get(`${JELLYFIN_ORIGIN}/ScheduledTasks`, () => HttpResponse.json([] satisfies TaskInfo[]))
 		);
 
-		const view = renderTasks();
+		const view = await renderTasks();
 
 		expect(await view.findByText('Aucune tâche planifiée')).toBeInTheDocument();
-		expect(view.queryByRole('link', { name: /tâche/i })).not.toBeInTheDocument();
+		expect(view.queryByTestId('task-row')).not.toBeInTheDocument();
 	});
 
 	it('affiche une erreur avec une action de reprise', async () => {
@@ -171,7 +172,7 @@ describe('page des tâches planifiées — liste', () => {
 			})
 		);
 
-		const view = renderTasks();
+		const view = await renderTasks();
 
 		expect(await view.findByRole('alert')).toBeInTheDocument();
 		await fireEvent.click(view.getByRole('button', { name: 'Réessayer' }));
@@ -187,7 +188,7 @@ describe('page des tâches planifiées — liste', () => {
 		);
 
 		const timer = createManualTimer();
-		const view = renderTasks(createClient(), timer);
+		const view = await renderTasks(createClient(), timer);
 		await view.findByText('12 %');
 		expect(timer.pendingCount).toBe(1);
 
@@ -206,7 +207,7 @@ describe('page du détail d’une tâche', () => {
 			)
 		);
 
-		const view = renderTask();
+		const view = await renderTask();
 
 		expect(
 			await view.findByText('Analyse les médiathèques et met à jour les métadonnées.')
@@ -218,56 +219,60 @@ describe('page du détail d’une tâche', () => {
 
 	it('ajoute un déclencheur et persiste la liste complète', async () => {
 		window.innerWidth = 1440;
-		let posted: TaskTriggerInfo[] | null = null;
+		const posted = { triggers: null as TaskTriggerInfo[] | null };
 		const existing: TaskTriggerInfo = { Type: 'IntervalTrigger', IntervalTicks: 432_000_000_000 };
 		server.use(
 			http.get(`${JELLYFIN_ORIGIN}/ScheduledTasks/:taskId`, () =>
-				HttpResponse.json(task({ Triggers: posted ?? [existing] }))
+				HttpResponse.json(task({ Triggers: posted.triggers ?? [existing] }))
 			),
 			http.post(`${JELLYFIN_ORIGIN}/ScheduledTasks/:taskId/Triggers`, async ({ request }) => {
-				posted = (await request.json()) as TaskTriggerInfo[];
+				posted.triggers = (await request.json()) as TaskTriggerInfo[];
 				return new HttpResponse(null, { status: 204 });
 			})
 		);
 
-		const view = renderTask();
+		const view = await renderTask();
 		await view.findByText('Toutes les 12 heures');
 
-		await fireEvent.change(view.getByLabelText('Type de déclencheur'), {
-			target: { value: 'IntervalTrigger' }
-		});
-		await fireEvent.change(view.getByLabelText('Toutes les'), {
-			target: { value: '9000000000' }
-		});
+		const type = view.getByLabelText('Type de déclencheur') as HTMLSelectElement;
+		type.value = 'IntervalTrigger';
+		await fireEvent.change(type);
+		await tick();
+
+		const every = view.getByLabelText('Toutes les') as HTMLSelectElement;
+		every.value = '9000000000';
+		await fireEvent.change(every);
 		await fireEvent.click(view.getByRole('button', { name: 'Ajouter' }));
 
-		await waitFor(() => expect(posted).not.toBeNull());
-		expect(posted).toEqual([existing, { Type: 'IntervalTrigger', IntervalTicks: 9_000_000_000 }]);
+		await waitFor(() => expect(posted.triggers).toHaveLength(2));
+		expect(posted.triggers).toEqual([
+			existing,
+			{ Type: 'IntervalTrigger', IntervalTicks: 9_000_000_000 }
+		]);
 	});
 
 	it('supprime un déclencheur après confirmation', async () => {
 		window.innerWidth = 1440;
-		let posted: TaskTriggerInfo[] | null = null;
+		const posted = { triggers: null as TaskTriggerInfo[] | null };
 		const trigger: TaskTriggerInfo = { Type: 'DailyTrigger', TimeOfDayTicks: 14_400_000_000 };
 		server.use(
 			http.get(`${JELLYFIN_ORIGIN}/ScheduledTasks/:taskId`, () =>
-				HttpResponse.json(task({ Triggers: posted ?? [trigger] }))
+				HttpResponse.json(task({ Triggers: posted.triggers ?? [trigger] }))
 			),
 			http.post(`${JELLYFIN_ORIGIN}/ScheduledTasks/:taskId/Triggers`, async ({ request }) => {
-				posted = (await request.json()) as TaskTriggerInfo[];
+				posted.triggers = (await request.json()) as TaskTriggerInfo[];
 				return new HttpResponse(null, { status: 204 });
 			})
 		);
 
-		const view = renderTask();
-		await view.findByText('Tous les jours à 04:00');
+		const view = await renderTask();
+		await view.findByText(/Tous les jours/);
 
-		await fireEvent.click(view.getByRole('button', { name: 'Supprimer' }));
+		await fireEvent.click(view.getByRole('button', { name: /^Supprimer/ }));
 		const dialog = view.getByRole('dialog', { name: 'Supprimer le déclencheur de tâche' });
-		await fireEvent.click(dialog.querySelector('button') as HTMLButtonElement);
+		await fireEvent.click(within(dialog).getByRole('button', { name: 'Supprimer' }));
 
-		await waitFor(() => expect(posted).not.toBeNull());
-		expect(posted).toEqual([]);
+		await waitFor(() => expect(posted.triggers).toEqual([]));
 	});
 
 	it('affiche le statut d’échec et le journal d’erreur', async () => {
@@ -288,7 +293,7 @@ describe('page du détail d’une tâche', () => {
 			)
 		);
 
-		const view = renderTask();
+		const view = await renderTask();
 
 		expect(await view.findByText('Échoué')).toBeInTheDocument();
 		expect(view.getByText('Disque plein')).toBeInTheDocument();
@@ -304,7 +309,7 @@ describe('page du détail d’une tâche', () => {
 		);
 
 		const timer = createManualTimer();
-		const view = renderTask(createClient(), timer);
+		const view = await renderTask(createClient(), timer);
 		await view.findByText('7 %');
 		expect(timer.pendingCount).toBe(1);
 

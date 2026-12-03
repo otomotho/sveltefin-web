@@ -38,6 +38,8 @@ import type {
 	ServerConfiguration,
 	StartupConfigurationDto,
 	StartupUserDto,
+	TaskInfo,
+	TaskTriggerInfo,
 	UserDto,
 	UserItemDataDto,
 	UtcTimeResponse,
@@ -92,6 +94,7 @@ import {
 	getStartupApi,
 	getLocalizationApi,
 	getLibraryStructureApi,
+	getScheduledTaskApi,
 	getSyncPlayApi
 } from '@jellyfin/sdk/lib/utils/api/index.js';
 import { OutboundWebSocketMessageType } from '@jellyfin/sdk/lib/websocket/index.js';
@@ -183,6 +186,26 @@ export interface JellyfinApiClient {
 	 * sélecteur d'utilisateur de l'autorisation QuickConnect.
 	 */
 	getUsers(options?: ApiRequestOptions): Promise<UserDto[]>;
+	/**
+	 * `GET /ScheduledTasks?isHidden=false` — tâches planifiées visibles du serveur.
+	 * Même filtre que la liste de la référence (`useLiveTasks({ isHidden: false })`).
+	 */
+	getScheduledTasks(options?: ApiRequestOptions): Promise<TaskInfo[]>;
+	/** `GET /ScheduledTasks/{id}` — détail d'une tâche planifiée. */
+	getScheduledTask(taskId: string, options?: ApiRequestOptions): Promise<TaskInfo>;
+	/** `POST /ScheduledTasks/Running/{id}` — démarre la tâche. */
+	startScheduledTask(taskId: string, options?: ApiRequestOptions): Promise<void>;
+	/** `DELETE /ScheduledTasks/Running/{id}` — arrête la tâche. */
+	stopScheduledTask(taskId: string, options?: ApiRequestOptions): Promise<void>;
+	/**
+	 * `POST /ScheduledTasks/{id}/Triggers` — remplace la liste complète des
+	 * déclencheurs. Le serveur reçoit le tableau nu, pas une enveloppe.
+	 */
+	updateScheduledTaskTriggers(
+		taskId: string,
+		triggers: readonly TaskTriggerInfo[],
+		options?: ApiRequestOptions
+	): Promise<void>;
 	getItems(
 		params?: LibraryApiGetItemsRequest,
 		options?: ApiRequestOptions
@@ -767,6 +790,67 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 					method: 'GET',
 					path: '/Users',
 					send: (signal) => getUserApi(api).getUsers({}, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getScheduledTasks(requestOptions) {
+			const params = { isHidden: false };
+
+			return run(
+				{
+					method: 'GET',
+					path: '/ScheduledTasks',
+					query: params,
+					send: (signal) => getScheduledTaskApi(api).getTasks(params, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getScheduledTask(taskId, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: `/ScheduledTasks/${encodeSegment(taskId)}`,
+					send: (signal) => getScheduledTaskApi(api).getTask({ taskId }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		startScheduledTask(taskId, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: `/ScheduledTasks/Running/${encodeSegment(taskId)}`,
+					send: (signal) => getScheduledTaskApi(api).startTask({ taskId }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		stopScheduledTask(taskId, requestOptions) {
+			return run(
+				{
+					method: 'DELETE',
+					path: `/ScheduledTasks/Running/${encodeSegment(taskId)}`,
+					send: (signal) => getScheduledTaskApi(api).stopTask({ taskId }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		updateScheduledTaskTriggers(taskId, triggers, requestOptions) {
+			const taskTriggerInfo = [...triggers];
+
+			return run(
+				{
+					method: 'POST',
+					path: `/ScheduledTasks/${encodeSegment(taskId)}/Triggers`,
+					send: (signal) =>
+						getScheduledTaskApi(api).updateTask({ taskId, taskTriggerInfo }, { signal })
 				},
 				requestOptions
 			);

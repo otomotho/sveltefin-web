@@ -88,6 +88,9 @@ export type {
 	StartupUserDto,
 	SubtitleDeliveryMethod,
 	SubtitleProfile,
+	TaskInfo,
+	TaskResult,
+	TaskTriggerInfo,
 	TranscodingProfile,
 	/** Planche de vignettes trickplay de l'OSD (#37), exposée en additif. */
 	TrickplayInfoDto,
@@ -99,6 +102,12 @@ export type {
 	XbmcMetadataOptions
 } from '@jellyfin/sdk/lib/generated-client/models';
 export { CollectionTypeOptions, ImageResolution } from '@jellyfin/sdk/lib/generated-client/models';
+export {
+	DayOfWeek,
+	TaskCompletionStatus,
+	TaskState,
+	TaskTriggerInfoType
+} from '@jellyfin/sdk/lib/generated-client/models';
 export type {
 	LibraryApiGetItemRequest,
 	LibraryApiGetItemsRequest,

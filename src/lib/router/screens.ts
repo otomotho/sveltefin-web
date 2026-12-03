@@ -8,14 +8,16 @@
 // le routeur rend alors `RoutePlaceholder`. `scripts/generate-routes.mjs --check` échoue
 // si une route du manifeste n'est ni enregistrée ni déclarée en placeholder.
 //
-// Les routes auxiliaires (`dashboard`, `metadata`, `configurationpage`) ne sont pas des
-// écrans : elles restent hors du registre et rendent `RoutePlaceholder` par défaut.
+// Les routes auxiliaires (`metadata`, `configurationpage`) ne sont pas des écrans :
+// elles restent hors du registre et rendent `RoutePlaceholder` par défaut. Exception :
+// l'index `dashboard` est enregistré (#54) car c'est une vraie page conteneur ; le
+// générateur accepte un identifiant auxiliaire dans le registre sans l'exiger.
 import type { Component } from 'svelte';
 
 import type { MediaGridRouteId } from '#lib/media-grid/routes.js';
 
 import type { MatchedResolution } from './match.js';
-import type { ScreenRouteId } from './routes.js';
+import type { RouteId, ScreenRouteId } from './routes.js';
 
 /**
  * Module Svelte chargé à la demande : la forme d'un `import()` de composant.
@@ -46,6 +48,11 @@ export interface ScreenEntry {
 export function renderScreen(module: ScreenModule): Component<Record<string, unknown>> {
 	return module.default as unknown as Component<Record<string, unknown>>;
 }
+
+const dashboardPage: ScreenEntry = {
+	load: () => import('#lib/dashboard/DashboardPage.svelte'),
+	props: ({ resolution }) => ({ resolution })
+};
 
 /*
  * Écrans livrés. Chaque entrée est vérifiée par `satisfies` : une faute de frappe dans
@@ -130,8 +137,40 @@ export const SCREEN_REGISTRY = {
 	'wizard-library': { load: () => import('#lib/wizard/LibraryPage.svelte') },
 	'wizard-settings': { load: () => import('#lib/wizard/SettingsPage.svelte') },
 	'wizard-remoteaccess': { load: () => import('#lib/wizard/RemoteAccessPage.svelte') },
-	'wizard-finish': { load: () => import('#lib/wizard/FinishPage.svelte') }
-} as const satisfies Partial<Record<ScreenRouteId, ScreenEntry>>;
+	'wizard-finish': { load: () => import('#lib/wizard/FinishPage.svelte') },
+	// Cadre admin (#54) : toutes les routes du dashboard partagent la page conteneur
+	// tant que les écrans métier ne sont pas livrés (issues M6 suivantes).
+	dashboard: dashboardPage,
+	'dashboard-activity': dashboardPage,
+	'dashboard-backups': dashboardPage,
+	'dashboard-branding': dashboardPage,
+	'dashboard-devices': dashboardPage,
+	'dashboard-settings': dashboardPage,
+	'dashboard-keys': dashboardPage,
+	'dashboard-libraries': dashboardPage,
+	'dashboard-libraries-display': dashboardPage,
+	'dashboard-libraries-metadata': dashboardPage,
+	'dashboard-libraries-nfo': dashboardPage,
+	'dashboard-livetv': dashboardPage,
+	'dashboard-livetv-recordings': dashboardPage,
+	'dashboard-logs': dashboardPage,
+	'dashboard-logs-file': dashboardPage,
+	'dashboard-networking': dashboardPage,
+	'dashboard-playback-resume': dashboardPage,
+	'dashboard-playback-streaming': dashboardPage,
+	'dashboard-playback-transcoding': dashboardPage,
+	'dashboard-playback-trickplay': dashboardPage,
+	'dashboard-plugins': dashboardPage,
+	'dashboard-plugins-plugin': dashboardPage,
+	'dashboard-plugins-repositories': dashboardPage,
+	'dashboard-tasks': dashboardPage,
+	'dashboard-tasks-task': dashboardPage,
+	'dashboard-users': dashboardPage,
+	'dashboard-users-add': dashboardPage,
+	'dashboard-users-tab': dashboardPage,
+	'dashboard-livetv-guide': dashboardPage,
+	'dashboard-livetv-tuner': dashboardPage
+} as const satisfies Partial<Record<RouteId, ScreenEntry>>;
 
 /*
  * Routes d'écran pas encore livrées : `RoutePlaceholder`, avec le titre et la query
@@ -149,36 +188,7 @@ export const SCREEN_PLACEHOLDERS = [
 	'mypreferenceshome',
 	'mypreferencesplayback',
 	'mypreferencessubtitles',
-	'queue',
-	'dashboard-activity',
-	'dashboard-backups',
-	'dashboard-branding',
-	'dashboard-devices',
-	'dashboard-settings',
-	'dashboard-keys',
-	'dashboard-libraries',
-	'dashboard-libraries-display',
-	'dashboard-libraries-metadata',
-	'dashboard-libraries-nfo',
-	'dashboard-livetv',
-	'dashboard-livetv-recordings',
-	'dashboard-logs',
-	'dashboard-logs-file',
-	'dashboard-networking',
-	'dashboard-playback-resume',
-	'dashboard-playback-streaming',
-	'dashboard-playback-transcoding',
-	'dashboard-playback-trickplay',
-	'dashboard-plugins',
-	'dashboard-plugins-plugin',
-	'dashboard-plugins-repositories',
-	'dashboard-tasks',
-	'dashboard-tasks-task',
-	'dashboard-users',
-	'dashboard-users-add',
-	'dashboard-users-tab',
-	'dashboard-livetv-guide',
-	'dashboard-livetv-tuner'
+	'queue'
 ] as const satisfies readonly ScreenRouteId[];
 
 /**

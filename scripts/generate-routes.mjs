@@ -135,8 +135,11 @@ function loadScreenCoverage() {
 function checkScreenCoverage(manifest) {
 	const { registry, placeholders } = loadScreenCoverage();
 	const screenIds = new Set(manifest.screens.map((route) => route.id));
+	const auxiliaryIds = new Set(manifest.auxiliary.map((route) => route.id));
 
-	const unknown = [...registry, ...placeholders].filter((id) => !screenIds.has(id));
+	const unknown = [...registry, ...placeholders].filter(
+		(id) => !screenIds.has(id) && !auxiliaryIds.has(id)
+	);
 	if (unknown.length > 0) {
 		failScreens(`identifiants absents du manifeste : ${unknown.join(', ')}`);
 	}

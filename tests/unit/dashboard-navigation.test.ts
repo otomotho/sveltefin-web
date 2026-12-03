@@ -9,11 +9,21 @@ import {
 	isDashboardNavGroupActive,
 	isDashboardNavLinkActive,
 	isDashboardPath,
-	isNavigationGroup
+	isNavigationGroup,
+	type DashboardNavGroup,
+	type DashboardNavLink
 } from '#lib/dashboard/navigation.js';
 import { getScreenEntry } from '#lib/router/screens.js';
 import { resolveLocation } from '#lib/router/match.js';
 import { AUXILIARY_ROUTES, SCREEN_ROUTES } from '#lib/router/routes.js';
+
+function navLink(path: string, prefix = false): DashboardNavLink {
+	return { id: path, labelKey: 'TabDashboard', href: `#/${path}`, path, prefix };
+}
+
+function navGroup(path: string, children: DashboardNavLink[]): DashboardNavGroup {
+	return { id: path, labelKey: 'TabDashboard', href: `#/${path}`, path, children };
+}
 
 function matched(hash: string) {
 	const resolution = resolveLocation(hash);
@@ -52,16 +62,13 @@ describe('navigation admin — sections du tiroir', () => {
 describe('navigation admin — section active', () => {
 	it('marque la sous-page active sans activer ses voisines', () => {
 		const resolution = matched('#/dashboard/libraries/display');
-		const libraries = dashboardRouteMeta(resolution.route.id).tabs;
-		const group = {
-			path: 'dashboard/libraries',
-			children: [
-				{ path: 'dashboard/libraries', prefix: false },
-				{ path: 'dashboard/libraries/display', prefix: false },
-				{ path: 'dashboard/libraries/metadata', prefix: false },
-				{ path: 'dashboard/libraries/nfo', prefix: false }
-			]
-		};
+		const libraries = dashboardRouteMeta(resolution.route.id)?.tabs;
+		const group = navGroup('dashboard/libraries', [
+			navLink('dashboard/libraries'),
+			navLink('dashboard/libraries/display'),
+			navLink('dashboard/libraries/metadata'),
+			navLink('dashboard/libraries/nfo')
+		]);
 
 		expect(isDashboardNavLinkActive(group.children[1], resolution.path)).toBe(true);
 		expect(isDashboardNavLinkActive(group.children[0], resolution.path)).toBe(false);
@@ -71,20 +78,16 @@ describe('navigation admin — section active', () => {
 
 	it('marque l’entrée Utilisateurs active sur une sous-page paramétrée', () => {
 		const resolution = matched('#/dashboard/users/user-1/display');
-		const users = {
-			path: 'dashboard/users',
-			prefix: true
-		};
+		const users = navLink('dashboard/users', true);
 
 		expect(isDashboardNavLinkActive(users, resolution.path)).toBe(true);
 		expect(isDashboardNavLinkActive(users, 'dashboard/users-add')).toBe(false);
 	});
 
 	it('n’active aucune entrée de groupe hors de son préfixe', () => {
-		const group = {
-			path: 'dashboard/playback',
-			children: [{ path: 'dashboard/playback/transcoding', prefix: false }]
-		};
+		const group = navGroup('dashboard/playback', [
+			navLink('dashboard/playback/transcoding')
+		]);
 
 		expect(isDashboardNavGroupActive(group, 'dashboard/networking')).toBe(false);
 		expect(isDashboardNavLinkActive(group.children[0], 'dashboard/networking')).toBe(false);
@@ -154,8 +157,8 @@ describe('navigation admin — sous-navigation par page', () => {
 
 	it('reconnaît les groupes de navigation', () => {
 		const tabs = dashboardTabs(matched('#/dashboard/libraries'));
-		expect(isNavigationGroup({ path: 'x', children: tabs })).toBe(true);
-		expect(isNavigationGroup({ path: 'x' })).toBe(false);
+		expect(isNavigationGroup(navGroup('x', [...tabs]))).toBe(true);
+		expect(isNavigationGroup(navLink('x'))).toBe(false);
 	});
 });
 

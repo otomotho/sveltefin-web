@@ -15,7 +15,7 @@ import {
 	userResponse
 } from '../fixtures/api';
 
-const ORIGIN = 'http://127.0.0.1:4173';
+const ORIGIN = process.env.E2E_ORIGIN ?? 'http://127.0.0.1:4173';
 
 // Administrateur : les routes dashboard du routeur sont gardées `admin`.
 const ADMIN_USER = {
@@ -127,11 +127,7 @@ export async function signInAsStandardUser(page: Page, origin: string = ORIGIN):
 	await signInAs(page, userResponse, origin);
 }
 
-async function signInAs(
-	page: Page,
-	user: typeof userResponse,
-	origin: string = ORIGIN
-): Promise<void> {
+async function signInAs(page: Page, user: unknown, origin: string = ORIGIN): Promise<void> {
 	await page.route(`${origin}/Users/Me**`, (route) =>
 		route.fulfill({
 			status: 200,

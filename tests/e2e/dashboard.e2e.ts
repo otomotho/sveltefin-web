@@ -113,14 +113,18 @@ test.describe('dashboard administrateur', () => {
 				await page
 					.getByRole('button', { name: /ouvrir la navigation d’administration/i })
 					.click();
-				await expect(
-					page.getByRole('dialog', { name: /navigation de l’administration/i })
-				).toBeVisible();
+				const dialog = page.getByRole('dialog', {
+					name: /navigation de l’administration/i
+				});
+				await expect(dialog).toBeVisible();
+				// Laisse l'animation d'ouverture se terminer : une capture en plein
+				// translateX(-100%) montrerait le tiroir à moitié hors écran.
+				await page.waitForTimeout(250);
 				await page.screenshot({
 					path: join(SCREENSHOTS, `${viewport.name}-navigation.png`),
 					fullPage: true
 				});
-				await page
+				await dialog
 					.getByRole('button', { name: /fermer la navigation d’administration/i })
 					.click();
 			}

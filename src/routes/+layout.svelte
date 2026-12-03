@@ -5,6 +5,7 @@
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 	import AppShell from '#lib/layout/AppShell.svelte';
 	import ConnectionRequired from '#lib/layout/ConnectionRequired.svelte';
+	import { DASHBOARD_REDIRECT, isDashboardResolution } from '#lib/dashboard/guard.js';
 	import { getInputService } from '#lib/input/index.js';
 	import AudioEngine from '#lib/playback/AudioEngine.svelte';
 	import Screensaver from '#lib/playback/Screensaver.svelte';
@@ -35,6 +36,7 @@
 
 	let hash = $state(typeof window === 'undefined' ? '' : window.location.hash);
 	const access = $derived(guardAccessForHash(hash));
+	const dashboardRoute = $derived(isDashboardResolution(resolveLocation(hash)));
 
 	onMount(() => {
 		// Canonicalise avant la garde : la route par défaut (`/` → `#/home`) doit
@@ -68,7 +70,11 @@
 </svelte:head>
 
 <AppShell connection={session.connection} basePath={serviceWorkerBase}>
-	<ConnectionRequired {access} store={session.connection}>
+	<ConnectionRequired
+		{access}
+		store={session.connection}
+		redirectTo={dashboardRoute ? DASHBOARD_REDIRECT : undefined}
+	>
 		{@render children()}
 		<!-- Moteur audio global (#38) : survit aux navigations, sans UI (barre #47). -->
 		<AudioEngine />

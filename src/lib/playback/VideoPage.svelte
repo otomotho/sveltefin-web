@@ -32,6 +32,7 @@
 	import Loading from '#lib/ui/states/Loading.svelte';
 
 	import DirectPlayer from './DirectPlayer.svelte';
+	import HlsPlayer from './HlsPlayer.svelte';
 
 	let {
 		itemId,
@@ -102,6 +103,9 @@
 	let error = $state<unknown>(null);
 	let item = $state.raw<BaseItemDto | null>(null);
 	let decision = $state.raw<PlaybackDecision | null>(null);
+	/** Capacités et débit utilisés pour la négociation, réutilisés par HlsPlayer. */
+	let activeCapabilities = $state<DeclaredCapabilities | null>(null);
+	let effectiveBitrate = $state<number | undefined>(undefined);
 
 	const errorMessage = $derived(
 		error instanceof PlaybackNegotiationError ? error.message : undefined
@@ -127,9 +131,7 @@
 		});
 	}
 
-	function buildProfile(): ReturnType<typeof buildDeviceProfile> {
-		const caps = capabilities ?? detectCapabilities();
-
+	function buildProfile(caps: DeclaredCapabilities): ReturnType<typeof buildDeviceProfile> {
 		return buildDeviceProfile(caps, {
 			settings: {
 				enableDts: prefsStore.get(prefs.enableDts),
@@ -145,6 +147,7 @@
 		status = 'loading';
 		error = null;
 		decision = null;
+		effectiveBitrate = undefined;
 
 		const client = resolvedClient;
 		const userId = resolvedUserId;
@@ -160,7 +163,11 @@
 			item = loadedItem;
 
 			const maxBitrate = await resolveBitrate(client);
-			const profile = buildProfile();
+			const caps = capabilities ?? detectCapabilities();
+			const profile = buildProfile(caps);
+
+			activeCapabilities = caps;
+			effectiveBitrate = maxBitrate;
 
 			decision = await negotiatePlayback({
 				client,
@@ -210,12 +217,23 @@
 			/>
 		</div>
 	{:else if decision && item}
-		<DirectPlayer
-			{decision}
-			kind={item.MediaType === 'Audio' ? 'audio' : 'video'}
-			{autoplay}
-			{startPositionTicks}
-		/>
+		{#if decision.mode === 'transcode'}
+			<HlsPlayer
+				{decision}
+				kind={item.MediaType === 'Audio' ? 'audio' : 'video'}
+				{autoplay}
+				{startPositionTicks}
+				maxStreamingBitrate={effectiveBitrate}
+				capabilities={activeCapabilities ?? undefined}
+			/>
+		{:else}
+			<DirectPlayer
+				{decision}
+				kind={item.MediaType === 'Audio' ? 'audio' : 'video'}
+				{autoplay}
+				{startPositionTicks}
+			/>
+		{/if}
 	{/if}
 </div>
 

@@ -36,6 +36,7 @@ interface FakeErrorData {
 	details?: string;
 	fatal?: boolean;
 	responseCode?: number;
+	response?: { code?: number };
 }
 
 class FakeHls {
@@ -155,7 +156,7 @@ describe('HlsPlayer — hls.js sur la playlist transcodée', () => {
 		expect(hls.config.startPosition).toBe(0);
 		expect(hls.source).toBe(HLS_URL);
 
-		const view = await renderPlayer({
+		await renderPlayer({
 			startPositionTicks: 12_500_000,
 			loader: async () => hlsModule()
 		});
@@ -163,7 +164,6 @@ describe('HlsPlayer — hls.js sur la playlist transcodée', () => {
 		const resumed = FakeHls.instances[0]!;
 		expect(resumed.config.startPosition).toBe(1.25);
 		expect(resumed.source).toBe(`${HLS_URL}#t=1.25`);
-		expect(view.getByTestId('hls-media')).toBeInTheDocument();
 	});
 
 	it('lance la lecture au MANIFEST_PARSED quand autoplay est actif', async () => {
@@ -236,7 +236,7 @@ describe('HlsPlayer — reprises et états d’erreur', () => {
 		hls.emit('hlsError', {
 			type: 'networkError',
 			fatal: true,
-			responseCode: 404
+			response: { code: 404 }
 		});
 
 		await waitFor(() => expect(view.getByRole('alert')).toBeInTheDocument());

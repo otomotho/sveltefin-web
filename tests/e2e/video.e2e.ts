@@ -10,6 +10,29 @@ import { DIRECT_ITEM_ID, HLS_DIR, TRANSCODE_ITEM_ID, mockVideoRoutes } from './v
 
 const SCREENSHOTS = 'qa/visual/video';
 
+/**
+ * Vite nomme les chunks par un hash : le seul moyen fiable d'identifier
+ * hls.js est de lire les chunks réellement demandés et d'y chercher sa bannière
+ * de version (chaîne absente de notre code).
+ */
+async function hlsChunks(
+	page: import('@playwright/test').Page,
+	requests: readonly string[]
+): Promise<string[]> {
+	const chunks = [
+		...new Set(requests.filter((url) => /\/_app\/immutable\/chunks\/[^/]+\.js$/.test(url)))
+	];
+	const found: string[] = [];
+
+	for (const url of chunks) {
+		const response = await page.request.get(url);
+		const body = await response.text();
+		if (body.includes('hls.js version 1.7.4')) found.push(url);
+	}
+
+	return found;
+}
+
 // Le lecteur est monté après plusieurs requêtes : garder l'autoplay déterministe
 // pour mesurer `currentTime`, le clic sur « Lecture » restant le geste réel.
 test.use({
@@ -92,7 +115,7 @@ test('détails → lecture directe MP4, currentTime avance, aucun transcode', as
 	// Preuve côté client : aucune URL de transcode n'est demandée.
 	expect(requests.some((url) => /master\.m3u8|\/hls\/|TranscodingUrl/i.test(url))).toBe(false);
 	// Et hls.js n'est pas téléchargé pour une lecture directe.
-	expect(requests.some((url) => /\/assets\/(?:hls|Hls)[^/]*\.js/.test(url))).toBe(false);
+	expect(await hlsChunks(page, requests)).toEqual([]);
 
 	// La négociation demande explicitement le direct play et un profil d'appareil.
 	expect(playbackBodies).toHaveLength(1);
@@ -128,7 +151,7 @@ test('4K HEVC transcodé : hls.js lit la playlist, currentTime avance', async ({
 	expect(requests.some((url) => /master\.m3u8/i.test(url))).toBe(true);
 	expect(requests.some((url) => /segment\d+\.ts/i.test(url))).toBe(true);
 	// Le chunk hls.js est chargé dynamiquement, pas dans le bundle initial.
-	expect(requests.some((url) => /\/assets\/(?:hls|Hls)[^/]*\.js/.test(url))).toBe(true);
+	expect(await hlsChunks(page, requests)).toHaveLength(1);
 
 	await expect(page.getByRole('alert')).toHaveCount(0);
 	expect(consoleErrors).toEqual([]);

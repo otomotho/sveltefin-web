@@ -317,7 +317,7 @@ describe('reprise bornée des erreurs hls.js', () => {
 	});
 
 	it('échoue sur une erreur fatale inconnue et se réinitialise', () => {
-		const controller = new HlsRecoveryController({ maxNetworkRecoveries: 0 });
+		const controller = new HlsRecoveryController({ maxNetworkRecoveries: 1 });
 		expect(controller.next({ type: 'otherError', fatal: true }, 0)).toBe('fail');
 		controller.reset();
 		expect(controller.next({ type: 'networkError', fatal: true }, 0)).toBe('start-load');

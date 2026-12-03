@@ -16,7 +16,8 @@ export default ts.config(
 			'playwright-report/',
 			'test-results/',
 			'blob-report/',
-			'.e2e-site/'
+			'.e2e-site/',
+			'tests/fixtures/media/'
 		]
 	},
 	js.configs.recommended,

@@ -61,14 +61,19 @@ Même paquet et même version que la référence (`package.json` de `jellyfin-we
   `libassMemoryLimit: 40`, `libassGlyphLimit: 40`, `prescaleFactor: 0.8`,
   `prescaleHeightLimit: 1080`, `maxRenderHeight: 2160`, `resizeVariation: 0.2`,
   `renderAhead: 90`, `targetFps` = `ReferenceFrameRate` de la piste vidéo (24 par défaut) ;
-- passe `subContent` (les octets ASS exactement téléchargés), `availableFonts` (polices de
-  `MediaAttachments` filtrées sur les MIME de la référence) et `timeOffset` ;
+- passe `subContent` (les octets ASS exactement téléchargés), `fonts` (polices de
+  `MediaAttachments` filtrées sur les MIME de la référence, plus `default.woff2` en
+  repli) et `timeOffset` ;
 - expose `setTimeOffset` pour le décalage à chaud et `dispose` à chaque changement de
   piste/démontage.
 
 Le worker, son wasm, le worker legacy et `default.woff2` sont copiés dans
 `build/libass/` par un plugin Vite (`libassStaticAssets` / `libassDevAssets`), comme
 `pdfjs` dans l'ADR-0007. Le `COPYRIGHT` du paquet est distribué avec les binaires.
+libass insère son conteneur de canvas **après** la vidéo dans le DOM ; le composant
+force `position: absolute; inset: 0` sur `.libassjs-canvas-parent` (surcharge
+`!important` du style inline posé au resize) pour qu'il se superpose à la vidéo au lieu
+d'atterrir à sa droite dans le conteneur flex.
 `fallbackFont` pointe explicitement sur `libass/default.woff2` pour ne pas dépendre de la
 racine du site.
 

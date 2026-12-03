@@ -305,7 +305,9 @@
 		justify-content: center;
 		width: 100%;
 		max-width: 100%;
-		overflow: hidden;
+		/* Le menu de sous-titres dépasse sous la vidéo : il ne doit pas être
+		   rogné par le conteneur (le média garde ses coins arrondis). */
+		overflow: visible;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: var(--color-bg);
@@ -317,6 +319,7 @@
 		width: 100%;
 		max-width: 100%;
 		max-height: calc(100vh - var(--header-height) - var(--space-48));
+		border-radius: var(--radius-md);
 		background: var(--color-bg);
 	}
 

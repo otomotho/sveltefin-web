@@ -15,7 +15,8 @@ import { parseAssCues, type SubtitleCue } from './subtitles.js';
 export interface LibassOptions {
 	readonly video: HTMLVideoElement;
 	readonly subContent: string;
-	readonly availableFonts: readonly string[];
+	readonly fonts?: readonly string[];
+	readonly availableFonts?: readonly string[];
 	readonly workerUrl: string;
 	readonly legacyWorkerUrl?: string;
 	readonly timeOffset: number;
@@ -86,7 +87,10 @@ export async function createAssRenderer(
 		const instance = new module.default({
 			video: options.video,
 			subContent: options.content,
-			availableFonts: [...(options.fonts ?? [])],
+			fonts: [
+				...(options.fonts ?? []),
+				...(options.fallbackFont ? [options.fallbackFont] : [])
+			],
 			workerUrl: options.workerUrl,
 			...(options.legacyWorkerUrl ? { legacyWorkerUrl: options.legacyWorkerUrl } : {}),
 			...(options.fallbackFont ? { fallbackFont: options.fallbackFont } : {}),

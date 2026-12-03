@@ -70,6 +70,40 @@ log "1080p H.264 movie"
   -metadata genre="Documentary" \
   "$MEDIA_DIR/Movies/Harbor Lights (2025)/Harbor Lights (2025) - 1080p H.264.mkv"
 
+# Sous-titres externes de la parité (#34) : un SRT texte et un ASS stylé, tous
+# deux rangés à côté du film, donc exposés par Jellyfin dans `DeliveryUrl`.
+log "sous-titres externes (SRT + ASS)"
+cat >"$MEDIA_DIR/Movies/Harbor Lights (2025)/Harbor Lights (2025) - 1080p H.264.fr.srt" <<'SRT'
+1
+00:00:01,000 --> 00:00:04,000
+Bienvenue à <i>Harbor Lights</i>.
+
+2
+00:00:05,500 --> 00:00:07,250
+Ligne deux\Ndeuxième ligne.
+
+3
+00:00:08,000 --> 00:00:12,000
+Le port au petit matin.
+SRT
+cat >"$MEDIA_DIR/Movies/Harbor Lights (2025)/Harbor Lights (2025) - 1080p H.264.fr.ass" <<'ASS'
+[Script Info]
+Title: Harbor Lights
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Arial,64,&H00FFFFFF,&H000000FF,&H00000000,&H64000000,0,0,0,0,100,100,0,0,1,3,1,2,10,10,20,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:01.00,0:00:04.00,Default,,0,0,0,,{\an8}Bienvenue à {\i1}Harbor Lights{\i0}
+Dialogue: 0,0:00:05.50,0:00:07.25,Default,,0,0,0,,Deuxième réplique\Nsur deux lignes.
+Dialogue: 0,0:00:08.00,0:00:12.00,Default,,0,0,0,,Le port au petit matin.
+ASS
+
 # ---------------------------------------------------------------------------
 # TV series: 2 seasons x 3 episodes, 720p H.264 / AAC, 12 s each.
 # ---------------------------------------------------------------------------

@@ -76,7 +76,7 @@ describe('rendu ASS via libass-wasm', () => {
 		const passed = instances[0].options;
 		expect(passed.subContent).toBe(ASS);
 		expect(passed.video).toBeInstanceOf(HTMLVideoElement);
-		expect(passed.availableFonts).toEqual(options().fonts);
+		expect(passed.fonts).toEqual(options().fonts);
 		expect(passed.workerUrl).toBe(options().workerUrl);
 		expect(passed.legacyWorkerUrl).toBe(options().legacyWorkerUrl);
 		expect(passed.timeOffset).toBe(-1.5);

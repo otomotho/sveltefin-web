@@ -498,6 +498,16 @@
 {/if}
 
 <style>
+	/* libass ajoute ce conteneur après la vidéo comme un item flex : sans
+	   position absolue il atterrit à droite du lecteur. On le superpose à la
+	   vidéo (le canvas interne est déjà positionné en absolu par libass). */
+	:global(.libassjs-canvas-parent) {
+		position: absolute !important;
+		inset: 0;
+		z-index: 2;
+		pointer-events: none;
+	}
+
 	.subtitle-controls {
 		position: absolute;
 		top: var(--space-12);

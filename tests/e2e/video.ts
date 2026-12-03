@@ -10,6 +10,12 @@ import { MATRIX_ID, movie } from './details';
 export const DIRECT_ITEM_ID = MATRIX_ID;
 /** Film 4K HEVC que le serveur ne peut que transcoder dans ce scénario. */
 export const TRANSCODE_ITEM_ID = '3f2b1a4c5d6e7f8091a2b3c4d5e6f708';
+/** Film direct avec des pistes de sous-titres SRT, ASS et PGS. */
+export const SUBTITLE_ITEM_ID = 'subtitle-item-34';
+/** Index des pistes de la source `SUBTITLE_ITEM_ID`. */
+export const SUBTITLE_SRT_INDEX = 2;
+export const SUBTITLE_ASS_INDEX = 3;
+export const SUBTITLE_PGS_INDEX = 4;
 
 const MEDIA_FILE = join(
 	dirname(fileURLToPath(import.meta.url)),
@@ -28,6 +34,16 @@ export const HLS_DIR = join(
 	'hls'
 );
 const HLS_PLAYLIST = join(HLS_DIR, 'master.m3u8');
+
+const SUBTITLE_FIXTURES = join(
+	dirname(fileURLToPath(import.meta.url)),
+	'..',
+	'fixtures',
+	'subtitles'
+);
+const SUBTITLE_SRT_TEXT = readFileSync(join(SUBTITLE_FIXTURES, 'harbor-lights.fr.srt'), 'utf8');
+const SUBTITLE_VTT_TEXT = readFileSync(join(SUBTITLE_FIXTURES, 'harbor-lights.fr.vtt'), 'utf8');
+const SUBTITLE_ASS_TEXT = readFileSync(join(SUBTITLE_FIXTURES, 'harbor-lights.fr.ass'), 'utf8');
 
 const DIRECT_SOURCE = {
 	Id: 'ms-direct',
@@ -64,8 +80,47 @@ const DIRECT_SOURCE = {
 	]
 };
 
-const TRANSCODE_SOURCE = {
-	Id: 'ms-4k',
+const SUBTITLE_SOURCE = {
+	...DIRECT_SOURCE,
+	Id: 'ms-sub',
+	ETag: 'etag-sub',
+	DefaultSubtitleStreamIndex: SUBTITLE_SRT_INDEX,
+	MediaStreams: [
+		...DIRECT_SOURCE.MediaStreams,
+		{
+			Type: 'Subtitle' as const,
+			Index: SUBTITLE_SRT_INDEX,
+			Codec: 'subrip',
+			Language: 'fre',
+			DisplayTitle: 'Français (SRT)',
+			IsDefault: true,
+			IsTextSubtitleStream: true,
+			DeliveryMethod: 'External' as const,
+			DeliveryUrl: `/Videos/${SUBTITLE_ITEM_ID}/ms-sub/Subtitles/${SUBTITLE_SRT_INDEX}/Stream.vtt`
+		},
+		{
+			Type: 'Subtitle' as const,
+			Index: SUBTITLE_ASS_INDEX,
+			Codec: 'ass',
+			Language: 'fre',
+			DisplayTitle: 'Français (ASS)',
+			IsTextSubtitleStream: true,
+			DeliveryMethod: 'External' as const,
+			DeliveryUrl: `/Videos/${SUBTITLE_ITEM_ID}/ms-sub/Subtitles/${SUBTITLE_ASS_INDEX}/Stream.ass`
+		},
+		{
+			Type: 'Subtitle' as const,
+			Index: SUBTITLE_PGS_INDEX,
+			Codec: 'pgssub',
+			Language: 'fre',
+			DisplayTitle: 'Français (PGS)',
+			IsTextSubtitleStream: false,
+			DeliveryMethod: 'Encode' as const
+		}
+	]
+};
+
+const TRANSCODE_SOURCE = {	Id: 'ms-4k',
 	Protocol: 'File' as const,
 	Type: 'Default' as const,
 	Container: 'mp4',
@@ -98,6 +153,13 @@ const directMovie: BaseItemDto = {
 	]
 };
 
+const subtitleMovie: BaseItemDto = {
+	...directMovie,
+	Id: SUBTITLE_ITEM_ID,
+	Name: 'Harbor Lights — sous-titres',
+	MediaSources: [SUBTITLE_SOURCE]
+};
+
 const transcodeMovie: BaseItemDto = {
 	Id: TRANSCODE_ITEM_ID,
 	Name: 'Aurora Drift',
@@ -113,6 +175,9 @@ const transcodeMovie: BaseItemDto = {
 function playbackInfo(id: string): unknown {
 	if (id === TRANSCODE_ITEM_ID) {
 		return { MediaSources: [TRANSCODE_SOURCE], PlaySessionId: 'ps-transcode' };
+	}
+	if (id === SUBTITLE_ITEM_ID) {
+		return { MediaSources: [SUBTITLE_SOURCE], PlaySessionId: 'ps-sub' };
 	}
 
 	return { MediaSources: [DIRECT_SOURCE], PlaySessionId: 'ps-direct' };
@@ -156,8 +221,30 @@ export async function mockVideoRoutes(page: Page): Promise<void> {
 		(route) => {
 			const id = new URL(route.request().url()).pathname.split('/')[2] ?? '';
 			if (id === DIRECT_ITEM_ID) return json(route, directMovie);
+			if (id === SUBTITLE_ITEM_ID) return json(route, subtitleMovie);
 			if (id === TRANSCODE_ITEM_ID) return json(route, transcodeMovie);
 			return route.fallback();
+		}
+	);
+
+	// Sous-titres texte et ASS servis par le serveur (DeliveryUrl relatif).
+	await page.route(
+		(url) => /^\/Videos\/[^/]+\/[^/]+\/Subtitles\/\d+\/Stream\.(vtt|srt|ass)$/i.test(url.pathname),
+		(route) => {
+			const extension = new URL(route.request().url()).pathname.split('.').pop()?.toLowerCase();
+			const body =
+				extension === 'ass'
+					? SUBTITLE_ASS_TEXT
+					: extension === 'srt'
+						? SUBTITLE_SRT_TEXT
+						: SUBTITLE_VTT_TEXT;
+			const contentType =
+				extension === 'ass'
+					? 'text/x-ssa'
+					: extension === 'srt'
+						? 'application/x-subrip'
+						: 'text/vtt';
+			return route.fulfill({ status: 200, contentType, body });
 		}
 	);
 

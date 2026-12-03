@@ -5,7 +5,10 @@
 	import ErrorState from '#lib/ui/states/ErrorState.svelte';
 	import Loading from '#lib/ui/states/Loading.svelte';
 
+	import type { BaseItemDto } from '#lib/api/index.js';
+
 	import MediaGridList from './MediaGridList.svelte';
+	import ScrollSentinel from './ScrollSentinel.svelte';
 	import type { MediaGridStore } from './store.svelte.js';
 
 	let {
@@ -19,7 +22,8 @@
 		skeletonShape = shape,
 		baseUrl = '',
 		accessToken = undefined,
-		emptyTitle = undefined
+		emptyTitle = undefined,
+		hrefFor = undefined
 	}: {
 		grid: MediaGridStore;
 		shape?: CardShape;
@@ -27,31 +31,14 @@
 		baseUrl?: string;
 		accessToken?: string;
 		emptyTitle?: string;
+		/** Destination par item (dossiers de `#/list`) ; détails par défaut. */
+		hrefFor?: (item: BaseItemDto) => string | undefined;
 	} = $props();
 
 	const i18n = getI18nStore();
 	const SKELETON_COUNT = 12;
 	const MORE_SKELETON_COUNT = 4;
 
-	let sentinel = $state<HTMLElement | null>(null);
-
-	// Scroll infini : le sentinelle reste absente en fin de liste, donc aucune
-	// requête supplémentaire une fois `hasMore` faux.
-	$effect(() => {
-		const node = sentinel;
-		const Observer = globalThis.IntersectionObserver;
-		if (!node || typeof Observer !== 'function') return;
-
-		const observer = new Observer(
-			(entries) => {
-				if (entries.some((entry) => entry.isIntersecting)) void grid.loadMore();
-			},
-			{ rootMargin: '600px 0px' }
-		);
-
-		observer.observe(node);
-		return () => observer.disconnect();
-	});
 </script>
 
 {#if grid.status === 'idle' || grid.status === 'loading'}
@@ -77,6 +64,7 @@
 		{accessToken}
 		testId="media-grid"
 		itemTestId="media-grid-item"
+		{hrefFor}
 		moreSkeletonCount={grid.loadingMore ? MORE_SKELETON_COUNT : 0}
 		ariaBusy={grid.loadingMore}
 	/>
@@ -86,12 +74,7 @@
 			<ErrorState error={grid.pageError} headingLevel={3} onRetry={() => grid.retryPage()} />
 		</div>
 	{:else if grid.hasMore}
-		<div
-			class="sentinel"
-			bind:this={sentinel}
-			data-testid="media-grid-sentinel"
-			aria-hidden="true"
-		></div>
+		<ScrollSentinel onVisible={() => void grid.loadMore()} />
 	{/if}
 {/if}
 
@@ -111,10 +94,5 @@
 
 	.page-error :global(.retry) {
 		margin-top: var(--space-16);
-	}
-
-	.sentinel {
-		width: 100%;
-		height: 1px;
 	}
 </style>

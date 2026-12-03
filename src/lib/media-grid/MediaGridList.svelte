@@ -20,7 +20,8 @@
 		skeletonTestId = 'media-grid-skeleton',
 		moreSkeletonCount = 0,
 		ariaHidden = false,
-		ariaBusy = false
+		ariaBusy = false,
+		hrefFor = undefined
 	}: {
 		items?: readonly BaseItemDto[];
 		shape?: CardShape;
@@ -33,6 +34,8 @@
 		moreSkeletonCount?: number;
 		ariaHidden?: boolean;
 		ariaBusy?: boolean;
+		/** Destination par item ; détails par défaut (dossiers de `#/list`). */
+		hrefFor?: (item: BaseItemDto) => string | undefined;
 	} = $props();
 
 	const skeletons = $derived(Array.from({ length: skeletonCount }, (_, index) => index));
@@ -58,7 +61,11 @@
 				{shape}
 				{baseUrl}
 				{accessToken}
-				link={item.Id ? `#/details?id=${encodeURIComponent(item.Id)}` : undefined}
+				link={hrefFor
+					? hrefFor(item)
+					: item.Id
+						? `#/details?id=${encodeURIComponent(item.Id)}`
+						: undefined}
 			/>
 		</li>
 	{/each}

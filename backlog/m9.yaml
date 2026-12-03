@@ -94,3 +94,29 @@ issues:
       - [ ] Toutes les routes existantes rendent le même composant qu'avant (tests e2e inchangés)
       - [ ] Le bundle initial ne grossit pas (budget CI)
       - [ ] `generate-routes --check` signale une route sans écran
+
+  - key: m9-04
+    title: "M9: stabiliser le test e2e « scroll infini » de media-grid"
+    labels: [area/testing, type/chore]
+    depends_on: []
+    body: |
+      ## Constat
+      `tests/e2e/media-grid.e2e.ts` (scroll infini) a flake au moins trois fois aujourd'hui :
+      échec isolé, repasse seul, sur des PR sans rapport (livres, sous-titres, wizard). Un test
+      qui échoue au hasard coûte une relance de CI à chaque fois et finit par être ignoré.
+
+      ## Objectif
+      Le rendre déterministe, sans réduire ce qu'il vérifie.
+
+      ## Pistes
+      - attendre un état observable (nombre de cartes, `aria-busy`, réponse réseau) au lieu
+        d'un délai ou d'un scroll brut ;
+      - s'assurer que le serveur statique ne réutilise pas un port/build d'un autre worktree ;
+      - vérifier que la sentinelle est bien intersectée (taille de viewport explicite).
+      - si le test dépend de fixtures générées, les rendre déterministes.
+
+      ## Critères d'acceptation
+      - [ ] 20 exécutions consécutives vertes en local (script documenté)
+      - [ ] Le test échoue toujours si la pagination est cassée (mutation : supprimer l'appel
+        de page suivante)
+      - [ ] Aucune attente arbitraire (`waitForTimeout`) dans le test

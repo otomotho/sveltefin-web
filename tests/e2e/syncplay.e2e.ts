@@ -1,6 +1,7 @@
 import { expect, test, type Page, type WebSocketRoute } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
+import { createHtmlValidator, messagesOf } from '../helpers/html';
 import { mockDetailsRoutes } from './details';
 import { signInWithFixture } from './session';
 import { DIRECT_ITEM_ID, mockVideoRoutes } from './video';
@@ -222,6 +223,9 @@ test('deux onglets SyncPlay : création, jointure, pause suivie à ±1 s', async
 	await page.getByTestId('syncplay-create').click();
 	await expect(page.getByTestId('syncplay-group-name')).toHaveText('Salon');
 	await waitReady(page);
+
+	const validator = createHtmlValidator({ frameworkShell: true });
+	expect(messagesOf(await validator.validateString(await page.content()))).toEqual([]);
 
 	// Onglet 2 : la liste contient le groupe, il le rejoint.
 	await openSyncPlay(second);

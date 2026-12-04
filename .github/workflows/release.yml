@@ -1,0 +1,165 @@
+# Release depuis un tag `v*` : construit, rejoue les portes existantes, publie
+# l'archive `/web`, le SBOM, la NOTICE des dépendances et les empreintes.
+#
+# Aucune étape manuelle : le tag porte la version, `version.json` la source unique.
+# Le workflow refuse un tag qui ne correspond pas à `version.json`.
+#
+# Portes réutilisées telles quelles (aucune duplication de logique) :
+#   bun run check / lint / test / build / es:check      (job `check`, `test`, `build` de ci.yml)
+#   qa/perf/bundle-budget.mjs                           (budget de bundle)
+#   scripts/parity-inventory.mjs --check                (job `parity` de ci.yml)
+#   qa/dropin/run.sh                                    (workflow dropin.yml)
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  # Relance à la main sur un tag existant (si la livraison d'événements GitHub
+  # est dégradée), même raison que workflow_dispatch dans ci.yml.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag existant à publier (vX.Y.Z)'
+        required: true
+        type: string
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  BUN_VERSION: 1.4.5
+  NODE_VERSION: '24'
+  SYFT_VERSION: v1.57.2
+
+jobs:
+  gates:
+    name: gates (check, test, build, parity, drop-in)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+      - name: Tag ↔ version.json
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then TAG="$INPUT_TAG"; else TAG="$GITHUB_REF_NAME"; fi
+          node scripts/version.mjs --check-tag "$TAG"
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+      - run: bun run lint
+      - run: bun run test
+      - run: bun run build
+      - run: bun run es:check
+      - name: Budget de bundle (gzip)
+        run: node qa/perf/bundle-budget.mjs
+      # Clone superficiel de la référence, épinglé par le script ; même clé de
+      # cache que le job `parity` de ci.yml.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/jellyfin-web
+          key: ${{ runner.os }}-parity-6d967b1
+          restore-keys: |
+            ${{ runner.os }}-parity-
+      - run: node scripts/parity-inventory.mjs --check
+      # Docker est disponible sur les runners : le drop-in rejoue l'archive de
+      # ce build dans les deux images épinglées (Jellyfin + Ferrofin).
+      - run: DROPIN_SKIP_BUILD=1 qa/dropin/run.sh
+      - name: Logs / résidus en cas d'échec du drop-in
+        if: failure()
+        run: |
+          docker ps -a --filter label=sveltefin.dropin --format '{{.Names}} {{.Status}}' || true
+
+  release:
+    name: publication
+    needs: gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+      - name: Résoudre la version
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then TAG="$INPUT_TAG"; else TAG="$GITHUB_REF_NAME"; fi
+          node scripts/version.mjs --check-tag "$TAG"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      # CHANGELOG.md régénéré depuis les PR fusionnées (conventional commits).
+      - run: node scripts/changelog.mjs --version "$VERSION" --output CHANGELOG.md
+      - run: node scripts/generate-notice.mjs --output dist/NOTICE.dependencies.md
+      - name: SBOM CycloneDX (syft)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: dist/sbom.cyclonedx.json
+          syft-version: ${{ env.SYFT_VERSION }}
+          upload-artifact: false
+          upload-release-assets: false
+      - name: Archive /web + empreintes
+        run: node scripts/release.mjs --sbom dist/sbom.cyclonedx.json --notice dist/NOTICE.dependencies.md
+      - name: Inspecter l'archive avant publication
+        run: |
+          tar -tzf "dist/sveltefin-web-${VERSION}.tar.gz" | grep -qx 'index.html'
+          tar -tzf "dist/sveltefin-web-${VERSION}.tar.gz" | grep -qx 'version.json'
+          tar -tzf "dist/sveltefin-web-${VERSION}.tar.gz" | grep -qx 'sbom.cyclonedx.json'
+          tar -tzf "dist/sveltefin-web-${VERSION}.tar.gz" | grep -qx 'LICENSE'
+          grep -q "data-app-version=\\"${VERSION}\\"" <(tar -xzOf "dist/sveltefin-web-${VERSION}.tar.gz" index.html)
+      - name: Artifact du workflow
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ env.VERSION }}
+          path: |
+            dist/sveltefin-web-*.tar.gz
+            dist/SHA256SUMS
+            dist/sbom.cyclonedx.json
+            dist/NOTICE.dependencies.md
+          retention-days: 90
+      - name: Publier la GitHub Release
+        run: |
+          gh release create "$TAG" \
+            "dist/sveltefin-web-${VERSION}.tar.gz" \
+            dist/SHA256SUMS \
+            dist/sbom.cyclonedx.json \
+            dist/NOTICE.dependencies.md \
+            --title "sveltefin-web ${VERSION}" \
+            --notes-file CHANGELOG.md \
+            --verify-tag

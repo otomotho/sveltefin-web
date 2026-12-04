@@ -24,6 +24,7 @@ function track(id: string, index: number): BaseItemDto {
 		AlbumId: AUDIO_ALBUM_ID,
 		Album: 'Random Access Memories',
 		AlbumArtist: 'Daft Punk',
+		AlbumPrimaryImageTag: 'audio-album-cover',
 		IndexNumber: index,
 		ParentIndexNumber: 1,
 		RunTimeTicks: 60_000_000

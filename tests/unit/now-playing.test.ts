@@ -2,6 +2,8 @@ import { describe, expect, it } from 'bun:test';
 
 import type { BaseItemDto } from '#lib/api/index.js';
 import {
+	isNowPlayingVisible,
+	nowPlayingCover,
 	nowPlayingTextLines,
 	percentFromTicks,
 	shouldRestartTrack,
@@ -91,6 +93,42 @@ describe('barre now-playing — progression', () => {
 		expect(ticksFromPercent(250, 100)).toBe(100);
 		expect(ticksFromPercent(-5, 100)).toBe(0);
 		expect(ticksFromPercent(50, 0)).toBe(0);
+	});
+});
+
+describe('barre now-playing — pochette', () => {
+	it('utilise l’image de l’album quand la piste n’en a pas', () => {
+		const cover = nowPlayingCover(
+			item({ AlbumId: 'album-1', AlbumPrimaryImageTag: 'album-tag' })
+		);
+
+		expect(cover).toEqual({ id: 'album-1', type: 'Primary', tag: 'album-tag' });
+	});
+
+	it('préfère l’image propre de l’item', () => {
+		const cover = nowPlayingCover(
+			item({ ImageTags: { Primary: 'own-tag' }, AlbumId: 'album-1', AlbumPrimaryImageTag: 'a' })
+		);
+
+		expect(cover).toEqual({ id: 'item', type: 'Primary', tag: 'own-tag' });
+	});
+
+	it('aucune image ne casse la barre', () => {
+		expect(nowPlayingCover(null)).toBeNull();
+		expect(nowPlayingCover(item({}))).toBeNull();
+	});
+});
+
+describe('barre now-playing — visibilité', () => {	it('reste absente au repos et après un rechargement (statut idle)', () => {
+		expect(isNowPlayingVisible('idle', 'track-1')).toBe(false);
+		expect(isNowPlayingVisible('error', 'track-1')).toBe(false);
+	});
+
+	it('visible dès qu’une session charge, joue ou se met en pause', () => {
+		expect(isNowPlayingVisible('loading', 'track-1')).toBe(true);
+		expect(isNowPlayingVisible('playing', 'track-1')).toBe(true);
+		expect(isNowPlayingVisible('paused', 'track-1')).toBe(true);
+		expect(isNowPlayingVisible('playing', null)).toBe(false);
 	});
 });
 

@@ -12,6 +12,31 @@ import { DIRECT_ITEM_ID, mockVideoRoutes } from './video';
 const DEV_ORIGIN = 'http://127.0.0.1:4174';
 const SCREENSHOTS = 'qa/visual/now-playing';
 
+/**
+ * WAV silencieux long : la fixture d'audio.ts dure 2 s, trop court pour un
+ * scénario qui enchaîne navigation, seek et captures sans que `ended` ne
+ * change de piste. Même format (PCM 8 bits mono 8 kHz), 60 s.
+ */
+function silentWav(seconds: number): Buffer {
+	const sampleRate = 8000;
+	const dataSize = sampleRate * seconds;
+	const buffer = Buffer.alloc(44 + dataSize);
+	buffer.write('RIFF', 0);
+	buffer.writeUInt32LE(36 + dataSize, 4);
+	buffer.write('WAVEfmt ', 8);
+	buffer.writeUInt32LE(16, 16);
+	buffer.writeUInt16LE(1, 20);
+	buffer.writeUInt16LE(1, 22);
+	buffer.writeUInt32LE(sampleRate, 24);
+	buffer.writeUInt32LE(sampleRate, 28);
+	buffer.writeUInt16LE(1, 32);
+	buffer.writeUInt16LE(8, 34);
+	buffer.write('data', 36);
+	buffer.writeUInt32LE(dataSize, 40);
+	buffer.fill(128, 44);
+	return buffer;
+}
+
 test.use({
 	baseURL: DEV_ORIGIN,
 	serviceWorkers: 'block',
@@ -23,7 +48,23 @@ test.beforeEach(async ({ page }) => {
 	await signInWithFixture(page, DEV_ORIGIN);
 	await mockMusicRoutes(page);
 	await mockAudioRoutes(page);
+	// Enregistré après : Playwright exécute le dernier gestionnaire en premier.
+	const wav = silentWav(60);
+	await page.route(
+		(url) => /^\/Audio\/[^/]+\/universal$/.test(url.pathname),
+		(route) => route.fulfill({ status: 200, contentType: 'audio/wav', body: wav })
+	);
 	await mockVideoRoutes(page);
+	// Pochette déterministe (aucun réseau, aucun fixture binaire dans git).
+	await page.route(
+		(url) => /\/Items\/[^/]+\/Images\//.test(url.pathname),
+		(route) =>
+			route.fulfill({
+				status: 200,
+				contentType: 'image/svg+xml',
+				body: '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="#7a3d6b"/><circle cx="48" cy="48" r="22" fill="#e0607e"/></svg>'
+			})
+	);
 	await page.addInitScript(() => {
 		localStorage.setItem('enableautobitratebitrate-Video-true', 'false');
 		localStorage.setItem('maxbitrate-Video-true', '140000000');

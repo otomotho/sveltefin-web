@@ -9,6 +9,9 @@
 	import OfflineBanner from '#lib/ui/states/OfflineBanner.svelte';
 	import { ServiceWorkerUpdates } from '#lib/ui/states/service-worker.svelte.js';
 	import UpdateBanner from '#lib/ui/states/UpdateBanner.svelte';
+	import { getAudioEngine } from '#lib/playback/audio-engine.svelte.js';
+	import { isNowPlayingVisible } from '#lib/playback/now-playing.js';
+	import NowPlayingBar from '#lib/playback/NowPlayingBar.svelte';
 
 	import AppDrawer from './AppDrawer.svelte';
 	import AppHeader from './AppHeader.svelte';
@@ -43,6 +46,13 @@
 	let standalone = $state(readStandalone());
 	let drawerOpen = $state(false);
 	let trigger = $state<HTMLButtonElement | null>(null);
+
+	const audioEngine = getAudioEngine();
+	// La barre #49 est globale ; un écran autonome (lecteur vidéo) la masque, et
+	// elle n'apparaît qu'avec une session audio réelle (pas de reprise au reload).
+	const nowPlayingVisible = $derived(
+		!standalone && isNowPlayingVisible(audioEngine.status, audioEngine.queue.currentItemId)
+	);
 
 	function readPath(): string {
 		return typeof window === 'undefined' ? '' : normalizeHash(window.location.hash).path;
@@ -94,7 +104,12 @@
 	{i18n.t('App.SkipToContent')}
 </a>
 
-<div class="shell" data-layout={mode} data-standalone={standalone}>
+<div
+	class="shell"
+	data-layout={mode}
+	data-standalone={standalone}
+	data-now-playing={nowPlayingVisible}
+>
 	{#if !standalone}
 		<AppHeader
 			bind:trigger
@@ -120,6 +135,10 @@
 	<main id="main-content" class="main" tabindex="-1">
 		{@render children()}
 	</main>
+
+	{#if nowPlayingVisible}
+		<NowPlayingBar {mode} />
+	{/if}
 </div>
 
 <style>
@@ -134,6 +153,27 @@
 
 	.shell[data-standalone='true'] {
 		--app-header-offset: 0px;
+	}
+
+	/*
+	 * La barre #49 est fixée en bas et recouvre volontairement le contenu
+	 * (`data-overlay`) : le shell réserve sa hauteur pour que la dernière ligne
+	 * d'une page reste atteignable. La valeur suit les paliers de la barre.
+	 */
+	.shell[data-now-playing='true'] {
+		padding-bottom: 88px;
+	}
+
+	@media (max-width: 767px) {
+		.shell[data-now-playing='true'] {
+			padding-bottom: 88px;
+		}
+	}
+
+	@media (min-width: 1920px) {
+		.shell[data-now-playing='true'] {
+			padding-bottom: 96px;
+		}
 	}
 
 	.main {

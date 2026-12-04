@@ -58,6 +58,11 @@ export interface AudioPlayerOptions {
 	readonly createReporter?: (item: BaseItemDto | null, itemId: string) => PlaybackReporter | null;
 	readonly scheduler?: ProgressScheduler;
 	readonly onStatusChange?: (status: AudioStatus, player: AudioPlayer) => void;
+	/**
+	 * Progression pour la barre now-playing (#49) : position et durée en ticks,
+	 * publiées sur les événements du média (pas de polling côté UI).
+	 */
+	readonly onProgress?: (positionTicks: number, durationTicks: number) => void;
 }
 
 const TICKS_PER_SECOND = 10_000_000;
@@ -70,6 +75,7 @@ export class AudioPlayer {
 	readonly #streamUrl: AudioPlayerOptions['streamUrl'];
 	readonly #createReporter: AudioPlayerOptions['createReporter'];
 	readonly #onStatusChange: AudioPlayerOptions['onStatusChange'];
+	readonly #onProgress: AudioPlayerOptions['onProgress'];
 
 	#status: AudioStatus = 'idle';
 	#currentSrc: string | null = null;
@@ -90,19 +96,26 @@ export class AudioPlayer {
 		this.#streamUrl = options.streamUrl;
 		this.#createReporter = options.createReporter;
 		this.#onStatusChange = options.onStatusChange;
+		this.#onProgress = options.onProgress;
 
-		const onLoadedMetadata = (): void => this.#applyPendingPosition();
+		const onLoadedMetadata = (): void => {
+			this.#applyPendingPosition();
+			this.#reportProgress();
+		};
 		const onPlaying = (): void => {
 			this.#failures = 0;
 			this.#setStatus('playing');
+			this.#reportProgress();
 		};
 		const onPause = (): void => {
 			if (this.#status !== 'playing') return;
 			this.#queue.setPositionTicks(this.#positionTicks(), true);
 			this.#setStatus('paused');
+			this.#reportProgress();
 		};
 		const onTimeUpdate = (): void => {
 			this.#queue.setPositionTicks(this.#positionTicks());
+			this.#reportProgress();
 		};
 		const onError = (): void => {
 			// Un `stop`/`finish` retire la source : l'événement d'erreur qui peut
@@ -134,6 +147,28 @@ export class AudioPlayer {
 
 	get status(): AudioStatus {
 		return this.#status;
+	}
+
+	/** Volume 0–1 de l'élément média (barre #49). */
+	get volume(): number {
+		return this.#element.volume;
+	}
+
+	get muted(): boolean {
+		return this.#element.muted;
+	}
+
+	setVolume(volume: number): void {
+		this.#element.volume = Math.min(1, Math.max(0, volume));
+	}
+
+	setMuted(muted: boolean): void {
+		this.#element.muted = muted;
+	}
+
+	toggleMute(): boolean {
+		this.setMuted(!this.#element.muted);
+		return this.#element.muted;
 	}
 
 	/** Démarre la piste courante, ou reprend la lecture après une pause. */
@@ -187,6 +222,7 @@ export class AudioPlayer {
 			Number.isFinite(positionTicks) && positionTicks > 0 ? Math.round(positionTicks) : 0;
 		this.#element.currentTime = ticks / TICKS_PER_SECOND;
 		this.#queue.setPositionTicks(ticks, true);
+		this.#reportProgress();
 	}
 
 	stop(): void {
@@ -245,6 +281,7 @@ export class AudioPlayer {
 				// Certains navigateurs refusent avant les métadonnées.
 			}
 		}
+		this.#reportProgress();
 		try {
 			this.#element.load();
 		} catch {
@@ -315,6 +352,12 @@ export class AudioPlayer {
 
 	#positionTicks(): number {
 		return secondsToTicks(this.#element.currentTime);
+	}
+
+	/** Publie l'état média courant à la barre (événements seulement). */
+	#reportProgress(): void {
+		if (!this.#onProgress) return;
+		this.#onProgress(secondsToTicks(this.#element.currentTime), secondsToTicks(this.#element.duration));
 	}
 
 	#finish(status: AudioStatus): void {

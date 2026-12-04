@@ -80,6 +80,7 @@ interface Harness {
 		restore: string[];
 		serverInfo: number;
 	};
+	readonly client: BackupsApi;
 }
 
 function createHarness(initial: BackupManifestDto[] = [manifest()]): Harness {

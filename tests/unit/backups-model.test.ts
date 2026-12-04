@@ -63,7 +63,12 @@ describe('modèle des sauvegardes', () => {
 	});
 
 	it('formate la date au format de la référence et ignore une date invalide', () => {
-		expect(formatBackupDate('2026-12-01T10:00:00.0000000Z', 'fr')).toBe('1 déc. 2026 à 11:00');
+		// L'heure dépend du fuseau du processus : on compare les options Intl, pas un littéral.
+		const expected = new Intl.DateTimeFormat('fr', {
+			dateStyle: 'medium',
+			timeStyle: 'short'
+		}).format(new Date('2026-12-01T10:00:00.0000000Z'));
+		expect(formatBackupDate('2026-12-01T10:00:00.0000000Z', 'fr')).toBe(expected);
 		expect(formatBackupDate('pas une date', 'fr')).toBe('');
 		expect(formatBackupDate(undefined, 'fr')).toBe('');
 	});

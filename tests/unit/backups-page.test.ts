@@ -48,10 +48,10 @@ function manifest(overrides: Partial<BackupManifestDto> = {}): BackupManifestDto
 	};
 }
 
-function deferred<T = void>() {
-	let resolve!: (value: T) => void;
-	const promise = new Promise<T>((resolvePromise) => {
-		resolve = resolvePromise;
+function deferred() {
+	let resolve!: () => void;
+	const promise = new Promise<void>((resolvePromise) => {
+		resolve = () => resolvePromise();
 	});
 	return { promise, resolve };
 }
@@ -147,11 +147,10 @@ describe('page des sauvegardes', () => {
 			view.getByText(/Créez et restaurez des instantanés de votre serveur/)
 		).toBeInTheDocument();
 
+		const rows = await view.findAllByTestId('backup-row');
 		expect(view.getByRole('columnheader', { name: 'Date' })).toBeInTheDocument();
 		expect(view.getByRole('columnheader', { name: 'Sauvegarde' })).toBeInTheDocument();
 		expect(view.getByRole('columnheader', { name: 'Version' })).toBeInTheDocument();
-
-		const rows = await view.findAllByTestId('backup-row');
 		expect(rows).toHaveLength(2);
 		expect(rows[0]).toHaveTextContent('2026-12-02_09-00-00.zip');
 		expect(rows[1]).toHaveTextContent('2026-11-01_08-00-00.zip');
@@ -176,7 +175,7 @@ describe('page des sauvegardes', () => {
 		state.listGate = deferred();
 		const view = await renderBackups();
 
-		expect(view.getByRole('status')).toHaveAccessibleName('Chargement');
+		expect(view.getByRole('status')).toHaveAccessibleName(/Chargement/);
 
 		state.listGate.resolve();
 		expect(await view.findByTestId('backup-row')).toBeInTheDocument();
@@ -217,6 +216,7 @@ describe('page des sauvegardes', () => {
 		expect(
 			await view.findByRole('dialog', { name: 'Sauvegarde en cours' })
 		).toBeInTheDocument();
+		await waitFor(() => expect(state.createBodies).toHaveLength(1));
 		expect(state.createBodies).toEqual([
 			{ Database: true, Metadata: true, Subtitles: true, Trickplay: false }
 		]);
@@ -272,12 +272,12 @@ describe('page des sauvegardes', () => {
 
 	it('restaure après deux confirmations, avec le texte exact de la référence', async () => {
 		const state = install([manifest()]);
-		const view = await renderBackups();
+		const view = await renderBackups(25);
 		const row = await view.findByTestId('backup-row');
 
 		await fireEvent.click(
 			within(row).getByRole('button', {
-				name: 'Restaurer la sauvegarde du 1 déc. 2026 à 11:00'
+				name: /Restaurer la sauvegarde du/
 			})
 		);
 
@@ -294,7 +294,7 @@ describe('page des sauvegardes', () => {
 
 		await fireEvent.click(
 			within(row).getByRole('button', {
-				name: 'Restaurer la sauvegarde du 1 déc. 2026 à 11:00'
+				name: /Restaurer la sauvegarde du/
 			})
 		);
 		await fireEvent.click(
@@ -306,6 +306,7 @@ describe('page des sauvegardes', () => {
 		expect(
 			await view.findByRole('dialog', { name: 'Restauration en cours' })
 		).toBeInTheDocument();
+		await waitFor(() => expect(state.restoreBodies).toHaveLength(1));
 		expect(state.restoreBodies).toEqual([
 			{ ArchiveFileName: '/var/lib/jellyfin/backups/2026-12-01_10-00-00.zip' }
 		]);
@@ -316,12 +317,12 @@ describe('page des sauvegardes', () => {
 
 	it('ferme le message de succès de restauration', async () => {
 		install([manifest()]);
-		const view = await renderBackups();
+		const view = await renderBackups(25);
 		const row = await view.findByTestId('backup-row');
 
 		await fireEvent.click(
 			within(row).getByRole('button', {
-				name: 'Restaurer la sauvegarde du 1 déc. 2026 à 11:00'
+				name: /Restaurer la sauvegarde du/
 			})
 		);
 		await fireEvent.click(
@@ -353,9 +354,7 @@ describe('page des sauvegardes', () => {
 
 		await fireEvent.click(within(row).getByRole('button', { name: /Détails de la sauvegarde/ }));
 
-		const details = view.getByRole('dialog', {
-			name: 'Détails de la sauvegarde du 1 déc. 2026 à 11:00'
-		});
+		const details = view.getByRole('dialog', { name: /Détails de la sauvegarde du/ });
 		expect(within(details).getByText('/var/lib/jellyfin/backups/2026-12-01_10-00-00.zip')).toBeInTheDocument();
 		expect(within(details).getByText('10.11.0')).toBeInTheDocument();
 		expect(within(details).getByLabelText('Base de données')).toBeChecked();

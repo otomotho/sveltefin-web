@@ -63,7 +63,7 @@ describe('client API — sauvegardes', () => {
 		let body: unknown = null;
 		server.use(
 			http.post(`${JELLYFIN_ORIGIN}/Backup/Create`, async ({ request }) => {
-				method = request.method();
+				method = request.method;
 				pathname = new URL(request.url).pathname;
 				body = await request.json();
 				return HttpResponse.json(MANIFEST);
@@ -94,7 +94,7 @@ describe('client API — sauvegardes', () => {
 		let body: unknown = null;
 		server.use(
 			http.post(`${JELLYFIN_ORIGIN}/Backup/Restore`, async ({ request }) => {
-				method = request.method();
+				method = request.method;
 				body = await request.json();
 				return new HttpResponse(null, { status: 204 });
 			})

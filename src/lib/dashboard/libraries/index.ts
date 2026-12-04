@@ -22,6 +22,19 @@ export {
 	type CollectionTypeOption
 } from './collection-types.js';
 export {
+	createLibraryEditorStore,
+	LibraryEditorStore,
+	LIBRARY_SCAN_POLL_INTERVAL_MS,
+	type AddPathResult,
+	type CreateLibraryEditorStoreOptions,
+	type LibraryEditorApi,
+	type LibraryEditorStatus,
+	type LibraryEditorTimer,
+	type LibraryScanOutcome,
+	type LibraryScanState,
+	type SaveSettingsResult
+} from './editor-store.svelte.js';
+export {
 	applyDisplaySettings,
 	applyMetadataSettings,
 	applyNfoSettings,

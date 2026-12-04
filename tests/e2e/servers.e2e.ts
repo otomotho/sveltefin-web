@@ -37,6 +37,16 @@ async function mockPublicInfo(
 			body: JSON.stringify(response)
 		})
 	);
+
+	// La connexion lit aussi l'image de marque : sans handler, le 404 réseau
+	// apparaîtrait comme erreur console dans les tests de sélection de serveur.
+	await page.route('**/Branding/Configuration', (route: Route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify({ LoginDisclaimer: '', CustomCss: '', SplashscreenEnabled: false })
+		})
+	);
 }
 
 async function seedCredentials(page: Page, servers: unknown[]): Promise<void> {

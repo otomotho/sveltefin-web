@@ -71,8 +71,8 @@
 		return resolveLocation(window.location.hash).route?.standalone === true;
 	}
 
-	// Un seul mode fait foi : la classe globale de la référence (`layout-tv`)
-	// sert le CSS, le store sert les composants hors du shell (OSD).
+	// Un seul mode fait foi : `layout-tv` (détection) et `layout-tv-styled` (échelle
+	// réellement appliquée) servent le CSS ; le store sert l'OSD hors du shell.
 	$effect(() => {
 		if (typeof document === 'undefined') return;
 

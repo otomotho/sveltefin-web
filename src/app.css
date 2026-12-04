@@ -51,7 +51,7 @@ a {
 }
 
 /*
- * Échelle TV (`layout-tv`, posée sur <html> par le shell).
+ * Échelle TV (`layout-tv-styled`, posée sur <html> par le shell sur signal TV).
  *
  * La référence jellyfin-web monte la racine à 125 % (20 px minimum, exigence
  * WebOS/Tizen) et les cibles tactiles à 56 px en TV. On reproduit l'échelle sur

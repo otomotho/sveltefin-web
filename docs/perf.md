@@ -94,17 +94,26 @@ Lighthouse lance son propre Chrome et ne peut pas exécuter d'`addInitScript`.
 
 Le **gate porte sur les mesures du runner GitHub**, seul environnement où la
 porte s'exécute. Seuils = mesure du runner moins une marge de 3 à 5 points
-(desktop) ou de 2 à 5 points (mobile), assez de marge pour la variance du
-runner sans laisser passer une régression.
+(desktop) ou de 0 à 5 points (mobile), assez de marge pour la variance du
+runner sans laisser passer une régression — sauf le détail mobile, dont la
+marge est nulle et qui est signalé plus bas.
 
-| Profil | Écran | Runner GitHub (2 runs) | Seuil (gate) | Image sur hôte QA (contexte, hors gate) |
-|---|---|---|---|---|
-| desktop | accueil | 98 / 98 | 0,90 | 98 |
-| desktop | détail | 98 / 98 | 0,90 | 97 |
-| desktop | lecture | 88 / 88 | 0,85 | 87–88 |
-| mobile | accueil | 80 / 80 | **0,75** | 64–66 |
-| mobile | détail | 77 / 77 | **0,75** | 59–61 |
-| mobile | lecture | 80 / 80 | **0,75** | 61–67 |
+| Profil | Écran | Runner, série 1 | Runner, série 2 | Seuil (gate) | Hôte QA (contexte) |
+|---|---|---|---|---|---|
+| desktop | accueil | 98 / 98 | 99 / 98 | 0,90 | 98 |
+| desktop | détail | 98 / 98 | 98 / 98 | 0,90 | 97 |
+| desktop | lecture | 88 / 88 | 88 / 88 | 0,85 | 87–88 |
+| mobile | accueil | 79 / 79 | 80 / 79 | **0,75** | 64–66 |
+| mobile | détail | 76 / **75** | 77 / 77 | **0,75** | 59–61 |
+| mobile | lecture | 79 / 79 | 80 / 80 | **0,75** | 61–67 |
+
+Chaque série est une exécution complète du job `perf` (deux runs Lighthouse par
+écran). Série 1 : run `47435439157` ; série 2 : run `47436296813`, même commit.
+Le seuil de 0,75 passe les deux séries, mais **le détail mobile n'a aucune marge
+en série 1** (un run à 75, médiane 75,5) : si une exécution future descend à
+74, la porte échouera. C'est signalé plutôt que masqué ; la valeur mesurée
+justifierait 0,70 pour cet écran (marge de 5 à 7 points, régression 77 → 70
+toujours détectée), à trancher avec le chiffre sous les yeux.
 
 La colonne « hôte QA » est une **mesure de contexte, hors gate** : la même
 image Playwright y tourne sur un Xeon partagé et tombe 15 à 20 points plus bas

@@ -189,6 +189,19 @@ export interface ItemsDomain {
 		datePlayed?: string,
 		options?: ApiRequestOptions
 	): Promise<UserItemDataDto>;
+	/**
+	 * `POST /UserItems/{id}/Rating?userId=…&likes=…` — note de l'utilisateur.
+	 *
+	 * Jellyfin ne connaît qu'un like/dislike (`likes` booléen) : il n'existe pas
+	 * de note 1–10 dans l'API, et la référence n'en affiche pas. `null` retire
+	 * la note (le paramètre est alors omis, comme le fait le SDK).
+	 */
+	updateUserItemRating(
+		itemId: string,
+		userId: string,
+		likes: boolean | null,
+		options?: ApiRequestOptions
+	): Promise<UserItemDataDto>;
 
 	/*
 	 * Éditeur de métadonnées (#59). Même pipeline que le reste du domaine.
@@ -482,6 +495,24 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 						played
 							? getUserDataApi(api).markPlayedItem({ itemId, userId, datePlayed }, { signal })
 							: getUserDataApi(api).markUnplayedItem({ itemId, userId }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		updateUserItemRating(itemId, userId, likes, requestOptions) {
+			const query = likes === null ? { userId } : { userId, likes };
+
+			return run(
+				{
+					method: 'POST',
+					path: `/UserItems/${encodeSegment(itemId)}/Rating`,
+					query,
+					send: (signal) =>
+						getUserDataApi(api).updateUserItemRating(
+							{ itemId, userId, likes: likes ?? undefined },
+							{ signal }
+						)
 				},
 				requestOptions
 			);

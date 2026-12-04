@@ -7,6 +7,8 @@
 	 */
 	import type { BaseItemDto } from '#lib/api/index.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
+	import { canMarkPlayed, canRate } from '#lib/userdata/model.js';
+	import { getUserDataStore } from '#lib/userdata/store.svelte.js';
 
 	import type { MediaGridSort } from '../media-grid/routes.js';
 	import {
@@ -40,6 +42,7 @@
 	} = $props();
 
 	const i18n = getI18nStore();
+	const userData = getUserDataStore();
 	const skeletonIndexes = $derived(Array.from({ length: skeletonCount }, (_, index) => index));
 	const ids = $derived(
 		items.map((item) => item.Id).filter((id): id is string => typeof id === 'string')
@@ -140,6 +143,9 @@
 					</button>
 				</th>
 			{/each}
+			<th scope="col" class="col-actions">
+				<span class="visually-hidden">{i18n.t('App.UserActions')}</span>
+			</th>
 		</tr>
 	</thead>
 
@@ -152,6 +158,7 @@
 				<td class="col-runtime align-end"><span class="skeleton-bar short"></span></td>
 				<td class="col-rating align-end"><span class="skeleton-bar short"></span></td>
 				<td class="col-date align-end"><span class="skeleton-bar short"></span></td>
+				<td class="col-actions"></td>
 			</tr>
 		{/each}
 
@@ -188,6 +195,57 @@
 				<td class="col-runtime align-end numeric">{formatRuntimeTicks(item.RunTimeTicks)}</td>
 				<td class="col-rating align-end numeric">{rating(item)}</td>
 				<td class="col-date align-end numeric">{formatAddedDate(item.DateCreated)}</td>
+				<td class="col-actions">
+					{#if userData.interactive}
+						{@const state = userData.snapshot(item)}
+						<div class="row-actions">
+							{#if canRate(item)}
+								<button
+									class="row-action"
+									class:active={state.IsFavorite}
+									type="button"
+									data-testid="media-list-favorite"
+									aria-pressed={state.IsFavorite}
+									aria-label={state.IsFavorite
+										? i18n.t('App.DetailsFavoriteRemove')
+										: i18n.t('App.DetailsFavoriteAdd')}
+									title={state.IsFavorite
+										? i18n.t('App.DetailsFavoriteRemove')
+										: i18n.t('App.DetailsFavoriteAdd')}
+									disabled={userData.isPending(id)}
+									onclick={() => void userData.toggleFavorite(item)}
+								>
+									<svg viewBox="0 0 24 24" aria-hidden="true">
+										<path
+											d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 5 6.3 5c2 0 3.3 1.1 4.2 2.4C11.4 6.1 12.7 5 14.7 5 18 5 20 8.6 18.6 11.8 16.5 16.4 12 21 12 21z"
+										/>
+									</svg>
+								</button>
+							{/if}
+							{#if canMarkPlayed(item)}
+								<button
+									class="row-action"
+									class:active={state.Played}
+									type="button"
+									data-testid="media-list-played"
+									aria-pressed={state.Played}
+									aria-label={state.Played
+										? i18n.t('App.DetailsMarkUnwatched')
+										: i18n.t('App.DetailsMarkWatched')}
+									title={state.Played
+										? i18n.t('App.DetailsMarkUnwatched')
+										: i18n.t('App.DetailsMarkWatched')}
+									disabled={userData.isPending(id)}
+									onclick={() => void userData.togglePlayed(item)}
+								>
+									<svg viewBox="0 0 24 24" aria-hidden="true">
+										<path d="M5 12.5l4.5 4.5L19 7" />
+									</svg>
+								</button>
+							{/if}
+						</div>
+					{/if}
+				</td>
 			</tr>
 		{/each}
 	</tbody>
@@ -301,6 +359,68 @@
 
 	.col-date {
 		width: 136px;
+	}
+
+	.col-actions {
+		width: 96px;
+		padding-right: var(--space-16);
+		text-align: end;
+		/* Les boutons ne doivent pas hériter de l'ellipsis de cellule. */
+		text-overflow: clip;
+	}
+
+	.row-actions {
+		display: inline-flex;
+		gap: var(--space-4);
+		justify-content: flex-end;
+	}
+
+	.row-action {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: var(--space-32);
+		height: var(--space-32);
+		padding: 0;
+		border: 1px solid transparent;
+		border-radius: 50%;
+		background: transparent;
+		color: var(--color-text-muted);
+		cursor: pointer;
+	}
+
+	.row-action svg {
+		width: var(--space-16);
+		height: var(--space-16);
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.row-action.active {
+		border-color: var(--color-accent);
+		background: var(--color-accent-soft);
+		color: var(--color-accent-text);
+	}
+
+	.row-action.active[data-testid='media-list-favorite'] svg {
+		fill: currentColor;
+	}
+
+	.row-action:hover:not(:disabled) {
+		background: var(--color-surface);
+	}
+
+	.row-action:focus-visible {
+		outline: 2px solid var(--color-focus);
+		outline-offset: 2px;
+	}
+
+	.row-action:disabled {
+		cursor: progress;
+		opacity: 0.6;
 	}
 
 	.align-end {

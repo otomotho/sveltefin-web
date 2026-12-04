@@ -364,6 +364,29 @@ describe('page détails — actions', () => {
 		expect(alert.textContent).toContain('L’action n’a pas pu être enregistrée.');
 	});
 
+	it('note l’item (like/dislike) et retire la note sur un second clic', async () => {
+		serveItem({ ...movie, UserData: { ...movie.UserData!, Likes: null } });
+		const likes: Array<string | null> = [];
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
+			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/Similar`, () => HttpResponse.json(empty())),
+			http.post(`${JELLYFIN_ORIGIN}/UserItems/movie-1/Rating`, ({ request }) => {
+				likes.push(new URL(request.url).searchParams.get('likes'));
+				return HttpResponse.json({ Likes: true });
+			})
+		);
+
+		const view = await renderDetails('movie-1');
+		const like = await view.findByRole('button', { name: 'J’aime' });
+
+		await fireEvent.click(like);
+		await waitFor(() => expect(like).toHaveAttribute('aria-pressed', 'true'));
+		await waitFor(() => expect(like).toBeEnabled());
+
+		await fireEvent.click(like);
+		await waitFor(() => expect(likes).toEqual(['true', null]));
+	});
+
 	it('propose Reprendre avec la position de reprise', async () => {
 		serveItem({
 			...movie,

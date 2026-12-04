@@ -40,6 +40,10 @@ const testI18n = createI18nStore();
 await testI18n.setLocale('fr', { persist: false });
 setI18nStore(testI18n);
 
+// Le store userdata (#43) est un singleton de page : une instance configurée
+// par un test ne doit pas fuir vers le rendu suivant.
+const { setUserDataStore } = await import('#lib/userdata/store.svelte.js');
+
 expect.extend(matchers);
 
 // happy-dom annonce une préférence clair par défaut : les tests fixent le système sombre.
@@ -63,4 +67,5 @@ afterEach(() => {
 	cleanup();
 	document.documentElement.removeAttribute('data-theme');
 	localStorage.clear();
+	setUserDataStore(null);
 });

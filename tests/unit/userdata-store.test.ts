@@ -54,7 +54,7 @@ describe('store userdata — lecture', () => {
 	it('un item sans UserData rend un état neutre', () => {
 		const { store } = storeWith();
 
-		expect(store.snapshot({ Id: 'unknown', Type: 'Movie' })).toEqual({
+		expect(store.snapshot({ Id: 'unknown' })).toEqual({
 			IsFavorite: false,
 			Played: false,
 			Likes: null
@@ -70,8 +70,8 @@ describe('store userdata — lecture', () => {
 
 describe('store userdata — actions optimistes', () => {
 	it('bascule le favori tout de suite puis confirme la réponse du serveur', async () => {
-		let resolveResponse: (() => void) | null = null;
-		const gate = new Promise<void>((resolve) => (resolveResponse = resolve));
+		let release!: () => void;
+		const gate = new Promise<void>((resolve) => (release = resolve));
 		server.use(
 			http.post(`${JELLYFIN_ORIGIN}/UserFavoriteItems/movie-1`, async () => {
 				await gate;
@@ -84,7 +84,7 @@ describe('store userdata — actions optimistes', () => {
 		expect(store.snapshot(movie).IsFavorite).toBe(true);
 		expect(store.isPending('movie-1')).toBe(true);
 
-		resolveResponse?.();
+		release();
 		const result = await pending;
 
 		expect(result.ok).toBe(true);

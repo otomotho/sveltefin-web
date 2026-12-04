@@ -18,6 +18,8 @@
 	import Empty from '#lib/ui/states/Empty.svelte';
 	import ErrorState from '#lib/ui/states/ErrorState.svelte';
 	import Loading from '#lib/ui/states/Loading.svelte';
+	import { getUserDataStore } from '#lib/userdata/store.svelte.js';
+	import UserDataAlert from '#lib/userdata/UserDataAlert.svelte';
 
 	import { getAudioEngine } from '#lib/playback/audio-engine.svelte.js';
 	import {
@@ -56,7 +58,7 @@
 
 	// Les props d'injection ne sont lues qu'au montage : le store est construit
 	// une fois pour cet item, comme la page d'accueil.
-	const { resolvedClient, store } = untrack(() => {
+	const { resolvedClient, store, userData } = untrack(() => {
 		const storageLike = storage === undefined ? defaultStorage() : storage;
 
 		function resolveClient(): JellyfinApiClient | null {
@@ -78,13 +80,20 @@
 
 		const resolvedUserId = userIdProp ?? session.currentUser?.id ?? null;
 		const resolvedClient = clientProp !== undefined ? clientProp : resolveClient();
+		const userData = getUserDataStore();
+		userData.configure({
+			client: resolvedClient,
+			userId: resolvedUserId,
+			storage: storageLike
+		});
 		const store = createDetailsStore({
 			client: resolvedClient,
 			userId: resolvedUserId,
-			itemId
+			itemId,
+			userData
 		});
 
-		return { resolvedClient, store };
+		return { resolvedClient, store, userData };
 	});
 
 	const trailerId = $derived(
@@ -147,6 +156,7 @@
 </script>
 
 <div class="details-page" data-testid="details-page">
+	<UserDataAlert />
 	{#if store.status === 'idle' || store.status === 'loading'}
 		<div class="state-block">
 			<Loading variant="detail" />
@@ -166,6 +176,7 @@
 			client={resolvedClient}
 			favorite={store.favorite}
 			played={store.played}
+			likes={store.likes}
 			actionPending={store.actionPending}
 			{trailerId}
 			collections={canAddToCollection ? collections : []}
@@ -173,6 +184,7 @@
 			addPending={store.addPending}
 			onToggleFavorite={() => store.toggleFavorite()}
 			onTogglePlayed={() => store.togglePlayed()}
+			onToggleRating={(likes) => store.toggleRating(likes)}
 			onAddToCollection={canAddToCollection
 				? (collectionId) => store.addToCollection(collectionId)
 				: undefined}
@@ -180,7 +192,7 @@
 			onRead={isBook ? () => (readerOpen = true) : undefined}
 		/>
 
-		{#if store.actionError}
+		{#if store.actionError && !userData.error}
 			<p class="action-error" role="alert">{i18n.t('App.DetailsActionError')}</p>
 		{/if}
 

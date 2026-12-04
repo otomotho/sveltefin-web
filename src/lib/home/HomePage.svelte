@@ -20,6 +20,8 @@
 	import Empty from '#lib/ui/states/Empty.svelte';
 	import ErrorState from '#lib/ui/states/ErrorState.svelte';
 	import Loading from '#lib/ui/states/Loading.svelte';
+	import { getUserDataStore } from '#lib/userdata/store.svelte.js';
+	import UserDataAlert from '#lib/userdata/UserDataAlert.svelte';
 
 	import type { CardShape } from '#lib/ui/media-card/image.js';
 	import HomeSection from './HomeSection.svelte';
@@ -72,6 +74,12 @@
 
 		const resolvedUserId = userIdProp ?? session.currentUser?.id ?? null;
 		const resolvedClient = clientProp !== undefined ? clientProp : resolveClient();
+		const userData = getUserDataStore();
+		userData.configure({
+			client: resolvedClient,
+			userId: resolvedUserId,
+			storage: storageLike
+		});
 		const prefsStore =
 			prefsProp ?? createPrefsStore({ storage: storageLike, userId: resolvedUserId });
 		const store = createHomeStore({
@@ -116,6 +124,8 @@
 
 <div class="home-page" data-testid="home-page" data-layout={layout ?? 'auto'}>
 	<h1 class="visually-hidden">{i18n.t('Home')}</h1>
+
+	<UserDataAlert />
 
 	{#if store.status === 'idle' || store.status === 'loading'}
 		<div class="visually-hidden">

@@ -7,7 +7,7 @@ milestone:
 
 issues:
   - key: m4-01
-    title: "M4: favoris, notes et marquage vu/non vu"
+    title: "M4: favoris, likes et marquage vu/non vu"
     labels: [area/ui, parity/api, type/feature]
     depends_on: [m2-10]
     body: |
@@ -18,7 +18,9 @@ issues:
       `src/components/itemHelper*`, `updateFavorite`, `updateUserItemRating`, `markPlayed`.
 
       ## Périmètre
-      - favori (toggle), note utilisateur (1–10 + likes), vu/non vu ;
+      - favori (toggle), **like / dislike** (`updateUserItemRating` envoie `Likes: boolean` ;
+        Jellyfin n'expose **pas** de note utilisateur 1–10, `CommunityRating` est en lecture
+        seule), vu/non vu ;
       - propagation aux listes/grilles/details sans rechargement ;
       - undo en cas d'échec réseau ;
       - cohérence multi-onglets via `storage` events.

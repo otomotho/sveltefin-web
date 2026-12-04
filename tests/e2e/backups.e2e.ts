@@ -197,6 +197,7 @@ test.describe('sauvegardes — écran du dashboard', () => {
 
 		await expect(page.getByRole('dialog', { name: 'Sauvegarde en cours' })).toHaveCount(0);
 		await expect(page.getByTestId('backup-row')).toContainText('2026-12-03_12-00-00.zip');
+		await expect.poll(() => mock.createBodies.length).toBe(1);
 		expect(mock.createBodies).toEqual([
 			{ Database: true, Metadata: true, Subtitles: true, Trickplay: false }
 		]);
@@ -259,6 +260,7 @@ test.describe('sauvegardes — écran du dashboard', () => {
 		await expect(page.getByRole('dialog', { name: 'Restauration en cours' })).toBeVisible();
 		await expect(page.getByRole('progressbar', { name: 'Restauration en cours' })).toBeVisible();
 
+		await expect.poll(() => mock.restoreBodies.length).toBe(1);
 		expect(mock.restoreBodies).toEqual([
 			{ ArchiveFileName: '/var/lib/jellyfin/backups/2026-12-01_10-00-00.zip' }
 		]);

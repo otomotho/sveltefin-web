@@ -71,7 +71,7 @@ test('affiche la file restaurée avec audio et vidéo et l’élément courant',
 
 	await expect(page.getByTestId('queue-page')).toBeVisible();
 	await expect(page.getByRole('heading', { level: 1, name: 'File de lecture' })).toBeVisible();
-	await expect(page.getByTestId('queue-count')).toContainText('3');
+	await expect(page.getByTestId('queue-count')).toHaveText('3 éléments');
 
 	const rows = page.getByTestId('queue-item');
 	await expect(rows).toHaveCount(3);
@@ -148,7 +148,7 @@ test('retire un élément et transfère le marqueur sans perdre la file', async 
 	await rows.nth(1).getByTestId('queue-remove').click();
 
 	await expect(rows).toHaveCount(2);
-	await expect(page.getByTestId('queue-count')).toContainText('2');
+	await expect(page.getByTestId('queue-count')).toHaveText('2 éléments');
 	await expect(rows.nth(0)).toContainText('One More Time');
 	await expect(rows.nth(0)).toHaveAttribute('aria-current', 'true');
 	// La ligne annonce le titre affiché (la série, comme `getItemTextLines`).
@@ -183,19 +183,17 @@ test('amène l’élément courant dans la vue au chargement d’une longue file
 	await expect(rows.nth(25)).toBeInViewport();
 });
 
-test('plein écran : occupe la hauteur et masque la barre now-playing', async ({ page }) => {
+test('plein écran : occupe la hauteur et monte la règle de masquage', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.goto('/web/#/queue');
 	await expect(page.getByTestId('queue-page')).toBeVisible();
 
-	// La règle de la page est montée : elle masque la barre globale (#49).
-	const hidesBar = await page.evaluate(() =>
-		Array.from(document.head.querySelectorAll('style')).some((element) =>
-			(element.textContent ?? '').includes('now-playing-bar')
-		)
+	// Preuve complète (barre visible → cachée → visible à la sortie) dans
+	// `queue-now-playing.e2e.ts`, qui démarre une vraie session audio.
+	const hidesBar = await page.evaluate(
+		() => document.head.querySelectorAll('style[data-queue-fullscreen]').length
 	);
-	expect(hidesBar).toBe(true);
-	await expect(page.getByTestId('now-playing-bar')).toHaveCount(0);
+	expect(hidesBar).toBe(1);
 
 	const box = await page.getByTestId('queue-page').boundingBox();
 	expect(box?.height ?? 0).toBeGreaterThanOrEqual(800);
@@ -265,14 +263,6 @@ test.describe('porte visuelle', () => {
 		await page.getByTestId('queue-item').first().getByTestId('queue-move-down').click();
 		await expect(page.getByTestId('queue-item').nth(1)).toHaveAttribute('aria-current', 'true');
 		await page.screenshot({ path: `${SCREENSHOTS}/reordonne-1440x900.png` });
-	});
-
-	test('barre now-playing masquée 1440x900', async ({ page }) => {
-		await page.setViewportSize({ width: 1440, height: 900 });
-		await page.goto('/web/#/queue');
-		await expect(page.getByTestId('queue-item').first()).toBeVisible();
-		await expect(page.getByTestId('now-playing-bar')).toHaveCount(0);
-		await page.screenshot({ path: `${SCREENSHOTS}/barre-masquee-1440x900.png` });
 	});
 
 	test('focus clavier 1440x900', async ({ page }) => {

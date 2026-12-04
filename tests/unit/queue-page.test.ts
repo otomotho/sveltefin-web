@@ -91,6 +91,7 @@ describe('page file de lecture', () => {
 		const view = await renderPage(fake);
 
 		expect(view.getByRole('heading', { level: 1, name: 'File de lecture' })).toBeInTheDocument();
+		expect(view.getByTestId('queue-count')).toHaveTextContent('3 éléments');
 
 		const rows = view.getAllByTestId('queue-item');
 		expect(rows).toHaveLength(3);
@@ -158,6 +159,11 @@ describe('page file de lecture', () => {
 		expect(row(view, 1)).toHaveAttribute('aria-current', 'true');
 	});
 
+	it('accorde le compteur au singulier', async () => {
+		const one = await renderPage(fakeEngine([ITEMS[0]!]));
+		expect(one.getByTestId('queue-count')).toHaveTextContent('1 élément');
+	});
+
 	it('affiche un état vide explicite quand la file est vide', async () => {
 		const fake = fakeEngine([]);
 		const view = await renderPage(fake);
@@ -168,15 +174,19 @@ describe('page file de lecture', () => {
 		).toBeInTheDocument();
 	});
 
-	it('masque la barre now-playing tant que la page est montée', async () => {
+	it('masque la barre now-playing pendant le montage et retire la règle au démontage', async () => {
 		const fake = fakeEngine(ITEMS);
-		await renderPage(fake);
+		const view = await renderPage(fake);
 
-		const styles = Array.from(document.head.querySelectorAll('style'))
-			.map((element) => element.textContent ?? '')
-			.join('\n');
+		const rule = () =>
+			Array.from(document.head.querySelectorAll('style[data-queue-fullscreen]'))
+				.map((element) => element.textContent ?? '')
+				.join('\n');
 
-		expect(styles).toContain('now-playing-bar');
-		expect(styles).toContain('display: none');
+		expect(rule()).toContain('now-playing-bar');
+		expect(rule()).toContain('display:none');
+
+		view.unmount();
+		expect(rule()).toBe('');
 	});
 });

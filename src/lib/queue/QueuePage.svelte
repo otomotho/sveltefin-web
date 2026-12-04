@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 
 	import { createJellyfinApiClient, type BaseItemDto, type JellyfinApiClient } from '#lib/api/index.js';
 	import {
@@ -158,12 +158,32 @@
 		});
 	});
 
+	/** Comportement de défilement vers l'élément courant, `prefers-reduced-motion`. */
 	function prefersReducedMotion(): boolean {
 		return (
 			typeof window !== 'undefined' &&
 			window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
 		);
 	}
+
+	/*
+	 * La référence déclare `#/queue` en `isFullscreen` + `isNowPlayingBarEnabled: false`
+	 * (`src/apps/modern/routes/legacyRoutes/user.ts:47-54`) : la barre now-playing
+	 * est absente de cette route.
+	 *
+	 * La règle est un `<style>` créé au montage et retiré au démontage, plutôt
+	 * qu'un `<style>` de `<svelte:head>` : Svelte compile ce dernier en CSS de
+	 * composant, injecté une fois dans `<head>` et jamais retiré — la barre
+	 * resterait masquée après avoir quitté la file.
+	 */
+	onMount(() => {
+		const style = document.createElement('style');
+		style.dataset.queueFullscreen = 'true';
+		style.textContent = '[data-testid="now-playing-bar"]{display:none !important;}';
+		document.head.append(style);
+
+		return () => style.remove();
+	});
 
 	function rowTitle(row: QueueRow): string {
 		return row.lines[0] ?? row.item?.Name ?? row.itemId;
@@ -285,20 +305,6 @@
 	}
 </script>
 
-<svelte:head>
-	<!--
-		La référence déclare `#/queue` en `isFullscreen` + `isNowPlayingBarEnabled: false`
-		(`src/apps/modern/routes/legacyRoutes/user.ts:47-54`) : la barre now-playing
-		est absente de cette route. Règle posée ici, donc levée au démontage de la
-		page ; elle reste valable quand la barre globale (#49) est montée.
-	-->
-	<style>
-		[data-testid='now-playing-bar'] {
-			display: none !important;
-		}
-	</style>
-</svelte:head>
-
 <section class="queue-page" data-testid="queue-page" data-fullscreen="true">
 	<div class="queue-inner">
 		<header class="queue-header">
@@ -317,7 +323,7 @@
 				<h1>{i18n.t('App.QueueTitle')}</h1>
 				{#if rows.length > 0}
 					<p class="queue-count" data-testid="queue-count">
-						{i18n.t('App.PlaylistItemsCount', [String(rows.length)])}
+						{i18n.plural('App.QueueCount', rows.length)}
 					</p>
 				{/if}
 			</div>

@@ -167,7 +167,7 @@
 
 				{#if itemIds.length > 0 && mode === 'create'}
 					<p class="hint" data-testid="playlist-editor-item-count">
-						{i18n.t('App.PlaylistItemsCount', [String(itemIds.length)])}
+						{i18n.plural('App.PlaylistItemsCount', itemIds.length)}
 					</p>
 				{/if}
 

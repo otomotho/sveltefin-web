@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 
 import { AUDIO_ALBUM_ID, AUDIO_TRACK_IDS, mockAudioRoutes } from './audio';
 import { mockDetailsRoutes } from './details';
+import { mockMediaGridRoutes } from './media-grid';
 import { mockMusicRoutes } from './music';
 import { signInWithFixture } from './session';
 import { DIRECT_ITEM_ID, mockVideoRoutes } from './video';
@@ -194,6 +195,51 @@ test('la barre survit aux navigations : même média, aucune coupure', async ({ 
 	await expect(page.getByTestId('audio-engine-state')).toHaveAttribute('data-items', AUDIO_TRACK_IDS.join(','));
 });
 
+test('la barre ne recouvre pas la fin de la liste (390 et 1440)', async ({ page }) => {
+	await playAlbum(page);
+	await mockMediaGridRoutes(page);
+
+	for (const width of [390, 1440]) {
+		await page.setViewportSize({ width, height: 900 });
+		await page.goto('/web/#/movies');
+		await expect(page.getByTestId('media-grid')).toBeVisible();
+
+		// Grille paginée (3 pages) : défiler jusqu'à ce que le nombre de cartes
+		// soit stable, puis une dernière fois pour atteindre le vrai bas.
+		let previous = 0;
+		for (let attempt = 0; attempt < 10; attempt += 1) {
+			await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+			await page.waitForTimeout(200);
+			const count = await page.locator('[data-testid="media-grid-item"]').count();
+			if (attempt > 0 && count === previous) break;
+			previous = count;
+		}
+		await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+		await page.waitForTimeout(100);
+
+		const measure = await page.evaluate(() => {
+			const bar = document.querySelector<HTMLElement>('[data-testid="now-playing-bar"]');
+			const shell = document.querySelector<HTMLElement>('.shell');
+			const items = [...document.querySelectorAll<HTMLElement>('[data-testid="media-grid-item"]')];
+			const last = items.at(-1);
+			if (!bar || !shell || !last) return null;
+
+			return {
+				lastBottom: last.getBoundingClientRect().bottom,
+				barTop: bar.getBoundingClientRect().top,
+				barHeight: bar.getBoundingClientRect().height,
+				padding: Number.parseFloat(getComputedStyle(shell).paddingBottom)
+			};
+		});
+
+		expect(measure, `mesure absente à ${width}px`).not.toBeNull();
+		// Le shell réserve exactement la hauteur publiée par la barre.
+		expect(Math.abs((measure?.padding ?? 0) - (measure?.barHeight ?? 0))).toBeLessThanOrEqual(1);
+		// Le bas du dernier élément reste au-dessus du haut de la barre (±1 px).
+		expect((measure?.lastBottom ?? Infinity) - (measure?.barTop ?? 0)).toBeLessThanOrEqual(1);
+	}
+});
+
 test('pas de reprise après rechargement, comme la référence', async ({ page }) => {
 	await playAlbum(page);
 
@@ -276,6 +322,9 @@ test.describe('porte visuelle barre now-playing', () => {
 				await page.getByTestId('now-playing-expand').click();
 			}
 
+			// Défilement au bas de la page : la capture prouve que la dernière
+			// piste reste au-dessus de la barre (padding du shell).
+			await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
 			await page.waitForTimeout(250);
 			await page.screenshot({ path: `${SCREENSHOTS}/lecture-${size.name}.png` });
 

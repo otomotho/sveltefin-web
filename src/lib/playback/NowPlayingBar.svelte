@@ -122,9 +122,32 @@
 	function onSeekInput(event: Event): void {
 		engine.seekPercent(Number((event.currentTarget as HTMLInputElement).value));
 	}
+
+	/** Hauteur réelle publiée au shell : le padding vaut la barre, pas une constante. */
+	let root = $state<HTMLElement | null>(null);
+
+	$effect(() => {
+		const element = root;
+		if (!element || typeof ResizeObserver === 'undefined') return;
+
+		const publish = (): void => {
+			const height = Math.ceil(element.getBoundingClientRect().height);
+			document.documentElement.style.setProperty('--now-playing-bar-height', `${height}px`);
+		};
+
+		publish();
+		const observer = new ResizeObserver(publish);
+		observer.observe(element);
+
+		return () => {
+			observer.disconnect();
+			document.documentElement.style.removeProperty('--now-playing-bar-height');
+		};
+	});
 </script>
 
 <section
+	bind:this={root}
 	class="now-playing"
 	class:compact
 	class:expanded
@@ -292,9 +315,12 @@
 		z-index: 40;
 		display: flex;
 		flex-direction: column;
-		background: var(--color-surface-raised);
+		/* Surface unie du thème, comme la barre de la référence : aucune image
+		   de fond, aucun flou, donc un rendu identique en thème clair. */
+		background-color: var(--color-surface-raised);
+		background-image: none;
+		backdrop-filter: none;
 		border-top: 1px solid var(--color-border);
-		box-shadow: var(--shadow-card);
 		color: var(--color-text);
 		padding-bottom: var(--safe-area-bottom);
 	}
@@ -395,8 +421,10 @@
 
 	.cover {
 		flex: none;
-		width: var(--space-48);
-		height: var(--space-48);
+		/* 48 px en desktop (~4,2 em de la barre de référence), 40 en mobile
+		   compact, 64 en TV. */
+		width: 48px;
+		height: 48px;
 		border-radius: var(--radius-sm);
 		object-fit: cover;
 		background: var(--color-surface);
@@ -503,6 +531,11 @@
 			margin-inline: var(--space-8);
 		}
 
+		.cover {
+			width: 40px;
+			height: 40px;
+		}
+
 		.now-playing.compact .bar {
 			display: grid;
 			grid-template-columns: minmax(0, 1fr) auto auto;
@@ -581,8 +614,8 @@
 		}
 
 		.cover {
-			width: var(--space-64);
-			height: var(--space-64);
+			width: 64px;
+			height: 64px;
 		}
 
 		.volume-slider {

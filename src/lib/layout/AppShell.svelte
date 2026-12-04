@@ -157,23 +157,12 @@
 
 	/*
 	 * La barre #49 est fixée en bas et recouvre volontairement le contenu
-	 * (`data-overlay`) : le shell réserve sa hauteur pour que la dernière ligne
-	 * d'une page reste atteignable. La valeur suit les paliers de la barre.
+	 * (`data-overlay`). Elle publie sa hauteur réelle dans
+	 * `--now-playing-bar-height` (ResizeObserver) ; le shell réserve exactement
+	 * cette hauteur, y compris quand la barre mobile est dépliée.
 	 */
 	.shell[data-now-playing='true'] {
-		padding-bottom: 88px;
-	}
-
-	@media (max-width: 767px) {
-		.shell[data-now-playing='true'] {
-			padding-bottom: 88px;
-		}
-	}
-
-	@media (min-width: 1920px) {
-		.shell[data-now-playing='true'] {
-			padding-bottom: 96px;
-		}
+		padding-bottom: var(--now-playing-bar-height, 0px);
 	}
 
 	.main {

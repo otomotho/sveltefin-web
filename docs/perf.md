@@ -52,16 +52,16 @@ applicatif (deux chunks partagés, ~123 Ko gzip) domine.
 
 ## 3. Runtime (Playwright)
 
-Mesures du 2026-12-04 : poste macOS (`base` locale) et image Playwright sur
-l'hôte QA (`base` CI, celle qui compte pour le seuil).
+Mesures du 2026-12-04 : poste macOS, image Playwright sur l'hôte QA (machine
+lente, borne basse) et runner GitHub Actions (environnement de la porte).
 
-| Mesure | Poste | Image CI | Budget | Pourquoi cette marge |
-|---|---|---|---|---|
-| Premier écran accueil, desktop | 139 ms | 688 ms | 2 000 ms | temps machine : le runner est 3 à 5× plus lent que le poste sur le même build |
-| Premier écran accueil, mobile | 117 ms | 552 ms | 2 000 ms | idem |
-| Mémoire, grille de 500 items | 25,2 Mio | 25,6 Mio | 48 Mio | `usedJSHeapSize` varie avec le GC ; ×1,9 couvre la variance sans masquer une fuite |
-| Mutations DOM au changement de filtre | 16 | 16 | 64 | compte stable ; ×4 pour absorber les mises à jour asynchrones de puces |
-| Frames 4K < 40 ms | 100 % | 98,5 % | 80 % | décodage logiciel : le runner peut perdre quelques frames, pas la moitié |
+| Mesure | Poste | Image locale | Runner GitHub | Budget | Pourquoi cette marge |
+|---|---|---|---|---|---|
+| Premier écran accueil, desktop | 139 ms | 688 ms | 170 ms | 2 000 ms | temps machine : le même build va de 139 à 688 ms selon l'hôte ; le seuil attrape un doublement, pas +10 % |
+| Premier écran accueil, mobile | 117 ms | 552 ms | 263 ms | 2 000 ms | idem |
+| Mémoire, grille de 500 items | 25,2 Mio | 25,6 Mio | 24,1 Mio | 48 Mio | `usedJSHeapSize` varie avec le GC ; ×1,9 couvre la variance sans masquer une fuite |
+| Mutations DOM au changement de filtre | 16 | 16 | 16 | 64 | compte stable ; ×4 pour absorber les mises à jour asynchrones de puces |
+| Frames 4K < 40 ms | 100 % | 98,5 % | 100 % | 80 % | décodage logiciel : un runner lent peut perdre quelques frames, pas la moitié |
 
 **Premier écran** : `performance.now()` au moment où le marqueur de la page
 devient visible (`home-page`), sur un document neuf. Pas de Lighthouse ici : le
@@ -96,14 +96,21 @@ Seuils = mesure la plus basse observée dans l'image CI, moins une marge. Ils ne
 visent pas la cible théorique : sur ce runner, le profil mobile par défaut
 (Slow 4G + CPU ×4) est dominé par l'évaluation du socle applicatif.
 
-| Profil | Écran | Mesure (poste) | Mesure (image CI) | Seuil |
-|---|---|---|---|---|
-| desktop | accueil | 98 | 98 | 0,90 |
-| desktop | détail | 98 | 97 | 0,90 |
-| desktop | lecture | 88–99 | 87–88 | 0,80 |
-| mobile | accueil | 80 | 64–66 | 0,55 |
-| mobile | détail | 79 | 59–61 | 0,50 |
-| mobile | lecture | 74 | 61–67 | 0,50 |
+| Profil | Écran | Poste | Image sur hôte QA | Runner GitHub | Seuil |
+|---|---|---|---|---|---|
+| desktop | accueil | 98 | 98 | 98 | 0,90 |
+| desktop | détail | 98 | 97 | 98 | 0,90 |
+| desktop | lecture | 88–99 | 87–88 | 88 | 0,80 |
+| mobile | accueil | 80 | 64–66 | 80 | 0,55 |
+| mobile | détail | 79 | 59–61 | 77 | 0,50 |
+| mobile | lecture | 74 | 61–67 | 80 | 0,50 |
+
+Le runner GitHub tient 77–80 en mobile, mais la même image sur un hôte plus
+lent (le Xeon de la stack QA) tombe à 59–67 : c'est cette borne basse qui fixe
+les seuils mobiles, pour que la porte ne flake pas selon la machine allouée.
+Les 0,55/0,50 sont donc un plancher anti-effondrement, pas la cible « ≥ 0,8 »
+de l'issue — cette cible est atteinte sur le runner mais pas garantie sur
+n'importe quel hôte.
 
 Deux écarts assumés :
 
@@ -112,10 +119,11 @@ Deux écarts assumés :
   montage. Le seuil à 0,80 laisse la porte ouverte sans casser au moindre
   mouvement ; corriger ce décalage est un chantier d'écran (baseline visuelle),
   pas de budget ;
-- **le mobile** est mécaniquement bas (0,5–0,66) : 321 Ko gzip de JS évalués
-  sous ×4 de CPU. Le seuil de 0,50 pour la lecture est un plancher anti-effondrement,
-  pas un objectif. Une réduction du socle initial ferait monter les six scores
-  d'un coup : c'est la vraie piste, hors périmètre de cette issue.
+- **le mobile** dépend fortement de la machine : 77–80 sur le runner GitHub,
+  59–67 sur l'hôte QA, pour 321 Ko gzip de JS évalués sous ×4 de CPU. Le seuil
+  de 0,50 est un plancher qui survit aux deux ; une réduction du socle initial
+  ferait monter les six scores d'un coup : c'est la vraie piste, hors périmètre
+  de cette issue.
 
 ## 5. Comparaison mesurée avec `jellyfin-web@6d967b1`
 

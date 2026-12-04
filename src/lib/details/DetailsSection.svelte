@@ -743,6 +743,65 @@
 		}
 	}
 
+	@media (min-width: 768px) {
+		/*
+		 * Éditeur dense : une seule ligne par élément, contrôles à droite.
+		 * En dessous de 768 px la ligne s'empile (titre puis contrôles).
+		 */
+		.playlist-row.reorderable {
+			grid-template-areas: 'index handle body controls play';
+			grid-template-columns: var(--space-24) var(--space-16) minmax(0, 1fr) auto auto;
+			row-gap: 0;
+		}
+
+		.playlist-row.reorderable .playlist-index,
+		.playlist-row.reorderable .drag-handle {
+			align-self: center;
+			padding-top: 0;
+		}
+
+		.playlist-body {
+			flex-direction: row;
+			align-items: center;
+			gap: var(--space-8);
+		}
+
+		.playlist-title {
+			flex: 1 1 auto;
+			min-width: 0;
+			overflow: hidden;
+			overflow-wrap: normal;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		.playlist-meta-line {
+			flex: 0 1 auto;
+			min-width: 0;
+			overflow: hidden;
+			flex-wrap: nowrap;
+		}
+
+		.playlist-meta,
+		.playlist-duration {
+			white-space: nowrap;
+		}
+
+		.playlist-meta {
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		.playlist-controls {
+			flex-wrap: nowrap;
+		}
+
+		.row-control,
+		.playlist-play {
+			flex: none;
+		}
+	}
+
 	@media (min-width: 1024px) {
 		.details-section {
 			padding-right: var(--space-32);

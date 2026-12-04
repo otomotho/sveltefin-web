@@ -32,6 +32,39 @@ async function rowNames(page: Page): Promise<string[]> {
 	return page.getByTestId('playlist-item').locator('.playlist-title').allTextContents();
 }
 
+/**
+ * Tabule jusqu'à avoir focusé les quatre contrôles de la première ligne et
+ * vérifie que chacun montre un contour de focus (deux dispositions testées).
+ */
+async function assertRowControlFocus(page: Page): Promise<void> {
+	const seen = new Set<string>();
+
+	for (let press = 0; press < 200 && seen.size < 4; press += 1) {
+		await page.keyboard.press('Tab');
+		const state = await page.evaluate(() => {
+			const element = document.activeElement as HTMLElement | null;
+			if (!element) return null;
+			const button = element.closest('button');
+			const row = button?.closest('[data-testid="playlist-item"]');
+			const target = document.querySelectorAll('[data-testid="playlist-item"]')[1];
+			if (!button || !row || row !== target) return null;
+			const style = getComputedStyle(button);
+			return {
+				label: button.getAttribute('aria-label') ?? button.textContent ?? '',
+				outline: style.outlineStyle,
+				width: parseFloat(style.outlineWidth)
+			};
+		});
+
+		if (!state) continue;
+		expect(state.outline, `focus visible sur « ${state.label} »`).not.toBe('none');
+		expect(state.width, `épaisseur du focus sur « ${state.label} »`).toBeGreaterThan(0);
+		seen.add(state.label);
+	}
+
+	expect(seen.size, 'les quatre contrôles reçoivent le focus').toBe(4);
+}
+
 test.describe('porte visuelle', () => {
 	mkdirSync(SCREENSHOTS, { recursive: true });
 
@@ -161,4 +194,49 @@ test('la playlist de lecture seule ne montre pas les commandes', async ({ page }
 	await expect(page.getByRole('heading', { level: 1, name: 'Soirée mixte' })).toBeVisible();
 	await expect(page.getByTestId('details-edit-playlist')).toHaveCount(0);
 	await expect(page.getByTestId('playlist-remove')).toHaveCount(0);
+});
+
+test('1440 : ligne compacte, titre et quatre contrôles sur le même axe', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto(`/web/#/details?id=${EDIT_PLAYLIST_ID}`);
+	await expect(page.getByTestId('playlist-item')).toHaveCount(3);
+
+	const row = page.getByTestId('playlist-item').first();
+	const rowBox = await row.boundingBox();
+	expect(rowBox?.height).toBeLessThan(64);
+
+	const titleBox = await row.locator('.playlist-title').boundingBox();
+	const buttons = row.getByRole('button');
+	await expect(buttons).toHaveCount(4);
+	const titleCenter = (titleBox?.y ?? 0) + (titleBox?.height ?? 0) / 2;
+
+	for (let index = 0; index < 4; index += 1) {
+		const box = await buttons.nth(index).boundingBox();
+		const center = (box?.y ?? 0) + (box?.height ?? 0) / 2;
+		expect(
+			Math.abs(center - titleCenter),
+			`contrôle ${index} aligné sur le titre`
+		).toBeLessThanOrEqual(2);
+	}
+
+	await assertRowControlFocus(page);
+});
+
+test('390 : l’empilement est conservé et le focus reste visible', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto(`/web/#/details?id=${EDIT_PLAYLIST_ID}`);
+	await expect(page.getByTestId('playlist-item')).toHaveCount(3);
+
+	const row = page.getByTestId('playlist-item').first();
+	expect((await row.boundingBox())?.height).toBeGreaterThan(64);
+
+	const titleBox = await row.locator('.playlist-title').boundingBox();
+	const controls = row.getByRole('button');
+	await expect(controls).toHaveCount(4);
+	const firstControl = await controls.first().boundingBox();
+	expect((firstControl?.y ?? 0) - ((titleBox?.y ?? 0) + (titleBox?.height ?? 0))).toBeGreaterThan(
+		0
+	);
+
+	await assertRowControlFocus(page);
 });

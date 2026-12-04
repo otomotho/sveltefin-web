@@ -184,11 +184,11 @@
 | `getScaledImageUrl` | method | 15 fichiers | #10 | non couvert | `src/apps/dashboard/features/sessions/utils/getNowPlayingImageUrl.ts` |
 | `getSeasons` | method | 2 fichiers | #10 | couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
 | `getServerTime` | method | 1 fichier | #10 | non couvert | `src/plugins/syncPlay/core/timeSync/TimeSyncServer.js` |
-| `getSessions` | method | 3 fichiers | #10 | non couvert | `src/components/playerstats/playerstats.js` |
+| `getSessions` | method | 3 fichiers | #10 | couvert | `src/components/playerstats/playerstats.js` |
 | `getSimilarItems` | method | 1 fichier | #10 | couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
 | `getStudios` | method | 1 fichier | #10 | couvert | `src/apps/legacy/controllers/shows/tvstudios.js` |
 | `getSyncPlayGroups` | method | 1 fichier | #41 | couvert | `src/plugins/syncPlay/ui/groupSelectionMenu.js` |
-| `getSystemInfo` | method | 1 fichier | #10 | non couvert | `src/components/playbackSettings/playbackSettings.js` |
+| `getSystemInfo` | method | 1 fichier | #10 | couvert | `src/components/playbackSettings/playbackSettings.js` |
 | `getUrl` | method | 10 fichiers | #10 | non couvert | `src/apps/wizard/controllers/finish/index.js` |
 | `getUser` | method | 5 fichiers | #10 | couvert | `src/components/displaySettings/displaySettings.js` |
 | `getUserImageUrl` | method | 1 fichier | #45 | couvert | `src/lib/jellyfin-apiclient/connectionManager.js` |

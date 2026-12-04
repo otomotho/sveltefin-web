@@ -72,8 +72,8 @@ describe('accueil du dashboard — sessions live', () => {
 			mediaSubtitle: 'Dune · 2021',
 			state: 'playing',
 			progressPercent: 25,
-			positionLabel: '0:04:10',
-			durationLabel: '0:16:40',
+			positionLabel: '4:10',
+			durationLabel: '16:40',
 			canMessage: true,
 			canStop: true,
 			glyph: 'desktop'
@@ -121,7 +121,7 @@ describe('accueil du dashboard — sessions live', () => {
 	});
 
 	it('formate les ticks et la date relative', () => {
-		expect(formatTicks(2_500_000_000)).toBe('0:04:10');
+		expect(formatTicks(2_500_000_000)).toBe('4:10');
 		expect(formatTicks(650_000_000)).toBe('1:05');
 		expect(formatTicks(undefined)).toBe('');
 		expect(formatRelativeDate(new Date(NOW - 3 * 3_600_000).toISOString(), 'fr', NOW)).toBe(

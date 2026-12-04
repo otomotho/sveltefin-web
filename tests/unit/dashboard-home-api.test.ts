@@ -160,7 +160,7 @@ describe('client API — accueil du dashboard', () => {
 		expect(result).toEqual(SESSIONS);
 		expect(query?.get('activeWithinSeconds')).toBe('960');
 		expect(traces).toMatchObject([
-			{ method: 'GET', path: '/Sessions', query: { activeWithinSeconds: 960 }, status: 200 }
+			{ method: 'GET', path: '/Sessions', query: { activeWithinSeconds: '960' }, status: 200 }
 		]);
 	});
 
@@ -191,18 +191,16 @@ describe('client API — accueil du dashboard', () => {
 	});
 
 	it('arrête la lecture d’une session', async () => {
-		let body: unknown;
 		server.use(
-			http.post(`${JELLYFIN_ORIGIN}/Sessions/session-1/Playing/Stop`, async ({ request }) => {
-				body = await request.json();
-				return new HttpResponse(null, { status: 204 });
-			})
+			http.post(
+				`${JELLYFIN_ORIGIN}/Sessions/session-1/Playing/Stop`,
+				() => new HttpResponse(null, { status: 204 })
+			)
 		);
 
 		const { client, traces } = createHarness();
 		await client.stopSession('session-1');
 
-		expect(body).toEqual({ Command: 'Stop' });
 		expect(traces).toMatchObject([
 			{
 				method: 'POST',

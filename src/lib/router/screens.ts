@@ -54,6 +54,11 @@ const dashboardPage: ScreenEntry = {
 	props: ({ resolution }) => ({ resolution })
 };
 
+const dashboardHome: ScreenEntry = {
+	load: () => import('#lib/dashboard/home/HomePage.svelte'),
+	props: ({ resolution }) => ({ resolution })
+};
+
 /*
  * Écrans plugins (#60) : la liste (installés + catalogue), le détail, les
  * dépôts et la page de configuration servie par le serveur (iframe).
@@ -162,9 +167,9 @@ export const SCREEN_REGISTRY = {
 	'wizard-settings': { load: () => import('#lib/wizard/SettingsPage.svelte') },
 	'wizard-remoteaccess': { load: () => import('#lib/wizard/RemoteAccessPage.svelte') },
 	'wizard-finish': { load: () => import('#lib/wizard/FinishPage.svelte') },
-	// Cadre admin (#54) : toutes les routes du dashboard partagent la page conteneur
-	// tant que les écrans métier ne sont pas livrés (issues M6 suivantes).
-	dashboard: dashboardPage,
+	// Cadre admin (#54) : les routes pas encore livrées partagent la page conteneur.
+	// L'index est l'accueil à widgets (issue 155).
+	dashboard: dashboardHome,
 	'dashboard-activity': {
 		load: () => import('#lib/dashboard/activity/ActivityPage.svelte'),
 		props: ({ resolution }) => ({ resolution })

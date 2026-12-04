@@ -203,8 +203,8 @@ describe('accueil du dashboard — serveur neuf', () => {
 			view.getByText('Aucune session active. Personne n’est connecté pour le moment.')
 		).toBeInTheDocument();
 		expect(view.getByText('Aucune activité récente.')).toBeInTheDocument();
-		expect(view.getByTestId('alerts-log-widget')).not.toBeInTheDocument();
-		expect(view.getByTestId('running-tasks-widget')).not.toBeInTheDocument();
+		expect(view.queryByTestId('alerts-log-widget')).not.toBeInTheDocument();
+		expect(view.queryByTestId('running-tasks-widget')).not.toBeInTheDocument();
 
 		expect(view.getByText('/config')).toBeInTheDocument();
 		expect(view.getByText('/web')).toBeInTheDocument();
@@ -257,7 +257,7 @@ describe('accueil du dashboard — serveur peuplé', () => {
 		expect(within(view.getByTestId('item-count-movies')).getByText('148')).toBeInTheDocument();
 		expect(view.getByText('Salon')).toBeInTheDocument();
 		expect(view.getByText('Alice')).toBeInTheDocument();
-		expect(view.getByText('Dune')).toBeInTheDocument();
+		expect(within(view.getByTestId('dashboard-session')).getByText('Dune')).toBeInTheDocument();
 		expect(view.getByText('Lecture')).toBeInTheDocument();
 
 		expect(view.getByTestId('running-tasks-widget')).toBeInTheDocument();

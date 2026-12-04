@@ -120,6 +120,18 @@ issues:
       - [ ] Test lecteur d'écran manuel consigné (VoiceOver)
       - [ ] Aucune régression : test a11y en CI sur les écrans clés
 
+      ## Dette connue à traiter ici
+      La liste des journaux (`src/lib/logs/LogsPage.svelte`) est une grille de `div`
+      sans `table`/`role=table` ni `role=columnheader`. Conséquence : la règle visuelle
+      d'alignement en-tête/valeur (PR #162) ne la couvre pas, et un lecteur d'écran ne
+      l'annonce pas comme un tableau. À convertir en `table` sémantique (ou rôles ARIA
+      complets), puis vérifier que la règle la contrôle.
+
+      Autre dette : le libellé `UploadCustomImage` de `src/strings/fr.json` (« Téléversement
+      une image personnalisée ») est une faute de la **locale de la référence**, conservée
+      volontairement pour la parité des 109 locales. Ne pas la corriger sans décider de
+      diverger du référentiel de traduction.
+
   - key: m7-06
     title: "M7: budgets de performance et Lighthouse CI"
     labels: [area/perf, type/feature]

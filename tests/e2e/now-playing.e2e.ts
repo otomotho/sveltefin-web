@@ -1,0 +1,245 @@
+import { expect, test } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+
+import { AUDIO_ALBUM_ID, AUDIO_TRACK_IDS, mockAudioRoutes } from './audio';
+import { mockDetailsRoutes } from './details';
+import { mockMusicRoutes } from './music';
+import { signInWithFixture } from './session';
+import { DIRECT_ITEM_ID, mockVideoRoutes } from './video';
+
+// Le moteur audio (#38) est monté par le layout : la barre (#49) le consomme
+// sans jamais créer de média. Le serveur DEV expose le déclencheur d'album.
+const DEV_ORIGIN = 'http://127.0.0.1:4174';
+const SCREENSHOTS = 'qa/visual/now-playing';
+
+test.use({
+	baseURL: DEV_ORIGIN,
+	serviceWorkers: 'block',
+	launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] }
+});
+
+test.beforeEach(async ({ page }) => {
+	await mockDetailsRoutes(page);
+	await signInWithFixture(page, DEV_ORIGIN);
+	await mockMusicRoutes(page);
+	await mockAudioRoutes(page);
+	await mockVideoRoutes(page);
+	await page.addInitScript(() => {
+		localStorage.setItem('enableautobitratebitrate-Video-true', 'false');
+		localStorage.setItem('maxbitrate-Video-true', '140000000');
+	});
+});
+
+async function playAlbum(page: import('@playwright/test').Page): Promise<void> {
+	await page.goto(`/web/#/details?id=${AUDIO_ALBUM_ID}&audio=1`);
+	await page.getByTestId('audio-dev-play-album').click();
+
+	const state = page.getByTestId('audio-engine-state');
+	await expect(state).toHaveAttribute('data-status', 'playing');
+	await expect(state).toHaveAttribute('data-index', '0');
+	await expect(page.getByTestId('now-playing-bar')).toBeVisible();
+}
+
+async function audioSnapshot(
+	page: import('@playwright/test').Page
+): Promise<{ paused: boolean; src: string; count: number }> {
+	return page.evaluate(() => {
+		const elements = [...document.querySelectorAll<HTMLAudioElement>('audio')];
+		const element = elements[0];
+		return { paused: element?.paused ?? true, src: element?.src ?? '', count: elements.length };
+	});
+}
+
+test('la barre affiche pochette, album et piste, sans second média', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await playAlbum(page);
+
+	const bar = page.getByTestId('now-playing-bar');
+	await expect(bar.getByTestId('now-playing-title')).toHaveText('Random Access Memories');
+	await expect(bar.getByTestId('now-playing-secondary')).toHaveText('Piste 1');
+	await expect(bar.getByTestId('now-playing-cover')).toBeVisible();
+
+	// Un seul `<audio>` dans tout le document : la barre ne crée aucun média.
+	expect((await audioSnapshot(page)).count).toBe(1);
+});
+
+test('les contrôles pilotent la session existante (play/pause, seek, suivant, volume)', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await playAlbum(page);
+
+	const state = page.getByTestId('audio-engine-state');
+	const bar = page.getByTestId('now-playing-bar');
+
+	// Pause depuis la barre : le média unique se met en pause.
+	await bar.getByTestId('now-playing-playpause').click();
+	await expect(state).toHaveAttribute('data-status', 'paused');
+	await expect.poll(async () => (await audioSnapshot(page)).paused).toBe(true);
+
+	// Lecture depuis la barre : same session, same élément.
+	await bar.getByTestId('now-playing-playpause').click();
+	await expect(state).toHaveAttribute('data-status', 'playing');
+	await expect.poll(async () => (await audioSnapshot(page)).paused).toBe(false);
+
+	// Seek : la barre applique la position au même `<audio>`.
+	await bar.getByTestId('now-playing-progress').fill('50');
+	await bar.getByTestId('now-playing-progress').dispatchEvent('change');
+	await expect
+		.poll(async () =>
+			page.evaluate(() => document.querySelector<HTMLAudioElement>('audio')?.currentTime ?? 0)
+		)
+		.toBeGreaterThan(0.5);
+
+	// Volume à 30 % puis coupure du son.
+	await bar.getByTestId('now-playing-volume').fill('30');
+	await expect
+		.poll(async () => page.evaluate(() => document.querySelector<HTMLAudioElement>('audio')?.volume ?? -1))
+		.toBeCloseTo(0.3, 2);
+	await bar.getByTestId('now-playing-mute').click();
+	await expect
+		.poll(async () => page.evaluate(() => document.querySelector<HTMLAudioElement>('audio')?.muted ?? false))
+		.toBe(true);
+
+	// Suivant / précédent suivent la file partagée.
+	await bar.getByTestId('now-playing-next').click();
+	await expect(state).toHaveAttribute('data-index', '1');
+	await expect(bar.getByTestId('now-playing-secondary')).toHaveText('Piste 2');
+
+	await bar.getByTestId('now-playing-previous').click();
+	await expect(state).toHaveAttribute('data-index', '0');
+});
+
+test('la barre survit aux navigations : même média, aucune coupure', async ({ page }) => {
+	await playAlbum(page);
+
+	// Marque l'élément vivant : une recréation perdrait la propriété.
+	await page.evaluate(() => {
+		const element = document.querySelector<HTMLAudioElement>('audio');
+		if (element) (element as HTMLAudioElement & { __same?: boolean }).__same = true;
+	});
+
+	await page.goto('/web/#/home');
+	await expect(page.getByTestId('home-page')).toBeVisible();
+	await expect(page.getByTestId('now-playing-bar')).toBeVisible();
+
+	const snapshot = await audioSnapshot(page);
+	expect(snapshot.count).toBe(1);
+	expect(snapshot.paused).toBe(false);
+	expect(
+		await page.evaluate(
+			() =>
+				(document.querySelector<HTMLAudioElement & { __same?: boolean }>('audio')?.__same ??
+					false)
+		)
+	).toBe(true);
+
+	await page.goto(`/web/#/music?tab=albums`);
+	await expect(page.getByTestId('music-page')).toBeVisible();
+	await expect(page.getByTestId('now-playing-bar')).toBeVisible();
+	expect((await audioSnapshot(page)).count).toBe(1);
+
+	// Même identifiant de piste, index inchangé : la barre lit le même état.
+	await expect(page.getByTestId('audio-engine-state')).toHaveAttribute('data-items', AUDIO_TRACK_IDS.join(','));
+});
+
+test('pas de reprise après rechargement, comme la référence', async ({ page }) => {
+	await playAlbum(page);
+
+	await page.reload();
+	await expect(page.getByTestId('audio-engine-state')).toHaveAttribute('data-status', 'idle');
+	await expect(page.getByTestId('now-playing-bar')).toHaveCount(0);
+	await expect.poll(async () => (await audioSnapshot(page)).paused).toBe(true);
+});
+
+test('masquée en plein écran vidéo, un seul média actif', async ({ page }) => {
+	await playAlbum(page);
+
+	await page.goto(`/web/#/video?id=${DIRECT_ITEM_ID}`);
+	await expect(page.getByTestId('video-page')).toBeVisible();
+	await expect(page.getByTestId('now-playing-bar')).toHaveCount(0);
+
+	// La vidéo démarre : la musique est en pause, jamais deux sorties actives.
+	await expect(page.getByTestId('audio-engine-state')).toHaveAttribute('data-status', 'paused');
+	await expect.poll(async () => (await audioSnapshot(page)).paused).toBe(true);
+});
+
+test.describe('barre now-playing — mobile', () => {
+	test.use({ viewport: { width: 390, height: 844 } });
+
+	test('compacte, expandable, sans débordement et cibles ≥ 44 px', async ({ page }) => {
+		await playAlbum(page);
+
+		const bar = page.getByTestId('now-playing-bar');
+		await expect(bar).toBeVisible();
+
+		// Compacte : pas de transport précédent/suivant ni volume tant que repliée.
+		await expect(bar.getByTestId('now-playing-previous')).toBeHidden();
+		await expect(bar.getByTestId('now-playing-expand')).toBeVisible();
+
+		await bar.getByTestId('now-playing-expand').click();
+		await expect(bar.getByTestId('now-playing-previous')).toBeVisible();
+		await expect(bar.getByTestId('now-playing-next')).toBeVisible();
+		await expect(bar.getByTestId('now-playing-volume')).toBeVisible();
+
+		const overflow = await page.evaluate(
+			() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+		);
+		expect(overflow).toBe(0);
+
+		const smallTargets = await page.evaluate(() => {
+			const barElement = document.querySelector('[data-testid="now-playing-bar"]');
+			if (!barElement) return ['barre absente'];
+			return [...barElement.querySelectorAll('button, input[type="range"]')]
+				.map((element) => {
+					const box = element.getBoundingClientRect();
+					return { box, label: element.getAttribute('data-testid') ?? element.tagName };
+				})
+				.filter(({ box }) => box.width < 44 || box.height < 44)
+				.map(({ label, box }) => `${label}: ${Math.round(box.width)}×${Math.round(box.height)}`);
+		});
+		expect(smallTargets).toEqual([]);
+	});
+});
+
+test.describe('porte visuelle barre now-playing', () => {
+	mkdirSync(SCREENSHOTS, { recursive: true });
+
+	const sizes = [
+		{ name: '390x844', width: 390, height: 844 },
+		{ name: '1440x900', width: 1440, height: 900 },
+		{ name: '1920x1080', width: 1920, height: 1080 }
+	];
+
+	for (const size of sizes) {
+		test(`captures ${size.name}`, async ({ page }) => {
+			await page.setViewportSize({ width: size.width, height: size.height });
+			await page.goto('/web/#/home');
+			await expect(page.getByTestId('home-page')).toBeVisible();
+
+			await page.goto(`/web/#/details?id=${AUDIO_ALBUM_ID}&audio=1`);
+			await page.getByTestId('audio-dev-play-album').click();
+			await expect(page.getByTestId('now-playing-bar')).toBeVisible();
+
+			if (size.width <= 767) {
+				await page.getByTestId('now-playing-expand').click();
+			}
+
+			await page.waitForTimeout(250);
+			await page.screenshot({ path: `${SCREENSHOTS}/lecture-${size.name}.png` });
+
+			await page.getByTestId('now-playing-playpause').click();
+			await expect(page.getByTestId('audio-engine-state')).toHaveAttribute('data-status', 'paused');
+			await page.screenshot({ path: `${SCREENSHOTS}/pause-${size.name}.png` });
+		});
+	}
+
+	test('barre absente en plein écran vidéo', async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.goto(`/web/#/video?id=${DIRECT_ITEM_ID}`);
+		await expect(page.getByTestId('video-page')).toBeVisible();
+		await expect(page.getByTestId('now-playing-bar')).toHaveCount(0);
+		await page.waitForTimeout(400);
+		await page.screenshot({ path: `${SCREENSHOTS}/absente-video-1440x900.png` });
+	});
+});

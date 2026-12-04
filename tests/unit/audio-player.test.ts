@@ -64,6 +64,7 @@ interface SetupOptions {
 	readonly runTimeTicks?: number;
 	readonly streamUrl?: AudioPlayerOptions['streamUrl'];
 	readonly createReporter?: AudioPlayerOptions['createReporter'];
+	readonly onProgress?: AudioPlayerOptions['onProgress'];
 }
 
 function setup(options: SetupOptions = {}) {
@@ -84,6 +85,7 @@ function setup(options: SetupOptions = {}) {
 				return `/Audio/${itemId}/universal?StartTimeTicks=${startTicks}`;
 			}),
 		createReporter: options.createReporter,
+		onProgress: options.onProgress,
 		onStatusChange: (status) => statuses.push(status)
 	});
 
@@ -227,6 +229,50 @@ describe('lecteur audio — flux et enchaînement', () => {
 
 		expect(element.currentTime).toBe(0.7);
 		expect(queue.positionTicks).toBe(7_000_000);
+	});
+});
+
+describe('lecteur audio — contrôles de la barre now-playing', () => {
+	it('publie position et durée sur timeupdate et au démarrage', () => {
+		const reports: Array<{ position: number; duration: number }> = [];
+		const { element, player } = setup({
+			onProgress: (position, duration) => reports.push({ position, duration })
+		});
+
+		player.play();
+		element.dispatchEvent(new Event('loadedmetadata'));
+		element.currentTime = 1.25;
+		element.dispatchEvent(new Event('timeupdate'));
+
+		expect(reports.at(-1)).toEqual({ position: 12_500_000, duration: 20_000_000 });
+	});
+
+	it('publie la position après un seek', () => {
+		const reports: number[] = [];
+		const { element, player } = setup({
+			onProgress: (position) => reports.push(position)
+		});
+
+		player.play();
+		playing(element);
+		player.seek(7_000_000);
+
+		expect(reports.at(-1)).toBe(7_000_000);
+	});
+
+	it('expose et applique le volume, la coupure du son', () => {
+		const { element, player } = setup();
+
+		player.setVolume(0.4);
+		expect(element.volume).toBe(0.4);
+		expect(player.volume).toBe(0.4);
+
+		player.toggleMute();
+		expect(element.muted).toBe(true);
+		expect(player.muted).toBe(true);
+
+		player.toggleMute();
+		expect(player.muted).toBe(false);
 	});
 });
 

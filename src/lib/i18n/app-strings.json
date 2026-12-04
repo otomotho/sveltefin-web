@@ -507,7 +507,8 @@
 		"App.LibraryScanCancelled": "Scan cancelled.",
 		"App.LibraryScanIdle": "No scan in progress.",
 		"App.LibraryScanCancelFailed": "The scan could not be cancelled.",
-		"App.LibraryEditorBackdrop": "Close the dialog"
+		"App.LibraryEditorBackdrop": "Close the dialog",
+		"App.LibraryEditorPathPlaceholder": "e.g. /media/films"
 	},
 	"fr": {
 		"App.SkipToContent": "Aller au contenu",
@@ -1017,6 +1018,7 @@
 		"App.LibraryScanCancelled": "Analyse annulée.",
 		"App.LibraryScanIdle": "Aucune analyse en cours.",
 		"App.LibraryScanCancelFailed": "L’analyse n’a pas pu être annulée.",
-		"App.LibraryEditorBackdrop": "Fermer la fenêtre"
+		"App.LibraryEditorBackdrop": "Fermer la fenêtre",
+		"App.LibraryEditorPathPlaceholder": "ex. /media/films"
 	}
 }

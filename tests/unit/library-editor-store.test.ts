@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'bun:test';
 import { http, HttpResponse } from 'msw';
 
-import { createJellyfinApiClient } from '#lib/api/index.js';
+import {
+	createJellyfinApiClient,
+	type CollectionTypeOptions,
+	type LibraryOptionsResultDto
+} from '#lib/api/index.js';
 import {
 	createLibraryEditorStore,
 	type LibraryEditorTimer
@@ -23,7 +27,7 @@ function makeClient() {
 
 interface Folder {
 	Name: string;
-	CollectionType: string;
+	CollectionType: CollectionTypeOptions;
 	Locations: string[];
 	ItemId: string;
 	LibraryOptions: Record<string, unknown>;
@@ -51,7 +55,7 @@ function makeFolder(overrides: Partial<Folder> = {}): Folder {
 	};
 }
 
-const AVAILABLE = {
+const AVAILABLE: LibraryOptionsResultDto = {
 	MetadataSavers: [{ Name: 'Nfo' }],
 	MetadataReaders: [{ Name: 'Local' }],
 	SubtitleFetchers: [{ Name: 'OpenSubtitles' }],
@@ -67,7 +71,7 @@ const AVAILABLE = {
 	]
 };
 
-function useLibrariesHandlers(folders: Folder[], available: unknown = AVAILABLE) {
+function useLibrariesHandlers(folders: Folder[], available: LibraryOptionsResultDto = AVAILABLE) {
 	server.use(
 		http.get(`${JELLYFIN_ORIGIN}/Library/VirtualFolders`, () => HttpResponse.json(folders)),
 		http.get(`${JELLYFIN_ORIGIN}/Libraries/AvailableOptions`, () =>
@@ -322,7 +326,7 @@ describe('éditeur de médiathèque — scan et annulation', () => {
 	it('annule le scan via la tâche RefreshLibrary et revient à un état propre', async () => {
 		const timer = manualTimer();
 		const folders = [makeFolder({ RefreshStatus: 'Active', RefreshProgress: 30 })];
-		let stopped: string | null = null;
+		let stopped = '';
 		useLibrariesHandlers(folders);
 		server.use(
 			http.post(`${JELLYFIN_ORIGIN}/Items/folder-1/Refresh`, () =>

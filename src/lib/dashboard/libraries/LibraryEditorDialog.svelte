@@ -3,7 +3,7 @@
 </script>
 
 <script lang="ts">
-	import { onDestroy, onMount, tick } from 'svelte';
+	import { onDestroy, onMount, tick, untrack } from 'svelte';
 
 	import type { JellyfinApiClient, LibraryScanMode, VirtualFolderInfo } from '#lib/api/index.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
@@ -37,13 +37,17 @@
 	} = $props();
 
 	const i18n = getI18nStore();
-	const store = createLibraryEditorStore({
-		client: resolveActiveClient(client),
-		library
-	});
+	const store = untrack(() =>
+		createLibraryEditorStore({
+			client: resolveActiveClient(client),
+			library
+		})
+	);
 
 	let panel = $state<HTMLDivElement | null>(null);
-	let settings = $state<SettingsDraft>(readLibrarySettings(library.LibraryOptions ?? {}));
+	let settings = $state<SettingsDraft>(
+		untrack(() => readLibrarySettings(library.LibraryOptions ?? {}))
+	);
 	let settingsErrors = $state<LibrarySettingsErrors>({});
 	let pathInput = $state('');
 	let pathError = $state<MediaPathError | 'invalidItem' | 'api' | null>(null);
@@ -224,7 +228,7 @@
 		</header>
 
 		{#if store.status === 'idle' || store.status === 'loading'}
-			<Loading variant="lines" />
+			<Loading variant="detail" />
 		{:else if store.status === 'error'}
 			<p class="error" role="alert">{i18n.t('App.LibraryEditorLoadError')}</p>
 		{:else}
@@ -285,7 +289,7 @@
 									value={pathInput}
 									oninput={(event) => (pathInput = event.currentTarget.value)}
 									aria-invalid={pathError ? 'true' : undefined}
-									placeholder="/media/films"
+									placeholder={i18n.t('App.LibraryEditorPathPlaceholder')}
 									disabled={store.busy}
 								/>
 								<button class="button" type="submit" disabled={store.busy}>
@@ -397,7 +401,9 @@
 								disabled={store.busy}
 							>
 								{#each REFRESH_INTERVAL_OPTIONS as value (value)}
-									<option {value}>{intervalKey(value)}</option>
+									<option value={String(value)} selected={value === settings.automaticRefreshIntervalDays}>
+										{intervalKey(value)}
+									</option>
 								{/each}
 							</select>
 							{#if settingsErrors.automaticRefreshIntervalDays}
@@ -830,6 +836,7 @@
 		flex-direction: column;
 		width: min(720px, 100%);
 		max-height: calc(100vh - var(--space-32));
+		overflow: hidden;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: var(--color-surface);
@@ -877,6 +884,7 @@
 
 	.dialog-body {
 		display: flex;
+		min-height: 0;
 		flex-direction: column;
 		gap: var(--space-24);
 		overflow-y: auto;

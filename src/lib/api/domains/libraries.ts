@@ -4,6 +4,7 @@
  */
 import type {
 	AddVirtualFolderDto,
+	CollectionType,
 	BaseItemDtoQueryResult,
 	CollectionTypeOptions,
 	ItemCounts,
@@ -13,7 +14,10 @@ import type {
 } from '@jellyfin/sdk/lib/generated-client/models';
 import type { LibraryApiGetItemCountsRequest } from '@jellyfin/sdk/lib/generated-client/api/library-api';
 import { MetadataRefreshMode } from '@jellyfin/sdk/lib/generated-client/models';
-import type { LibraryApiGetMediaFoldersRequest } from '@jellyfin/sdk/lib/generated-client/api/library-api';
+import type {
+	LibraryApiGetLibraryOptionsInfoRequest,
+	LibraryApiGetMediaFoldersRequest
+} from '@jellyfin/sdk/lib/generated-client/api/library-api';
 import type { ChannelApiGetChannelsRequest } from '@jellyfin/sdk/lib/generated-client/api/channel-api';
 import {
 	getChannelApi,
@@ -183,7 +187,10 @@ export function createLibrariesDomain({ api, run }: ApiContext): LibrariesDomain
 
 		getLibraryOptionsInfo(collectionType, isNewLibrary = false, requestOptions) {
 			const params = {
-				libraryContentType: collectionType,
+				// `mixed` n'est pas une valeur du type `CollectionType` du serveur :
+				// il correspond à l'absence de filtre, comme le formulaire de la référence.
+				libraryContentType:
+					collectionType === 'mixed' ? undefined : (collectionType as CollectionType | undefined),
 				isNewLibrary
 			};
 
@@ -192,7 +199,11 @@ export function createLibrariesDomain({ api, run }: ApiContext): LibrariesDomain
 					method: 'GET',
 					path: '/Libraries/AvailableOptions',
 					query: params,
-					send: (signal) => getLibraryApi(api).getLibraryOptionsInfo(params, { signal })
+					send: (signal) =>
+						getLibraryApi(api).getLibraryOptionsInfo(
+							params as LibraryApiGetLibraryOptionsInfoRequest,
+							{ signal }
+						)
 				},
 				requestOptions
 			);
@@ -361,5 +372,10 @@ export function createLibrariesDomain({ api, run }: ApiContext): LibrariesDomain
 
 export type { CollectionTypeOptions, ItemCounts, VirtualFolderInfo };
 export type { LibraryApiGetItemCountsRequest };
+export type {
+	EmbeddedSubtitleOptions,
+	LibraryOptions,
+	LibraryOptionsResultDto
+} from '@jellyfin/sdk/lib/generated-client/models';
 export type { LibraryApiGetMediaFoldersRequest } from '@jellyfin/sdk/lib/generated-client/api/library-api';
 export type { ChannelApiGetChannelsRequest } from '@jellyfin/sdk/lib/generated-client/api/channel-api';

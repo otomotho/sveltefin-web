@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
-import type { LibraryOptions, LibraryOptionsResultDto } from '#lib/api/index.js';
+import type { LibraryOptions } from '#lib/api/index.js';
 import {
 	applyLibrarySettings,
 	isLibraryOptionVisible,
@@ -24,15 +24,6 @@ const FULL_CAPABILITIES: LibraryCapabilities = {
 	hasSubtitleFetchers: true
 };
 
-function capabilitiesOf(available: LibraryOptionsResultDto | null): LibraryCapabilities {
-	const types = available?.TypeOptions ?? [];
-
-	return {
-		hasMetadataFetchers: types.some((type) => (type.MetadataFetchers?.length ?? 0) > 0),
-		hasImageFetchers: types.some((type) => (type.ImageFetchers?.length ?? 0) > 0),
-		hasSubtitleFetchers: (available?.SubtitleFetchers?.length ?? 0) > 0
-	};
-}
 
 const OPTIONS: LibraryOptions = {
 	Enabled: true,

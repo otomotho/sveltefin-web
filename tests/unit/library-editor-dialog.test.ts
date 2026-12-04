@@ -1,8 +1,12 @@
-import { fireEvent, waitFor, within } from '@testing-library/svelte';
+import { fireEvent, waitFor } from '@testing-library/svelte';
 import { describe, expect, it } from 'bun:test';
 import { http, HttpResponse } from 'msw';
 
-import { createJellyfinApiClient } from '#lib/api/index.js';
+import {
+	createJellyfinApiClient,
+	type CollectionTypeOptions,
+	type LibraryOptionsResultDto
+} from '#lib/api/index.js';
 import LibraryEditorDialog from '#lib/dashboard/libraries/LibraryEditorDialog.svelte';
 import { JELLYFIN_ORIGIN, server, setupJellyfinApi } from '../helpers/msw';
 import { renderWithProviders } from '../helpers/render';
@@ -22,7 +26,7 @@ function makeClient() {
 
 interface Folder {
 	Name: string;
-	CollectionType: string;
+	CollectionType: CollectionTypeOptions;
 	Locations: string[];
 	ItemId: string;
 	LibraryOptions: Record<string, unknown>;
@@ -40,7 +44,7 @@ function makeFolder(overrides: Partial<Folder> = {}): Folder {
 			Enabled: true,
 			EnableRealtimeMonitor: false,
 			SeasonZeroDisplayName: 'Specials',
-			AutomaticRefreshIntervalDays: 0,
+			AutomaticRefreshIntervalDays: 30,
 			PreferredMetadataLanguage: 'fr',
 			MetadataCountryCode: 'BE',
 			EnableEmbeddedTitles: false,
@@ -53,7 +57,7 @@ function makeFolder(overrides: Partial<Folder> = {}): Folder {
 	};
 }
 
-const AVAILABLE = {
+const AVAILABLE: LibraryOptionsResultDto = {
 	MetadataSavers: [{ Name: 'Nfo' }],
 	MetadataReaders: [{ Name: 'Local' }],
 	SubtitleFetchers: [{ Name: 'OpenSubtitles' }],
@@ -69,7 +73,7 @@ const AVAILABLE = {
 	]
 };
 
-function useHandlers(folders: Folder[], available: unknown = AVAILABLE) {
+function useHandlers(folders: Folder[], available: LibraryOptionsResultDto = AVAILABLE) {
 	server.use(
 		http.get(`${JELLYFIN_ORIGIN}/Library/VirtualFolders`, () => HttpResponse.json(folders)),
 		http.get(`${JELLYFIN_ORIGIN}/Libraries/AvailableOptions`, () =>
@@ -103,6 +107,10 @@ describe('dialog d’édition d’une médiathèque', () => {
 		expect(view.getByText('/media/extra')).toBeInTheDocument();
 		expect(view.getByLabelText('Activer la médiathèque')).toBeChecked();
 		expect(await view.findByLabelText('Activer la surveillance en temps réel')).not.toBeChecked();
+		const interval = view.getByLabelText(
+			'Actualiser automatiquement les métadonnées depuis Internet'
+		) as HTMLSelectElement;
+		expect(interval.selectedOptions[0]?.textContent?.trim()).toBe('Tous les 30 jours');
 	});
 
 	it('refuse un chemin relatif avant tout appel réseau', async () => {

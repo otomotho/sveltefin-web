@@ -7,6 +7,7 @@ import { createHtmlValidator, messagesOf } from '../helpers/html';
 import { signInWithFixture } from './session';
 
 const SCREENSHOTS = join('qa', 'visual', 'libraries');
+const EDITOR_SCREENSHOTS = join('qa', 'visual', 'library-editor');
 const ORIGIN = process.env.E2E_ORIGIN ?? 'http://127.0.0.1:4173';
 
 interface Folder {
@@ -15,6 +16,9 @@ interface Folder {
 	Locations: string[];
 	ItemId: string;
 	PrimaryImageItemId: string | null;
+	LibraryOptions?: Record<string, unknown>;
+	RefreshStatus?: string | null;
+	RefreshProgress?: number | null;
 }
 
 interface ServerConfiguration {
@@ -46,18 +50,63 @@ async function mockLibraries(page: Page, origin = ORIGIN): Promise<void> {
 		{
 			Name: 'Films',
 			CollectionType: 'movies',
-			Locations: ['/media/films'],
+			Locations: ['/media/films', '/media/films-4k'],
 			ItemId: 'folder-films',
-			PrimaryImageItemId: null
+			PrimaryImageItemId: null,
+			RefreshStatus: 'Idle',
+			RefreshProgress: null,
+			LibraryOptions: {
+				Enabled: true,
+				EnableRealtimeMonitor: true,
+				EnableChapterImageExtraction: true,
+				ExtractChapterImagesDuringLibraryScan: false,
+				SeasonZeroDisplayName: 'Specials',
+				AutomaticRefreshIntervalDays: 30,
+				PreferredMetadataLanguage: 'fr',
+				MetadataCountryCode: 'BE',
+				AllowEmbeddedSubtitles: 'AllowAll'
+			}
 		},
 		{
 			Name: 'Séries',
 			CollectionType: 'tvshows',
 			Locations: ['/media/series'],
 			ItemId: 'folder-series',
-			PrimaryImageItemId: null
+			PrimaryImageItemId: null,
+			RefreshStatus: 'Idle',
+			RefreshProgress: null,
+			LibraryOptions: {
+				Enabled: true,
+				EnableRealtimeMonitor: false,
+				SeasonZeroDisplayName: 'Specials',
+				AutomaticRefreshIntervalDays: 0,
+				PreferredMetadataLanguage: 'fr',
+				MetadataCountryCode: 'BE'
+			}
 		}
 	];
+
+	const availableOptions = {
+		MetadataSavers: [{ Name: 'Nfo' }],
+		MetadataReaders: [{ Name: 'Local' }],
+		SubtitleFetchers: [{ Name: 'OpenSubtitles' }],
+		LyricFetchers: [],
+		MediaSegmentProviders: [],
+		TypeOptions: [
+			{
+				Type: 'Movie',
+				MetadataFetchers: [{ Name: 'Tmdb' }],
+				ImageFetchers: [{ Name: 'Tmdb' }],
+				SupportedImageTypes: ['Primary']
+			},
+			{
+				Type: 'Series',
+				MetadataFetchers: [{ Name: 'Tmdb' }],
+				ImageFetchers: [{ Name: 'Tmdb' }],
+				SupportedImageTypes: ['Primary']
+			}
+		]
+	};
 
 	const configuration: ServerConfiguration = {
 		ServerName: 'guinness',
@@ -155,9 +204,77 @@ async function mockLibraries(page: Page, origin = ORIGIN): Promise<void> {
 		return route.fulfill({ status: 204, body: '' });
 	});
 
-	await page.route(`${origin}/Items/*/Refresh**`, (route) =>
-		route.fulfill({ status: 204, body: '' })
+	await page.route(`${origin}/Libraries/AvailableOptions**`, (route) =>
+		json(route, availableOptions)
 	);
+
+	await page.route(`${origin}/Library/VirtualFolders/Paths**`, async (route) => {
+		const request = route.request();
+		const url = new URL(request.url());
+		const name = url.searchParams.get('name') ?? '';
+
+		if (request.method() === 'DELETE') {
+			const path = url.searchParams.get('path');
+			const folder = folders.find((entry) => entry.Name === name);
+			if (folder && path) {
+				folder.Locations = folder.Locations.filter((entry) => entry !== path);
+			}
+			return route.fulfill({ status: 204, body: '' });
+		}
+
+		const body = parseBody(request) as { Name?: string; Path?: string };
+		const folder = folders.find((entry) => entry.Name === body.Name);
+		if (folder && body.Path && !folder.Locations.includes(body.Path)) {
+			folder.Locations.push(body.Path);
+		}
+		return route.fulfill({ status: 204, body: '' });
+	});
+
+	await page.route(`${origin}/Library/VirtualFolders/LibraryOptions**`, async (route) => {
+		const body = parseBody(route.request()) as {
+			Id?: string;
+			LibraryOptions?: Record<string, unknown>;
+		};
+		const folder = folders.find((entry) => entry.ItemId === body.Id);
+		if (folder && body.LibraryOptions) folder.LibraryOptions = body.LibraryOptions;
+		return route.fulfill({ status: 204, body: '' });
+	});
+
+	await page.route(`${origin}/ScheduledTasks**`, (route) => {
+		const running = folders.some((folder) => folder.RefreshStatus === 'Active');
+		return json(
+			route,
+			running
+				? [
+						{
+							Id: 'task-refresh',
+							Key: 'RefreshLibrary',
+							Name: 'Scan Media Library',
+							State: 'Running',
+							CurrentProgressPercentage: 42
+						}
+					]
+				: []
+		);
+	});
+
+	await page.route(`${origin}/ScheduledTasks/Running/task-refresh`, (route) => {
+		for (const folder of folders) {
+			folder.RefreshStatus = 'Idle';
+			folder.RefreshProgress = null;
+		}
+		return route.fulfill({ status: 204, body: '' });
+	});
+
+	await page.route(`${origin}/Items/*/Refresh**`, (route) => {
+		const itemId = new URL(route.request().url()).pathname.split('/')[2];
+		const folder = folders.find((entry) => entry.ItemId === itemId);
+		if (folder) {
+			folder.RefreshStatus = 'Active';
+			folder.RefreshProgress = 42;
+		}
+		return route.fulfill({ status: 204, body: '' });
+	});
 
 	// La vue utilisateur suit le même état : la bibliothèque ajoutée apparaît.
 	await page.route(`${origin}/UserViews**`, (route) => json(route, viewsResponse()));
@@ -347,5 +464,86 @@ test.describe('médiathèques — administration', () => {
 				fullPage: true
 			});
 		}
+	});
+});
+test.describe('médiathèques — éditeur', () => {
+	test.beforeEach(async ({ page }) => {
+		await signInWithFixture(page);
+		await mockLibraries(page);
+	});
+
+	test('réglages, chemins, scan en cours et annulation', async ({ page }) => {
+		mkdirSync(EDITOR_SCREENSHOTS, { recursive: true });
+
+		for (const viewport of [
+			{ name: '390', width: 390, height: 844 },
+			{ name: '1440', width: 1440, height: 900 }
+		]) {
+			await page.setViewportSize({ width: viewport.width, height: viewport.height });
+			await page.goto('/web/#/dashboard/libraries');
+
+			const card = page.getByRole('article', { name: 'Films' });
+			await card.getByRole('button', { name: 'Gérer la médiathèque' }).click();
+
+			const dialog = page.getByRole('dialog');
+			await expect(dialog).toBeVisible();
+			await expect(dialog.getByText('/media/films', { exact: true })).toBeVisible();
+			await expect(dialog.getByText('/media/films-4k')).toBeVisible();
+
+			await page.screenshot({
+				path: join(EDITOR_SCREENSHOTS, `${viewport.name}-reglages.png`)
+			});
+
+			await dialog
+				.locator('section')
+				.first()
+				.screenshot({ path: join(EDITOR_SCREENSHOTS, `${viewport.name}-chemins.png`) });
+
+			await dialog.getByLabel('Type d’analyse').selectOption('missing');
+			await dialog.getByRole('button', { name: 'Lancer l’analyse' }).click();
+			await expect(dialog.getByText('Analyse en cours : 42 %')).toBeVisible();
+			await expect(dialog.getByRole('progressbar')).toHaveAttribute('value', '42');
+
+			await page.screenshot({
+				path: join(EDITOR_SCREENSHOTS, `${viewport.name}-scan.png`)
+			});
+
+			const report = await createHtmlValidator({ frameworkShell: true }).validateString(
+				await page.content()
+			);
+			expect(messagesOf(report)).toEqual([]);
+
+			const cancelScan = dialog.getByRole('button', { name: 'Annuler l’analyse' });
+			await cancelScan.scrollIntoViewIfNeeded();
+			await cancelScan.click();
+			await expect(dialog.getByText('Analyse annulée.')).toBeVisible();
+			await dialog.locator('footer').getByRole('button', { name: 'Annuler' }).click();
+			await expect(dialog).toHaveCount(0);
+		}
+	});
+
+	test('valide un chemin et enregistre les réglages', async ({ page }) => {
+		await page.goto('/web/#/dashboard/libraries');
+		await page
+			.getByRole('article', { name: 'Films' })
+			.getByRole('button', { name: 'Gérer la médiathèque' })
+			.click();
+
+		const dialog = page.getByRole('dialog');
+		const pathInput = dialog.getByLabel('Chemin de la médiathèque');
+
+		await pathInput.fill('media/relatif');
+		await dialog.getByRole('button', { name: 'Ajouter' }).click();
+		await expect(
+			dialog.getByText('Saisissez un chemin absolu (par exemple /media/films).')
+		).toBeVisible();
+
+		await pathInput.fill('/media/nouveau');
+		await dialog.getByRole('button', { name: 'Ajouter' }).click();
+		await expect(dialog.getByText('/media/nouveau')).toBeVisible();
+
+		await dialog.getByLabel('Activer la surveillance en temps réel').uncheck();
+		await dialog.getByRole('button', { name: 'Sauvegarder' }).click();
+		await expect(dialog.getByText('Paramètres enregistrés.')).toBeVisible();
 	});
 });

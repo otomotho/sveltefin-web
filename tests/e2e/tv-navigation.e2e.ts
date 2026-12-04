@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
+import { latestForView, librariesResponse } from '../fixtures/api';
 import { MATRIX_ID, mockDetailsRoutes } from './details';
 import { signInWithFixture } from './session';import { mockVideoRoutes } from './video';
 
@@ -194,10 +195,59 @@ test('parcours TV aux flèches : accueil → grille → détail → lecture → 
 	await signInWithFixture(page);
 	await mockDetailsRoutes(page);
 	await mockVideoRoutes(page);
+	// `mockDetailsRoutes` intercepte `/Items/:id` et répond 404 pour « Latest » :
+	// on réinstalle la bonne réponse en dernier (les routes Playwright sont LIFO).
+	await page.route(
+		(url) => url.pathname === '/Items/Latest',
+		(route) => {
+			const parentId = new URL(route.request().url()).searchParams.get('parentId');
+			return route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify(latestForView(parentId))
+			});
+		}
+	);
+
+	// Six bibliothèques pour que la capture TV montre des colonnes qui occupent
+	// la largeur (les fixtures partagées n'en ont que trois).
+	const extraLibraries = [
+		{ Name: 'Documentaires', Id: '44444444444444444444444444444444', CollectionType: 'movies' },
+		{ Name: 'Animations', Id: '55555555555555555555555555555555', CollectionType: 'tvshows' },
+		{ Name: 'Podcasts', Id: '66666666666666666666666666666666', CollectionType: 'music' },
+		{ Name: 'Sport', Id: '77777777777777777777777777777777', CollectionType: 'movies' },
+		{ Name: 'Enfants', Id: '88888888888888888888888888888888', CollectionType: 'tvshows' }
+	];
+	await page.route(
+		(url) =>
+			url.pathname === '/UserViews' || /\/Users\/[^/]+\/Views$/.test(url.pathname),
+		(route) => {
+			const base = librariesResponse.Items[0];
+			const items = [
+				...librariesResponse.Items,
+				...extraLibraries.map((library) => ({ ...base, ...library }))
+			];
+			return route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({ Items: items, TotalRecordCount: items.length, StartIndex: 0 })
+			});
+		}
+	);
 
 	await page.goto('/web/?layout=tv#/home');
 	await page.getByTestId('home-page').waitFor();
 	await page.getByTestId('home-card').first().waitFor();
+	await page.waitForFunction(
+		() =>
+			[...document.querySelectorAll('[data-section-status]')].every(
+				(element) => element.getAttribute('data-section-status') !== 'loading'
+			),
+		null,
+		{ timeout: 15_000 }
+	);
+	// Une capture de preuve ne doit jamais montrer une section en erreur.
+	expect(await page.locator('[data-section-status="error"]').count()).toBe(0);
 
 	// Le forçage par l’URL et la classe globale de la référence sont posés.
 	expect(await page.evaluate(() => document.documentElement.classList.contains('layout-tv'))).toBe(

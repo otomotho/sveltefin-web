@@ -80,7 +80,7 @@
 		},
 		"mobile": {
 			"home": 0.75,
-			"details": 0.75,
+			"details": 0.72,
 			"video": 0.75
 		}
 	}

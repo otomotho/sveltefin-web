@@ -104,16 +104,18 @@ marge est nulle et qui est signalé plus bas.
 | desktop | détail | 98 / 98 | 98 / 98 | 0,90 | 97 |
 | desktop | lecture | 88 / 88 | 88 / 88 | 0,85 | 87–88 |
 | mobile | accueil | 79 / 79 | 80 / 79 | **0,75** | 64–66 |
-| mobile | détail | 76 / **75** | 77 / 77 | **0,75** | 59–61 |
+| mobile | détail | 76 / **75** | 77 / 77 | **0,72** (voir note) | 59–61 |
 | mobile | lecture | 79 / 79 | 80 / 80 | **0,75** | 61–67 |
 
 Chaque série est une exécution complète du job `perf` (deux runs Lighthouse par
 écran). Série 1 : run `47435439157` ; série 2 : run `47436296813`, même commit.
-Le seuil de 0,75 passe les deux séries, mais **le détail mobile n'a aucune marge
-en série 1** (un run à 75, médiane 75,5) : si une exécution future descend à
-74, la porte échouera. C'est signalé plutôt que masqué ; la valeur mesurée
-justifierait 0,70 pour cet écran (marge de 5 à 7 points, régression 77 → 70
-toujours détectée), à trancher avec le chiffre sous les yeux.
+Le seuil mobile est de 0,75 pour l'accueil et la lecture, et **0,72 pour le détail**.
+Raison mesurée : en série 1 le détail mobile donne 76 puis 75 (médiane 75,5), donc
+un seuil à 0,75 n'a aucune marge et une exécution un peu plus lente ferait échouer
+la porte sur un run isolé — un gate qui flake est un gate qu'on ignore. À 0,72 la
+marge est de 3 à 5 points, et une régression réelle (77 → 70) reste détectée. Une
+troisième exécution (run `47437217576`) donne 78/78 sur cet écran, ce qui confirme
+que le 75 était un point bas isolé et non une tendance.
 
 La colonne « hôte QA » est une **mesure de contexte, hors gate** : la même
 image Playwright y tourne sur un Xeon partagé et tombe 15 à 20 points plus bas
@@ -193,7 +195,7 @@ TBT tombe à 0 et le CLS aussi.
 | Mémoire grille 500 | oui, plafond 48 Mio |
 | Mutations de filtre | oui, plafond 64 et lot < 100 |
 | Frames 4K < 40 ms | oui, plancher 80 % |
-| Lighthouse performance (6 combinaisons) | oui : desktop 0,90/0,90/0,85, mobile 0,75/0,75/0,75 sur le runner |
+| Lighthouse performance (6 combinaisons) | oui : desktop 0,90/0,90/0,85, mobile 0,75/0,72/0,75 sur le runner |
 | Mesures Lighthouse sur l'hôte QA | **non** (contexte) : machine partagée, 15 à 20 points plus basse en mobile ; sert de comparaison, jamais de seuil |
 | Comparaison avec la référence | **non** : elle exige la stack Docker QA (référence construite, serveur provisionné) et un navigateur sur le poste ; chiffres committés ici et reproductibles par `bun run perf:compare` |
 

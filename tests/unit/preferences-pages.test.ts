@@ -45,7 +45,11 @@ function user(overrides: Partial<UserDto> = {}): UserDto {
 		Id: USER_ID,
 		Name: 'Camille',
 		Configuration: configuration(),
-		Policy: { IsAdministrator: false },
+		Policy: {
+			IsAdministrator: false,
+			AuthenticationProviderId: 'Default',
+			PasswordResetProviderId: 'Default'
+		},
 		...overrides
 	};
 }
@@ -89,17 +93,17 @@ afterEach(() => {
 describe('page de préférences d’affichage', () => {
 	it('affiche les défauts de la référence et n’écrit rien avant le clic sur Enregistrer', async () => {
 		const state = install();
-		const { findByTestId, getByLabelText } = await renderWithProviders(DisplayPreferencesPage, {
+		const { findByTestId, findByLabelText } = await renderWithProviders(DisplayPreferencesPage, {
 			props: { resolution: resolution(), client: createClient() }
 		});
 
 		expect(await findByTestId('display-preferences-page')).toBeTruthy();
-		expect((getByLabelText('Langue d’affichage') as HTMLSelectElement).value).toBe('');
-		expect((getByLabelText('Thème') as HTMLSelectElement).value).toBe('dark');
-		expect((getByLabelText('Taille des pages de bibliothèque') as HTMLInputElement).value).toBe('100');
-		expect((getByLabelText('Jours maximum pour À suivre') as HTMLInputElement).value).toBe('365');
-		expect((getByLabelText('Animations plus rapides') as HTMLInputElement).checked).toBe(true);
-		expect((getByLabelText('Afficher la bannière') as HTMLInputElement).checked).toBe(true);
+		expect(((await findByLabelText("Langue d'affichage")) as HTMLSelectElement).value).toBe('');
+		expect(((await findByLabelText('Thème')) as HTMLSelectElement).value).toBe('dark');
+		expect(((await findByLabelText('Taille des pages de la médiathèque')) as HTMLInputElement).value).toBe('100');
+		expect(((await findByLabelText("Délai d'expiration dans 'À suivre'")) as HTMLInputElement).value).toBe('365');
+		expect(((await findByLabelText('Animations plus rapides')) as HTMLInputElement).checked).toBe(true);
+		expect(((await findByLabelText('Bannière des détails')) as HTMLInputElement).checked).toBe(true);
 
 		expect(state.displayPosts).toEqual([]);
 		expect(state.configurationPosts).toEqual([]);
@@ -107,20 +111,20 @@ describe('page de préférences d’affichage', () => {
 
 	it('enregistre les préférences une seule fois et applique thème + langue', async () => {
 		const state = install();
-		const { findByTestId, getByLabelText, getByRole } = await renderWithProviders(
+		const { findByTestId, findByLabelText, getByRole } = await renderWithProviders(
 			DisplayPreferencesPage,
 			{ props: { resolution: resolution(), client: createClient() } }
 		);
 
 		await findByTestId('display-preferences-page');
 
-		await fireEvent.change(getByLabelText('Langue d’affichage'), { target: { value: 'fr' } });
-		await fireEvent.change(getByLabelText('Thème'), { target: { value: 'light' } });
-		await fireEvent.click(getByLabelText('Animations plus rapides'));
-		await fireEvent.input(getByLabelText('Taille des pages de bibliothèque'), {
+		await fireEvent.change(await findByLabelText("Langue d'affichage"), { target: { value: 'fr' } });
+		await fireEvent.change(await findByLabelText('Thème'), { target: { value: 'light' } });
+		await fireEvent.click(await findByLabelText('Animations plus rapides'));
+		await fireEvent.input(await findByLabelText('Taille des pages de la médiathèque'), {
 			target: { value: '50' }
 		});
-		await fireEvent.click(getByRole('button', { name: 'Enregistrer' }));
+		await fireEvent.click(getByRole('button', { name: 'Sauvegarder' }));
 
 		await waitFor(() => expect(state.configurationPosts).toHaveLength(1));
 		expect(state.displayPosts).toEqual([]);
@@ -132,6 +136,6 @@ describe('page de préférences d’affichage', () => {
 		expect(localStorage.getItem('appTheme')).toBe('light');
 		expect(localStorage.getItem(`${USER_ID}-fastFadein`)).toBe('false');
 		expect(localStorage.getItem(`${USER_ID}-libraryPageSize`)).toBe('50');
-		expect(within(document.body).getByText('Paramètres enregistrés')).toBeTruthy();
+		expect(within(document.body).getByText(/Paramètres enregistrés/)).toBeTruthy();
 	});
 });

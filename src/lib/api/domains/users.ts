@@ -6,6 +6,7 @@ import type {
 	DisplayPreferencesDto,
 	NameIdPair,
 	UpdateUserPassword,
+	UserConfiguration,
 	UserDto,
 	UserPolicy
 } from '@jellyfin/sdk/lib/generated-client/models';
@@ -339,7 +340,6 @@ export function createUsersDomain({ api, run }: ApiContext): UsersDomain {
 }
 
 export type {
-	DisplayPreferencesRequest,
 	NameIdPair,
 	UpdateUserPassword,
 	UserDto,

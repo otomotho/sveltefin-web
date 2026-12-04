@@ -229,7 +229,7 @@ describe('accueil du dashboard — serveur peuplé', () => {
 				activity: {
 					Items: [
 						{
-							Id: 'entry-1',
+							Id: 1,
 							Name: 'Alice a démarré une lecture',
 							ShortOverview: 'Dune',
 							Severity: 'Information',
@@ -242,7 +242,7 @@ describe('accueil du dashboard — serveur peuplé', () => {
 				alerts: {
 					Items: [
 						{
-							Id: 'alert-1',
+							Id: 2,
 							Name: 'Erreur de transcodage',
 							Severity: 'Error',
 							Date: new Date(NOW - 3_600_000).toISOString()
@@ -258,7 +258,9 @@ describe('accueil du dashboard — serveur peuplé', () => {
 		expect(view.getByText('Salon')).toBeInTheDocument();
 		expect(view.getByText('Alice')).toBeInTheDocument();
 		expect(within(view.getByTestId('dashboard-session')).getByText('Dune')).toBeInTheDocument();
-		expect(view.getByText('Lecture')).toBeInTheDocument();
+		expect(
+			within(view.getByTestId('dashboard-session')).getByText('Lecture')
+		).toBeInTheDocument();
 
 		expect(view.getByTestId('running-tasks-widget')).toBeInTheDocument();
 		expect(view.getByText('Scan des médiathèques')).toBeInTheDocument();

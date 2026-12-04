@@ -57,7 +57,7 @@ function createHarness(
 			return state.sessions;
 		},
 		async sendSessionMessage(id, message) {
-			calls.messages.push({ id, text: message.Text ?? '', timeoutMs: message.TimeoutMs });
+			calls.messages.push({ id, text: message.Text ?? '', timeoutMs: message.TimeoutMs ?? undefined });
 			if (options.failMessage) throw new Error('message failed');
 		},
 		async stopSession(id) {

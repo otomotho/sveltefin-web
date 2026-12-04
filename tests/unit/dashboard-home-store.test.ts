@@ -36,7 +36,7 @@ const STORAGE: SystemStorageDto = {
 
 const COUNTS: ItemCounts = { MovieCount: 1, SeriesCount: 2 };
 const ACTIVITY: ActivityLogEntryQueryResult = {
-	Items: [{ Id: 'entry-1', Name: 'User signed in', Severity: 'Information' }],
+	Items: [{ Id: 1, Name: 'User signed in', Severity: 'Information' }],
 	TotalRecordCount: 1,
 	StartIndex: 0
 };

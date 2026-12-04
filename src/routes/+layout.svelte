@@ -13,6 +13,7 @@
 	import { setConnectionStore } from '#lib/session/connection.svelte.js';
 	import { getSessionStore } from '#lib/session/session.svelte.js';
 	import { resolveLocation } from '#lib/router/match.js';
+	import { APP_VERSION } from '#lib/version.js';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -39,6 +40,11 @@
 	const dashboardRoute = $derived(isDashboardResolution(resolveLocation(hash)));
 
 	onMount(() => {
+		// Version livrée : le build l'écrit déjà dans `index.html`
+		// (data-app-version, posé par scripts/stamp-version.mjs) ; en dev, c'est ici
+		// qu'elle apparaît. Même valeur que `/web/version.json`.
+		document.documentElement.dataset.appVersion = APP_VERSION;
+
 		// Canonicalise avant la garde : la route par défaut (`/` → `#/home`) doit
 		// être connue même quand le contenu gardé n'est pas rendu. Sinon un visiteur
 		// non connecté reste sur `/web/` alors que l'URL devrait déjà être `#/home`.

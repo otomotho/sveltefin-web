@@ -29,7 +29,7 @@
 	],
 	"scripts": {
 		"dev": "node ./node_modules/vite/bin/vite.js dev",
-		"build": "node ./node_modules/vite/bin/vite.js build && node scripts/relativize-fallback.mjs && node scripts/generate-sw.mjs",
+		"build": "node ./node_modules/vite/bin/vite.js build && node scripts/relativize-fallback.mjs && node scripts/generate-sw.mjs && node scripts/stamp-version.mjs",
 		"preview": "node ./node_modules/vite/bin/vite.js preview",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"lint": "eslint .",
@@ -45,6 +45,8 @@
 		"parity:report": "node scripts/parity-inventory.mjs",
 		"parity": "node qa/parity/run.mjs",
 		"parity:list": "node qa/parity/run.mjs --list",
+		"changelog": "node scripts/changelog.mjs",
+		"release": "node scripts/release.mjs",
 		"prepare": "svelte-kit sync || echo ''"
 	},
 	"dependencies": {

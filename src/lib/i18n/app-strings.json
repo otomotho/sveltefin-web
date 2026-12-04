@@ -624,10 +624,8 @@
 		"App.PlaybackTrickplayViewTasks": "View scheduled tasks",
 		"App.PreferencesLoadError": "The preferences could not be loaded.",
 		"App.PreferencesSaveError": "The preferences could not be saved.",
-		"App.PreferencesMenuTitle": "Preferences",
 		"App.PreferencesOrderUp": "Move {0} up",
-		"App.PreferencesOrderDown": "Move {0} down",
-		"App.PreferencesMediaSection": "Home screen section {0}"
+		"App.PreferencesOrderDown": "Move {0} down"
 	},
 	"fr": {
 		"App.SkipToContent": "Aller au contenu",
@@ -1254,9 +1252,7 @@
 		"App.PlaybackTrickplayViewTasks": "Voir les tâches planifiées",
 		"App.PreferencesLoadError": "Les préférences n’ont pas pu être chargées.",
 		"App.PreferencesSaveError": "Les préférences n’ont pas pu être enregistrées.",
-		"App.PreferencesMenuTitle": "Préférences",
 		"App.PreferencesOrderUp": "Monter {0}",
-		"App.PreferencesOrderDown": "Descendre {0}",
-		"App.PreferencesMediaSection": "Section {0} de l’écran d’accueil"
+		"App.PreferencesOrderDown": "Descendre {0}"
 	}
 }

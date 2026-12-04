@@ -4,14 +4,26 @@
  * aux messages du serveur.
  */
 import type {
+	BufferRequestDto,
+	ClientCapabilitiesDto,
+	GeneralCommand,
 	GroupInfoDto,
 	GroupUpdate,
+	IgnoreWaitRequestDto,
 	MessageCommand,
+	MovePlaylistItemRequestDto,
+	PlayRequestDto,
+	PreviousItemRequestDto,
+	QueueRequestDto,
 	ReadyRequestDto,
+	RemoveFromPlaylistRequestDto,
 	SendCommand,
-	SessionInfoDto
+	SessionInfoDto,
+	SetPlaylistItemRequestDto,
+	SetRepeatModeRequestDto,
+	SetShuffleModeRequestDto
 } from '@jellyfin/sdk/lib/generated-client/models';
-import { PlaystateCommand } from '@jellyfin/sdk/lib/generated-client/models';
+import { PlayCommand, PlaystateCommand } from '@jellyfin/sdk/lib/generated-client/models';
 import type { SessionApiGetSessionsRequest } from '@jellyfin/sdk/lib/generated-client/api/session-api';
 import { getSessionApi, getSyncPlayApi } from '@jellyfin/sdk/lib/utils/api/index.js';
 import { OutboundWebSocketMessageType } from '@jellyfin/sdk/lib/websocket/index.js';
@@ -49,6 +61,38 @@ export interface SessionsDomain {
 	): Promise<void>;
 	/** `POST /Sessions/{id}/Playing/Stop` — arrête la lecture de la session. */
 	stopSession(sessionId: string, options?: ApiRequestOptions): Promise<void>;
+	/** `POST /Sessions/Capabilities/Full` — déclare les capacités du client. */
+	reportCapabilities(
+		capabilities: ClientCapabilitiesDto,
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/** `POST /Sessions/{id}/Command` — commande générale vers un client distant. */
+	sendCommand(
+		sessionId: string,
+		command: GeneralCommand,
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/** `POST /Sessions/{id}/Playing` — lance la lecture d'items sur un client distant. */
+	sendPlayCommand(
+		sessionId: string,
+		command: PlayCommand,
+		itemIds: readonly string[],
+		params?: {
+			readonly startPositionTicks?: number;
+			readonly mediaSourceId?: string;
+			readonly audioStreamIndex?: number;
+			readonly subtitleStreamIndex?: number;
+			readonly startIndex?: number;
+		},
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/** `POST /Sessions/{id}/Playing/{command}` — pause, stop, seek… d'un client distant. */
+	sendPlayStateCommand(
+		sessionId: string,
+		command: PlaystateCommand,
+		params?: { readonly seekPositionTicks?: number; readonly controllingUserId?: string },
+		options?: ApiRequestOptions
+	): Promise<void>;
 	/** `GET /SyncPlay/List` — groupes disponibles. */
 	getSyncPlayGroups(options?: ApiRequestOptions): Promise<GroupInfoDto[]>;
 	/** `GET /SyncPlay/{id}` — état d'un groupe. */
@@ -73,6 +117,47 @@ export interface SessionsDomain {
 	syncPlayNextItem(playlistItemId: string, options?: ApiRequestOptions): Promise<void>;
 	/** `POST /SyncPlay/Stop` — demande l'arrêt du groupe. */
 	syncPlayStop(options?: ApiRequestOptions): Promise<void>;
+	/** `POST /SyncPlay/Buffering` — signale l'état de mise en tampon du lecteur. */
+	syncPlayBuffering(status: BufferRequestDto, options?: ApiRequestOptions): Promise<void>;
+	/** `POST /SyncPlay/MovePlaylistItem` — déplace un item de la playlist du groupe. */
+	syncPlayMovePlaylistItem(
+		request: MovePlaylistItemRequestDto,
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/** `POST /SyncPlay/PreviousItem` — demande l'item précédent. */
+	syncPlayPreviousItem(
+		request: PreviousItemRequestDto,
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/** `POST /SyncPlay/Queue` — ajoute des items à la file du groupe. */
+	syncPlayQueue(request: QueueRequestDto, options?: ApiRequestOptions): Promise<void>;
+	/** `POST /SyncPlay/RemoveFromPlaylist` — retire des items de la playlist du groupe. */
+	syncPlayRemoveFromPlaylist(
+		request: RemoveFromPlaylistRequestDto,
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/** `POST /SyncPlay/SetIgnoreWait` — ignore temporairement l'attente du groupe. */
+	syncPlaySetIgnoreWait(
+		request: IgnoreWaitRequestDto,
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/** `POST /SyncPlay/SetNewQueue` — remplace la file du groupe. */
+	syncPlaySetNewQueue(request: PlayRequestDto, options?: ApiRequestOptions): Promise<void>;
+	/** `POST /SyncPlay/SetPlaylistItem` — sélectionne un item de la playlist. */
+	syncPlaySetPlaylistItem(
+		request: SetPlaylistItemRequestDto,
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/** `POST /SyncPlay/SetRepeatMode` — règle la répétition du groupe. */
+	syncPlaySetRepeatMode(
+		request: SetRepeatModeRequestDto,
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/** `POST /SyncPlay/SetShuffleMode` — règle la lecture aléatoire du groupe. */
+	syncPlaySetShuffleMode(
+		request: SetShuffleModeRequestDto,
+		options?: ApiRequestOptions
+	): Promise<void>;
 	/**
 	 * Abonnement WebSocket aux commandes et mises à jour de groupe SyncPlay.
 	 * Le SDK restaure l'abonnement après une reconnexion.
@@ -119,6 +204,68 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 							{ sessionId, command: PlaystateCommand.Stop },
 							{ signal }
 						)
+				},
+				requestOptions
+			);
+		},
+
+		reportCapabilities(capabilities, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/Sessions/Capabilities/Full',
+					send: (signal) =>
+						getSessionApi(api).postFullCapabilities(
+							{ clientCapabilitiesDto: capabilities },
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+		},
+
+		sendCommand(sessionId, command, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: `/Sessions/${encodeSegment(sessionId)}/Command`,
+					send: (signal) =>
+						getSessionApi(api).sendFullGeneralCommand(
+							{ sessionId, generalCommand: command },
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+		},
+
+		sendPlayCommand(sessionId, command, itemIds, params = {}, requestOptions) {
+			const query = {
+				playCommand: command,
+				itemIds: [...itemIds],
+				...params
+			};
+
+			return run(
+				{
+					method: 'POST',
+					path: `/Sessions/${encodeSegment(sessionId)}/Playing`,
+					query,
+					send: (signal) =>
+						getSessionApi(api).play({ sessionId, playCommand: command, itemIds: [...itemIds], ...params }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		sendPlayStateCommand(sessionId, command, params = {}, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: `/Sessions/${encodeSegment(sessionId)}/Playing/${encodeSegment(command)}`,
+					query: params,
+					send: (signal) =>
+						getSessionApi(api).sendPlaystateCommand({ sessionId, command, ...params }, { signal })
 				},
 				requestOptions
 			);
@@ -274,6 +421,147 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 			);
 		},
 
+		syncPlayBuffering(request, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/SyncPlay/Buffering',
+					send: (signal) =>
+						getSyncPlayApi(api).syncPlayBuffering({ bufferRequestDto: request }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		syncPlayMovePlaylistItem(request, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/SyncPlay/MovePlaylistItem',
+					send: (signal) =>
+						getSyncPlayApi(api).syncPlayMovePlaylistItem(
+							{ movePlaylistItemRequestDto: request },
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+		},
+
+		syncPlayPreviousItem(request, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/SyncPlay/PreviousItem',
+					send: (signal) =>
+						getSyncPlayApi(api).syncPlayPreviousItem(
+							{ previousItemRequestDto: request },
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+		},
+
+		syncPlayQueue(request, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/SyncPlay/Queue',
+					send: (signal) =>
+						getSyncPlayApi(api).syncPlayQueue({ queueRequestDto: request }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		syncPlayRemoveFromPlaylist(request, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/SyncPlay/RemoveFromPlaylist',
+					send: (signal) =>
+						getSyncPlayApi(api).syncPlayRemoveFromPlaylist(
+							{ removeFromPlaylistRequestDto: request },
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+		},
+
+		syncPlaySetIgnoreWait(request, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/SyncPlay/SetIgnoreWait',
+					send: (signal) =>
+						getSyncPlayApi(api).syncPlaySetIgnoreWait(
+							{ ignoreWaitRequestDto: request },
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+		},
+
+		syncPlaySetNewQueue(request, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/SyncPlay/SetNewQueue',
+					send: (signal) =>
+						getSyncPlayApi(api).syncPlaySetNewQueue({ playRequestDto: request }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		syncPlaySetPlaylistItem(request, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/SyncPlay/SetPlaylistItem',
+					send: (signal) =>
+						getSyncPlayApi(api).syncPlaySetPlaylistItem(
+							{ setPlaylistItemRequestDto: request },
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+		},
+
+		syncPlaySetRepeatMode(request, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/SyncPlay/SetRepeatMode',
+					send: (signal) =>
+						getSyncPlayApi(api).syncPlaySetRepeatMode(
+							{ setRepeatModeRequestDto: request },
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+		},
+
+		syncPlaySetShuffleMode(request, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/SyncPlay/SetShuffleMode',
+					send: (signal) =>
+						getSyncPlayApi(api).syncPlaySetShuffleMode(
+							{ setShuffleModeRequestDto: request },
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+		},
+
 		subscribeSyncPlay(handlers) {
 			return api.subscribe(
 				[
@@ -295,11 +583,24 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 }
 
 export type {
+	BufferRequestDto,
+	ClientCapabilitiesDto,
+	GeneralCommand,
 	GroupInfoDto,
 	GroupUpdate,
+	IgnoreWaitRequestDto,
 	MessageCommand,
+	MovePlaylistItemRequestDto,
+	PlayRequestDto,
+	PreviousItemRequestDto,
+	QueueRequestDto,
 	ReadyRequestDto,
+	RemoveFromPlaylistRequestDto,
 	SendCommand,
-	SessionInfoDto
+	SessionInfoDto,
+	SetPlaylistItemRequestDto,
+	SetRepeatModeRequestDto,
+	SetShuffleModeRequestDto
 };
+export type { PlayCommand, PlaystateCommand } from '@jellyfin/sdk/lib/generated-client/models';
 export type { SessionApiGetSessionsRequest };

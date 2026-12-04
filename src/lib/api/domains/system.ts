@@ -1,14 +1,18 @@
 /**
  * Domaine « système » : informations et chemins du serveur (issue 155), configuration
- * complète et nommée, horloge, redémarrage et extinction.
+ * complète et nommée, horloge, redémarrage et extinction, et sauvegardes du serveur
+ * (#66 — `createBackupDomain` serait un module d'une seule responsabilité, mais trois
+ * appels très liés à l'administration système ne justifient pas un domaine à part).
  */
 import type {
+	BackupManifestDto,
+	BackupOptionsDto,
 	ServerConfiguration,
 	SystemInfo,
 	SystemStorageDto,
 	UtcTimeResponse
 } from '@jellyfin/sdk/lib/generated-client/models';
-import { getSystemApi } from '@jellyfin/sdk/lib/utils/api/index.js';
+import { getBackupApi, getSystemApi } from '@jellyfin/sdk/lib/utils/api/index.js';
 import type { AxiosResponse } from 'axios';
 import type { ApiContext, ApiRequestOptions } from '../types.js';
 import { encodeSegment } from '../types.js';
@@ -43,6 +47,26 @@ export interface SystemDomain {
 	): Promise<void>;
 	/** `GET /GetUtcTime` — horloge serveur (ping d'offset SyncPlay). */
 	getUtcTime(options?: ApiRequestOptions): Promise<UtcTimeResponse>;
+	/**
+	 * `GET /Backup` — sauvegardes présentes dans le dossier de sauvegarde (#66).
+	 * Le serveur rend un tableau nu de manifestes (chemin, version, date, options).
+	 */
+	listBackups(options?: ApiRequestOptions): Promise<BackupManifestDto[]>;
+	/**
+	 * `POST /Backup/Create` — crée une sauvegarde et rend son manifeste. Le POST
+	 * peut durer longtemps (archive du serveur) : la progression n'a pas de
+	 * pourcentage côté API, l'écran affiche donc une barre indéterminée.
+	 */
+	createBackup(
+		backupOptions: BackupOptionsDto,
+		options?: ApiRequestOptions
+	): Promise<BackupManifestDto>;
+	/**
+	 * `POST /Backup/Restore` — remplace les données du serveur par l'archive
+	 * désignée puis redémarre le serveur. Action destructive : l'écran exige deux
+	 * confirmations explicites avant cet appel.
+	 */
+	startRestoreBackup(archiveFileName: string, options?: ApiRequestOptions): Promise<void>;
 }
 
 export function createSystemDomain({ api, run }: ApiContext): SystemDomain {
@@ -154,8 +178,53 @@ export function createSystemDomain({ api, run }: ApiContext): SystemDomain {
 				},
 				requestOptions
 			);
+		},
+
+		listBackups(requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/Backup',
+					send: (signal) => getBackupApi(api).listBackups({ signal })
+				},
+				requestOptions
+			);
+		},
+
+		createBackup(backupOptions, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/Backup/Create',
+					send: (signal) =>
+						getBackupApi(api).createBackup({ backupOptionsDto: backupOptions }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		startRestoreBackup(archiveFileName, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/Backup/Restore',
+					send: (signal) =>
+						getBackupApi(api).startRestoreBackup(
+							{ backupRestoreRequestDto: { ArchiveFileName: archiveFileName } },
+							{ signal }
+						)
+				},
+				requestOptions
+			);
 		}
 	};
 }
 
-export type { ServerConfiguration, SystemInfo, SystemStorageDto, UtcTimeResponse };
+export type {
+	BackupManifestDto,
+	BackupOptionsDto,
+	ServerConfiguration,
+	SystemInfo,
+	SystemStorageDto,
+	UtcTimeResponse
+};

@@ -161,6 +161,9 @@
 		color: var(--color-text-muted);
 		font-size: var(--font-size-16);
 		line-height: var(--line-height-body);
+		/* Certains avertissements de la référence (restauration de sauvegarde)
+		   contiennent des paragraphes séparés par une ligne vide. */
+		white-space: pre-line;
 		overflow-wrap: anywhere;
 	}
 

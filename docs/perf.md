@@ -59,7 +59,7 @@ lente, borne basse) et runner GitHub Actions (environnement de la porte).
 |---|---|---|---|---|---|
 | Premier écran accueil, desktop | 139 ms | 688 ms | 170 ms | 2 000 ms | temps machine : le même build va de 139 à 688 ms selon l'hôte ; le seuil attrape un doublement, pas +10 % |
 | Premier écran accueil, mobile | 117 ms | 552 ms | 263 ms | 2 000 ms | idem |
-| Mémoire, grille de 500 items | 26,9 Mio | — | — | 48 Mio | protocole GC forcé (§3), 26,9 Mio stables à 0,01 % sur 3 exécutions ; ×1,8 pour ne pas masquer une fuite |
+| Mémoire, grille de 500 items | 26,9 Mio | 26,9 Mio | 26,9 Mio | 48 Mio | protocole GC forcé (§3) : 28 202 815 o côté runner, identique aux trois lectures ; ×1,8 pour ne pas masquer une fuite |
 | Mutations DOM au changement de filtre | 16 | 16 | 16 | 64 | compte stable ; ×4 pour absorber les mises à jour asynchrones de puces |
 | Frames 4K < 40 ms | 100 % | 98,5 % | 100 % | 80 % | décodage logiciel : un runner lent peut perdre quelques frames, pas la moitié |
 
@@ -88,9 +88,9 @@ Trois exécutions consécutives de `bun run test:perf` donnent **28 246 977 /
 exécution les trois lectures sont identiques à l'octet. Le seuil de 48 Mio
 (×1,78) reste donc une marge anti-fuite, pas une compensation de bruit.
 
-Le protocole a changé après les premières mesures : les colonnes « image
-locale » et « runner GitHub » de la ligne mémoire seront rafraîchies au premier
-job CI qui l'exécute, pas recopiées d'un chiffre pris avec l'ancien protocole.
+Le runner GitHub donne **28 202 815 o** (26,9 Mio), à 0,15 % de la mesure
+locale, avec les trois lectures identiques à l'octet. La même valeur dans les
+deux environnements est ce qui rend le budget de 48 Mio défendable.
 
 **Changement de filtre** : `MutationObserver` sur `body`. Le seuil porte sur le
 plus gros lot (`added + removed` d'un même enregistrement) : il reste sous la

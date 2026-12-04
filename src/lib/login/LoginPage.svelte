@@ -724,6 +724,14 @@
 		text-decoration: underline;
 	}
 
+	/* Sur le fond teinté du panneau d'information, l'accent ne tient pas AA
+	   (axe : color-contrast sérieux). Le texte courant, souligné pour rester
+	   identifiable sans la couleur, passe dans les deux thèmes. */
+	.notice .text-link {
+		color: var(--color-text);
+		text-decoration: underline;
+	}
+
 	.state {
 		margin: 0;
 		color: var(--color-text-muted);

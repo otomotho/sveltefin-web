@@ -330,8 +330,10 @@
 			color var(--transition-fast);
 	}
 
+	/* 0,3 tombait sous AA (axe : color-contrast sérieux sur les lignes à venir).
+	   0,6 garde la hiérarchie visuelle et dépasse 4,5:1 sur le fond du lecteur. */
 	.lyrics-line.future {
-		opacity: 0.3;
+		opacity: 0.6;
 	}
 
 	.lyrics-line.past {

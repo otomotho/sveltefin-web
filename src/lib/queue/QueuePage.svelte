@@ -396,11 +396,15 @@
 								type="button"
 								class="queue-main"
 								data-testid="queue-item-main"
-								aria-label={row.current && audio.status === 'playing'
-									? i18n.t('ButtonPause')
-									: `${i18n.t('Play')} : ${title}`}
 								onclick={() => jump(row.index)}
 							>
+								<!-- Action annoncée sans masquer le contenu visible : le nom
+								     accessible doit contenir le texte affiché (#74). -->
+								<span class="visually-hidden">
+									{row.current && audio.status === 'playing'
+										? i18n.t('ButtonPause')
+										: `${i18n.t('Play')} :`}
+								</span>
 								<span class="queue-title">{title}</span>
 								{#if row.lines[1] || row.item?.RunTimeTicks}
 									<span class="queue-meta-line">

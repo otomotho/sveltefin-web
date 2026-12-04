@@ -698,7 +698,7 @@
 					type="button"
 					class="icon-button seek-button"
 					data-testid="osd-rewind"
-					aria-label={i18n.t('Rewind')}
+					aria-label={`${i18n.t('Rewind')} ${seekBackSeconds}`}
 					onclick={() => {
 						osd.seekBy(-seekBackSeconds);
 						osd.show();
@@ -711,7 +711,7 @@
 					type="button"
 					class="icon-button seek-button"
 					data-testid="osd-forward"
-					aria-label={i18n.t('FastForward')}
+					aria-label={`${i18n.t('FastForward')} ${seekForwardSeconds}`}
 					onclick={() => {
 						osd.seekBy(seekForwardSeconds);
 						osd.show();
@@ -785,7 +785,7 @@
 					data-osd-menu-trigger
 					aria-haspopup="true"
 					aria-expanded={menuOpened('rate')}
-					aria-label={i18n.t('PlaybackRate')}
+					aria-label={`${i18n.t('PlaybackRate')} ${rateLabel(osd.rate)}`}
 					onclick={() => osd.toggleMenu('rate')}
 				>
 					{rateLabel(osd.rate)}
@@ -799,7 +799,7 @@
 						data-osd-menu-trigger
 						aria-haspopup="true"
 						aria-expanded={menuOpened('subtitles')}
-						aria-label={i18n.t('Subtitles')}
+						aria-label={`${i18n.t('Subtitles')} ${i18n.t('App.SubtitlesShort')}`}
 						onclick={() => osd.toggleMenu('subtitles')}
 					>
 						<span aria-hidden="true">{i18n.t('App.SubtitlesShort')}</span>

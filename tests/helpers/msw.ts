@@ -169,6 +169,17 @@ export const jellyfinHandlers = {
 		origin: string = JELLYFIN_ORIGIN
 	): RequestHandler {
 		return http.get(`${origin}/System/Info/Public`, () => HttpResponse.json(response));
+	},
+
+	/** `GET /Branding/Configuration` — image de marque lue par la connexion. */
+	brandingOptions(
+		response: {
+			LoginDisclaimer?: string;
+			CustomCss?: string;
+			SplashscreenEnabled?: boolean;
+		} = { LoginDisclaimer: '', CustomCss: '', SplashscreenEnabled: false }
+	): RequestHandler {
+		return http.get(`${JELLYFIN_ORIGIN}/Branding/Configuration`, () => HttpResponse.json(response));
 	}
 };
 
@@ -184,6 +195,7 @@ export const defaultHandlers: RequestHandler[] = [
 	jellyfinHandlers.latest(),
 	jellyfinHandlers.playbackInfo(),
 	jellyfinHandlers.publicSystemInfo(),
+	jellyfinHandlers.brandingOptions(),
 	jellyfinHandlers.persons(),
 	jellyfinHandlers.studios(),
 	jellyfinHandlers.queryFiltersLegacy(),

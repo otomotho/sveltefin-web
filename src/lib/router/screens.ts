@@ -177,7 +177,10 @@ export const SCREEN_REGISTRY = {
 		load: () => import('#lib/dashboard/backups/BackupsPage.svelte'),
 		props: ({ resolution }) => ({ resolution })
 	},
-	'dashboard-branding': dashboardPage,
+	'dashboard-branding': {
+		load: () => import('#lib/dashboard/branding/BrandingPage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	},
 	'dashboard-devices': {
 		load: () => import('#lib/dashboard/devices/DevicesPage.svelte'),
 		props: ({ resolution }) => ({ resolution })

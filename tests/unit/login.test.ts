@@ -407,4 +407,56 @@ describe('login — branding', () => {
 
 		expect(await view.findByText('guinness')).toBeInTheDocument();
 	});
+
+	it('affiche le splashscreen activé avec une URL versionnée et l’avertissement', async () => {
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/Branding/Configuration`, () =>
+				HttpResponse.json({
+					LoginDisclaimer: 'Bienvenue sur guinness',
+					CustomCss: '',
+					SplashscreenEnabled: true
+				})
+			)
+		);
+
+		const { view } = await renderLogin();
+
+		const image = await view.findByRole('img', { name: /aperçu de l’image de connexion/i });
+		expect(image.getAttribute('src')).toMatch(/\/Branding\/Splashscreen\?t=\d+$/);
+		expect(await view.findByText('Bienvenue sur guinness')).toBeInTheDocument();
+	});
+
+	it('masque l’image quand le splashscreen est désactivé mais garde l’avertissement', async () => {
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/Branding/Configuration`, () =>
+				HttpResponse.json({
+					LoginDisclaimer: 'Serveur privé',
+					CustomCss: '',
+					SplashscreenEnabled: false
+				})
+			)
+		);
+
+		const { view } = await renderLogin();
+
+		expect(await view.findByText('Serveur privé')).toBeInTheDocument();
+		expect(
+			view.queryByRole('img', { name: /aperçu de l’image de connexion/i })
+		).not.toBeInTheDocument();
+	});
+
+	it('reste utilisable quand la configuration de marque échoue', async () => {
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/Branding/Configuration`, () =>
+				new HttpResponse(null, { status: 500 })
+			)
+		);
+
+		const { view } = await renderLogin();
+
+		expect(await view.findByText('guinness')).toBeInTheDocument();
+		expect(
+			view.getByRole('heading', { level: 1, name: /merci de vous identifier/i })
+		).toBeInTheDocument();
+	});
 });

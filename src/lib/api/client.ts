@@ -29,6 +29,7 @@ import {
 import { ApiRequestError, normalizeApiError } from './errors.js';
 import { sanitizeQuery, type ApiTraceEntry, type ApiTraceSink } from './trace.js';
 import type { ApiContext, ApiOperation, ApiRequestOptions } from './types.js';
+import { createBrandingDomain } from './domains/branding.js';
 import { createCollectionsDomain } from './domains/collections.js';
 import { createDevicesDomain } from './domains/devices.js';
 import { createItemsDomain } from './domains/items.js';
@@ -48,6 +49,7 @@ import { createSystemDomain } from './domains/system.js';
 import { createTasksDomain } from './domains/tasks.js';
 import { createUsersDomain } from './domains/users.js';
 
+import type { BrandingDomain } from './domains/branding.js';
 import type { CollectionsDomain } from './domains/collections.js';
 import type { DevicesDomain } from './domains/devices.js';
 import type { ItemsDomain } from './domains/items.js';
@@ -129,7 +131,8 @@ export interface JellyfinApiClient
 		CollectionsDomain,
 		ShowsDomain,
 		StartupDomain,
-		LocalizationDomain {
+		LocalizationDomain,
+		BrandingDomain {
 	readonly baseUrl: string;
 	readonly accessToken: string | undefined;
 	setAccessToken(token: string | null | undefined): void;
@@ -386,6 +389,7 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 		...createCollectionsDomain(context),
 		...createShowsDomain(context),
 		...createStartupDomain(context),
-		...createLocalizationDomain(context)
+		...createLocalizationDomain(context),
+		...createBrandingDomain(context)
 	};
 }

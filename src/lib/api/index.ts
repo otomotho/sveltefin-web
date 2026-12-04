@@ -37,6 +37,7 @@ export {
 export * from './sdk.js';
 
 /* Un domaine = une ligne. */
+export * from './domains/branding.js';
 export * from './domains/collections.js';
 export * from './domains/devices.js';
 export * from './domains/items.js';

@@ -157,7 +157,7 @@
 			<h2 id={titleId}>{i18n.t('HeaderAddToPlaylist')}</h2>
 
 			<p class="count" data-testid="add-to-playlist-count">
-				{i18n.t('App.PlaylistItemsCount', [String(itemIds.length)])}
+				{i18n.plural('App.PlaylistItemsCount', itemIds.length)}
 			</p>
 
 			{#if status === 'loading' || status === 'idle'}

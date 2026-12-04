@@ -293,6 +293,17 @@ test.describe('routeur hash', () => {
 		).toHaveAttribute('aria-current', 'true');
 	});
 
+	test('résout la route file de lecture', async ({ page }) => {
+		// `#/queue` est une route utilisateur sans paramètre : elle est vérifiée
+		// ici pour que le manifeste ne la déclare pas livrée sans son écran (#47).
+		await page.goto('/web/#/queue');
+
+		await expect(page.getByTestId('route-placeholder')).toHaveCount(0);
+		await expect(page.getByTestId('route-fallback')).toHaveCount(0);
+		await expect(page.getByTestId('queue-page')).toBeVisible();
+		await expect(page.getByRole('heading', { level: 1, name: 'File de lecture' })).toBeVisible();
+	});
+
 	test('résout la route auxiliaire d’édition des métadonnées', async ({ page }) => {
 		const itemId = 'routeur-metadata-id';
 		const item = {

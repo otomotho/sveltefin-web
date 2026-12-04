@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { createJellyfinApiClient, type UserDto, type UserConfiguration } from '#lib/api/index.js';
 import DisplayPreferencesPage from '#lib/preferences/DisplayPreferencesPage.svelte';
 import PlaybackPreferencesPage from '#lib/preferences/PlaybackPreferencesPage.svelte';
+import SubtitlePreferencesPage from '#lib/preferences/SubtitlePreferencesPage.svelte';
 import { resolveLocation, type MatchedResolution } from '#lib/router/match.js';
 import { JELLYFIN_ORIGIN, jellyfinHandlers, server, setupJellyfinApi } from '../helpers/msw';
 import { renderWithProviders } from '../helpers/render';
@@ -213,5 +214,80 @@ describe('page de préférences de lecture', () => {
 		});
 		expect(localStorage.getItem(`${USER_ID}-skipForwardLength`)).toBe('15000');
 		expect(localStorage.getItem(`${USER_ID}-enableCinemaMode`)).toBe('false');
+	});
+});
+
+describe('page de préférences de sous-titres', () => {
+	function installSubtitles() {
+		const state = { displayPosts: [] as unknown[], configurationPosts: [] as UserConfiguration[] };
+		const current = user({ Configuration: configuration() });
+
+		server.use(
+			jellyfinHandlers.currentUser(current),
+			http.get(`${JELLYFIN_ORIGIN}/Users/${USER_ID}`, () => HttpResponse.json(current)),
+			http.post(`${JELLYFIN_ORIGIN}/Users/Configuration`, async ({ request }) => {
+				state.configurationPosts.push((await request.json()) as UserConfiguration);
+				return new HttpResponse(null, { status: 204 });
+			}),
+			http.get(`${JELLYFIN_ORIGIN}/Localization/Cultures`, () =>
+				HttpResponse.json([{ ThreeLetterISOLanguageName: 'fre', DisplayName: 'Français' }])
+			)
+		);
+
+		return state;
+	}
+
+	it('reprend les défauts et enregistre langue, mode et apparence', async () => {
+		const state = installSubtitles();
+		const { findByTestId, findByLabelText, getByRole } = await renderWithProviders(
+			SubtitlePreferencesPage,
+			{ props: { resolution: resolution('#/mypreferencessubtitles'), client: createClient() } }
+		);
+
+		await findByTestId('subtitle-preferences-page');
+		expect(
+			((await findByLabelText('Langue de sous-titrage préférée')) as HTMLSelectElement).value
+		).toBe('');
+		expect(((await findByLabelText('Mode des sous-titres')) as HTMLSelectElement).value).toBe(
+			'Default'
+		);
+		expect(((await findByLabelText('Style des sous-titres')) as HTMLSelectElement).value).toBe(
+			'Auto'
+		);
+		expect(((await findByLabelText('Taille du texte')) as HTMLSelectElement).value).toBe('');
+		expect(((await findByLabelText('Couleur du texte')) as HTMLInputElement).value).toBe('#ffffff');
+
+		await fireEvent.change(await findByLabelText('Langue de sous-titrage préférée'), {
+			target: { value: 'fre' }
+		});
+		await fireEvent.change(await findByLabelText('Mode des sous-titres'), {
+			target: { value: 'Smart' }
+		});
+		await fireEvent.change(await findByLabelText('Style des sous-titres'), {
+			target: { value: 'Custom' }
+		});
+		await fireEvent.change(await findByLabelText('Taille du texte'), {
+			target: { value: 'large' }
+		});
+		await fireEvent.input(await findByLabelText('Couleur du texte'), {
+			target: { value: '#ffff00' }
+		});
+		await fireEvent.click(getByRole('button', { name: 'Sauvegarder' }));
+
+		await waitFor(() => expect(state.configurationPosts).toHaveLength(1));
+		expect(state.configurationPosts[0]).toMatchObject({
+			SubtitleLanguagePreference: 'fre',
+			SubtitleMode: 'Smart'
+		});
+		expect(state.displayPosts).toEqual([]);
+
+		const appearance = JSON.parse(
+			localStorage.getItem(`${USER_ID}-localplayersubtitleappearance3`) ?? '{}'
+		);
+		expect(appearance).toMatchObject({
+			subtitleStyling: 'Custom',
+			textSize: 'large',
+			textColor: '#ffff00'
+		});
 	});
 });

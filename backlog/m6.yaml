@@ -30,21 +30,34 @@ issues:
       - [ ] Navigation clavier et focus conformes
 
   - key: m6-02
-    title: "M6: activité du serveur"
+    title: "M6: activité du serveur (journal d'activité)"
     labels: [area/admin, parity/route, type/feature]
     depends_on: [m6-01]
     body: |
       ## Objectif
-      `#/dashboard/activity` : sessions et lectures en cours.
+      `#/dashboard/activity` : **journal d'activité du serveur**, table paginée.
+
+      Attention au piège de nommage : dans `jellyfin-web@6d967b1`, `routes/activity`
+      est le journal (`getLogEntries`). Les **sessions live** ne sont pas ici : elles
+      vivent dans `DevicesWidget` de l'accueil admin (voir l'issue dédiée).
 
       ## Référence
-      `src/apps/dashboard/features/activity`, `routes/activity`, API `Sessions`.
+      `src/apps/dashboard/routes/activity/index.tsx`, `features/activity` (`useLogEntries`,
+      `OverviewCell`, `LogLevelCell`, `LogLevelChip`, `ActionsCell`, `getLogLevelColor`).
+
+      ## Périmètre
+      - table 25 lignes/page : Date, Sévérité (chip colorée), Nom + aperçu dépliable,
+        utilisateur (avatar), type, et action « détails du média » quand `ItemId` existe ;
+      - bascule de vue `Tout / Utilisateur / Système` persistée dans `?useractivity=`
+        (`true` → utilisateur, `false` → système, absent → tout) ;
+      - tri par date (défaut descendant), sévérité, nom, type ; filtres de colonne ;
+      - **aucune suppression d'entrée** : la référence n'en a pas, ne pas en inventer.
 
       ## Critères d'acceptation
-      - [ ] Liste live des sessions, progression, client/appareil
-      - [ ] Rafraîchissement et arrêt à la sortie de l'écran
-      - [ ] Actions (message, arrêt de session) si présentes dans la référence
-      - [ ] Aucun polling résiduel après navigation
+      - [ ] Les paramètres envoyés à `getLogEntries` (StartIndex, Limit, HasUser, SortBy,
+        SortOrder, SearchTerm, MinDate) correspondent à la référence
+      - [ ] La vue est partagée par l'URL (rechargement = même vue)
+      - [ ] Aucune requête résiduelle après sortie de l'écran
 
   - key: m6-03
     title: "M6: utilisateurs — liste, ajout, édition (onglets)"
@@ -299,3 +312,31 @@ issues:
       - [ ] Guide admin : rafraîchissement, mappage des chaînes
       - [ ] Enregistrements : planification, annulation, règles de série
       - [ ] Serveur sans tuner → état vide explicite
+
+  - key: m6-17
+    title: "M6: accueil du dashboard — widgets (dont sessions live)"
+    labels: [area/admin, parity/route, type/feature]
+    depends_on: [m6-01]
+    body: |
+      ## Objectif
+      `#/dashboard` : la page d'accueil admin et ses widgets, comme
+      `src/apps/dashboard/routes/index.tsx` de la référence.
+
+      ## Pourquoi cette issue existe
+      Les sessions live ne sont **pas** un écran autonome : la référence les affiche
+      dans `DevicesWidget` sur l'accueil admin (`features/sessions` → `useLiveSessions`,
+      `DeviceCard`). Une première implémentation les avait placées sur
+      `#/dashboard/activity`, ce qui n'est pas la bonne route ; son code est récupérable
+      dans le commit `89b813a` de la branche `feat/55-activity` (`git show 89b813a`).
+
+      ## Périmètre (widgets de l'accueil)
+      - informations serveur (`ServerInfoWidget`), chemins serveur (`ServerPathWidget`) ;
+      - compteurs d'éléments (`ItemCountsWidget`) ;
+      - tâches en cours (`RunningTasksWidget`) ;
+      - **appareils / sessions live (`DevicesWidget`)** : message, arrêt, polling borné ;
+      - journal d'activité condensé (`ActivityLogWidget`) et alertes (`AlertsLogWidget`).
+
+      ## Critères d'acceptation
+      - [ ] Chaque widget reprend les données et actions de son homologue de la référence
+      - [ ] Aucun polling résiduel après navigation
+      - [ ] Un serveur neuf affiche un accueil cohérent (pas de bloc vide muet)

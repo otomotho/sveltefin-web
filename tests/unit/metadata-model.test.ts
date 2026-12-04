@@ -205,8 +205,9 @@ describe('fusion des dates', () => {
 		expect(mergeDateInput('2020-06-01', '2020-05-14T20:00:00.0000000Z')).toBe('2020-06-01');
 	});
 
-	it('rend null pour un champ vidé', () => {
-		expect(mergeDateInput('', '2020-05-14T20:00:00Z')).toBeNull();
+	it('conserve la date serveur quand le champ est vidé (jamais d’effacement)', () => {
+		expect(mergeDateInput('', '2020-05-14T20:00:00Z')).toBe('2020-05-14T20:00:00Z');
+		expect(mergeDateInput('', null)).toBeNull();
 	});
 });
 
@@ -255,6 +256,13 @@ describe('construction du DTO de sauvegarde', () => {
 		expect(built.CommunityRating).toBeUndefined();
 		expect(built.CriticRating).toBe(7.5);
 		expect(built.Taglines).toEqual([]);
+	});
+
+	it('ne perd pas une date serveur quand le champ du formulaire est vide', () => {
+		const item = movie({ DateCreated: '2021-01-02T03:04:05.0000000Z' });
+		const built = buildMetadataItem(item, form({ name: 'Le Film', dateAdded: '' }));
+
+		expect(built.DateCreated).toBe('2021-01-02T03:04:05.0000000Z');
 	});
 
 	it('ajoute lieu de naissance (Person) et durée (Series) comme la référence', () => {

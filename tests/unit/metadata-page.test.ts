@@ -45,6 +45,7 @@ function movie(overrides: Partial<BaseItemDto> = {}): BaseItemDto {
 		Tags: ['noir'],
 		Studios: [{ Name: 'Studio A' }],
 		ProviderIds: { Imdb: 'tt1234567' },
+		DateCreated: '2021-05-04T10:00:00.0000000Z',
 		People: [{ Name: 'Actrice', Type: 'Actor', Role: 'Héroïne' }],
 		LockedFields: [],
 		...overrides
@@ -181,7 +182,48 @@ describe('éditeur de métadonnées — chargement', () => {
 		expect(
 			await view.findByText(/les métadonnées de cet élément sont verrouillées/i)
 		).toBeInTheDocument();
+		// Rien n'a changé : la sauvegarde reste désactivée…
+		expect(view.getByRole('button', { name: 'Sauvegarder' })).toBeDisabled();
+		// …mais une modification explicite la réactive.
+		await fireEvent.input(view.getByRole('textbox', { name: 'Titre' }), {
+			target: { value: 'Le Film verrouillé' }
+		});
 		expect(view.getByRole('button', { name: 'Sauvegarder' })).toBeEnabled();
+	});
+
+	it('lit la date d’ajout et n’active Sauvegarder qu’après une modification', async () => {
+		installHandlers();
+
+		const view = await renderPage();
+		await view.findByRole('heading', { level: 1, name: 'Le Film' });
+
+		const save = view.getByRole('button', { name: 'Sauvegarder' });
+		expect(view.getByLabelText(/^Date d'ajout/)).toHaveValue('2021-05-04');
+		expect(save).toBeDisabled();
+		expect(view.getByRole('button', { name: 'Réinitialiser' })).toBeDisabled();
+
+		await fireEvent.input(view.getByRole('textbox', { name: 'Titre' }), {
+			target: { value: 'Le Film 2' }
+		});
+
+		expect(save).toBeEnabled();
+		expect(view.getByRole('button', { name: 'Réinitialiser' })).toBeEnabled();
+	});
+
+	it('Réinitialiser vide les champs et les personnes comme la référence', async () => {
+		installHandlers();
+
+		const view = await renderPage();
+		const title = await view.findByRole('textbox', { name: 'Titre' });
+		await fireEvent.input(title, { target: { value: 'Brouillon' } });
+
+		await fireEvent.click(view.getByRole('button', { name: 'Réinitialiser' }));
+
+		expect(title).toHaveValue('');
+		expect(view.getByRole('textbox', { name: 'Titre de tri' })).toHaveValue('');
+		expect(view.queryByText('Actrice')).not.toBeInTheDocument();
+		// Le type de contenu reste affiché (la référence ne le vide pas).
+		expect(view.getByRole('combobox', { name: 'Type de contenu' })).toHaveValue('movies');
 	});
 });
 

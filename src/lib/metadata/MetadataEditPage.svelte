@@ -22,6 +22,7 @@
 	import {
 		buildMetadataItem,
 		emptyMetadataForm,
+		lockableFields,
 		metadataFormFromItem,
 		metadataSignature,
 		validateMetadata,
@@ -188,21 +189,28 @@
 		}
 	}
 
+	/**
+	 * `onResetClick` de la référence : vide tous les champs du formulaire, les
+	 * listes et les personnes, décoche `LockData` et réactive tous les champs
+	 * (toutes les cases « champs activés » cochées). Le type de contenu et les
+	 * clés d'identifiants externes restent affichés, avec des valeurs vides.
+	 */
 	function reset(): void {
 		if (!item) return;
 
-		const next = metadataFormFromItem(item);
+		const next = emptyMetadataForm();
 		next.contentType = editorInfo?.ContentType ?? '';
+		next.enabledFields = lockableFields(item);
 
 		const externalIds: Record<string, string> = {};
 		for (const info of editorInfo?.ExternalIdInfos ?? []) {
 			const key = info.Key ?? '';
-			if (key) externalIds[key] = item.ProviderIds?.[key] ?? '';
+			if (key) externalIds[key] = '';
 		}
 		next.externalIds = externalIds;
 
 		form = next;
-		people = [...(item.People ?? [])];
+		people = [];
 		errors = {};
 		banner = null;
 	}
@@ -375,7 +383,7 @@
 					class="metadata-button primary"
 					type="button"
 					onclick={() => void save()}
-					disabled={saving}
+					disabled={saving || !dirty}
 				>
 					{i18n.t('Save')}
 				</button>

@@ -31,6 +31,7 @@ const ITEM: BaseItemDto = {
 	Studios: [{ Name: 'Warner Bros.' }],
 	Taglines: ['Bienvenue dans le désert du réel.'],
 	ProviderIds: { Imdb: 'tt0133093', Tmdb: '603' },
+	DateCreated: '2021-05-04T10:00:00.0000000Z',
 	LockedFields: [],
 	People: [
 		{ Name: 'Lana Wachowski', Type: 'Director', Role: null },
@@ -216,6 +217,20 @@ test('affiche les champs, les listes et les images de l’élément', async ({ p
 	expect(pageErrors).toEqual([]);
 });
 
+test('lit la date d’ajout et n’active Sauvegarder qu’après une modification', async ({ page }) => {
+	await openEditor(page);
+
+	const save = page.getByRole('button', { name: 'Sauvegarder' });
+	await expect(page.getByLabel("Date d'ajout")).toHaveValue('2021-05-04');
+	await expect(save).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Réinitialiser' })).toBeDisabled();
+
+	await page.getByRole('textbox', { name: 'Titre', exact: true }).fill('The Matrix 2');
+
+	await expect(save).toBeEnabled();
+	await expect(page.getByRole('button', { name: 'Réinitialiser' })).toBeEnabled();
+});
+
 test('enregistre les métadonnées et affiche le succès', async ({ page }) => {
 	const state = await openEditor(page);
 
@@ -372,6 +387,8 @@ test.describe('captures visuelles', () => {
 			const state = await openEditor(page);
 			state.failSave = true;
 
+			// Une modification active Sauvegarder (désactivé à l'ouverture).
+			await page.getByRole('textbox', { name: 'Titre', exact: true }).fill('The Matrix 2');
 			await page.getByRole('button', { name: 'Sauvegarder' }).click();
 			await expect(page.getByText(/l’enregistrement a échoué/i)).toBeVisible();
 			await page.screenshot({ path: `${SCREENSHOTS}/erreur-${viewport.label}.png` });

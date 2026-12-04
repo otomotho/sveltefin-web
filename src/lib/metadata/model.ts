@@ -383,13 +383,18 @@ export function metadataFormFromItem(item: BaseItemDto): MetadataFormState {
 
 /**
  * Conserve l'heure d'origine d'une date quand le jour saisi est inchangé
- * (`getDateValue` de la référence). Un champ vidé rend `null`.
+ * (`getDateValue` de la référence).
+ *
+ * Un champ vidé rend la valeur serveur inchangée : une date absente du
+ * formulaire ne doit jamais l'effacer (`DateCreated: null` sur un élément qui en
+ * a une serait une perte de donnée). La référence renvoie `null` ; c'est une
+ * divergence volontaire, confirmée en revue.
  */
 export function mergeDateInput(
 	input: string,
 	currentIso: string | null | undefined
 ): string | null {
-	if (!input) return null;
+	if (!input) return currentIso ?? null;
 
 	const current = currentIso ? new Date(currentIso) : null;
 	if (!current || Number.isNaN(current.getTime())) return input;

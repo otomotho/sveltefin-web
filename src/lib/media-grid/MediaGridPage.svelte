@@ -23,6 +23,8 @@
 	import { createPrefsStore, libraryViewPref, type PrefsStore } from '#lib/prefs/index.js';
 	import { DEVICE_NAME } from '#lib/session/device.js';
 	import { getSessionStore } from '#lib/session/session.svelte.js';
+	import { getUserDataStore } from '#lib/userdata/store.svelte.js';
+	import UserDataAlert from '#lib/userdata/UserDataAlert.svelte';
 
 	import MediaGrid from './MediaGrid.svelte';
 	import MediaGridFilterControls from './MediaGridFilterControls.svelte';
@@ -115,6 +117,11 @@
 
 		const resolvedUserId = userIdProp ?? session.currentUser?.id ?? null;
 		const resolvedClient = clientProp !== undefined ? clientProp : resolveClient();
+		getUserDataStore().configure({
+			client: resolvedClient,
+			userId: resolvedUserId,
+			storage: storageLike
+		});
 		const prefsStore =
 			prefsProp ?? createPrefsStore({ storage: storageLike, userId: resolvedUserId });
 		const sortPref = libraryViewPref(route.viewType, null, route.defaultSortBy);
@@ -290,6 +297,7 @@
 </script>
 
 <div class="library-page" data-testid="media-grid-page" data-route-id={routeId}>
+	<UserDataAlert />
 	<div class="page-header">
 		<h1 class="page-title">{title}</h1>
 

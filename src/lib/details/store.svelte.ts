@@ -8,6 +8,7 @@
  */
 import type { BaseItemDto, ImageType, ItemFields, JellyfinApiClient } from '../api/index.js';
 import { ApiRequestError } from '../api/index.js';
+import type { UserDataStore } from '../userdata/store.svelte.js';
 import {
 	detailsSections,
 	type DetailsSectionKind,
@@ -29,6 +30,7 @@ export type DetailsApi = Pick<
 	| 'getPlaylistItems'
 	| 'setFavorite'
 	| 'setPlayed'
+	| 'updateUserItemRating'
 >;
 
 export type DetailsStatus = 'idle' | 'loading' | 'ready' | 'error';
@@ -47,6 +49,11 @@ export interface CreateDetailsStoreOptions {
 	readonly client: DetailsApi | null;
 	readonly userId: string | null;
 	readonly itemId: string;
+	/**
+	 * Store partagé des actions (#43) : quand il est fourni, favori/vu/note
+	 * sont lus et écrits là, comme les cartes et l'OSD.
+	 */
+	readonly userData?: UserDataStore | null;
 	/** Horloge injectable pour `datePlayed` (tests). */
 	readonly now?: () => Date;
 }
@@ -104,6 +111,7 @@ export class DetailsStore {
 	readonly #userId: string | null;
 	readonly #itemId: string;
 	readonly #now: () => Date;
+	readonly #userData: UserDataStore | null;
 
 	#status = $state.raw<DetailsStatus>('idle');
 	#error = $state.raw<unknown>(null);
@@ -111,6 +119,7 @@ export class DetailsStore {
 	#sections = $state.raw<DetailsSectionState[]>([]);
 	#favorite = $state(false);
 	#played = $state(false);
+	#likes = $state.raw<boolean | null>(null);
 	#actionError = $state.raw<unknown>(null);
 	#actionPending = $state(false);
 	#collections = $state.raw<BaseItemDto[]>([]);
@@ -126,6 +135,7 @@ export class DetailsStore {
 		this.#client = options.client;
 		this.#userId = options.userId;
 		this.#itemId = options.itemId;
+		this.#userData = options.userData ?? null;
 		// Horloge injectable, jamais un état réactif.
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity
 		this.#now = options.now ?? (() => new Date());
@@ -148,11 +158,17 @@ export class DetailsStore {
 	}
 
 	get favorite(): boolean {
-		return this.#favorite;
+		return this.#sharedSnapshot()?.IsFavorite ?? this.#favorite;
 	}
 
 	get played(): boolean {
-		return this.#played;
+		return this.#sharedSnapshot()?.Played ?? this.#played;
+	}
+
+	/** Note utilisateur : `true` aime, `false` n'aime pas, `null` aucune note. */
+	get likes(): boolean | null {
+		const snapshot = this.#sharedSnapshot();
+		return snapshot ? snapshot.Likes : this.#likes;
 	}
 
 	get actionError(): unknown {
@@ -160,7 +176,12 @@ export class DetailsStore {
 	}
 
 	get actionPending(): boolean {
-		return this.#actionPending;
+		return this.#actionPending || (this.#userData?.isPending(this.#itemId) ?? false);
+	}
+
+	#sharedSnapshot(): ReturnType<UserDataStore['snapshot']> | null {
+		if (!this.#userData) return null;
+		return this.#userData.snapshot(this.#item ?? { Id: this.#itemId });
 	}
 
 	get collections(): readonly BaseItemDto[] {
@@ -284,7 +305,16 @@ export class DetailsStore {
 	async toggleFavorite(): Promise<void> {
 		const client = this.#client;
 		const userId = this.#userId;
-		if (!client || !userId || !this.#item || this.#actionPending) return;
+		const item = this.#item;
+		if (!client || !userId || !item || this.#actionPending) return;
+
+		if (this.#userData?.interactive) {
+			this.#actionError = null;
+			// L'erreur est portée par le store partagé (bandeau commun aux cartes).
+			this.#actionError = null;
+			await this.#userData.toggleFavorite(item);
+			return;
+		}
 
 		const previous = this.#favorite;
 		const next = !previous;
@@ -293,7 +323,7 @@ export class DetailsStore {
 		this.#actionPending = true;
 
 		try {
-			const result = await client.setFavorite(this.#item.Id ?? this.#itemId, userId, next);
+			const result = await client.setFavorite(item.Id ?? this.#itemId, userId, next);
 			this.#favorite = result.IsFavorite ?? next;
 		} catch (caught) {
 			this.#favorite = previous;
@@ -306,7 +336,15 @@ export class DetailsStore {
 	async togglePlayed(): Promise<void> {
 		const client = this.#client;
 		const userId = this.#userId;
-		if (!client || !userId || !this.#item || this.#actionPending) return;
+		const item = this.#item;
+		if (!client || !userId || !item || this.#actionPending) return;
+
+		if (this.#userData?.interactive) {
+			this.#actionError = null;
+			this.#actionError = null;
+			await this.#userData.togglePlayed(item);
+			return;
+		}
 
 		const previous = this.#played;
 		const next = !previous;
@@ -316,7 +354,7 @@ export class DetailsStore {
 
 		try {
 			const result = await client.setPlayed(
-				this.#item.Id ?? this.#itemId,
+				item.Id ?? this.#itemId,
 				userId,
 				next,
 				next ? this.#now().toISOString() : undefined
@@ -324,6 +362,43 @@ export class DetailsStore {
 			this.#played = result.Played ?? next;
 		} catch (caught) {
 			this.#played = previous;
+			this.#actionError = caught;
+		} finally {
+			this.#actionPending = false;
+		}
+	}
+
+	/**
+	 * Note utilisateur (like/dislike). Cliquer à nouveau la même note la retire,
+	 * comme le filtre `Likes` de la référence (`null` = aucune note).
+	 */
+	async toggleRating(likes: boolean): Promise<void> {
+		await this.setRating(this.likes === likes ? null : likes);
+	}
+
+	async setRating(likes: boolean | null): Promise<void> {
+		const client = this.#client;
+		const userId = this.#userId;
+		const item = this.#item;
+		if (!client || !userId || !item || this.#actionPending) return;
+
+		if (this.#userData?.interactive) {
+			this.#actionError = null;
+			this.#actionError = null;
+			await this.#userData.setRating(item, likes);
+			return;
+		}
+
+		const previous = this.#likes;
+		this.#likes = likes;
+		this.#actionError = null;
+		this.#actionPending = true;
+
+		try {
+			const result = await client.updateUserItemRating(item.Id ?? this.#itemId, userId, likes);
+			this.#likes = result.Likes ?? likes;
+		} catch (caught) {
+			this.#likes = previous;
 			this.#actionError = caught;
 		} finally {
 			this.#actionPending = false;
@@ -358,6 +433,7 @@ export class DetailsStore {
 		this.#item = item;
 		this.#favorite = item.UserData?.IsFavorite === true;
 		this.#played = item.UserData?.Played === true;
+		this.#likes = typeof item.UserData?.Likes === 'boolean' ? item.UserData.Likes : null;
 
 		const specs = detailsSections(item);
 		this.#sections = specs.map((spec, index) => ({

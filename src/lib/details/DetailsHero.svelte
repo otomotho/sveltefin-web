@@ -29,6 +29,7 @@
 		client,
 		favorite,
 		played,
+		likes = null,
 		actionPending,
 		trailerId,
 		collections = [],
@@ -36,6 +37,7 @@
 		addPending = false,
 		onToggleFavorite,
 		onTogglePlayed,
+		onToggleRating = undefined,
 		onAddToCollection,
 		onPlay,
 		onRead
@@ -44,6 +46,8 @@
 		client: JellyfinApiClient | null;
 		favorite: boolean;
 		played: boolean;
+		/** Note utilisateur : true = j'aime, false = je n'aime pas, null = aucune. */
+		likes?: boolean | null;
 		actionPending: boolean;
 		trailerId?: string;
 		collections?: readonly BaseItemDto[];
@@ -51,6 +55,7 @@
 		addPending?: boolean;
 		onToggleFavorite: () => void;
 		onTogglePlayed: () => void;
+		onToggleRating?: (likes: boolean) => void;
 		onAddToCollection?: (collectionId: string) => void;
 		/** Playlist : « Lire » démarre la file locale au lieu d'ouvrir le lecteur. */
 		onPlay?: () => void;
@@ -230,6 +235,31 @@
 						>
 							{played ? i18n.t('App.DetailsMarkUnwatched') : i18n.t('App.DetailsMarkWatched')}
 						</button>
+					{/if}
+					{#if onToggleRating}
+						<!-- Note Jellyfin : like/dislike (l’API ne connaît pas de 1–10). -->
+						<div class="rating-actions" role="group" aria-label={i18n.t('App.UserRating')}>
+							<button
+								class="action rating"
+								class:active={likes === true}
+								type="button"
+								aria-pressed={likes === true}
+								disabled={actionPending}
+								onclick={() => onToggleRating(true)}
+							>
+								{i18n.t('App.UserLike')}
+							</button>
+							<button
+								class="action rating"
+								class:active={likes === false}
+								type="button"
+								aria-pressed={likes === false}
+								disabled={actionPending}
+								onclick={() => onToggleRating(false)}
+							>
+								{i18n.t('App.UserDislike')}
+							</button>
+						</div>
 					{/if}
 					{#if onAddToCollection && collections.length > 0}
 						<CollectionMenu
@@ -542,6 +572,17 @@
 		border-color: var(--color-accent);
 		background: var(--color-accent);
 		color: var(--color-on-accent);
+	}
+
+	.rating-actions {
+		display: inline-flex;
+		gap: var(--space-4);
+	}
+
+	.action.active {
+		border-color: var(--color-accent);
+		background: var(--color-accent-soft);
+		color: var(--color-text);
 	}
 
 	.action.primary:hover {

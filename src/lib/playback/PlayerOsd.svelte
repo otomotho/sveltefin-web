@@ -61,6 +61,9 @@
 		onNextEpisode = undefined,
 		castActive = false,
 		onCast = undefined,
+		favorite = null,
+		favoritePending = false,
+		onToggleFavorite = undefined,
 		onClose = undefined
 	}: {
 		/** Élément média piloté (le lecteur direct ou HLS). */
@@ -99,6 +102,10 @@
 		castActive?: boolean;
 		/** Fourni quand l'envoi Cast est disponible : affiche le bouton. */
 		onCast?: () => void;
+		/** Favori de l'item joué ; `null` masque le bouton (aucun item). */
+		favorite?: boolean | null;
+		favoritePending?: boolean;
+		onToggleFavorite?: () => void;
 		onClose?: () => void;
 	} = $props();
 
@@ -572,6 +579,28 @@
 				<span class="episode-number">
 					{`S${item.ParentIndexNumber ?? 1}E${item.IndexNumber}`}
 				</span>
+			{/if}
+			{#if favorite !== null && onToggleFavorite}
+				<!-- `emby-ratingbutton` de la référence dans l'OSD vidéo. -->
+				<button
+					type="button"
+					class="icon-button osd-favorite"
+					class:active={favorite}
+					data-testid="osd-favorite"
+					aria-pressed={favorite}
+					aria-label={favorite
+						? i18n.t('App.DetailsFavoriteRemove')
+						: i18n.t('App.DetailsFavoriteAdd')}
+					title={favorite ? i18n.t('App.DetailsFavoriteRemove') : i18n.t('App.DetailsFavoriteAdd')}
+					disabled={favoritePending}
+					onclick={onToggleFavorite}
+				>
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path
+							d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 5 6.3 5c2 0 3.3 1.1 4.2 2.4C11.4 6.1 12.7 5 14.7 5 18 5 20 8.6 18.6 11.8 16.5 16.4 12 21 12 21z"
+						/>
+					</svg>
+				</button>
 			{/if}
 		</div>
 	{/if}
@@ -1230,6 +1259,19 @@
 	.icon-button:focus-visible {
 		outline: 2px solid var(--color-osd-focus);
 		outline-offset: 2px;
+	}
+
+	.osd-favorite {
+		margin-left: auto;
+	}
+
+	.osd-favorite.active {
+		background: var(--color-accent);
+		color: var(--color-on-accent);
+	}
+
+	.osd-favorite.active svg {
+		fill: currentColor;
 	}
 
 	.icon-button.text-icon {

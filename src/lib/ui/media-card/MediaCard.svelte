@@ -2,6 +2,8 @@
 	/* eslint-disable svelte/no-navigation-without-resolve -- route hash de la référence (#28) */
 	import type { BaseItemDto } from '#lib/api/index.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
+	import { canMarkPlayed, canRate } from '#lib/userdata/model.js';
+	import { getUserDataStore } from '#lib/userdata/store.svelte.js';
 
 	import LibraryIcon from './LibraryIcon.svelte';
 	import { cardImage, imageDimensions, imageUrl, type CardShape } from './image.js';
@@ -38,6 +40,7 @@
 	} = $props();
 
 	const i18n = getI18nStore();
+	const userData = getUserDataStore();
 
 	const title = $derived(item?.Name ?? '');
 	// La référence affiche l'artiste d'album sous le titre d'un album et l'album
@@ -49,7 +52,15 @@
 			''
 	);
 	const year = $derived(item?.ProductionYear ?? null);
-	const played = $derived(item?.UserData?.Played === true);
+	// L'état vient du store partagé : une bascule dans une autre section, la
+	// page détails ou un autre onglet met la carte à jour sans refetch.
+	const snapshot = $derived(item ? userData.snapshot(item) : null);
+	const played = $derived(snapshot?.Played ?? false);
+	const favorite = $derived(snapshot?.IsFavorite ?? false);
+	const interactive = $derived(
+		Boolean(item && userData.interactive && (canRate(item) || canMarkPlayed(item)))
+	);
+	const pending = $derived(item?.Id ? userData.isPending(item.Id) : false);
 
 	const percentage = $derived.by(() => {
 		const explicit = item?.UserData?.PlayedPercentage;
@@ -96,59 +107,112 @@
 		</span>
 	</span>
 {:else}
-	<a
-		class="card card-link"
-		{href}
-		data-testid="home-card"
-		data-item-id={item?.Id}
-		data-context-menu-anchor={item?.Id}
-	>
-		<span class="card-art" class:portrait={shape === 'portrait'} class:square={shape === 'square'}>
-			{#if showImage && source}
-				<img
-					class="card-image"
-					src={source}
-					alt=""
-					width={dimensions.width}
-					height={dimensions.height}
-					loading="lazy"
-					decoding="async"
-					onerror={() => {
-						if (source) failedSource = source;
-					}}
-				/>
-			{:else if library}
-				<LibraryIcon {collectionType} />
-			{:else if defaultText}
-				<span class="card-default-text">{title}</span>
-			{:else}
-				<span class="card-fallback" aria-hidden="true">{initial}</span>
-			{/if}
-
-			{#if !played && progress > 0}
-				<progress class="progress" aria-label={`${title} — ${progress}%`} value={progress} max={100}
-				></progress>
-				<span class="visually-hidden">{progress}%</span>
-			{/if}
-
-			{#if played}
-				<span class="played" aria-hidden="true">✓</span>
-				<span class="visually-hidden">{i18n.t('Played')}</span>
-			{/if}
-		</span>
-
-		<span class="card-text" class:compact>
-			<span class="card-title">{title}</span>
-			{#if !compact}
-				{#if parentTitle}
-					<span class="card-parent">{parentTitle}</span>
+	<div class="card-shell">
+		<a
+			class="card card-link"
+			{href}
+			data-testid="home-card"
+			data-item-id={item?.Id}
+			data-context-menu-anchor={item?.Id}
+		>
+			<span class="card-art" class:portrait={shape === 'portrait'} class:square={shape === 'square'}>
+				{#if showImage && source}
+					<img
+						class="card-image"
+						src={source}
+						alt=""
+						width={dimensions.width}
+						height={dimensions.height}
+						loading="lazy"
+						decoding="async"
+						onerror={() => {
+							if (source) failedSource = source;
+						}}
+					/>
+				{:else if library}
+					<LibraryIcon {collectionType} />
+				{:else if defaultText}
+					<span class="card-default-text">{title}</span>
+				{:else}
+					<span class="card-fallback" aria-hidden="true">{initial}</span>
 				{/if}
-				<span class="card-meta">
-					{#if year}{year}{/if}
-				</span>
-			{/if}
-		</span>
-	</a>
+
+				{#if !played && progress > 0}
+					<progress class="progress" aria-label={`${title} — ${progress}%`} value={progress} max={100}
+					></progress>
+					<span class="visually-hidden">{progress}%</span>
+				{/if}
+
+				{#if played}
+					<span class="played" aria-hidden="true">✓</span>
+					<span class="visually-hidden">{i18n.t('Played')}</span>
+				{/if}
+			</span>
+
+			<span class="card-text" class:compact>
+				<span class="card-title">{title}</span>
+				{#if !compact}
+					{#if parentTitle}
+						<span class="card-parent">{parentTitle}</span>
+					{/if}
+					<span class="card-meta">
+						{#if year}{year}{/if}
+					</span>
+				{/if}
+			</span>
+		</a>
+
+		{#if interactive && item}
+			<!-- Boutons de la référence (cardBuilder) : favori et vu, posés sur
+			     l'affiche. Hors du lien pour ne pas imbriquer d'interactifs. -->
+			<div class="card-actions" data-overlay data-testid="card-actions">
+				{#if canRate(item)}
+					<button
+						class="card-action"
+						class:active={favorite}
+						type="button"
+						data-testid="card-favorite"
+						aria-pressed={favorite}
+						aria-label={favorite
+							? i18n.t('App.DetailsFavoriteRemove')
+							: i18n.t('App.DetailsFavoriteAdd')}
+						title={favorite
+							? i18n.t('App.DetailsFavoriteRemove')
+							: i18n.t('App.DetailsFavoriteAdd')}
+						disabled={pending}
+						onclick={() => void userData.toggleFavorite(item!)}
+					>
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<path
+								d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 5 6.3 5c2 0 3.3 1.1 4.2 2.4C11.4 6.1 12.7 5 14.7 5 18 5 20 8.6 18.6 11.8 16.5 16.4 12 21 12 21z"
+							/>
+						</svg>
+					</button>
+				{/if}
+				{#if canMarkPlayed(item)}
+					<button
+						class="card-action"
+						class:active={played}
+						type="button"
+						data-testid="card-played"
+						aria-pressed={played}
+						aria-label={played
+							? i18n.t('App.DetailsMarkUnwatched')
+							: i18n.t('App.DetailsMarkWatched')}
+						title={played
+							? i18n.t('App.DetailsMarkUnwatched')
+							: i18n.t('App.DetailsMarkWatched')}
+						disabled={pending}
+						onclick={() => void userData.togglePlayed(item!)}
+					>
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M5 12.5l4.5 4.5L19 7" />
+						</svg>
+					</button>
+				{/if}
+			</div>
+		{/if}
+	</div>
 {/if}
 
 <style>
@@ -157,6 +221,98 @@
 		flex-direction: column;
 		gap: var(--space-8);
 		min-width: 0;
+	}
+
+	.card-shell {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+
+	.card-actions {
+		position: absolute;
+		top: var(--space-8);
+		right: var(--space-8);
+		z-index: 1;
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 120ms ease;
+	}
+
+	/* Une action active reste visible sans survol (mobile, clavier, capture). */
+	.card-shell:hover .card-actions,
+	.card-shell:focus-within .card-actions,
+	.card-actions:has(.card-action.active) {
+		opacity: 1;
+		pointer-events: auto;
+	}
+
+	.card-action {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: var(--space-32);
+		height: var(--space-32);
+		padding: 0;
+		border: 1px solid var(--color-border);
+		border-radius: 50%;
+		background: color-mix(in srgb, var(--color-surface) 85%, transparent);
+		color: var(--color-text-muted);
+		cursor: pointer;
+	}
+
+	.card-action svg {
+		width: var(--space-16);
+		height: var(--space-16);
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.card-action.active {
+		border-color: var(--color-accent);
+		background: var(--color-accent);
+		color: var(--color-on-accent);
+	}
+
+	.card-action.active[data-testid='card-favorite'] svg {
+		fill: currentColor;
+	}
+
+	.card-action:hover:not(:disabled) {
+		border-color: var(--color-accent);
+	}
+
+	.card-action:focus-visible {
+		outline: 2px solid var(--color-focus);
+		outline-offset: 2px;
+	}
+
+	.card-action:disabled {
+		cursor: progress;
+		opacity: 0.6;
+	}
+
+	/* Sur tactile il n'y a pas de survol : les deux actions restent visibles.
+	   `pointer: coarse` évite d'afficher toutes les actions dans un navigateur
+	   de capture sans pointeur fin (headless), où `hover: none` est vrai. */
+	@media (hover: none) and (pointer: coarse) {
+		.card-actions {
+			opacity: 1;
+			pointer-events: auto;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.card-actions {
+			transition: none;
+		}
 	}
 
 	.card-link {
@@ -251,8 +407,8 @@
 
 	.played {
 		position: absolute;
-		top: var(--space-8);
 		right: var(--space-8);
+		bottom: var(--space-8);
 		display: flex;
 		align-items: center;
 		justify-content: center;

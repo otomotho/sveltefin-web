@@ -7,6 +7,9 @@
  */
 import type { BaseItemDto, ChapterInfo, MediaSourceInfo, MediaStream } from '../api/index.js';
 import type { CardImage } from '../ui/media-card/image.js';
+// Les actions utilisateur sont partagées avec les cartes (#43) : le modèle
+// détails garde le nom historique pour ses appelants.
+export { canMarkPlayed } from '../userdata/model.js';
 
 export type DetailsKind =
 	| 'movie'
@@ -154,33 +157,6 @@ export function videoStreams(item: BaseItemDto): MediaStream[] {
 
 export function mediaChapters(item: BaseItemDto | null | undefined): ChapterInfo[] {
 	return item?.Chapters ?? [];
-}
-
-/**
- * « Marquer comme vu » n'est proposé que par type, comme
- * `itemHelper.canMarkPlayed` de la référence (`src/components/itemHelper.js`) :
- * vidéo (sauf chaîne TV), livre audio, séries/saisons/coffrets/dossiers, livres.
- *
- * Une **playlist** n'y figure pas : sa `MediaType` est nulle côté serveur et son
- * `Type` n'est ni dossier ni coffret, donc l'action est masquée — même si le
- * favori reste disponible (`canRate` de la référence, générique).
- */
-export function canMarkPlayed(item: BaseItemDto | null | undefined): boolean {
-	if (!item || item.Type === 'Program') return false;
-
-	if (item.MediaType === 'Video') {
-		if (item.Type !== 'TvChannel') return true;
-	} else if (item.MediaType === 'Audio') {
-		if (item.Type === 'AudioBook') return true;
-	}
-
-	return (
-		item.Type === 'Series' ||
-		item.Type === 'Season' ||
-		item.Type === 'BoxSet' ||
-		item.Type === 'Folder' ||
-		item.MediaType === 'Book'
-	);
 }
 
 export function isResumable(item: BaseItemDto | null | undefined): boolean {

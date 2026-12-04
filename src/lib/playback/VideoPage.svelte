@@ -18,6 +18,7 @@
 	} from '#lib/connection/index.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 	import { getIdleTracker } from '#lib/input/idle.js';
+	import { getUserDataStore } from '#lib/userdata/store.svelte.js';
 	import {
 		PlaybackNegotiationError,
 		PlaybackReporter,
@@ -149,6 +150,11 @@
 		const resolvedUserId = userIdProp ?? session.currentUser?.id ?? null;
 		const resolvedClient = clientProp !== undefined ? clientProp : resolveClient();
 		const resolvedDeviceId = deviceIdProp === undefined ? session.deviceId : deviceIdProp;
+		getUserDataStore().configure({
+			client: resolvedClient,
+			userId: resolvedUserId,
+			storage: storageLike
+		});
 
 		return {
 			resolvedClient,
@@ -165,6 +171,12 @@
 	let preempted = $state(false);
 	let error = $state<unknown>(null);
 	let item = $state.raw<BaseItemDto | null>(null);
+	const userData = getUserDataStore();
+	// L'OSD de la référence porte `emby-ratingbutton` : favori de l'item joué.
+	const osdFavorite = $derived(
+		item && userData.interactive ? userData.snapshot(item).IsFavorite : null
+	);
+	const osdFavoritePending = $derived(item?.Id ? userData.isPending(item.Id) : false);
 	let decision = $state.raw<PlaybackDecision | null>(null);
 	/** Capacités et débit utilisés pour la négociation, réutilisés par HlsPlayer. */
 	let activeCapabilities = $state<DeclaredCapabilities | null>(null);
@@ -1129,6 +1141,9 @@
 					onNextEpisode={startNextEpisode}
 					castActive={casting || castConnected}
 					onCast={() => (castMenuOpen = true)}
+					favorite={osdFavorite}
+					favoritePending={osdFavoritePending}
+					onToggleFavorite={item ? () => void userData.toggleFavorite(item!) : undefined}
 					onClose={closePlayer}
 				/>
 			{/if}

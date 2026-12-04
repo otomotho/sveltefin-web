@@ -1,0 +1,163 @@
+import { expect, test } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+
+import { createHtmlValidator, messagesOf } from '../helpers/html';
+import { MATRIX_ID, mockDetailsRoutes } from './details';
+import { signInWithFixture } from './session';
+
+const SCREENSHOTS = 'qa/visual/user-actions';
+
+// Les images de cartes sont servies par le service worker ; on le bloque pour
+// que `page.route` intercepte les visuels et les actions.
+test.use({ serviceWorkers: 'block' });
+
+test.beforeEach(async ({ page }) => {
+	await mockDetailsRoutes(page);
+	await signInWithFixture(page);
+});
+
+function matrixCard(page: import('@playwright/test').Page) {
+	return page
+		.locator('[data-section-id="resume"]')
+		.getByRole('link', { name: /the matrix/i });
+}
+
+test('bascule le favori depuis une carte et met à jour les autres cartes', async ({ page }) => {
+	const consoleErrors: string[] = [];
+	page.on('console', (message) => {
+		if (message.type() === 'error') consoleErrors.push(message.text());
+	});
+	await page.goto('/web/#/home');
+	const card = matrixCard(page);
+	await expect(card).toBeVisible();
+	await card.hover();
+
+	const favorite = card.locator('xpath=..').getByTestId('card-favorite');
+	await expect(favorite).toHaveAttribute('aria-pressed', 'false');
+	const [request] = await Promise.all([
+		page.waitForRequest((request) => request.url().includes('/UserFavoriteItems/')),
+		favorite.click()
+	]);
+
+	await expect(favorite).toHaveAttribute('aria-pressed', 'true');
+	await expect(favorite).toHaveAccessibleName('Retirer des favoris');
+	expect(request.url()).toContain(`/UserFavoriteItems/${MATRIX_ID}`);
+
+	const report = await createHtmlValidator({ frameworkShell: true }).validateString(
+		await page.content()
+	);
+	expect(messagesOf(report)).toEqual([]);
+	expect(consoleErrors).toEqual([]);
+});
+
+test('deux onglets restent cohérents via les storage events', async ({ context, page }) => {
+	await page.goto('/web/#/home');
+	const first = matrixCard(page);
+	await expect(first).toBeVisible();
+	await first.hover();
+
+	const secondPage = await context.newPage();
+	await mockDetailsRoutes(secondPage);
+	await signInWithFixture(secondPage);
+	await secondPage.goto('/web/#/home');
+	const second = matrixCard(secondPage);
+	await expect(second).toBeVisible();
+	await second.hover();
+	await expect(
+		second.locator('xpath=..').getByTestId('card-favorite')
+	).toHaveAttribute('aria-pressed', 'false');
+
+	await first.locator('xpath=..').getByTestId('card-favorite').click();
+
+	await expect(
+		second.locator('xpath=..').getByTestId('card-favorite')
+	).toHaveAttribute('aria-pressed', 'true');
+	await secondPage.close();
+});
+
+test('un échec réseau rétablit l’état et affiche le message', async ({ page }) => {
+	await page.route('**/UserFavoriteItems/**', (route) =>
+		route.fulfill({
+			status: 500,
+			contentType: 'application/json',
+			body: JSON.stringify({ message: 'boom' })
+		})
+	);
+
+	await page.goto('/web/#/home');
+	const card = matrixCard(page);
+	await expect(card).toBeVisible();
+	await card.hover();
+	const favorite = card.locator('xpath=..').getByTestId('card-favorite');
+
+	await favorite.click();
+
+	const alert = page.getByTestId('user-action-error');
+	await expect(alert).toBeVisible();
+	await expect(alert).toContainText('L’affichage a été rétabli');
+	await expect(favorite).toHaveAttribute('aria-pressed', 'false');
+});
+
+test.describe('captures visuelles', () => {
+	test('carte avec favori actif et note — 1440x900', async ({ page }) => {
+		mkdirSync(SCREENSHOTS, { recursive: true });
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.goto('/web/#/details?id=' + MATRIX_ID);
+		await expect(page.getByTestId('details-page')).toBeVisible();
+
+		await page.route('**/UserItems/*/Rating**', (route) =>
+			route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({ Likes: true })
+			})
+		);
+		const hero = page.getByTestId('details-hero');
+		await hero.getByRole('button', { name: 'Ajouter aux favoris' }).click();
+		await expect(hero.getByRole('button', { name: 'Retirer des favoris' })).toBeVisible();
+
+		await hero.getByRole('button', { name: 'J’aime' }).click();
+		await expect(hero.getByRole('button', { name: 'J’aime' })).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
+
+		await page.screenshot({ path: `${SCREENSHOTS}/favori-note-1440x900.png` });
+	});
+
+	test('carte avec favori actif — 390x844', async ({ page }) => {
+		mkdirSync(SCREENSHOTS, { recursive: true });
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto('/web/#/home');
+		const card = matrixCard(page);
+		await expect(card).toBeVisible();
+
+		await card.hover();
+		const favorite = card.locator('xpath=..').getByTestId('card-favorite');
+		await favorite.click();
+		await expect(favorite).toHaveAttribute('aria-pressed', 'true');
+
+		await page.screenshot({ path: `${SCREENSHOTS}/favori-actif-390x844.png` });
+	});
+
+	test('échec simulé avec retour arrière — 1440x900', async ({ page }) => {
+		mkdirSync(SCREENSHOTS, { recursive: true });
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.route((url) => /^\/UserFavoriteItems\/[^/]+$/.test(url.pathname), (route) =>
+			route.fulfill({
+				status: 500,
+				contentType: 'application/json',
+				body: JSON.stringify({ message: 'boom' })
+			})
+		);
+
+		await page.goto('/web/#/home');
+		const card = matrixCard(page);
+		await expect(card).toBeVisible();
+		await card.hover();
+		await card.locator('xpath=..').getByTestId('card-favorite').click();
+		await expect(page.getByTestId('user-action-error')).toBeVisible();
+
+		await page.screenshot({ path: `${SCREENSHOTS}/echec-1440x900.png` });
+	});
+});

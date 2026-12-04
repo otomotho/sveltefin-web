@@ -27,6 +27,8 @@
 	import { getSessionStore } from '#lib/session/session.svelte.js';
 	import Empty from '#lib/ui/states/Empty.svelte';
 	import ErrorState from '#lib/ui/states/ErrorState.svelte';
+	import { getUserDataStore } from '#lib/userdata/store.svelte.js';
+	import UserDataAlert from '#lib/userdata/UserDataAlert.svelte';
 
 	import MediaList from './MediaList.svelte';
 	import type { MediaListColumn } from './columns.js';
@@ -115,6 +117,11 @@
 
 		const resolvedUserId = userIdProp ?? session.currentUser?.id ?? null;
 		const resolvedClient = clientProp !== undefined ? clientProp : resolveClient();
+		getUserDataStore().configure({
+			client: resolvedClient,
+			userId: resolvedUserId,
+			storage: storageLike
+		});
 		const defaultSort: readonly ItemSortBy[] = folderId
 			? ['IsFolder', 'SortName']
 			: ['SortName'];
@@ -345,6 +352,7 @@
 </script>
 
 <div class="list-page" data-testid="media-list-page">
+	<UserDataAlert />
 	<div class="page-header">
 		<div class="title-row">
 			{#if backHref}

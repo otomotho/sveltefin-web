@@ -179,6 +179,26 @@ describe('page #/list — colonnes et navigation', () => {
 		expect(rows[0]).toHaveTextContent('02/01/2024');
 	});
 
+	it('propose favori et vu sur chaque ligne, avec le résultat de l’action', async () => {
+		serve({ items: FULL_TREE });
+		server.use(
+			http.post(`${JELLYFIN_ORIGIN}/UserFavoriteItems/movie-matrix`, () =>
+				HttpResponse.json({ IsFavorite: true })
+			)
+		);
+		const { view } = await renderList();
+
+		const rows = await view.findAllByTestId('media-list-item');
+		const favorite = within(rows[0]!).getByTestId('media-list-favorite');
+		expect(within(rows[0]!).getByTestId('media-list-played')).toBeInTheDocument();
+		expect(favorite).toHaveAttribute('aria-pressed', 'false');
+
+		await fireEvent.click(favorite);
+
+		await waitFor(() => expect(favorite).toHaveAttribute('aria-pressed', 'true'));
+		expect(view.getByRole('columnheader', { name: 'Actions' })).toBeInTheDocument();
+	});
+
 	it('une ligne dossier descend dans #/list, une ligne média ouvre les détails', async () => {
 		serve({ items: FULL_TREE });
 		const { view } = await renderList();

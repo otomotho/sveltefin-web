@@ -15,7 +15,7 @@
 		splashscreenUrl,
 		toBrandingOptions,
 		type BrandingSettings
-	} from './model.js';
+	} from '#lib/branding/model.js';
 
 	let {
 		client = undefined

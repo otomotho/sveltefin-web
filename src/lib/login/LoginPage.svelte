@@ -2,6 +2,7 @@
 	import { onMount, tick, untrack } from 'svelte';
 
 	import { createJellyfinApiClient } from '#lib/api/index.js';
+	import { readBrandingSettings, splashscreenUrl } from '#lib/branding/model.js';
 	import {
 		defaultStorage,
 		getLastUsedServer,
@@ -66,6 +67,8 @@
 
 	const server = resolveServer();
 	let serverName = $state<string | null>(server?.Name ?? null);
+	let splashUrl = $state<string | null>(null);
+	let loginDisclaimer = $state('');
 	let recent = $state<readonly { readonly Id: string; readonly Name: string }[]>([]);
 
 	const hasServer = $derived(server !== null);
@@ -144,8 +147,24 @@
 				retry: { maxRetries: 0, delayMs: 0 },
 				timeoutMs: 4_000
 			});
-			const info = await client.getPublicSystemInfo();
-			if (info.ServerName) serverName = info.ServerName;
+			// Les deux appels sont indépendants : un serveur qui refuse le branding
+			// garde son nom public, et inversement. Le branding n'est jamais bloquant.
+			const [info, branding] = await Promise.allSettled([
+				client.getPublicSystemInfo(),
+				client.getBrandingOptions()
+			]);
+
+			if (info.status === 'fulfilled' && info.value.ServerName) {
+				serverName = info.value.ServerName;
+			}
+
+			if (branding.status === 'fulfilled') {
+				const settings = readBrandingSettings(branding.value);
+				loginDisclaimer = settings.loginDisclaimer;
+				splashUrl = settings.splashscreenEnabled
+					? splashscreenUrl(address, Date.now())
+					: null;
+			}
 		} catch {
 			// Le nom mémorisé reste affiché : le branding n'est jamais bloquant.
 		}
@@ -206,7 +225,16 @@
 </script>
 
 <div class="login-page" data-testid="login-page">
-	<div class="backdrop" aria-hidden="true"></div>
+	{#if splashUrl}
+		<div class="splash" aria-hidden="false">
+			<img
+				src={splashUrl}
+				alt={i18n.t('App.BrandingSplashscreenPreview')}
+				onerror={() => (splashUrl = null)}
+			/>
+		</div>
+	{/if}
+	<div class="backdrop" class:over-image={splashUrl} aria-hidden="true"></div>
 
 	<section class="panel" aria-labelledby="login-title">
 		<header class="brand">
@@ -333,6 +361,10 @@
 			</nav>
 		{/if}
 	</section>
+
+	{#if loginDisclaimer}
+		<p class="disclaimer">{loginDisclaimer}</p>
+	{/if}
 </div>
 
 <style>
@@ -340,14 +372,29 @@
 		position: relative;
 		display: flex;
 		flex: 1;
+		flex-direction: column;
 		align-items: center;
 		justify-content: center;
+		gap: var(--space-16);
 		width: 100%;
 		min-height: 100vh;
 		min-height: 100dvh;
 		padding: var(--space-24) max(var(--space-16), var(--safe-area-right)) var(--space-24)
 			max(var(--space-16), var(--safe-area-left));
 		overflow-x: hidden;
+	}
+
+	.splash {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+	}
+
+	.splash img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
 	}
 
 	.backdrop {
@@ -357,6 +404,39 @@
 			radial-gradient(circle at 20% 0%, var(--color-accent-soft), transparent 55%),
 			radial-gradient(circle at 100% 100%, var(--color-accent-soft), transparent 45%),
 			linear-gradient(160deg, var(--color-surface) 0%, var(--color-bg) 70%);
+	}
+
+	/* L'image serveur reste lisible en fond : un voile aux couleurs du thème
+	   garantit le contraste du texte posé par-dessus. */
+	.backdrop.over-image {
+		background:
+			radial-gradient(
+				circle at 20% 0%,
+				color-mix(in srgb, var(--color-accent-soft) 72%, transparent),
+				transparent 55%
+			),
+			linear-gradient(
+				160deg,
+				color-mix(in srgb, var(--color-bg) 76%, transparent) 0%,
+				color-mix(in srgb, var(--color-bg) 90%, transparent) 100%
+			);
+	}
+
+	.disclaimer {
+		position: relative;
+		z-index: 1;
+		width: 100%;
+		max-width: 26rem;
+		margin: 0;
+		padding: var(--space-8) var(--space-12);
+		border-radius: var(--radius-sm);
+		background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+		color: var(--color-text);
+		font-size: var(--font-size-14);
+		line-height: var(--line-height-body);
+		overflow-wrap: anywhere;
+		text-align: center;
+		white-space: pre-line;
 	}
 
 	.panel {

@@ -30,3 +30,46 @@ export function detectLayoutMode(viewportWidth: number, userAgent = ''): LayoutM
 	if (viewportWidth <= MOBILE_MAX_WIDTH) return 'mobile';
 	return 'desktop';
 }
+
+/**
+ * Forçage explicite du mode par la query string (`?layout=tv|desktop|mobile`).
+ *
+ * La référence force son layout par réglage enregistré (`appSettings.layout`, lu
+ * au démarrage) et non par l'URL ; cette variante par paramètre sert la QA et un
+ * poste de test TV sans toucher au réglage enregistré. Une valeur inconnue est
+ * ignorée : jamais de mode inventé.
+ */
+export const LAYOUT_OVERRIDE_PARAM = 'layout';
+
+const LAYOUT_MODES: readonly LayoutMode[] = ['mobile', 'desktop', 'tv'];
+
+export function parseLayoutOverride(search: string): LayoutMode | null {
+	const value = new URLSearchParams(search).get(LAYOUT_OVERRIDE_PARAM);
+	if (!value) return null;
+	return (LAYOUT_MODES as readonly string[]).includes(value) ? (value as LayoutMode) : null;
+}
+
+/** Mode effectif : le forçage l'emporte, sinon la détection largeur/user-agent. */
+export function resolveLayoutMode(
+	viewportWidth: number,
+	userAgent = '',
+	override: LayoutMode | null = null
+): LayoutMode {
+	return override ?? detectLayoutMode(viewportWidth, userAgent);
+}
+
+/**
+ * L'échelle et l'anneau TV ne s'appliquent que sur un vrai signal TV : appareil
+ * déclaré TV, forçage explicite, ou mode TV posé par le shell. Une fenêtre de
+ * 1920 px sur un navigateur de bureau garde le rendu desktop (c'est la baseline
+ * visuelle existante) tout en conservant la navigation TV du mode détecté.
+ */
+export function appliesTelevisionStyling(
+	mode: LayoutMode,
+	userAgent: string,
+	override: LayoutMode | null = null,
+	explicit = false
+): boolean {
+	if (mode !== 'tv') return false;
+	return explicit || override === 'tv' || isTelevisionUserAgent(userAgent);
+}

@@ -8,6 +8,8 @@
 		type InputActionEvent
 	} from '#lib/input/index.js';
 	import { prefs, type PrefsStore, type SubtitleAppearance } from '#lib/prefs/index.js';
+	import { layoutMode } from '#lib/layout/mode.svelte.js';
+	import { focusFirstSpatially } from '#lib/layout/spatial-nav.js';
 	import type { AudioTrackInfo, SubtitleTrackInfo } from './tracks.js';
 	import { subtitleTrackLabel, SUBTITLE_OFFSET_STEP_SECONDS } from './subtitles.js';
 	import {
@@ -366,6 +368,15 @@
 		if (insideMenu) return false;
 		// Le focus sur un contrôle de l'OSD laisse agir son comportement natif.
 		if (insideOsd && event.source === 'keyboard') return false;
+
+		// TV : une flèche donne d'abord le focus à l'OSD, puis navigue dedans
+		// (le handler global de la page déplace le focus dans l'espace). Hors TV
+		// les flèches restent seek/volume, comme la référence.
+		const isArrow = (event.originalEvent?.code ?? '').startsWith('Arrow');
+		if (layoutMode.televisionPresentation && osd.visible && event.source === 'keyboard' && isArrow) {
+			focusFirstSpatially(root);
+			return true;
+		}
 
 		switch (event.action) {
 			case 'playpause':

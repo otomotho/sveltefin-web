@@ -23,6 +23,7 @@ Playwright scenario against a real server.
 | Stack | SvelteKit 3.4.1 · Svelte 5 · TypeScript strict · Vite 8 · Bun 1.4.5 (install + tests) · Playwright |
 | Delivery | Static SPA mounted at `/web`, hash routing, droppable into `jellyfin/jellyfin` or `mangoleaf/ferrofin` |
 | Licence | GPL-2.0-or-later (compatible with `jellyfin-web`) |
+| Release | `v13.0.0` — from a tag, gated, with `/web` archive, CycloneDX SBOM and `SHA256SUMS` ([install](docs/INSTALL.md)) |
 
 ### Milestones
 
@@ -61,6 +62,8 @@ in dual-run, drop-in validation in both images, device matrix and the release it
 
 ## Documents
 
+- [`docs/INSTALL.md`](docs/INSTALL.md) — mounting the release archive in Jellyfin/Ferrofin, verification, rollback.
+- [`CHANGELOG.md`](CHANGELOG.md) — generated from merged PRs (conventional commits).
 - [`PLAN.md`](PLAN.md) — the action plan: milestones, gates, definition of done, risks.
 - [`docs/DESIGN.md`](docs/DESIGN.md) — the visual bar: syntax, grid, typography, states, screenshot gate.
 - [`backlog/`](backlog/) — machine-readable backlog; one YAML file per milestone, synced to GitHub issues.

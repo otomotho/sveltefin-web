@@ -23,7 +23,7 @@ import {
 	type StorageLike
 } from '../connection/index.js';
 import type { PlaybackRequest } from '../music/playback.js';
-import { createPrefsStore, type PrefsStore } from '../prefs/index.js';
+import { createPrefsStore, prefs, type PrefsStore } from '../prefs/index.js';
 import { DEVICE_NAME } from '../session/device.js';
 import { getSessionStore } from '../session/session.svelte.js';
 
@@ -33,7 +33,8 @@ import { detectCapabilities } from './capabilities.js';
 import { buildDeviceProfile } from './device-profile.js';
 import { applyInstantMix, fetchInstantMixItems } from './instant-mix.js';
 import { getPlaybackSession } from './playback-session.svelte.js';
-import { PlaybackQueue } from './playback-queue.svelte.js';
+import { PlaybackQueue, type QueueInput } from './playback-queue.svelte.js';
+import { ticksFromPercent } from './now-playing.js';
 import { readPlaybackQuality } from './quality.js';
 import { PlaybackReporter } from './reporting.js';
 
@@ -57,6 +58,15 @@ export class AudioEngine {
 	#status = $state<AudioStatus>('idle');
 	#player: AudioPlayer | null = null;
 	#pendingPlaySessionId: number | null = null;
+	/**
+	 * État média partagé avec la barre now-playing (#49). Les runes sont
+	 * alimentées par les événements du `<audio>` (aucun polling) : la page
+	 * détails, la barre et la file lisent la même instance de moteur.
+	 */
+	#positionTicks = $state(0);
+	#durationTicks = $state(0);
+	#volume = $state(1);
+	#muted = $state(false);
 
 	constructor(options: AudioEngineOptions = {}) {
 		const storage = options.storage === undefined ? defaultStorage() : options.storage;
@@ -73,28 +83,70 @@ export class AudioEngine {
 		return this.#status;
 	}
 
+	/** Position et durée du média courant, en ticks (barre #49). */
+	get positionTicks(): number {
+		return this.#positionTicks;
+	}
+
+	get durationTicks(): number {
+		return this.#durationTicks;
+	}
+
+	get volume(): number {
+		return this.#volume;
+	}
+
+	get muted(): boolean {
+		return this.#muted;
+	}
+
+	/** Métadonnées de la piste en cours, quand la file les porte. */
+	get currentItem(): BaseItemDto | null {
+		return this.queue.current?.item ?? null;
+	}
+
 	/** `<audio>` monté par le composant ; le moteur le réutilise ensuite. */
 	attach(element: HTMLAudioElement): void {
 		if (this.#player?.element === element) return;
 
 		this.#player?.destroy();
+
+		// Volume mémorisé (`appSettings.volume`, comme le lecteur vidéo).
+		const saved = this.#prefsStore.get(prefs.volume);
+		element.volume = Number.isFinite(saved) && saved >= 0 && saved <= 1 ? saved : 1;
+		this.#volume = element.volume;
+		this.#muted = element.muted;
+
 		this.#player = new AudioPlayer({
 			queue: this.queue,
 			element,
 			streamUrl: (itemId, startTicks) => this.#streamUrl(itemId, startTicks),
 			createReporter: (item, itemId) => this.#createReporter(item, itemId),
+			onProgress: (positionTicks, durationTicks) => {
+				this.#positionTicks = positionTicks;
+				this.#durationTicks = durationTicks;
+			},
 			onStatusChange: (status) => {
 				this.#status = status;
 				if (status === 'idle' || status === 'error') {
+					this.#positionTicks = 0;
+					this.#durationTicks = 0;
 					getPlaybackSession().release('audio');
 				}
+				this.#syncVolume();
 			}
 		});
 	}
 
 	/** Remplace la file par une `PlaybackRequest` puis démarre la lecture. */
-	playRequest(request: PlaybackRequest): void {
-		this.queue.replace(request.itemIds, {
+	playRequest(request: PlaybackRequest, items?: readonly BaseItemDto[]): void {
+		// La file ne stocke que des IDs ; les DTO fournis par l'écran permettent à
+		// la barre d'afficher pochette et textes sans requête supplémentaire.
+		const known = items ?? [];
+		const inputs: QueueInput[] = request.itemIds.map(
+			(id) => known.find((item) => item.Id === id) ?? id
+		);
+		this.queue.replace(inputs, {
 			startIndex: request.startIndex,
 			shuffle: request.shuffle
 		});
@@ -126,6 +178,32 @@ export class AudioEngine {
 
 	seek(positionTicks: number): void {
 		this.#player?.seek(positionTicks);
+	}
+
+	/** Seek depuis un pourcentage (barre #49), borné à la durée connue. */
+	seekPercent(percent: number): void {
+		const duration = this.#durationTicks || this.currentItem?.RunTimeTicks || 0;
+		this.seek(ticksFromPercent(percent, duration));
+	}
+
+	/** Volume 0–1, mémorisé comme `appSettings.volume` de la référence. */
+	setVolume(volume: number): void {
+		const next = Math.min(1, Math.max(0, Number.isFinite(volume) ? volume : this.#volume));
+		this.#volume = next;
+		this.#player?.setVolume(next);
+		this.#prefsStore.set(prefs.volume, next);
+	}
+
+	toggleMute(): boolean {
+		const muted = this.#player?.toggleMute() ?? !this.#muted;
+		this.#muted = muted;
+		return muted;
+	}
+
+	#syncVolume(): void {
+		if (!this.#player) return;
+		this.#volume = this.#player.volume;
+		this.#muted = this.#player.muted;
 	}
 
 	stop(): void {

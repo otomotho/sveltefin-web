@@ -101,9 +101,13 @@ jobs:
           import { normalize } from 'node:path';
           import { gzipSync } from 'node:zlib';
 
-          // Valeurs mesurées le 2026-12-02, +20 % (arrondi supérieur).
-          const BASE = { js: 122735, css: 3554 };
-          const BUDGET = { js: 147282, css: 4265 };
+          // Valeurs mesurées le 2026-12-04, +20 % (arrondi supérieur).
+          // Mesure : 147 720 o de JS et 4 817 o de CSS sur build/index.html.
+          // Cause du rebasage : la barre now-playing (#49) est montée par le shell,
+          // donc dans le bundle initial (+~440 o JS, +~550 o CSS). Le reste de M4
+          // (préférences, playlists, profil) est chargé à la demande et n'entre pas ici.
+          const BASE = { js: 147720, css: 4817 };
+          const BUDGET = { js: 177264, css: 5781 };
           const html = readFileSync('build/index.html', 'utf8');
           const refs = new Set();
           for (const match of html.matchAll(/(?:href|src)="([^"]+)"/g)) refs.add(match[1]);

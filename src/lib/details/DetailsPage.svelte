@@ -155,7 +155,8 @@
 		const request = albumPlaybackRequest(tracksSection?.items ?? []);
 		if (!request) return;
 
-		getAudioEngine().playRequest(request);
+		// Les DTO permettent à la barre now-playing (#49) d'afficher album et pochette.
+		getAudioEngine().playRequest(request, tracksSection?.items ?? []);
 	}
 
 	async function openPlaylistEditor(): Promise<void> {

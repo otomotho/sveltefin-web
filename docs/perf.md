@@ -1,0 +1,188 @@
+# Budgets de performance
+
+> Issue #75. La référence de parité reste `jellyfin-web@6d967b1` ; ce document
+> fixe ce que Sveltefin doit peser et coûter au premier écran, et ce que la CI
+> vérifie à chaque PR.
+
+## 1. Principe
+
+Deux familles de budgets, toutes committées dans `perf/budgets.json` :
+
+- **statiques** — octets gzip des fichiers servis. Ils ne dépendent que du
+  build : aucune variance de machine, un dépassement est toujours un vrai
+  changement de code ;
+- **runtime** — temps et mémoire, mesurés par Playwright dans l'image épinglée
+  (`mcr.microsoft.com/playwright:v1.65.2-noble`, le même Chromium qu'en CI).
+  Chaque seau de temps porte une marge explicite (voir §4) parce que la machine
+  du runner n'est pas celle du poste.
+
+Règle de relèvement : mesurer (`bun run test:perf`, `bun run perf:lighthouse`),
+puis appliquer **+20 %** pour un octet, ou le seuil documenté ci-dessous. Un
+budget ne monte jamais sans le chiffre mesuré dans la PR.
+
+Ce qui tourne où :
+
+| Commande | Ce qu'elle mesure | Où |
+|---|---|---|
+| `node qa/perf/bundle-budget.mjs` | JS/CSS initial référencés par `build/index.html` | poste ou CI |
+| `bun run test:perf` | JS par route, premier écran, mémoire 500 items, mutations de filtre, frames 4K | poste ou CI |
+| `bun run perf:lighthouse` | Lighthouse (accueil, détail, lecture × desktop/mobile) | poste ou CI |
+| `bun run perf:compare` | comparaison dual-run avec la référence, sur la stack QA | poste (Docker sur `10.50.20.12`) |
+
+## 2. Bundle statique
+
+Mesuré le 2026-12-04 sur le build de cette branche, gzip niveau 9.
+
+| Mesure | Mesuré | Budget | Règle |
+|---|---|---|---|
+| JS initial (`build/index.html`) | 160 214 o | 177 264 o | +20 % sur la base 147 720 du job `build` |
+| CSS initial | 4 832 o | 5 781 o | +20 % sur la base 4 817 |
+| JS route accueil | 321 048 o | 385 258 o | +20 % |
+| JS route détail | 350 575 o | 420 690 o | +20 % |
+| JS route lecture | 353 079 o | 423 695 o | +20 % |
+| Plus gros chunk non préchargé | 60 134 o | 72 161 o | +20 % |
+
+Le JS par route est **la somme des `.js` réellement demandés** pour afficher
+l'écran (bundle initial inclus) ; le plus gros chunk exclut les fichiers déjà
+préchargés par `index.html`. Les deux sont mesurés par une navigation réelle,
+donc aucun fichier oublié ni chunk fantôme : le budget suit ce que le navigateur
+télécharge. Les écrans sont déjà en `import()` séparés (`router/screens.ts`),
+c'est pourquoi les trois routes pèsent presque la même chose : le socle
+applicatif (deux chunks partagés, ~123 Ko gzip) domine.
+
+## 3. Runtime (Playwright)
+
+Mesures du 2026-12-04 : poste macOS (`base` locale) et image Playwright sur
+l'hôte QA (`base` CI, celle qui compte pour le seuil).
+
+| Mesure | Poste | Image CI | Budget | Pourquoi cette marge |
+|---|---|---|---|---|
+| Premier écran accueil, desktop | 139 ms | 688 ms | 2 000 ms | temps machine : le runner est 3 à 5× plus lent que le poste sur le même build |
+| Premier écran accueil, mobile | 117 ms | 552 ms | 2 000 ms | idem |
+| Mémoire, grille de 500 items | 25,2 Mio | 25,6 Mio | 48 Mio | `usedJSHeapSize` varie avec le GC ; ×1,9 couvre la variance sans masquer une fuite |
+| Mutations DOM au changement de filtre | 16 | 16 | 64 | compte stable ; ×4 pour absorber les mises à jour asynchrones de puces |
+| Frames 4K < 40 ms | 100 % | 98,5 % | 80 % | décodage logiciel : le runner peut perdre quelques frames, pas la moitié |
+
+**Premier écran** : `performance.now()` au moment où le marqueur de la page
+devient visible (`home-page`), sur un document neuf. Pas de Lighthouse ici : le
+temps machine n'est plus noyé dans des métriques simulées.
+
+**Mémoire 500 items** : la grille paginée est chargée jusqu'à 500 cartes
+(`performance.memory.usedJSHeapSize`, Chromium lancé avec
+`--enable-precise-memory-info` ; sans ce drapeau la valeur est quantifiée par
+paliers de plusieurs Mo).
+
+**Changement de filtre** : `MutationObserver` sur `body`. Le seuil porte sur le
+plus gros lot (`added + removed` d'un même enregistrement) : il reste sous la
+taille de la grille (100), ce qui interdit un démontage/remontage complet de la
+liste. La page (`media-grid-page`) et la barre d'outils doivent survivre au
+filtre : seules les cartes sont remplacées (la liste repasse par son état de
+chargement, comme la référence qui interroge le serveur).
+
+**4K** : `tests/fixtures/media/4k-uhd.mp4`, 4 s de 3840×2160 H.264
+(282 Ko, généré avec le ffmpeg épinglé de la stack QA). La lecture démarre
+réellement (`readyState ≥ 2`, `currentTime` avance) et un `requestAnimationFrame`
+échantillonne 4 s de frames ; on exige ≥ 80 % d'intervalles < 40 ms. Le poste
+n'en perd aucune ; l'image CI en perd ~1,5 %.
+
+## 4. Lighthouse
+
+Serveur : `qa/perf/server.mjs`, qui sert `build/` et une API Jellyfin simulée
+(fixtures des tests e2e) **avec gzip**, comme la production derrière Traefik.
+L'entrée `/__perf/seed?to=…` sème la session puis redirige vers `/web/#/…` :
+Lighthouse lance son propre Chrome et ne peut pas exécuter d'`addInitScript`.
+
+Seuils = mesure la plus basse observée dans l'image CI, moins une marge. Ils ne
+visent pas la cible théorique : sur ce runner, le profil mobile par défaut
+(Slow 4G + CPU ×4) est dominé par l'évaluation du socle applicatif.
+
+| Profil | Écran | Mesure (poste) | Mesure (image CI) | Seuil |
+|---|---|---|---|---|
+| desktop | accueil | 98 | 98 | 0,90 |
+| desktop | détail | 98 | 97 | 0,90 |
+| desktop | lecture | 88–99 | 87–88 | 0,80 |
+| mobile | accueil | 80 | 64–66 | 0,55 |
+| mobile | détail | 79 | 59–61 | 0,50 |
+| mobile | lecture | 74 | 61–67 | 0,50 |
+
+Deux écarts assumés :
+
+- **la lecture desktop** perd 11 points à cause d'un CLS de **0,211** : le
+  lecteur vidéo remplace son cadre de chargement par un cadre 16:9 après le
+  montage. Le seuil à 0,80 laisse la porte ouverte sans casser au moindre
+  mouvement ; corriger ce décalage est un chantier d'écran (baseline visuelle),
+  pas de budget ;
+- **le mobile** est mécaniquement bas (0,5–0,66) : 321 Ko gzip de JS évalués
+  sous ×4 de CPU. Le seuil de 0,50 pour la lecture est un plancher anti-effondrement,
+  pas un objectif. Une réduction du socle initial ferait monter les six scores
+  d'un coup : c'est la vraie piste, hors périmètre de cette issue.
+
+## 5. Comparaison mesurée avec `jellyfin-web@6d967b1`
+
+Même machine (Mac), même navigateur (Chromium Playwright 1.65.2), même serveur
+Jellyfin 12.4 jetable, deux clients servis par le même nginx sans compression
+(`qa/parity/`). Admin sans historique ; accueil et détail du film 1080p.
+Mesure : `bun run perf:compare --host thomo@10.50.20.12`.
+
+| Vue | Écran | Client | LCP | TBT | CLS | Transféré |
+|---|---|---|---|---|---|---|
+| desktop | accueil | référence | 1 472 ms | 0 ms | 0,022 | 6 433 Kio |
+| desktop | accueil | **Sveltefin** | **772 ms** | 0 ms | **0** | **1 282 Kio** |
+| desktop | détail | référence | 324 ms | 17 ms | 0,069 | 853 Kio |
+| desktop | détail | **Sveltefin** | 388 ms | **0 ms** | **0** | 826 Kio |
+| mobile | accueil | référence | 1 584 ms | 0 ms | 0,269 | 6 338 Kio |
+| mobile | accueil | **Sveltefin** | **688 ms** | 0 ms | **0** | **1 273 Kio** |
+| mobile | détail | référence | 172 ms | 16 ms | 0,217 | 387 Kio |
+| mobile | détail | **Sveltefin** | 304 ms | **0 ms** | **0** | 866 Kio |
+
+Lecture : sur l'accueil, Sveltefin divise le LCP par ~2 et le poids transféré
+par ~5 (pas de framework historique ni de bibliothèque d'images) et supprime
+tout décalage de mise en page. Sur le détail, le LCP est ~60–130 ms plus lent
+(mesure à quelques centaines de millisecondes, donc sensible au bruit) mais le
+TBT tombe à 0 et le CLS aussi.
+
+**Deux régressions, justifiées :**
+
+1. **Poids du détail mobile : 866 Kio contre 387 Kio (+124 %).** La référence
+   adapte la largeur des images au viewport ; notre écran demande des tailles
+   fixes (affiche 400×600, cartes 240×360) quel que soit l'écran. La même page
+   en desktop transfère 826 Kio (donc équivalent à la référence), c'est
+   spécifiquement le chemin mobile qui ne réduit pas les images. Correctif
+   attendu : `srcset`/largeurs calculées depuis `devicePixelRatio` — la page
+   détail est hors périmètre de #75, l'écart est consigné ici pour une issue
+   d'écran.
+2. **LCP détail : 388 ms contre 324 ms (desktop), 304 ms contre 172 ms
+   (mobile).** Écart de 60 à 130 ms sur un premier rendu sous la demi-seconde :
+   il vient de l'ordre de chargement (notre poster est demandé après la
+   négociation `PlaybackInfo`, la référence affiche le backdrop dès le premier
+   octet). Pas de régression perceptible, et le TBT est nul des deux côtés.
+
+## 6. Ce qui est en porte CI, ce qui est documenté seulement
+
+| Élément | En porte CI |
+|---|---|
+| JS/CSS initial gzip | oui (`build` + `perf`) |
+| JS par route + plus gros chunk | oui (`test:perf`) |
+| Premier écran desktop/mobile | oui, plafond 2 s |
+| Mémoire grille 500 | oui, plafond 48 Mio |
+| Mutations de filtre | oui, plafond 64 et lot < 100 |
+| Frames 4K < 40 ms | oui, plancher 80 % |
+| Lighthouse performance (6 combinaisons) | oui, seuils du §4 |
+| Comparaison avec la référence | **non** : elle exige la stack Docker QA (référence construite, serveur provisionné) et un navigateur sur le poste ; chiffres committés ici et reproductibles par `bun run perf:compare` |
+
+## 7. Limites
+
+- **Lighthouse mesure des pages alimentées par une API simulée** : pas de
+  latence serveur réelle. Les scores comparent des coquilles, pas des serveurs.
+- **`assertMatrix` par URL ne marche pas ici** : le routage est en hash et la
+  page de seed redirige, donc Lighthouse ne voit qu'une URL finale `/web/`.
+  `qa/perf/lighthouse.mjs` lance donc une invocation par écran avec le seuil de
+  cet écran.
+- **Le profil mobile de comparaison** n'émule pas le `devicePixelRatio` d'un
+  téléphone réel (DPR 1 au lieu de 2–3) : les deux clients sont pénalisés de la
+  même façon, la comparaison reste valable, le poids absolu ne l'est pas.
+- **TBT comparé** est mesuré sur le chargement complet (long tasks > 50 ms),
+  pas avec l'algorithme exact de Lighthouse (fenêtre TBT). Les deux clients sont
+  mesurés pareil ; ne pas confondre ces chiffres avec ceux du §4.
+- **Premier écran** dépend de la machine : le seuil de 2 s attrape une
+  régression catastrophique (doublement du travail), pas +10 %.

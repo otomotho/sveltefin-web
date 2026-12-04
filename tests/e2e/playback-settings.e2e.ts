@@ -90,15 +90,17 @@ async function mockPlayback(
 	page: Page,
 	overrides: { configuration?: Record<string, unknown>; encoding?: Record<string, unknown> } = {}
 ): Promise<PlaybackMock> {
-	const configuration = { ...baseConfiguration(), ...overrides.configuration };
-	const encoding = { ...baseEncoding(), ...overrides.encoding };
+	let configuration = { ...baseConfiguration(), ...overrides.configuration };
+	let encoding = { ...baseEncoding(), ...overrides.encoding };
 	const configurationPosts: Record<string, unknown>[] = [];
 	const encodingPosts: Record<string, unknown>[] = [];
 
 	await page.route('**/System/Configuration/encoding', async (route) => {
 		const request = route.request();
 		if (request.method() === 'POST') {
-			encodingPosts.push((await request.postDataJSON()) as Record<string, unknown>);
+			const body = (await request.postDataJSON()) as Record<string, unknown>;
+			encodingPosts.push(body);
+			encoding = body;
 			return route.fulfill({ status: 204, body: '' });
 		}
 		return route.fulfill({
@@ -111,7 +113,9 @@ async function mockPlayback(
 	await page.route('**/System/Configuration', async (route) => {
 		const request = route.request();
 		if (request.method() === 'POST') {
-			configurationPosts.push((await request.postDataJSON()) as Record<string, unknown>);
+			const body = (await request.postDataJSON()) as Record<string, unknown>;
+			configurationPosts.push(body);
+			configuration = body;
 			return route.fulfill({ status: 204, body: '' });
 		}
 		return route.fulfill({
@@ -216,6 +220,12 @@ test.describe('réglages de lecture', () => {
 			SegmentKeepSeconds: 900,
 			EncodingThreadCount: -1
 		});
+
+		// La lecture suivante de la configuration « encoding » voit la valeur écrite :
+		// c'est ce que le serveur appliquera au prochain transcodage.
+		await page.reload();
+		await expect(page.getByLabel('Durée de conservation des segments')).toHaveValue('900');
+		await expect(page.getByLabel('Accélération matérielle')).toHaveValue('qsv');
 	});
 
 	test('trickplay : options et état de la génération planifiée', async ({ page }) => {

@@ -56,6 +56,14 @@
 		void session.restore();
 		const stopInput = input.start();
 
+		// Diagnostic des plugins client (ADR-0013) : import dynamique après le
+		// montage, donc hors bundle initial. Il lit `config.json.plugins` et
+		// `window.NativeShell.getPlugins()`, signale ce qui serait ignoré et ne
+		// lève jamais — un `config.json` inconnu ne casse pas le boot.
+		void import('#lib/client-plugins/index.js')
+			.then(({ reportClientPlugins }) => reportClientPlugins())
+			.catch(() => {});
+
 		return () => {
 			stopInput();
 			window.removeEventListener('hashchange', onHashChange);

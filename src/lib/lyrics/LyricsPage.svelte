@@ -20,7 +20,7 @@
 	 * - la page ne crée aucun média : elle lit la file du moteur audio global
 	 *   (#38), qui survit aux navigations, et ne crée donc pas de second
 	 *   `<audio>` ;
-	 * - `préfers-reduced-motion` remplace le défilement fluide par un saut ;
+	 * - `prefers-reduced-motion` remplace le défilement fluide par un saut ;
 	 * - sans lecture en cours, la page reste sur un état explicite (la référence
 	 *   renvoie à l'accueil) ; l'identifiant `?id=` permet d'afficher les paroles
 	 *   d'une piste sans session audio.
@@ -200,7 +200,9 @@
 	data-synced={synchronized ? 'true' : 'false'}
 	aria-labelledby="lyrics-heading"
 >
-	<h1 class="lyrics-title" id="lyrics-heading">{i18n.t('Lyrics')}</h1>
+	<!-- La référence n'affiche ni titre ni pochette sur cette page : le titre
+	     reste présent pour le nom accessible de la section, sans être visible. -->
+	<h1 class="visually-hidden" id="lyrics-heading">{i18n.t('Lyrics')}</h1>
 
 	{#if status === 'loading'}
 		<Loading label={i18n.t('App.Loading')} rows={6} />
@@ -243,6 +245,7 @@
 							class:current={index === activeIndex}
 							aria-current={index === activeIndex ? 'true' : undefined}
 							data-line-index={index}
+							data-lyrictime={line.startTicks}
 							onclick={() => seekTo(line)}
 						>
 							{line.text.length > 0 ? line.text : '\u00a0'}
@@ -271,19 +274,12 @@
 	.lyrics-page {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-24);
 		width: 100%;
 		max-width: 720px;
 		min-width: 0;
 		margin: 0 auto;
-		padding: var(--space-16);
-	}
-
-	.lyrics-title {
-		margin: 0;
-		font-size: var(--font-size-24);
-		line-height: var(--line-height-tight);
-		letter-spacing: -0.01em;
+		/* La référence laisse respirer le haut de page (`padding-top: 4.2em`). */
+		padding: var(--space-32) var(--space-16) var(--space-16);
 	}
 
 	.lyrics-scroll {
@@ -335,7 +331,7 @@
 	}
 
 	.lyrics-line.future {
-		opacity: 0.35;
+		opacity: 0.3;
 	}
 
 	.lyrics-line.past {
@@ -377,11 +373,7 @@
 
 	@media (min-width: 640px) {
 		.lyrics-page {
-			padding: var(--space-24);
-		}
-
-		.lyrics-title {
-			font-size: var(--font-size-32);
+			padding: var(--space-48) var(--space-24) var(--space-24);
 		}
 
 		.lyrics-line,
@@ -392,7 +384,7 @@
 
 	@media (min-width: 1920px) {
 		.lyrics-page {
-			padding: var(--space-32);
+			padding: var(--space-64) var(--space-32) var(--space-32);
 		}
 	}
 

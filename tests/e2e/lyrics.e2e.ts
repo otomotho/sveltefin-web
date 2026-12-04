@@ -98,6 +98,15 @@ test('paroles synchronisées : la ligne de la position courante est la seule act
 		page.getByRole('button', { name: 'Quand la nuit tombe sur la ville' })
 	).not.toHaveAttribute('aria-current', 'true');
 
+	// Les trois niveaux de la référence : passé 0,7, courant 1, futur 0,3.
+	await expect
+		.poll(() =>
+			page
+				.locator('.lyrics-line')
+				.evaluateAll((lines) => lines.map((line) => getComputedStyle(line).opacity))
+		)
+		.toEqual(['0.7', '1', '0.3', '0.3', '0.3']);
+
 	// La page ne crée aucun média : un seul `<audio>` (le moteur global) et
 	// aucune requête de flux.
 	await expect(page.locator('audio')).toHaveCount(1);
@@ -107,14 +116,16 @@ test('paroles synchronisées : la ligne de la position courante est la seule act
 	await expectValidHtml(page);
 });
 
-test('cliquer une ligne synchronisée déplace la position et la surligne', async ({ page }) => {
+test('cliquer la quatrième ligne déplace la position et la surligne', async ({ page }) => {
 	await seedPlaybackQueue(page, 0);
 	await mockLyricsRoutes(page, SYNCED);
 	await openLyrics(page);
 
-	await page.getByRole('button', { name: 'On avance sans bruit' }).click();
+	const fourth = page.getByRole('button', { name: 'Et le monde attend' });
+	await expect(fourth).toHaveAttribute('data-lyrictime', String(6 * TICKS_PER_SECOND));
+	await fourth.click();
 
-	await expect(page.locator('[data-line-index="2"]')).toHaveAttribute('aria-current', 'true');
+	await expect(page.locator('[data-line-index="3"]')).toHaveAttribute('aria-current', 'true');
 	const positions = await page.evaluate(() => {
 		const parsed: Array<{ positionTicks?: number }> = [];
 		for (const key of Object.keys(localStorage)) {
@@ -124,7 +135,7 @@ test('cliquer une ligne synchronisée déplace la position et la surligne', asyn
 		}
 		return parsed.map((entry) => entry.positionTicks);
 	});
-	expect(positions).toContain(4 * TICKS_PER_SECOND);
+	expect(positions).toContain(6 * TICKS_PER_SECOND);
 });
 
 test('paroles non synchronisées : texte lisible et défilable, sans surlignage', async ({

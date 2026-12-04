@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test';
 import { fireEvent, waitFor } from '@testing-library/svelte';
 import { http, HttpResponse } from 'msw';
 
@@ -18,7 +18,8 @@ const SYNCED_LYRICS = {
 	Lyrics: [
 		{ Text: 'Première ligne', Start: 0 },
 		{ Text: 'Deuxième ligne', Start: 2 * TICKS_PER_SECOND },
-		{ Text: 'Troisième ligne', Start: 4 * TICKS_PER_SECOND }
+		{ Text: 'Troisième ligne', Start: 4 * TICKS_PER_SECOND },
+		{ Text: 'Quatrième ligne', Start: 6 * TICKS_PER_SECOND }
 	]
 };
 
@@ -103,17 +104,53 @@ describe('page paroles — paroles synchronisées', () => {
 		expect(container.querySelectorAll('[aria-current="true"]')).toHaveLength(1);
 	});
 
-	it('cliquer une ligne déplace la position de la file', async () => {
+	it('bascule les classes passé/futur après un saut de position', async () => {
 		serve(() => HttpResponse.json(SYNCED_LYRICS));
 		play(ITEM_ID, 0);
 
-		const { findByRole } = await renderPage();
-		const third = await findByRole('button', { name: 'Troisième ligne' });
+		const { findByRole, container } = await renderPage();
+		await findByRole('button', { name: 'Première ligne' });
+		const line = (index: number): Element =>
+			container.querySelector(`[data-line-index="${index}"]`)!;
 
-		await fireEvent.click(third);
+		expect(line(0).classList.contains('current')).toBe(true);
+		expect(line(1).classList.contains('future')).toBe(true);
+		expect(line(2).classList.contains('future')).toBe(true);
 
-		expect(getAudioEngine().queue.positionTicks).toBe(4 * TICKS_PER_SECOND);
-		expect(third.getAttribute('aria-current')).toBe('true');
+		getAudioEngine().queue.setPositionTicks(4 * TICKS_PER_SECOND + 1);
+
+		await waitFor(() => {
+			expect(line(2).getAttribute('aria-current')).toBe('true');
+		});
+		expect(line(0).classList.contains('past')).toBe(true);
+		expect(line(1).classList.contains('past')).toBe(true);
+		expect(line(2).classList.contains('current')).toBe(true);
+		expect(line(3).classList.contains('future')).toBe(true);
+		expect(line(3).getAttribute('aria-current')).toBeNull();
+	});
+
+	it('cliquer la quatrième ligne appelle seek avec son Start exact', async () => {
+		serve(() => HttpResponse.json(SYNCED_LYRICS));
+		play(ITEM_ID, 0);
+
+		const engine = getAudioEngine();
+		const seek = spyOn(engine, 'seek');
+
+		try {
+			const { findByRole } = await renderPage();
+			const fourth = await findByRole('button', { name: 'Quatrième ligne' });
+
+			// Le `Start` en ticks voyage dans l'attribut, comme `data-lyrictime`.
+			expect(fourth.getAttribute('data-lyrictime')).toBe(String(6 * TICKS_PER_SECOND));
+
+			await fireEvent.click(fourth);
+
+			expect(seek).toHaveBeenCalledWith(6 * TICKS_PER_SECOND);
+			expect(engine.queue.positionTicks).toBe(6 * TICKS_PER_SECOND);
+			expect(fourth.getAttribute('aria-current')).toBe('true');
+		} finally {
+			seek.mockRestore();
+		}
 	});
 });
 

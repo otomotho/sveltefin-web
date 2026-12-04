@@ -7,6 +7,15 @@ import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig, type Plugin } from 'vite';
 
+import { readVersion } from './scripts/version.mjs';
+
+/**
+ * Version de la release, lue depuis `version.json` (source unique) et injectée
+ * en constante à la compilation. `scripts/stamp-version.mjs` la publie aussi
+ * dans `build/version.json` et sur `<html data-app-version>`.
+ */
+const APP_VERSION = readVersion().version;
+
 const PDFJS_ROOT = 'node_modules/pdfjs-dist';
 /** Dossiers de données pdf.js copiés tels quels (chargés seulement si un PDF en a besoin). */
 const PDFJS_DATA_DIRS = ['standard_fonts', 'wasm'] as const;
@@ -241,6 +250,9 @@ function e2eDevReadiness(): Plugin {
 }
 
 export default defineConfig({
+	define: {
+		__SVELTEFIN_VERSION__: JSON.stringify(APP_VERSION)
+	},
 	build: {
 		// Cible ES2019 pour les expressions (ADR-0014) : `?.` et `??` sont
 		// downlevelés. La syntaxe de module produite par Vite (`import.meta`,

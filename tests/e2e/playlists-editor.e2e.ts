@@ -60,9 +60,7 @@ test.describe('porte visuelle', () => {
 			await expect(page.getByTestId('playlist-item')).toHaveCount(3);
 
 			await page.getByRole('button', { name: 'Monter : Mike' }).click();
-			await expect
-				.poll(() => rowNames(page))
-				.toEqual(['Zulu', 'Mike', 'Alpha']);
+			await expect.poll(() => rowNames(page)).toEqual(['Zulu', 'Mike', 'Alpha']);
 			await page.screenshot({ path: `${SCREENSHOTS}/reordonne-${viewport.name}.png` });
 
 			// Reload complet : l'ordre vient du serveur, aucune perte.

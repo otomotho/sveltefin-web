@@ -22,7 +22,9 @@ function editableItems(): BaseItemDto[] {
 }
 
 function svgArtwork(itemId: string): string {
-	const title = (itemId.includes('zulu') ? 'ZULU' : itemId.includes('alpha') ? 'ALPHA' : 'MIKE').slice(0, 8);
+	const title = (
+		itemId.includes('zulu') ? 'ZULU' : itemId.includes('alpha') ? 'ALPHA' : 'MIKE'
+	).slice(0, 8);
 	const hue = (itemId.length * 53) % 360;
 
 	return `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
@@ -52,7 +54,13 @@ export async function mockPlaylistEditorRoutes(page: Page): Promise<void> {
 
 			if (includeTypes.includes('Playlist')) {
 				const playlists: BaseItemDto[] = [
-					{ Id: EDIT_PLAYLIST_ID, Name: name, Type: 'Playlist', ChildCount: items.length, ImageTags: { Primary: 'edit-cover' } },
+					{
+						Id: EDIT_PLAYLIST_ID,
+						Name: name,
+						Type: 'Playlist',
+						ChildCount: items.length,
+						ImageTags: { Primary: 'edit-cover' }
+					},
 					...created
 				];
 				return route.fulfill({

@@ -23,6 +23,7 @@ import type {
 	RemoteImageResult,
 	RemoteSearchResult,
 	SeriesInfoRemoteSearchQuery,
+	SpecialViewOptionDto,
 	TrailerInfoRemoteSearchQuery,
 	UserItemDataDto
 } from '@jellyfin/sdk/lib/generated-client/models';
@@ -127,6 +128,14 @@ export interface ItemsDomain {
 		params?: UserViewApiGetUserViewsRequest,
 		options?: ApiRequestOptions
 	): Promise<BaseItemDtoQueryResult>;
+	/**
+	 * `GET /UserViews/GroupingOptions` — dossiers regroupés proposés à
+	 * l'utilisateur (page d'accueil des préférences, #46).
+	 */
+	getGroupingOptions(
+		userId?: string,
+		options?: ApiRequestOptions
+	): Promise<SpecialViewOptionDto[]>;
 	/** `GET /Persons` — personnes et artistes (recherche). */
 	getPersons(
 		params?: PersonApiGetPersonsRequest,
@@ -362,6 +371,18 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					path: '/UserViews',
 					query: params,
 					send: (signal) => getUserViewApi(api).getUserViews(params, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getGroupingOptions(userId, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/UserViews/GroupingOptions',
+					query: userId ? { userId } : undefined,
+					send: (signal) => getUserViewApi(api).getGroupingOptions({ userId }, { signal })
 				},
 				requestOptions
 			);

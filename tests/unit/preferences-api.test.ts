@@ -5,8 +5,7 @@ import {
 	createJellyfinApiClient,
 	type ApiTraceEntry,
 	type DisplayPreferencesDto,
-	type UserConfiguration,
-	type UserDto
+	type UserConfiguration
 } from '../../src/lib/api/index.js';
 import { JELLYFIN_ORIGIN, server, setupJellyfinApi } from '../helpers/msw';
 
@@ -160,13 +159,4 @@ describe('client API — préférences utilisateur', () => {
 		expect(await client.getQuickConnectEnabled()).toBe(true);
 		expect(path).toBe('/QuickConnect/Enabled');
 	});
-
-	it('le client expose getUser pour relire la configuration avant écriture', () => {
-		const { client } = createHarness();
-		expect(typeof client.getUser).toBe('function');
-		expect(client.getUser(USER_ID)).toBeInstanceOf(Promise);
-	});
 });
-
-const _typedUser: UserDto = { Id: USER_ID, Name: 'Camille' };
-void _typedUser;

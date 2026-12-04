@@ -1042,7 +1042,7 @@
 		"App.PlaylistMoveDown": "Descendre",
 		"App.PlaylistReorderHint": "Faites glisser une ligne, ou utilisez les boutons monter et descendre, pour changer l’ordre.",
 		"App.QueueTitle": "File de lecture",
-		"App.QueueCurrent": "En cours de lecture",
+		"App.QueueCurrent": "En cours",
 		"App.QueueRemove": "Retirer de la file",
 		"App.QueueMoved": "{0} déplacé en position {1}.",
 		"App.QueueRemoved": "{0} retiré de la file.",

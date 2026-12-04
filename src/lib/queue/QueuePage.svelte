@@ -143,10 +143,12 @@
 	// changement de piste, sans jamais bloquer l'action.
 	$effect(() => {
 		const index = audio.queue.index;
-		if (index < 0 || rows.length === 0) return;
+		const count = rows.length;
+		const element = list;
+		if (index < 0 || count === 0 || !element) return;
 
 		void tick().then(() => {
-			const target = list?.querySelector<HTMLElement>(
+			const target = element.querySelector<HTMLElement>(
 				`[data-testid="queue-item"][data-index="${index}"]`
 			);
 			target?.scrollIntoView?.({
@@ -209,11 +211,23 @@
 		await tick();
 
 		if (!focus) return;
-		list
-			?.querySelector<HTMLButtonElement>(
-				`[data-testid="queue-item"][data-index="${to}"] [data-testid="queue-move-${focus}"]`
-			)
-			?.focus();
+		// Le bouton utilisé devient inactif en bout de file (monter depuis la
+		// première ligne, descendre depuis la dernière) : on garde alors le focus
+		// dans la ligne déplacée, sur l'autre bouton ou sur l'action principale.
+		const rowSelector = `[data-testid="queue-item"][data-index="${to}"]`;
+		const target = list?.querySelector<HTMLButtonElement>(
+			`${rowSelector} [data-testid="queue-move-${focus}"]`
+		);
+		const fallback = list?.querySelector<HTMLButtonElement>(
+			`${rowSelector} [data-testid="queue-move-${focus === 'up' ? 'down' : 'up'}"]`
+		);
+		const main = list?.querySelector<HTMLButtonElement>(
+			`${rowSelector} [data-testid="queue-item-main"]`
+		);
+
+		if (target && !target.disabled) target.focus();
+		else if (fallback && !fallback.disabled) fallback.focus();
+		else main?.focus();
 	}
 
 	async function remove(index: number): Promise<void> {
@@ -279,8 +293,7 @@
 		page ; elle reste valable quand la barre globale (#49) est montée.
 	-->
 	<style>
-		[data-testid='now-playing-bar'],
-		.now-playing {
+		[data-testid='now-playing-bar'] {
 			display: none !important;
 		}
 	</style>
@@ -377,7 +390,7 @@
 								type="button"
 								class="queue-main"
 								data-testid="queue-item-main"
-								aria-label={row.current
+								aria-label={row.current && audio.status === 'playing'
 									? i18n.t('ButtonPause')
 									: `${i18n.t('Play')} : ${title}`}
 								onclick={() => jump(row.index)}

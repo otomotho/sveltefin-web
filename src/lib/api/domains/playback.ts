@@ -3,6 +3,7 @@
  * lecture (`/Sessions/Playing*`).
  */
 import type {
+	LyricDto,
 	PlaybackInfoDto,
 	PlaybackInfoResponse,
 	PlaybackProgressInfo,
@@ -10,7 +11,11 @@ import type {
 	PlaybackStopInfo
 } from '@jellyfin/sdk/lib/generated-client/models';
 import type { MediaInfoApiGetPlaybackInfoRequest } from '@jellyfin/sdk/lib/generated-client/api/media-info-api';
-import { getMediaInfoApi, getSessionApi } from '@jellyfin/sdk/lib/utils/api/index.js';
+import {
+	getLyricApi,
+	getMediaInfoApi,
+	getSessionApi
+} from '@jellyfin/sdk/lib/utils/api/index.js';
 import type { AxiosResponse } from 'axios';
 import type { ApiContext, ApiRequestOptions } from '../types.js';
 import { encodeSegment } from '../types.js';
@@ -43,6 +48,13 @@ export interface PlaybackDomain {
 	 * utilisés par la détection de bande passante de la référence.
 	 */
 	getBitrateTestBytes(size: number, options?: ApiRequestOptions): Promise<ArrayBuffer>;
+	/**
+	 * `GET /Audio/{id}/Lyrics` — paroles d'une piste. `Start` est exprimé en
+	 * ticks (10 000 000 par seconde) ; un `Start` absent ou `null` signifie des
+	 * paroles non synchronisées, comme `jellyfin-web@6d967b1`
+	 * (`controllers/lyrics.js`).
+	 */
+	getLyrics(itemId: string, options?: ApiRequestOptions): Promise<LyricDto>;
 	/**
 	 * `POST /Sessions/Playing` — démarrage de lecture (#36).
 	 * La position et les métadonnées voyagent dans le corps, jamais dans la
@@ -110,6 +122,17 @@ export function createPlaybackDomain({ api, run }: ApiContext): PlaybackDomain {
 			);
 		},
 
+		getLyrics(itemId, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: `/Audio/${encodeSegment(itemId)}/Lyrics`,
+					send: (signal) => getLyricApi(api).getLyrics({ itemId }, { signal })
+				},
+				requestOptions
+			);
+		},
+
 		reportPlaybackStart(info, requestOptions) {
 			return run(
 				{
@@ -152,6 +175,7 @@ export function createPlaybackDomain({ api, run }: ApiContext): PlaybackDomain {
 }
 
 export type {
+	LyricDto,
 	PlaybackInfoDto,
 	PlaybackInfoResponse,
 	PlaybackProgressInfo,

@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { mockLyricsRoutes } from './lyrics';
 import { mockSearchRoutes } from './search';
 import { signInWithFixture } from './session';
 
@@ -266,6 +267,30 @@ test.describe('routeur hash', () => {
 		await expect(page.getByTestId('route-fallback')).toHaveCount(0);
 		await expect(page.getByTestId('user-profile-page')).toBeVisible();
 		await expect(page.getByRole('heading', { level: 2, name: 'Routeur Profil' })).toBeVisible();
+	});
+
+	test('résout la route paroles avec son identifiant', async ({ page }) => {
+		// `#/lyrics?id=` n'a pas de paramètre de chemin : elle n'entre pas dans
+		// COVERS. Aucune file n'est semée : l'identifiant de la query doit suffire
+		// à charger les paroles, sinon le test échoue sur l'état « aucune lecture ».
+		const itemId = 'routeur-lyrics-id';
+		await mockLyricsRoutes(
+			page,
+			{
+				Metadata: { IsSynced: true },
+				Lyrics: [{ Text: 'Ligne du routeur', Start: 0 }]
+			},
+			{ itemId }
+		);
+
+		await page.goto(`/web/#/lyrics?id=${itemId}`);
+
+		await expect(page.getByTestId('route-placeholder')).toHaveCount(0);
+		await expect(page.getByTestId('route-fallback')).toHaveCount(0);
+		await expect(page.getByTestId('lyrics-page')).toHaveAttribute('data-synced', 'true');
+		await expect(
+			page.getByRole('button', { name: 'Ligne du routeur' })
+		).toHaveAttribute('aria-current', 'true');
 	});
 
 	test('résout la route auxiliaire d’édition des métadonnées', async ({ page }) => {

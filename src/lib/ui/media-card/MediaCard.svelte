@@ -165,7 +165,7 @@
 		{#if interactive && item}
 			<!-- Boutons de la référence (cardBuilder) : favori et vu, posés sur
 			     l'affiche. Hors du lien pour ne pas imbriquer d'interactifs. -->
-			<div class="card-actions" data-testid="card-actions">
+			<div class="card-actions" data-overlay data-testid="card-actions">
 				{#if canRate(item)}
 					<button
 						class="card-action"

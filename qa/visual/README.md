@@ -126,6 +126,12 @@ la règle par accident.
 3. **exemption d'écran** : `rules.overlap.ignore: ['.sélecteur']` dans le module de l'écran,
    à réserver aux cas que la porte ne possède pas, avec un commentaire justificatif.
 
+`data-overlay` marque une couche au premier plan qui recouvre volontairement du contenu
+interactif (dialogues, tooltips, actions de carte) ; à n'utiliser que quand le chevauchement
+est le comportement attendu, jamais pour faire taire une règle. Les paires dont **les deux**
+membres sont dans la même couche restent contrôlées (deux boutons d'une barre d'actions ne
+doivent pas se chevaucher).
+
 **Alignement : ce que la règle ne couvre pas.** Elle s'applique aux tables **sémantiques**
 (`table`, `role=table`, `role=grid`). Une grille en `div` (`div.log-head` + `ul.log-list` sans
 rôle ARIA) n'expose ni `th` ni `[role=columnheader]` : elle doit ajouter ces rôles pour entrer

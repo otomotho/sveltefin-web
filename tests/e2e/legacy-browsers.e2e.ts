@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { signInWithFixture } from './session';
 
-// Cible basse (ADR-0012) : le bundle doit démarrer sur un navigateur qui a la
+// Cible basse (ADR-0014) : le bundle doit démarrer sur un navigateur qui a la
 // syntaxe ES2019 mais pas les fonctions ES2020+ que nous utilisons. Les natives
 // sont supprimées avant le premier script de page, comme sur ce navigateur :
 // seuls les polyfills de `src/lib/polyfills.ts`, chargés par `hooks.client.ts`,

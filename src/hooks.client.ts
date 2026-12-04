@@ -13,7 +13,7 @@ import type { HandleClientError } from '@sveltejs/kit/hooks';
 
 import { installPolyfills } from '#lib/polyfills.js';
 
-// Avant tout module applicatif : la cible basse (ADR-0012) peut manquer de
+// Avant tout module applicatif : la cible basse (ADR-0014) peut manquer de
 // fonctions ES2020+ utilisées par le routeur, i18n et les stores.
 installPolyfills();
 

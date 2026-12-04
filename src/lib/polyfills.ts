@@ -1,5 +1,5 @@
 /**
- * Polyfills minimaux de la cible basse (ADR-0012).
+ * Polyfills minimaux de la cible basse (ADR-0014).
  *
  * `build.target` est ES2019 pour les expressions (`?.`, `??` sont downlevelés) ;
  * les chunks restent des modules ES2020 (`import.meta`, `import()`), plancher

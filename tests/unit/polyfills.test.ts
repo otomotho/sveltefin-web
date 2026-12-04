@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'bun:test';
 
 import { installPolyfills } from '../../src/lib/polyfills';
 
-// Polyfills de la cible basse (ADR-0012) : chaque fonction est testée avec sa
+// Polyfills de la cible basse (ADR-0014) : chaque fonction est testée avec sa
 // native supprimée, comme sur un navigateur qui ne l'a pas. Les descripteurs
 // d'origine sont restaurés après chaque test, jamais seulement en fin de fichier.
 const natives = {

@@ -1,4 +1,4 @@
-# 0012 — Cible navigateurs basse, `es-check` et polyfills minimaux
+# 0014 — Cible navigateurs basse, `es-check` et polyfills minimaux
 
 - Statut : accepté
 - Date : 2026-12-04
@@ -88,17 +88,32 @@ Volontairement **non** polyfillés :
 
 Pas de `core-js` global.
 
-### Coût mesuré (gzip niveau 9, `build/index.html`)
+### Coût mesuré (gzip niveau 9, `build/index.html`, bundle initial seulement)
 
-| État                                   | JS initial         | CSS initial   |
-| -------------------------------------- | ------------------ | ------------- |
-| `origin/main` (référence de la mesure) | 150 828 o          | 4 814 o       |
-| après `build.target: 'es2019'`         | 159 394 o (+8 566) | 4 832 o (+18) |
-| après polyfills                        | 160 139 o (+745)   | 4 832 o       |
-| budget CI (inchangé)                   | 177 264 o          | 5 781 o       |
+| État                                   | JS initial    | CSS initial   | Écart JS       |
+| -------------------------------------- | ------------- | ------------- | -------------- |
+| `origin/main` (référence de la mesure) | 150 828 o     | 4 814 o       | —              |
+| après `build.target: 'es2019'`         | 159 394 o     | 4 832 o (+18) | +8 566 o       |
+| après polyfills                        | 160 139 o     | 4 832 o       | +745 o         |
+| total vs `origin/main`                 | **160 139 o** | 4 832 o       | **+9 311 o**   |
+| budget CI (inchangé)                   | 177 264 o     | 5 781 o       | marge 17 125 o |
 
-Les polyfills coûtent **745 o gzip** ; la descente de cible coûte 8 566 o, absorbée par le
-budget existant sans rebasage.
+Répartition explicite du surcoût :
+
+- **+8 566 o (5,7 % du bundle initial) pour le downlevel de `target: 'es2019'`** : c'est le
+  prix du passage d'ES2020 à ES2019 pour les expressions (`?.`, `??`, champs de classe,
+  littéraux…), sur tous les chunks initiaux. Les chunks chargés à la demande en portent
+  aussi le coût, hors de cette mesure et du budget.
+- **+745 o (0,5 %) pour les cinq polyfills**, y compris les `Object.defineProperty` de
+  garde.
+- **Total +9 311 o, soit +6,2 %**, absorbé par le budget `+20 %` existant : aucun rebasage.
+
+Pourquoi ne pas rester à `es2020` sans downlevel : cela économiserait les 8 566 o, mais
+laisserait `?.` et `??` dans le bundle, syntaxe absente de Safari 13.1 et de Chrome < 80.
+La référence vise Chrome 27 et Edge 18 : toute descente va donc dans le bon sens, et
+`es2019` est le maximum que Svelte 5 + esbuild savent produire. Les 8 566 o achètent un
+palier navigateur de plus ; les 745 o couvrent les fonctions manquantes. Le choix est
+assumé, chiffré et documenté ici plutôt que subi.
 
 ## Vérification
 

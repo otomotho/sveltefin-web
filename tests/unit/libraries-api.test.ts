@@ -203,3 +203,131 @@ describe('client API — configuration des médiathèques', () => {
 		]);
 	});
 });
+
+describe('client API — éditeur de médiathèque', () => {
+	it('lit les options disponibles pour un type de contenu', async () => {
+		let query: URLSearchParams | undefined;
+		const result = {
+			MetadataSavers: [{ Name: 'Nfo' }],
+			MetadataReaders: [{ Name: 'Local' }],
+			SubtitleFetchers: [{ Name: 'OpenSubtitles' }],
+			LyricFetchers: [],
+			MediaSegmentProviders: [],
+			TypeOptions: [{ Type: 'Movie', MetadataFetchers: [{ Name: 'Tmdb' }] }]
+		};
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/Libraries/AvailableOptions`, ({ request }) => {
+				query = new URL(request.url).searchParams;
+				return HttpResponse.json(result);
+			})
+		);
+
+		const { client, traces } = createHarness();
+		const options = await client.getLibraryOptionsInfo('movies', false);
+
+		expect(options).toEqual(result);
+		expect(query?.get('libraryContentType')).toBe('movies');
+		expect(query?.get('isNewLibrary')).toBe('false');
+		expect(traces).toMatchObject([
+			{
+				method: 'GET',
+				path: '/Libraries/AvailableOptions',
+				query: { libraryContentType: 'movies', isNewLibrary: 'false' },
+				status: 200
+			}
+		]);
+	});
+
+	it('enregistre les options complètes d’une médiathèque', async () => {
+		let posted: unknown;
+		server.use(
+			http.post(`${JELLYFIN_ORIGIN}/Library/VirtualFolders/LibraryOptions`, async ({ request }) => {
+				posted = await request.json();
+				return new HttpResponse(null, { status: 204 });
+			})
+		);
+
+		const { client, traces } = createHarness();
+		await client.updateVirtualFolderOptions({
+			itemId: 'folder-1',
+			options: { Enabled: true, SeasonZeroDisplayName: 'Spéciaux' }
+		});
+
+		expect(posted).toEqual({
+			Id: 'folder-1',
+			LibraryOptions: { Enabled: true, SeasonZeroDisplayName: 'Spéciaux' }
+		});
+		expect(traces).toMatchObject([
+			{ method: 'POST', path: '/Library/VirtualFolders/LibraryOptions', status: 204 }
+		]);
+	});
+
+	it('ajoute un chemin média avec refreshLibrary', async () => {
+		let query: URLSearchParams | undefined;
+		let posted: unknown;
+		server.use(
+			http.post(`${JELLYFIN_ORIGIN}/Library/VirtualFolders/Paths`, async ({ request }) => {
+				query = new URL(request.url).searchParams;
+				posted = await request.json();
+				return new HttpResponse(null, { status: 204 });
+			})
+		);
+
+		const { client, traces } = createHarness();
+		await client.addMediaPath({ name: 'Films', path: '/media/films', refreshLibrary: true });
+
+		expect(query?.get('refreshLibrary')).toBe('true');
+		expect(posted).toEqual({ Name: 'Films', Path: '/media/films' });
+		expect(traces).toMatchObject([
+			{
+				method: 'POST',
+				path: '/Library/VirtualFolders/Paths',
+				query: { refreshLibrary: 'true' },
+				status: 204
+			}
+		]);
+	});
+
+	it('retire un chemin média avec nom, chemin et refreshLibrary', async () => {
+		let query: URLSearchParams | undefined;
+		server.use(
+			http.delete(`${JELLYFIN_ORIGIN}/Library/VirtualFolders/Paths`, ({ request }) => {
+				query = new URL(request.url).searchParams;
+				return new HttpResponse(null, { status: 204 });
+			})
+		);
+
+		const { client, traces } = createHarness();
+		await client.removeMediaPath({ name: 'Films', path: '/media/films', refreshLibrary: false });
+
+		expect(query?.get('name')).toBe('Films');
+		expect(query?.get('path')).toBe('/media/films');
+		expect(query?.get('refreshLibrary')).toBe('false');
+		expect(traces).toMatchObject([
+			{ method: 'DELETE', path: '/Library/VirtualFolders/Paths', status: 204 }
+		]);
+	});
+
+	it('scanne en mode partiel (métadonnées manquantes) et complet', async () => {
+		const queries: URLSearchParams[] = [];
+		server.use(
+			http.post(`${JELLYFIN_ORIGIN}/Items/folder-1/Refresh`, ({ request }) => {
+				queries.push(new URL(request.url).searchParams);
+				return new HttpResponse(null, { status: 204 });
+			})
+		);
+
+		const { client } = createHarness();
+		await client.scanLibrary('folder-1', { mode: 'missing' });
+		await client.scanLibrary('folder-1', { mode: 'all', replaceAllImages: true });
+
+		expect(queries[0]?.get('metadataRefreshMode')).toBe('FullRefresh');
+		expect(queries[0]?.get('imageRefreshMode')).toBe('FullRefresh');
+		expect(queries[0]?.get('replaceAllMetadata')).toBe('false');
+		expect(queries[0]?.get('replaceAllImages')).toBe('false');
+
+		expect(queries[1]?.get('metadataRefreshMode')).toBe('FullRefresh');
+		expect(queries[1]?.get('replaceAllMetadata')).toBe('true');
+		expect(queries[1]?.get('replaceAllImages')).toBe('true');
+	});
+});

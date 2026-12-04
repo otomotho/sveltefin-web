@@ -4,14 +4,20 @@
  */
 import type {
 	AddVirtualFolderDto,
+	CollectionType,
 	BaseItemDtoQueryResult,
 	CollectionTypeOptions,
 	ItemCounts,
+	LibraryOptions,
+	LibraryOptionsResultDto,
 	VirtualFolderInfo
 } from '@jellyfin/sdk/lib/generated-client/models';
 import type { LibraryApiGetItemCountsRequest } from '@jellyfin/sdk/lib/generated-client/api/library-api';
 import { MetadataRefreshMode } from '@jellyfin/sdk/lib/generated-client/models';
-import type { LibraryApiGetMediaFoldersRequest } from '@jellyfin/sdk/lib/generated-client/api/library-api';
+import type {
+	LibraryApiGetLibraryOptionsInfoRequest,
+	LibraryApiGetMediaFoldersRequest
+} from '@jellyfin/sdk/lib/generated-client/api/library-api';
 import type { ChannelApiGetChannelsRequest } from '@jellyfin/sdk/lib/generated-client/api/channel-api';
 import {
 	getChannelApi,
@@ -40,6 +46,32 @@ export interface RenameVirtualFolderRequest {
 	readonly refreshLibrary: boolean;
 }
 
+/** `POST /Library/VirtualFolders/LibraryOptions` — options complètes d'une médiathèque. */
+export interface UpdateVirtualFolderOptionsRequest {
+	readonly itemId: string;
+	readonly options: LibraryOptions;
+}
+
+/** `POST` / `DELETE /Library/VirtualFolders/Paths` — arborescence des chemins. */
+export interface MediaPathRequest {
+	readonly name: string;
+	readonly path: string;
+	readonly refreshLibrary: boolean;
+}
+
+/**
+ * Modes du dialogue d'actualisation de la référence (`refreshdialog`) :
+ * `default` = nouveaux et fichiers modifiés, `missing` = métadonnées manquantes,
+ * `all` = tout remplacer.
+ */
+export type LibraryScanMode = 'default' | 'missing' | 'all';
+
+export interface LibraryScanOptions {
+	readonly mode?: LibraryScanMode;
+	/** Uniquement en mode `all`, comme la case « remplacer les images existantes ». */
+	readonly replaceAllImages?: boolean;
+}
+
 export interface LibrariesDomain {
 	/** `GET /Items/Counts` — compteurs d'éléments de l'accueil admin (issue 155). */
 	getItemCounts(
@@ -58,6 +90,21 @@ export interface LibrariesDomain {
 	): Promise<BaseItemDtoQueryResult>;
 	/** `GET /Library/VirtualFolders` — médiathèques configurées. */
 	getVirtualFolders(options?: ApiRequestOptions): Promise<VirtualFolderInfo[]>;
+	/** `GET /Libraries/AvailableOptions` — lecteurs, fournisseurs et types disponibles. */
+	getLibraryOptionsInfo(
+		collectionType?: CollectionTypeOptions,
+		isNewLibrary?: boolean,
+		options?: ApiRequestOptions
+	): Promise<LibraryOptionsResultDto>;
+	/** `POST /Library/VirtualFolders/LibraryOptions` — enregistre les options complètes. */
+	updateVirtualFolderOptions(
+		request: UpdateVirtualFolderOptionsRequest,
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/** `POST /Library/VirtualFolders/Paths` — ajoute un chemin à une médiathèque. */
+	addMediaPath(request: MediaPathRequest, options?: ApiRequestOptions): Promise<void>;
+	/** `DELETE /Library/VirtualFolders/Paths` — retire un chemin d'une médiathèque. */
+	removeMediaPath(request: MediaPathRequest, options?: ApiRequestOptions): Promise<void>;
 	/**
 	 * `POST /Library/VirtualFolders` — ajoute une médiathèque.
 	 * Paramètres en query (`name`, `collectionType`, `paths`, `refreshLibrary`)
@@ -79,9 +126,14 @@ export interface LibrariesDomain {
 	): Promise<void>;
 	/**
 	 * `POST /Items/{itemId}/Refresh` — scanne une médiathèque.
-	 * Modes `Default` comme la boîte de dialogue de la référence (`refreshdialog`).
+	 * Modes `Default` comme la boîte de dialogue de la référence (`refreshdialog`) ;
+	 * `missing` et `all` passent en `FullRefresh` avec les mêmes drapeaux.
 	 */
-	scanLibrary(itemId: string, options?: ApiRequestOptions): Promise<void>;
+	scanLibrary(
+		itemId: string,
+		scan?: LibraryScanOptions,
+		options?: ApiRequestOptions
+	): Promise<void>;
 }
 
 export function createLibrariesDomain({ api, run }: ApiContext): LibrariesDomain {
@@ -128,6 +180,87 @@ export function createLibrariesDomain({ api, run }: ApiContext): LibrariesDomain
 					method: 'GET',
 					path: '/Library/VirtualFolders',
 					send: (signal) => getLibraryStructureApi(api).getVirtualFolders({ signal })
+				},
+				requestOptions
+			);
+		},
+
+		getLibraryOptionsInfo(collectionType, isNewLibrary = false, requestOptions) {
+			const params = {
+				// `mixed` n'est pas une valeur du type `CollectionType` du serveur :
+				// il correspond à l'absence de filtre, comme le formulaire de la référence.
+				libraryContentType:
+					collectionType === 'mixed' ? undefined : (collectionType as CollectionType | undefined),
+				isNewLibrary
+			};
+
+			return run(
+				{
+					method: 'GET',
+					path: '/Libraries/AvailableOptions',
+					query: params,
+					send: (signal) =>
+						getLibraryApi(api).getLibraryOptionsInfo(
+							params as LibraryApiGetLibraryOptionsInfoRequest,
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+		},
+
+		updateVirtualFolderOptions(request, requestOptions) {
+			const updateLibraryOptionsDto = {
+				Id: request.itemId,
+				LibraryOptions: request.options
+			};
+
+			return run(
+				{
+					method: 'POST',
+					path: '/Library/VirtualFolders/LibraryOptions',
+					send: (signal) =>
+						getLibraryStructureApi(api).updateLibraryOptions(
+							{ updateLibraryOptionsDto },
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+		},
+
+		addMediaPath(request, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/Library/VirtualFolders/Paths',
+					query: { refreshLibrary: request.refreshLibrary },
+					send: (signal) =>
+						getLibraryStructureApi(api).addMediaPath(
+							{
+								mediaPathDto: { Name: request.name, Path: request.path },
+								refreshLibrary: request.refreshLibrary
+							},
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+		},
+
+		removeMediaPath(request, requestOptions) {
+			const params = {
+				name: request.name,
+				path: request.path,
+				refreshLibrary: request.refreshLibrary
+			};
+
+			return run(
+				{
+					method: 'DELETE',
+					path: '/Library/VirtualFolders/Paths',
+					query: params,
+					send: (signal) => getLibraryStructureApi(api).removeMediaPath(params, { signal })
 				},
 				requestOptions
 			);
@@ -202,24 +335,34 @@ export function createLibrariesDomain({ api, run }: ApiContext): LibrariesDomain
 			);
 		},
 
-		scanLibrary(itemId, requestOptions) {
+		scanLibrary(itemId, scan = {}, requestOptions) {
+			const mode = scan.mode ?? 'default';
+			const refreshMode =
+				mode === 'default' ? MetadataRefreshMode.Default : MetadataRefreshMode.FullRefresh;
+			const replaceAll =
+				mode === 'default'
+					? {}
+					: {
+							replaceAllMetadata: mode === 'all',
+							replaceAllImages: mode === 'all' && scan.replaceAllImages === true
+						};
+			const params = {
+				itemId,
+				metadataRefreshMode: refreshMode,
+				imageRefreshMode: refreshMode,
+				...replaceAll
+			};
+
 			return run(
 				{
 					method: 'POST',
 					path: `/Items/${encodeSegment(itemId)}/Refresh`,
 					query: {
-						metadataRefreshMode: MetadataRefreshMode.Default,
-						imageRefreshMode: MetadataRefreshMode.Default
+						metadataRefreshMode: refreshMode,
+						imageRefreshMode: refreshMode,
+						...replaceAll
 					},
-					send: (signal) =>
-						getLibraryApi(api).refreshItem(
-							{
-								itemId,
-								metadataRefreshMode: MetadataRefreshMode.Default,
-								imageRefreshMode: MetadataRefreshMode.Default
-							},
-							{ signal }
-						)
+					send: (signal) => getLibraryApi(api).refreshItem(params, { signal })
 				},
 				requestOptions
 			);
@@ -229,5 +372,10 @@ export function createLibrariesDomain({ api, run }: ApiContext): LibrariesDomain
 
 export type { CollectionTypeOptions, ItemCounts, VirtualFolderInfo };
 export type { LibraryApiGetItemCountsRequest };
+export type {
+	EmbeddedSubtitleOptions,
+	LibraryOptions,
+	LibraryOptionsResultDto
+} from '@jellyfin/sdk/lib/generated-client/models';
 export type { LibraryApiGetMediaFoldersRequest } from '@jellyfin/sdk/lib/generated-client/api/library-api';
 export type { ChannelApiGetChannelsRequest } from '@jellyfin/sdk/lib/generated-client/api/channel-api';

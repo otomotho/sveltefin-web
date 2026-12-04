@@ -461,3 +461,34 @@ describe('réglages NFO', () => {
 		});
 	});
 });
+
+describe('éditeur ouvert depuis la liste', () => {
+	it('ouvre une médiathèque et referme le dialogue', async () => {
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/Library/VirtualFolders`, () => HttpResponse.json([FOLDER])),
+			http.get(`${JELLYFIN_ORIGIN}/Libraries/AvailableOptions`, () =>
+				HttpResponse.json({
+					MetadataSavers: [],
+					MetadataReaders: [],
+					SubtitleFetchers: [],
+					LyricFetchers: [],
+					MediaSegmentProviders: [],
+					TypeOptions: [{ Type: 'Movie', MetadataFetchers: [{ Name: 'Tmdb' }] }]
+				})
+			),
+			http.get(`${JELLYFIN_ORIGIN}/Localization/Cultures`, () => HttpResponse.json([])),
+			http.get(`${JELLYFIN_ORIGIN}/Localization/Countries`, () => HttpResponse.json([]))
+		);
+
+		const view = await renderPanel(LibrariesPanel, { client: makeClient() });
+		const card = await view.findByRole('article', { name: 'Films' });
+
+		await fireEvent.click(within(card).getByRole('button', { name: 'Gérer la médiathèque' }));
+
+		expect(await view.findByRole('dialog')).toBeInTheDocument();
+		expect(await view.findByText('/media/films')).toBeInTheDocument();
+
+		await fireEvent.click(view.getByRole('button', { name: 'Fermer' }));
+		expect(view.queryByRole('dialog')).not.toBeInTheDocument();
+	});
+});

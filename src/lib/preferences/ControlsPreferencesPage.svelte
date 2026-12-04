@@ -11,13 +11,15 @@
 	import './preferences.css';
 
 	let { resolution }: { resolution: MatchedResolution } = $props();
-void resolution;
 
 	const i18n = getI18nStore();
 	const session = getSessionStore();
-	const store = untrack(() =>
-		createPrefsStore({ storage: defaultStorage(), userId: session.currentUser?.id ?? null })
-	);
+	const store = untrack(() => {
+		const query = resolution.query.userId;
+		const userId =
+			typeof query === 'string' && query.length > 0 ? query : (session.currentUser?.id ?? null);
+		return createPrefsStore({ storage: defaultStorage(), userId });
+	});
 
 	let gamepad = $state(false);
 	let smoothScroll = $state(false);

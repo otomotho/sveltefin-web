@@ -241,6 +241,14 @@ function e2eDevReadiness(): Plugin {
 }
 
 export default defineConfig({
+	build: {
+		// Cible ES2019 pour les expressions (ADR-0012) : `?.` et `??` sont
+		// downlevelés. La syntaxe de module produite par Vite (`import.meta`,
+		// `import()`) exige ES2020, plancher que `bun run es:check` vérifie sur
+		// chaque chunk. La `browserslist` de la référence descend jusqu'à
+		// Chrome 27 (ES5), hors de portée d'esbuild/Svelte 5.
+		target: 'es2019'
+	},
 	plugins: [
 		pdfjsStaticAssets(),
 		pdfjsDevAssets(),

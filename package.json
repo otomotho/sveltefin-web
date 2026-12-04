@@ -11,12 +11,29 @@
 	"engines": {
 		"node": ">=22.17"
 	},
+	"browserslist": [
+		"last 2 Firefox versions",
+		"last 2 Chrome versions",
+		"last 2 ChromeAndroid versions",
+		"last 2 Safari versions",
+		"iOS > 10",
+		"last 2 Edge versions",
+		"Chrome 27",
+		"Chrome 38",
+		"Chrome 47",
+		"Chrome 53",
+		"Chrome 56",
+		"Chrome 63",
+		"Edge 18",
+		"Firefox ESR"
+	],
 	"scripts": {
 		"dev": "node ./node_modules/vite/bin/vite.js dev",
 		"build": "node ./node_modules/vite/bin/vite.js build && node scripts/relativize-fallback.mjs && node scripts/generate-sw.mjs",
 		"preview": "node ./node_modules/vite/bin/vite.js preview",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"lint": "eslint .",
+		"es:check": "es-check es2020 --module \"build/**/*.js\"",
 		"i18n:check": "node scripts/check-i18n.mjs",
 		"format": "prettier --write .",
 		"test": "bun test --conditions browser",
@@ -48,6 +65,7 @@
 		"@types/node": "26.6.11",
 		"axe-core": "^4.14.1",
 		"bun-plugin-svelte": "0.0.6",
+		"es-check": "9.8.1",
 		"eslint": "10.16.0",
 		"eslint-config-prettier": "10.1.9",
 		"eslint-plugin-svelte": "3.24.1",

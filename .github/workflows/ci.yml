@@ -94,6 +94,7 @@ jobs:
             ${{ runner.os }}-bun-
       - run: bun install --frozen-lockfile
       - run: bun run build
+      - run: bun run es:check
       - name: Budget de bundle (gzip)
         run: |
           node --input-type=module <<'NODE'

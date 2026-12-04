@@ -71,6 +71,12 @@ export interface PlaybackDomain {
 	 * C'est le serveur qui en déduit la reprise et le statut « vu ».
 	 */
 	reportPlaybackStopped(info: PlaybackStopInfo, options?: ApiRequestOptions): Promise<void>;
+	/**
+	 * `DELETE /Videos/ActiveEncodings?playSessionId=…` — arrête un encodage
+	 * actif. Le SDK 1.0.2 n'expose pas cet endpoint : on passe par son
+	 * `axiosInstance`, donc par le même `run()` (trace, timeout, abort).
+	 */
+	stopActiveEncodings(playSessionId: string, options?: ApiRequestOptions): Promise<void>;
 }
 
 export function createPlaybackDomain({ api, run }: ApiContext): PlaybackDomain {
@@ -167,6 +173,23 @@ export function createPlaybackDomain({ api, run }: ApiContext): PlaybackDomain {
 					path: '/Sessions/Playing/Stopped',
 					send: (signal) =>
 						getSessionApi(api).reportPlaybackStopped({ playbackStopInfo: info }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		stopActiveEncodings(playSessionId, requestOptions) {
+			return run(
+				{
+					method: 'DELETE',
+					path: '/Videos/ActiveEncodings',
+					query: { playSessionId },
+					send: (signal) =>
+						api.axiosInstance.delete(`${api.basePath}/Videos/ActiveEncodings`, {
+							params: { playSessionId },
+							headers: { Authorization: api.authorizationHeader },
+							signal
+						}) as unknown as Promise<AxiosResponse<void>>
 				},
 				requestOptions
 			);

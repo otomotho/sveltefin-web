@@ -130,10 +130,10 @@
 | `ajax` | method | 6 fichiers | #10 | non couvert | `src/apps/wizard/controllers/finish/index.js` |
 | `appName` | method | 1 fichier | #10 | non couvert | `src/lib/jellyfin-apiclient/utils/compat.ts` |
 | `appVersion` | method | 1 fichier | #10 | non couvert | `src/lib/jellyfin-apiclient/utils/compat.ts` |
-| `cancelLiveTvSeriesTimer` | method | 2 fichiers | #39 | non couvert | `src/components/recordingcreator/recordingfields.js` |
-| `cancelLiveTvTimer` | method | 1 fichier | #39 | non couvert | `src/components/recordingcreator/recordinghelper.js` |
-| `createLiveTvSeriesTimer` | method | 1 fichier | #39 | non couvert | `src/components/recordingcreator/recordinghelper.js` |
-| `createLiveTvTimer` | method | 1 fichier | #39 | non couvert | `src/components/recordingcreator/recordinghelper.js` |
+| `cancelLiveTvSeriesTimer` | method | 2 fichiers | #39 | couvert | `src/components/recordingcreator/recordingfields.js` |
+| `cancelLiveTvTimer` | method | 1 fichier | #39 | couvert | `src/components/recordingcreator/recordinghelper.js` |
+| `createLiveTvSeriesTimer` | method | 1 fichier | #39 | couvert | `src/components/recordingcreator/recordinghelper.js` |
+| `createLiveTvTimer` | method | 1 fichier | #39 | couvert | `src/components/recordingcreator/recordinghelper.js` |
 | `createSyncPlayGroup` | method | 1 fichier | #41 | couvert | `src/plugins/syncPlay/ui/groupSelectionMenu.js` |
 | `deleteItem` | method | 2 fichiers | #10 | couvert | `src/components/multiSelect/multiSelect.js` |
 | `deleteItemImage` | method | 1 fichier | #10 | couvert | `src/components/imageeditor/imageeditor.js` |
@@ -151,34 +151,34 @@
 | `getEndpointInfo` | method | 2 fichiers | #10 | couvert | `src/components/playback/playbackmanager.js` |
 | `getEpisodes` | method | 4 fichiers | #10 | couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
 | `getFilters` | method | 1 fichier | #10 | non couvert | `src/components/filtermenu/filtermenu.js` |
-| `getGenre` | method | 1 fichier | #10 | non couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
+| `getGenre` | method | 1 fichier | #10 | couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
 | `getGenres` | method | 3 fichiers | #10 | couvert | `src/apps/legacy/controllers/movies/moviegenres.js` |
 | `getInstantMixFromItem` | method | 1 fichier | #10 | couvert | `src/components/playback/playbackmanager.js` |
-| `getIntros` | method | 1 fichier | #10 | non couvert | `src/components/playback/playbackmanager.js` |
+| `getIntros` | method | 1 fichier | #10 | couvert | `src/components/playback/playbackmanager.js` |
 | `getItem` | method | 20 fichiers | #10 | couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
 | `getItemImageInfos` | method | 1 fichier | #10 | couvert | `src/components/imageeditor/imageeditor.js` |
 | `getItems` | method | 17 fichiers | #10 | couvert | `src/apps/legacy/controllers/favorites.js` |
 | `getJSON` | method | 6 fichiers | #10 | non couvert | `src/apps/wizard/controllers/settings/index.js` |
-| `getLiveTvChannel` | method | 1 fichier | #39 | non couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
+| `getLiveTvChannel` | method | 1 fichier | #39 | couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
 | `getLiveTvChannels` | method | 2 fichiers | #39 | couvert | `src/apps/legacy/controllers/livetv/livetvchannels.js` |
 | `getLiveTvGuideInfo` | method | 1 fichier | #39 | couvert | `src/components/guide/guide.js` |
-| `getLiveTvProgram` | method | 2 fichiers | #39 | non couvert | `src/components/recordingcreator/recordingcreator.js` |
+| `getLiveTvProgram` | method | 2 fichiers | #39 | couvert | `src/components/recordingcreator/recordingcreator.js` |
 | `getLiveTvPrograms` | method | 4 fichiers | #39 | couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
-| `getLiveTvRecommendedPrograms` | method | 1 fichier | #39 | non couvert | `src/apps/legacy/controllers/list.js` |
-| `getLiveTvRecordings` | method | 3 fichiers | #39 | non couvert | `src/apps/legacy/controllers/list.js` |
-| `getLiveTvSeriesTimer` | method | 3 fichiers | #39 | non couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
-| `getLiveTvTimer` | method | 2 fichiers | #39 | non couvert | `src/components/recordingcreator/recordingeditor.js` |
-| `getLiveTvTimers` | method | 2 fichiers | #39 | non couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
+| `getLiveTvRecommendedPrograms` | method | 1 fichier | #39 | couvert | `src/apps/legacy/controllers/list.js` |
+| `getLiveTvRecordings` | method | 3 fichiers | #39 | couvert | `src/apps/legacy/controllers/list.js` |
+| `getLiveTvSeriesTimer` | method | 3 fichiers | #39 | couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
+| `getLiveTvTimer` | method | 2 fichiers | #39 | couvert | `src/components/recordingcreator/recordingeditor.js` |
+| `getLiveTvTimers` | method | 2 fichiers | #39 | couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
 | `getLocalTrailers` | method | 2 fichiers | #10 | couvert | `src/components/playback/playbackmanager.js` |
 | `getMaxBandwidth` | property | 1 fichier | #10 | non couvert | `src/lib/jellyfin-apiclient/ServerConnections.js` |
-| `getMusicGenre` | method | 1 fichier | #10 | non couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
+| `getMusicGenre` | method | 1 fichier | #10 | couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
 | `getNamedConfiguration` | method | 1 fichier | #10 | couvert | `src/plugins/htmlVideoPlayer/plugin.js` |
-| `getNewLiveTvTimerDefaults` | method | 2 fichiers | #39 | non couvert | `src/components/recordingcreator/recordingcreator.js` |
+| `getNewLiveTvTimerDefaults` | method | 2 fichiers | #39 | couvert | `src/components/recordingcreator/recordingcreator.js` |
 | `getNextUpEpisodes` | method | 2 fichiers | #10 | non couvert | `src/apps/legacy/controllers/list.js` |
 | `getPeople` | method | 4 fichiers | #10 | non couvert | `src/apps/legacy/controllers/favorites.js` |
-| `getPerson` | method | 1 fichier | #10 | non couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
+| `getPerson` | method | 1 fichier | #10 | couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
 | `getPublicSystemInfo` | method | 1 fichier | #10 | couvert | `src/apps/wizard/controllers/start/index.js` |
-| `getRecordingFolders` | method | 1 fichier | #10 | non couvert | `src/apps/legacy/controllers/livetv/livetvrecordings.js` |
+| `getRecordingFolders` | method | 1 fichier | #10 | couvert | `src/apps/legacy/controllers/livetv/livetvrecordings.js` |
 | `getRemoteImageProviders` | method | 1 fichier | #10 | couvert | `src/components/imageeditor/imageeditor.js` |
 | `getSavedEndpointInfo` | method | 1 fichier | #10 | non couvert | `src/components/playback/playbackmanager.js` |
 | `getScaledImageUrl` | method | 15 fichiers | #10 | non couvert | `src/apps/dashboard/features/sessions/utils/getNowPlayingImageUrl.ts` |
@@ -202,7 +202,7 @@
 | `normalizeImageOptions` | property | 1 fichier | #10 | non couvert | `src/lib/jellyfin-apiclient/ServerConnections.js` |
 | `onAuthenticated` | method | 2 fichiers | #12 | non couvert | `src/apps/legacy/controllers/session/login/index.js` |
 | `refreshItem` | method | 1 fichier | #10 | couvert | `src/components/refreshdialog/refreshdialog.js` |
-| `reportCapabilities` | method | 1 fichier | #10 | non couvert | `src/lib/jellyfin-apiclient/connectionManager.js` |
+| `reportCapabilities` | method | 1 fichier | #10 | couvert | `src/lib/jellyfin-apiclient/connectionManager.js` |
 | `requestSyncPlayBuffering` | method | 1 fichier | #41 | non couvert | `src/plugins/syncPlay/core/PlaybackCore.js` |
 | `requestSyncPlayMovePlaylistItem` | method | 1 fichier | #41 | non couvert | `src/plugins/syncPlay/core/Controller.js` |
 | `requestSyncPlayNextItem` | method | 1 fichier | #41 | non couvert | `src/plugins/syncPlay/core/Controller.js` |
@@ -218,20 +218,20 @@
 | `requestSyncPlaySetRepeatMode` | method | 1 fichier | #41 | non couvert | `src/plugins/syncPlay/core/Controller.js` |
 | `requestSyncPlaySetShuffleMode` | method | 1 fichier | #41 | non couvert | `src/plugins/syncPlay/core/Controller.js` |
 | `requestSyncPlayUnpause` | method | 1 fichier | #41 | non couvert | `src/plugins/syncPlay/core/Controller.js` |
-| `sendCommand` | method | 1 fichier | #10 | non couvert | `src/plugins/sessionPlayer/plugin.js` |
-| `sendPlayCommand` | method | 1 fichier | #36 | non couvert | `src/plugins/sessionPlayer/plugin.js` |
-| `sendPlayStateCommand` | method | 1 fichier | #36 | non couvert | `src/plugins/sessionPlayer/plugin.js` |
+| `sendCommand` | method | 1 fichier | #10 | couvert | `src/plugins/sessionPlayer/plugin.js` |
+| `sendPlayCommand` | method | 1 fichier | #36 | couvert | `src/plugins/sessionPlayer/plugin.js` |
+| `sendPlayStateCommand` | method | 1 fichier | #36 | couvert | `src/plugins/sessionPlayer/plugin.js` |
 | `serverAddress` | method | 5 fichiers | #10 | couvert | `src/components/ConnectionRequired.tsx` |
 | `serverId` | method | 27 fichiers | #10 | couvert | `src/apps/legacy/controllers/favorites.js` |
 | `serverInfo` | method | 7 fichiers | #10 | non couvert | `src/components/multiSelect/multiSelect.js` |
 | `serverVersion` | method | 1 fichier | #10 | non couvert | `src/plugins/chromecastPlayer/plugin.js` |
 | `setAuthenticationInfo` | method | 1 fichier | #12 | non couvert | `src/lib/jellyfin-apiclient/connectionManager.js` |
-| `stopActiveEncodings` | method | 1 fichier | #36 | non couvert | `src/components/playback/playbackmanager.js` |
+| `stopActiveEncodings` | method | 1 fichier | #36 | couvert | `src/components/playback/playbackmanager.js` |
 | `subscribe` | method | 8 fichiers | #10 | couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
 | `updateFavoriteStatus` | method | 1 fichier | #43 | non couvert | `src/elements/emby-ratingbutton/emby-ratingbutton.js` |
 | `updateItemImageIndex` | method | 1 fichier | #10 | couvert | `src/components/imageeditor/imageeditor.js` |
-| `updateLiveTvSeriesTimer` | method | 1 fichier | #39 | non couvert | `src/components/recordingcreator/seriesrecordingeditor.js` |
-| `updateLiveTvTimer` | method | 1 fichier | #39 | non couvert | `src/components/recordingcreator/recordingeditor.js` |
+| `updateLiveTvSeriesTimer` | method | 1 fichier | #39 | couvert | `src/components/recordingcreator/seriesrecordingeditor.js` |
+| `updateLiveTvTimer` | method | 1 fichier | #39 | couvert | `src/components/recordingcreator/recordingeditor.js` |
 | `updateUserConfiguration` | method | 4 fichiers | #46 | couvert | `src/components/displaySettings/displaySettings.js` |
 
 Les 108 membres distincts comptent 102 méthodes appelées et 6 propriétés/accesseurs (`_sdk`, `enableAutomaticBitrateDetection`, `enableAutomaticNetworking`, `getMaxBandwidth`, `manualAddressOnly`, `normalizeImageOptions`).

@@ -5,22 +5,36 @@
  * le même pipeline `run()` et les appels SDK typés.
  */
 import type {
+	BaseItemDto,
 	BaseItemDtoQueryResult,
 	ChannelMappingOptionsDto,
 	GuideInfo,
 	ListingsProviderInfo,
 	NameIdPair,
+	SeriesTimerInfoDto,
+	SeriesTimerInfoDtoQueryResult,
 	SetChannelMappingDto,
+	TimerInfoDto,
+	TimerInfoDtoQueryResult,
 	TunerChannelMapping,
 	TunerHostInfo
 } from '@jellyfin/sdk/lib/generated-client/models';
 import type {
+	LiveTvApiGetChannelRequest,
+	LiveTvApiGetDefaultTimerRequest,
 	LiveTvApiGetLiveTvChannelsRequest,
-	LiveTvApiGetLiveTvProgramsRequest
+	LiveTvApiGetLiveTvProgramsRequest,
+	LiveTvApiGetProgramRequest,
+	LiveTvApiGetRecommendedProgramsRequest,
+	LiveTvApiGetRecordingFoldersRequest,
+	LiveTvApiGetRecordingsRequest,
+	LiveTvApiGetSeriesTimersRequest,
+	LiveTvApiGetTimersRequest
 } from '@jellyfin/sdk/lib/generated-client/api/live-tv-api';
 import { getLiveTvApi } from '@jellyfin/sdk/lib/utils/api/index.js';
 import type { AxiosResponse } from 'axios';
 import type { ApiContext, ApiRequestOptions } from '../types.js';
+import { encodeSegment } from '../types.js';
 
 /** Entrée de la réponse `GET /LiveTv/ListingProviders/SchedulesDirect/Countries`. */
 export interface SchedulesDirectCountry {
@@ -64,6 +78,74 @@ export interface LivestreamDomain {
 	): Promise<BaseItemDtoQueryResult>;
 	/** `GET /LiveTv/GuideInfo` — premières et dernières dates du guide. */
 	getLiveTvGuideInfo(options?: ApiRequestOptions): Promise<GuideInfo>;
+
+	/** `GET /LiveTv/Channels/{id}` — détail d'une chaîne. */
+	getLiveTvChannel(
+		channelId: string,
+		params?: Omit<LiveTvApiGetChannelRequest, 'channelId'>,
+		options?: ApiRequestOptions
+	): Promise<BaseItemDto>;
+	/** `GET /LiveTv/Programs/{id}` — détail d'un programme du guide. */
+	getLiveTvProgram(
+		programId: string,
+		params?: Omit<LiveTvApiGetProgramRequest, 'programId'>,
+		options?: ApiRequestOptions
+	): Promise<BaseItemDto>;
+	/** `GET /LiveTv/Programs/Recommended` — programmes recommandés. */
+	getLiveTvRecommendedPrograms(
+		params?: LiveTvApiGetRecommendedProgramsRequest,
+		options?: ApiRequestOptions
+	): Promise<BaseItemDtoQueryResult>;
+	/** `GET /LiveTv/Recordings` — enregistrements du serveur. */
+	getLiveTvRecordings(
+		params?: LiveTvApiGetRecordingsRequest,
+		options?: ApiRequestOptions
+	): Promise<BaseItemDtoQueryResult>;
+	/** `GET /LiveTv/Recordings/Folders` — dossiers d'enregistrement par utilisateur. */
+	getRecordingFolders(
+		params?: LiveTvApiGetRecordingFoldersRequest,
+		options?: ApiRequestOptions
+	): Promise<BaseItemDtoQueryResult>;
+	/** `GET /LiveTv/SeriesTimers` — minuteurs de série. */
+	getLiveTvSeriesTimers(
+		params?: LiveTvApiGetSeriesTimersRequest,
+		options?: ApiRequestOptions
+	): Promise<SeriesTimerInfoDtoQueryResult>;
+	/** `GET /LiveTv/SeriesTimers/{id}` — détail d'un minuteur de série. */
+	getLiveTvSeriesTimer(timerId: string, options?: ApiRequestOptions): Promise<SeriesTimerInfoDto>;
+	/** `GET /LiveTv/Timers` — minuteurs planifiés. */
+	getLiveTvTimers(
+		params?: LiveTvApiGetTimersRequest,
+		options?: ApiRequestOptions
+	): Promise<TimerInfoDtoQueryResult>;
+	/** `GET /LiveTv/Timers/{id}` — détail d'un minuteur. */
+	getLiveTvTimer(timerId: string, options?: ApiRequestOptions): Promise<TimerInfoDto>;
+	/** `GET /LiveTv/Timers/Defaults` — valeurs par défaut d'un nouveau minuteur. */
+	getNewLiveTvTimerDefaults(
+		params?: LiveTvApiGetDefaultTimerRequest,
+		options?: ApiRequestOptions
+	): Promise<SeriesTimerInfoDto>;
+	/** `POST /LiveTv/SeriesTimers` — crée un minuteur de série. */
+	createLiveTvSeriesTimer(
+		timer: SeriesTimerInfoDto,
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/** `POST /LiveTv/Timers` — crée un minuteur. */
+	createLiveTvTimer(timer: TimerInfoDto, options?: ApiRequestOptions): Promise<void>;
+	/** `DELETE /LiveTv/SeriesTimers/{id}` — annule un minuteur de série. */
+	cancelLiveTvSeriesTimer(timerId: string, options?: ApiRequestOptions): Promise<void>;
+	/** `DELETE /LiveTv/Timers/{id}` — annule un minuteur. */
+	cancelLiveTvTimer(timerId: string, options?: ApiRequestOptions): Promise<void>;
+	/** `POST /LiveTv/SeriesTimers/{id}` — met à jour un minuteur de série. */
+	updateLiveTvSeriesTimer(
+		timer: SeriesTimerInfoDto & { readonly Id: string },
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/** `POST /LiveTv/Timers/{id}` — met à jour un minuteur. */
+	updateLiveTvTimer(
+		timer: TimerInfoDto & { readonly Id: string },
+		options?: ApiRequestOptions
+	): Promise<void>;
 
 	/** `GET /LiveTv/TunerHosts/Types` — types de tuner acceptés par le serveur. */
 	getTunerHostTypes(options?: ApiRequestOptions): Promise<NameIdPair[]>;
@@ -139,6 +221,204 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 					method: 'GET',
 					path: '/LiveTv/GuideInfo',
 					send: (signal) => getLiveTvApi(api).getGuideInfo({ signal })
+				},
+				requestOptions
+			);
+		},
+
+		getLiveTvChannel(channelId, params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: `/LiveTv/Channels/${encodeSegment(channelId)}`,
+					query: params,
+					send: (signal) =>
+						getLiveTvApi(api).getChannel({ channelId, ...params }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getLiveTvProgram(programId, params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: `/LiveTv/Programs/${encodeSegment(programId)}`,
+					query: params,
+					send: (signal) =>
+						getLiveTvApi(api).getProgram({ programId, ...params }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getLiveTvRecommendedPrograms(params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/LiveTv/Programs/Recommended',
+					query: params,
+					send: (signal) => getLiveTvApi(api).getRecommendedPrograms(params, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getLiveTvRecordings(params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/LiveTv/Recordings',
+					query: params,
+					send: (signal) => getLiveTvApi(api).getRecordings(params, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getRecordingFolders(params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/LiveTv/Recordings/Folders',
+					query: params,
+					send: (signal) => getLiveTvApi(api).getRecordingFolders(params, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getLiveTvSeriesTimers(params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/LiveTv/SeriesTimers',
+					query: params,
+					send: (signal) =>
+						getLiveTvApi(api).getSeriesTimers(params, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getLiveTvSeriesTimer(timerId, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: `/LiveTv/SeriesTimers/${encodeSegment(timerId)}`,
+					send: (signal) => getLiveTvApi(api).getSeriesTimer({ timerId }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getLiveTvTimers(params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/LiveTv/Timers',
+					query: params,
+					send: (signal) => getLiveTvApi(api).getTimers(params, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getLiveTvTimer(timerId, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: `/LiveTv/Timers/${encodeSegment(timerId)}`,
+					send: (signal) => getLiveTvApi(api).getTimer({ timerId }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getNewLiveTvTimerDefaults(params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/LiveTv/Timers/Defaults',
+					query: params,
+					send: (signal) => getLiveTvApi(api).getDefaultTimer(params, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		createLiveTvSeriesTimer(timer, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/LiveTv/SeriesTimers',
+					send: (signal) =>
+						getLiveTvApi(api).createSeriesTimer({ seriesTimerInfoDto: timer }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		createLiveTvTimer(timer, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/LiveTv/Timers',
+					send: (signal) =>
+						getLiveTvApi(api).createTimer({ timerInfoDto: timer }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		cancelLiveTvSeriesTimer(timerId, requestOptions) {
+			return run(
+				{
+					method: 'DELETE',
+					path: `/LiveTv/SeriesTimers/${encodeSegment(timerId)}`,
+					send: (signal) => getLiveTvApi(api).cancelSeriesTimer({ timerId }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		cancelLiveTvTimer(timerId, requestOptions) {
+			return run(
+				{
+					method: 'DELETE',
+					path: `/LiveTv/Timers/${encodeSegment(timerId)}`,
+					send: (signal) => getLiveTvApi(api).cancelTimer({ timerId }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		updateLiveTvSeriesTimer(timer, requestOptions) {
+			const { Id, ...seriesTimerInfoDto } = timer;
+
+			return run(
+				{
+					method: 'POST',
+					path: `/LiveTv/SeriesTimers/${encodeSegment(Id)}`,
+					send: (signal) =>
+						getLiveTvApi(api).updateSeriesTimer(
+							{ timerId: Id, seriesTimerInfoDto },
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+		},
+
+		updateLiveTvTimer(timer, requestOptions) {
+			const { Id, ...timerInfoDto } = timer;
+
+			return run(
+				{
+					method: 'POST',
+					path: `/LiveTv/Timers/${encodeSegment(Id)}`,
+					send: (signal) =>
+						getLiveTvApi(api).updateTimer({ timerId: Id, timerInfoDto }, { signal })
 				},
 				requestOptions
 			);
@@ -301,4 +581,30 @@ export type {
 	TunerHostInfo
 } from '@jellyfin/sdk/lib/generated-client/models';
 export type { LiveTvOptions } from '@jellyfin/sdk/lib/generated-client/models/live-tv-options';
-export type { LiveTvApiGetLiveTvChannelsRequest, LiveTvApiGetLiveTvProgramsRequest } from '@jellyfin/sdk/lib/generated-client/api/live-tv-api';
+export type {
+	LiveTvApiCancelSeriesTimerRequest,
+	LiveTvApiCancelTimerRequest,
+	LiveTvApiCreateSeriesTimerRequest,
+	LiveTvApiCreateTimerRequest,
+	LiveTvApiGetChannelRequest,
+	LiveTvApiGetDefaultTimerRequest,
+	LiveTvApiGetLiveTvChannelsRequest,
+	LiveTvApiGetLiveTvProgramsRequest,
+	LiveTvApiGetProgramRequest,
+	LiveTvApiGetRecommendedProgramsRequest,
+	LiveTvApiGetRecordingFoldersRequest,
+	LiveTvApiGetRecordingsRequest,
+	LiveTvApiGetSeriesTimerRequest,
+	LiveTvApiGetSeriesTimersRequest,
+	LiveTvApiGetTimerRequest,
+	LiveTvApiGetTimersRequest,
+	LiveTvApiUpdateSeriesTimerRequest,
+	LiveTvApiUpdateTimerRequest
+} from '@jellyfin/sdk/lib/generated-client/api/live-tv-api';
+export type {
+	BaseItemDto,
+	SeriesTimerInfoDto,
+	SeriesTimerInfoDtoQueryResult,
+	TimerInfoDto,
+	TimerInfoDtoQueryResult
+} from '@jellyfin/sdk/lib/generated-client/models';

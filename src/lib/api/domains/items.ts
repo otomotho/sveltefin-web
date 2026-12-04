@@ -40,16 +40,20 @@ import type {
 	FilterApiGetQueryFiltersLegacyRequest,
 	FilterApiGetQueryFiltersRequest
 } from '@jellyfin/sdk/lib/generated-client/api/filter-api';
-import type { PersonApiGetPersonsRequest } from '@jellyfin/sdk/lib/generated-client/api/person-api';
+import type { GenreApiGetGenreRequest } from '@jellyfin/sdk/lib/generated-client/api/genre-api';
+import type { MusicGenreApiGetMusicGenreRequest } from '@jellyfin/sdk/lib/generated-client/api/music-genre-api';
+import type { PersonApiGetPersonRequest, PersonApiGetPersonsRequest } from '@jellyfin/sdk/lib/generated-client/api/person-api';
 import type { StudioApiGetStudiosRequest } from '@jellyfin/sdk/lib/generated-client/api/studio-api';
 import type { RemoteImageApiGetRemoteImagesRequest } from '@jellyfin/sdk/lib/generated-client/api/remote-image-api';
 import type { UserViewApiGetUserViewsRequest } from '@jellyfin/sdk/lib/generated-client/api/user-view-api';
 import {
 	getFilterApi,
+	getGenreApi,
 	getImageApi,
 	getItemLookupApi,
 	getItemUpdateApi,
 	getLibraryApi,
+	getMusicGenreApi,
 	getPersonApi,
 	getRemoteImageApi,
 	getStudioApi,
@@ -124,6 +128,8 @@ export interface ItemsDomain {
 		params?: Omit<LibraryApiGetItemRequest, 'itemId'>,
 		options?: ApiRequestOptions
 	): Promise<BaseItemDto>;
+	/** `DELETE /Items/{id}` — supprime un élément (admin, média ou playlist). */
+	deleteItem(itemId: string, options?: ApiRequestOptions): Promise<void>;
 	getViews(
 		params?: UserViewApiGetUserViewsRequest,
 		options?: ApiRequestOptions
@@ -141,6 +147,24 @@ export interface ItemsDomain {
 		params?: PersonApiGetPersonsRequest,
 		options?: ApiRequestOptions
 	): Promise<BaseItemDtoQueryResult>;
+	/** `GET /Persons/{name}` — fiche d'une personne par son nom. */
+	getPerson(
+		name: string,
+		params?: Omit<PersonApiGetPersonRequest, 'name'>,
+		options?: ApiRequestOptions
+	): Promise<BaseItemDto>;
+	/** `GET /Genres/{name}` — genre par son nom. */
+	getGenre(
+		name: string,
+		params?: Omit<GenreApiGetGenreRequest, 'genreName'>,
+		options?: ApiRequestOptions
+	): Promise<BaseItemDto>;
+	/** `GET /MusicGenres/{name}` — genre musical par son nom. */
+	getMusicGenre(
+		name: string,
+		params?: Omit<MusicGenreApiGetMusicGenreRequest, 'genreName'>,
+		options?: ApiRequestOptions
+	): Promise<BaseItemDto>;
 	/** `GET /Studios` — studios (recherche). */
 	getStudios(
 		params?: StudioApiGetStudiosRequest,
@@ -183,6 +207,12 @@ export interface ItemsDomain {
 		params?: Omit<LibraryApiGetLocalTrailersRequest, 'itemId'>,
 		options?: ApiRequestOptions
 	): Promise<BaseItemDto[]>;
+	/** `GET /Items/{id}/Intros` — générique/intro associés à un élément. */
+	getIntros(
+		itemId: string,
+		params?: { readonly userId?: string },
+		options?: ApiRequestOptions
+	): Promise<BaseItemDtoQueryResult>;
 	/** `POST|DELETE /UserFavoriteItems/{id}` — favori de l'utilisateur courant. */
 	setFavorite(
 		itemId: string,
@@ -364,6 +394,17 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 			);
 		},
 
+		deleteItem(itemId, requestOptions) {
+			return run(
+				{
+					method: 'DELETE',
+					path: `/Items/${encodeSegment(itemId)}`,
+					send: (signal) => getLibraryApi(api).deleteItem({ itemId }, { signal })
+				},
+				requestOptions
+			);
+		},
+
 		getViews(params = {}, requestOptions) {
 			return run(
 				{
@@ -395,6 +436,43 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					path: '/Persons',
 					query: params,
 					send: (signal) => getPersonApi(api).getPersons(params, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getPerson(name, params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: `/Persons/${encodeSegment(name)}`,
+					query: params,
+					send: (signal) => getPersonApi(api).getPerson({ name, ...params }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getGenre(name, params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: `/Genres/${encodeSegment(name)}`,
+					query: params,
+					send: (signal) => getGenreApi(api).getGenre({ genreName: name, ...params }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getMusicGenre(name, params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: `/MusicGenres/${encodeSegment(name)}`,
+					query: params,
+					send: (signal) =>
+						getMusicGenreApi(api).getMusicGenre({ genreName: name, ...params }, { signal })
 				},
 				requestOptions
 			);
@@ -484,6 +562,18 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					path: `/Items/${encodeSegment(itemId)}/LocalTrailers`,
 					query: params,
 					send: (signal) => getLibraryApi(api).getLocalTrailers({ itemId, ...params }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getIntros(itemId, params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: `/Items/${encodeSegment(itemId)}/Intros`,
+					query: params,
+					send: (signal) => getLibraryApi(api).getIntros({ itemId, ...params }, { signal })
 				},
 				requestOptions
 			);
@@ -808,6 +898,8 @@ export type {
 	FilterApiGetQueryFiltersLegacyRequest,
 	FilterApiGetQueryFiltersRequest
 } from '@jellyfin/sdk/lib/generated-client/api/filter-api';
-export type { PersonApiGetPersonsRequest } from '@jellyfin/sdk/lib/generated-client/api/person-api';
+export type { PersonApiGetPersonRequest, PersonApiGetPersonsRequest } from '@jellyfin/sdk/lib/generated-client/api/person-api';
+export type { GenreApiGetGenreRequest } from '@jellyfin/sdk/lib/generated-client/api/genre-api';
+export type { MusicGenreApiGetMusicGenreRequest } from '@jellyfin/sdk/lib/generated-client/api/music-genre-api';
 export type { StudioApiGetStudiosRequest } from '@jellyfin/sdk/lib/generated-client/api/studio-api';
 export type { UserViewApiGetUserViewsRequest } from '@jellyfin/sdk/lib/generated-client/api/user-view-api';

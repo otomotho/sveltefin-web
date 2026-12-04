@@ -83,11 +83,16 @@ async function playAlbum(page: import('@playwright/test').Page): Promise<void> {
 
 async function audioSnapshot(
 	page: import('@playwright/test').Page
-): Promise<{ paused: boolean; src: string; count: number }> {
+): Promise<{ paused: boolean; src: string; count: number; mediaCount: number }> {
 	return page.evaluate(() => {
 		const elements = [...document.querySelectorAll<HTMLAudioElement>('audio')];
 		const element = elements[0];
-		return { paused: element?.paused ?? true, src: element?.src ?? '', count: elements.length };
+		return {
+			paused: element?.paused ?? true,
+			src: element?.src ?? '',
+			count: elements.length,
+			mediaCount: document.querySelectorAll('audio, video').length
+		};
 	});
 }
 
@@ -101,7 +106,9 @@ test('la barre affiche pochette, album et piste, sans second média', async ({ p
 	await expect(bar.getByTestId('now-playing-cover')).toBeVisible();
 
 	// Un seul `<audio>` dans tout le document : la barre ne crée aucun média.
-	expect((await audioSnapshot(page)).count).toBe(1);
+	const snapshot = await audioSnapshot(page);
+	expect(snapshot.count).toBe(1);
+	expect(snapshot.mediaCount).toBe(1);
 });
 
 test('les contrôles pilotent la session existante (play/pause, seek, suivant, volume)', async ({
@@ -166,6 +173,7 @@ test('la barre survit aux navigations : même média, aucune coupure', async ({ 
 
 	const snapshot = await audioSnapshot(page);
 	expect(snapshot.count).toBe(1);
+	expect(snapshot.mediaCount).toBe(1);
 	expect(snapshot.paused).toBe(false);
 	expect(
 		await page.evaluate(
@@ -178,7 +186,9 @@ test('la barre survit aux navigations : même média, aucune coupure', async ({ 
 	await page.goto(`/web/#/music?tab=albums`);
 	await expect(page.getByTestId('music-page')).toBeVisible();
 	await expect(page.getByTestId('now-playing-bar')).toBeVisible();
-	expect((await audioSnapshot(page)).count).toBe(1);
+	const afterMusic = await audioSnapshot(page);
+	expect(afterMusic.count).toBe(1);
+	expect(afterMusic.mediaCount).toBe(1);
 
 	// Même identifiant de piste, index inchangé : la barre lit le même état.
 	await expect(page.getByTestId('audio-engine-state')).toHaveAttribute('data-items', AUDIO_TRACK_IDS.join(','));

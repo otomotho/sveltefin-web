@@ -62,13 +62,15 @@
 	const currentItemId = $derived(engine.queue.currentItemId);
 	const inlineItem = $derived(engine.queue.current?.item ?? null);
 	const item = $derived(
-		inlineItem ?? (fetched && fetched.Id === currentItemId ? fetched : null)
+		fetched && fetched.Id === currentItemId ? fetched : inlineItem
 	);
 
 	$effect(() => {
 		const id = currentItemId;
-		if (inlineItem || !id || id === lastFetchId || !client) return;
+		if (!id || id === lastFetchId || !client) return;
 
+		// Même relecture que la référence (`getItem` à chaque piste) : les DTO de
+		// la file peuvent être partiels (pas de `AlbumPrimaryImageTag`, par ex.).
 		lastFetchId = id;
 		let cancelled = false;
 		void client

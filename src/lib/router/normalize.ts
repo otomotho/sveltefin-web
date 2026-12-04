@@ -4,7 +4,10 @@
 // - `components/router/BangRedirect.tsx` pour `#!/…`, `/!…` et `!…` ;
 // - `components/router/FallbackRoute.tsx` pour les suffixes `.html` et les anciens
 //   chemins `wizard<étape>.html`.
-// Ce module reproduit ces règles sans dépendre de React Router.
+// Ce module reproduit ces règles sans dépendre de React Router, puis applique les
+// alias de chemins de `legacy-urls.ts` (ancien catalogue de plugins, anciens
+// `wizard<étape>` listés dans `PUBLIC_PATHS`).
+import { legacyAliasFor } from './legacy-urls.js';
 
 export interface NormalizedHash {
 	/** Hash d'origine (ou chemin nu) tel que fourni. */
@@ -66,7 +69,10 @@ function normalizePath(rawPath: string): string {
 		}
 	}
 
-	return segments.join('/');
+	// Alias de chemins de la référence (ancien catalogue de plugins, anciens
+	// `wizard<étape>` sans `.html`). Un alias pointe toujours vers une route
+	// concrète : aucun alias ne référence un autre alias (test dédié).
+	return legacyAliasFor(segments.join('/')) ?? segments.join('/');
 }
 
 export function buildHash(path: string, query: URLSearchParams = new URLSearchParams()): string {

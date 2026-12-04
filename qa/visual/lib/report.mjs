@@ -80,7 +80,7 @@ function rulesBlock(view) {
 			? failed.map((failure) => `<code>${escapeHtml(failure.message)}</code>`).join('<br>')
 			: check?.checked
 				? `${check.checked} élément(s) vérifié(s)`
-				: 'non applicable (aucun texte visible)';
+				: 'non applicable (aucune cible)';
 		return `<li class="${status}"><strong>${escapeHtml(rule.label)}</strong> — attendu : ${escapeHtml(rule.expected)} — ${detail}</li>`;
 	}).join('');
 	return `
@@ -193,7 +193,7 @@ export function writeReport({ runId, payload, environment, reason, selftest = []
 		<p><strong>Seuils</strong> : delta canal ≤ ${DIFF.channelThreshold}/255, pixels modifiés ≤ ${percent(DIFF.maxDiffRatio)} (plancher ${DIFF.maxDiffPixels})</p>
 		${reason ? `<p><strong>Justification de baseline</strong> : ${escapeHtml(reason)}</p>` : ''}
 		${selftest.length ? `<p><strong>Preuve négative</strong> : mutation temporaire <code>${escapeHtml(selftest.join(', '))}</code> (appliquée après la capture, diff à 0)</p>` : ''}
-		<p>${views.length} vue(s) · ${failed.length} échec(s) · 5 règles mécaniques par vue</p>
+		<p>${views.length} vue(s) · ${failed.length} échec(s) · ${RULES.length} règles mécaniques par vue</p>
 	</div>
 	<h2>Verdicts</h2>
 	<table>

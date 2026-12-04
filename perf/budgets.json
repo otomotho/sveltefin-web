@@ -76,12 +76,12 @@
 		"desktop": {
 			"home": 0.9,
 			"details": 0.9,
-			"video": 0.8
+			"video": 0.85
 		},
 		"mobile": {
-			"home": 0.55,
-			"details": 0.5,
-			"video": 0.5
+			"home": 0.75,
+			"details": 0.75,
+			"video": 0.75
 		}
 	}
 }

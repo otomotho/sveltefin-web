@@ -92,38 +92,47 @@ Serveur : `qa/perf/server.mjs`, qui sert `build/` et une API Jellyfin simulée
 L'entrée `/__perf/seed?to=…` sème la session puis redirige vers `/web/#/…` :
 Lighthouse lance son propre Chrome et ne peut pas exécuter d'`addInitScript`.
 
-Seuils = mesure la plus basse observée dans l'image CI, moins une marge. Ils ne
-visent pas la cible théorique : sur ce runner, le profil mobile par défaut
-(Slow 4G + CPU ×4) est dominé par l'évaluation du socle applicatif.
+Le **gate porte sur les mesures du runner GitHub**, seul environnement où la
+porte s'exécute. Seuils = mesure du runner moins une marge de 3 à 5 points
+(desktop) ou de 2 à 5 points (mobile), assez de marge pour la variance du
+runner sans laisser passer une régression.
 
-| Profil | Écran | Poste | Image sur hôte QA | Runner GitHub | Seuil |
-|---|---|---|---|---|---|
-| desktop | accueil | 98 | 98 | 98 | 0,90 |
-| desktop | détail | 98 | 97 | 98 | 0,90 |
-| desktop | lecture | 88–99 | 87–88 | 88 | 0,80 |
-| mobile | accueil | 80 | 64–66 | 80 | 0,55 |
-| mobile | détail | 79 | 59–61 | 77 | 0,50 |
-| mobile | lecture | 74 | 61–67 | 80 | 0,50 |
+| Profil | Écran | Runner GitHub (2 runs) | Seuil (gate) | Image sur hôte QA (contexte, hors gate) |
+|---|---|---|---|---|
+| desktop | accueil | 98 / 98 | 0,90 | 98 |
+| desktop | détail | 98 / 98 | 0,90 | 97 |
+| desktop | lecture | 88 / 88 | 0,85 | 87–88 |
+| mobile | accueil | 80 / 80 | **0,75** | 64–66 |
+| mobile | détail | 77 / 77 | **0,75** | 59–61 |
+| mobile | lecture | 80 / 80 | **0,75** | 61–67 |
 
-Le runner GitHub tient 77–80 en mobile, mais la même image sur un hôte plus
-lent (le Xeon de la stack QA) tombe à 59–67 : c'est cette borne basse qui fixe
-les seuils mobiles, pour que la porte ne flake pas selon la machine allouée.
-Les 0,55/0,50 sont donc un plancher anti-effondrement, pas la cible « ≥ 0,8 »
-de l'issue — cette cible est atteinte sur le runner mais pas garantie sur
-n'importe quel hôte.
+La colonne « hôte QA » est une **mesure de contexte, hors gate** : la même
+image Playwright y tourne sur un Xeon partagé et tombe 15 à 20 points plus bas
+en mobile. Elle sert à savoir ce que vaut la page sur une machine lente, pas à
+fixer la porte — un seuil calé dessus laisserait passer une chute de 80 à 55
+sur le runner sans alerter. Le plancher anti-effondrement réel est donc le
+seuil du runner, et les mesures QA sont committées pour comparaison.
 
 Deux écarts assumés :
 
-- **la lecture desktop** perd 11 points à cause d'un CLS de **0,211** : le
-  lecteur vidéo remplace son cadre de chargement par un cadre 16:9 après le
-  montage. Le seuil à 0,80 laisse la porte ouverte sans casser au moindre
-  mouvement ; corriger ce décalage est un chantier d'écran (baseline visuelle),
-  pas de budget ;
-- **le mobile** dépend fortement de la machine : 77–80 sur le runner GitHub,
-  59–67 sur l'hôte QA, pour 321 Ko gzip de JS évalués sous ×4 de CPU. Le seuil
-  de 0,50 est un plancher qui survit aux deux ; une réduction du socle initial
-  ferait monter les six scores d'un coup : c'est la vraie piste, hors périmètre
-  de cette issue.
+- **la lecture desktop** perd 11 points à cause d'un CLS de **0,211** : voir
+  « défaut connu » ci-dessous. Le seuil à 0,85 tient compte de cette perte
+  structurelle ;
+- **le mobile** reste à 77–80 sur le runner pour 321 Ko gzip de JS évalués sous
+  ×4 de CPU. Une réduction du socle initial ferait monter les six scores d'un
+  coup : c'est la vraie piste, hors périmètre de cette issue.
+
+### Défaut connu à corriger (après M7)
+
+**CLS de la page lecture : 0,211 en desktop** (contre 0,008 sur l'accueil et
+0,003 sur le détail). Le lecteur vidéo remplace son cadre de chargement par un
+cadre 16:9 après le montage : la page saute de ~200 px. C'est un vrai décalage
+de mise en page, pas un détail cosmétique, et `docs/DESIGN.md` §6 exige
+« aucun layout shift à l'arrivée des données ». Il coûte 11 points de
+Performance à cette seule page et sera corrigé par une issue d'écran dédiée
+(réserver le ratio du lecteur dans l'état de chargement, puis régénérer la
+baseline visuelle). Il n'est **pas** corrigé ici pour ne pas mêler un
+changement de rendu à cette PR de budgets.
 
 ## 5. Comparaison mesurée avec `jellyfin-web@6d967b1`
 
@@ -175,7 +184,8 @@ TBT tombe à 0 et le CLS aussi.
 | Mémoire grille 500 | oui, plafond 48 Mio |
 | Mutations de filtre | oui, plafond 64 et lot < 100 |
 | Frames 4K < 40 ms | oui, plancher 80 % |
-| Lighthouse performance (6 combinaisons) | oui, seuils du §4 |
+| Lighthouse performance (6 combinaisons) | oui : desktop 0,90/0,90/0,85, mobile 0,75/0,75/0,75 sur le runner |
+| Mesures Lighthouse sur l'hôte QA | **non** (contexte) : machine partagée, 15 à 20 points plus basse en mobile ; sert de comparaison, jamais de seuil |
 | Comparaison avec la référence | **non** : elle exige la stack Docker QA (référence construite, serveur provisionné) et un navigateur sur le poste ; chiffres committés ici et reproductibles par `bun run perf:compare` |
 
 ## 7. Limites
@@ -194,3 +204,8 @@ TBT tombe à 0 et le CLS aussi.
   mesurés pareil ; ne pas confondre ces chiffres avec ceux du §4.
 - **Premier écran** dépend de la machine : le seuil de 2 s attrape une
   régression catastrophique (doublement du travail), pas +10 %.
+- **L'hôte QA est partagé** : ses scores Lighthouse (59–67 en mobile) varient
+  avec la charge des autres conteneurs et ne sont pas comparables d'un jour à
+  l'autre. Ils figurent au §4 comme contexte, pas comme budget.
+- **CLS de la page lecture (0,211 desktop)** : défaut réel, connu et à corriger
+  après M7 (voir §4) ; ce n'est pas un choix de budget.

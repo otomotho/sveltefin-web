@@ -2,6 +2,7 @@
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 
 	import { errorMessageKey } from './error-message.js';
+	import { stateHeadingSize } from './heading-size.js';
 
 	type HeadingLevel = 1 | 2 | 3;
 
@@ -23,12 +24,18 @@
 
 	const i18n = getI18nStore();
 	const heading = $derived(`h${headingLevel}` as const);
+	const headingSize = $derived(stateHeadingSize(headingLevel));
 	const headingText = $derived(title ?? i18n.t('App.ErrorTitle'));
 	const messageText = $derived(message ?? i18n.t(errorMessageKey(error)));
 </script>
 
 <section class="error" role="alert">
-	<svelte:element this={heading} class="title" class:page-title={headingLevel === 1}>
+	<svelte:element
+		this={heading}
+		class="title"
+		class:page-title={headingLevel === 1}
+		data-size={headingSize}
+	>
 		{headingText}
 	</svelte:element>
 	<p class="message">{messageText}</p>
@@ -55,6 +62,11 @@
 		line-height: var(--line-height-tight);
 		letter-spacing: -0.02em;
 		text-wrap: balance;
+	}
+
+	/* Titre imbriqué dans une section : suit la même échelle que `Empty`. */
+	.title[data-size='16'] {
+		font-size: var(--font-size-16);
 	}
 
 	.page-title {

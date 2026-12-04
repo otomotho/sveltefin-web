@@ -206,8 +206,14 @@ export const SCREEN_REGISTRY = {
 		load: () => import('#lib/dashboard/libraries/NfoPage.svelte'),
 		props: ({ resolution }) => ({ resolution })
 	},
-	'dashboard-livetv': dashboardPage,
-	'dashboard-livetv-recordings': dashboardPage,
+	'dashboard-livetv': {
+		load: () => import('#lib/dashboard/livetv/LiveTvPage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	},
+	'dashboard-livetv-recordings': {
+		load: () => import('#lib/dashboard/livetv/RecordingsPage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	},
 	'dashboard-logs': {
 		load: () => import('#lib/logs/LogsPage.svelte'),
 		props: ({ resolution }) => ({ resolution })
@@ -259,8 +265,14 @@ export const SCREEN_REGISTRY = {
 		load: () => import('#lib/dashboard/users/UserEditPage.svelte'),
 		props: ({ resolution }) => ({ resolution })
 	},
-	'dashboard-livetv-guide': dashboardPage,
-	'dashboard-livetv-tuner': dashboardPage,
+	'dashboard-livetv-guide': {
+		load: () => import('#lib/dashboard/livetv/GuidePage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	},
+	'dashboard-livetv-tuner': {
+		load: () => import('#lib/dashboard/livetv/TunerPage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	},
 	// Route auxiliaire servie par le serveur : notre écran ne fait que l'encadrer
 	// dans une iframe (jamais de réimplémentation, #60).
 	configurationpage: pluginConfigurationPage,

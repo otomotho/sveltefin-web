@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { stateHeadingFontSize } from './heading-size.js';
+
 	type HeadingLevel = 1 | 2 | 3;
 
 	let {
@@ -18,10 +20,11 @@
 	} = $props();
 
 	const heading = $derived(`h${headingLevel}` as const);
+	const titleSize = $derived(stateHeadingFontSize(headingLevel));
 </script>
 
 <section class="empty" aria-label={title}>
-	<svelte:element this={heading} class="title">{title}</svelte:element>
+	<svelte:element this={heading} class="title" style:font-size={titleSize}>{title}</svelte:element>
 
 	{#if description}
 		<p class="description">{description}</p>
@@ -46,7 +49,6 @@
 
 	.title {
 		margin: 0;
-		font-size: var(--font-size-24);
 		line-height: var(--line-height-tight);
 		letter-spacing: -0.01em;
 		text-wrap: balance;

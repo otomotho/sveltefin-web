@@ -22,6 +22,9 @@ qa/ids.json
 # Harnais dual-run (rapports, captures, logs) — jamais commités
 qa/parity/artifacts/
 
+# Gate contrat API (ids.json, logs et résultats locaux) — jamais commités
+qa/api-contract/artifacts/
+
 # Porte visuelle — rapports et captures de travail, jamais commités.
 # Seules les baselines (qa/visual/baselines/) sont versionnées.
 qa/visual/artifacts/

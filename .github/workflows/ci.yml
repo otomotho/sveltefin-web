@@ -158,6 +158,10 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-parity-
       - run: node scripts/parity-inventory.mjs --check
+      # Gate contrat API (#76) : échoue si une des 108 entrées de
+      # parity/api.json n'a pas de scénario, si une justification manque, ou
+      # si parity/api-report.md n'a pas été régénéré. Aucun réseau, aucun Docker.
+      - run: node scripts/api-report.mjs --check
 
   perf:
     name: perf (budgets + Lighthouse)

@@ -1,0 +1,650 @@
+[
+  {
+    "member": "_sdk",
+    "status": "local",
+    "title": "poignée SDK interne, jamais exposée",
+    "reason": "le SDK reste interne à client.ts ; les écrans passent par les domaines typés (règle ESLint)"
+  },
+  {
+    "member": "accessToken",
+    "status": "exercised",
+    "title": "jeton courant après authentification",
+    "endpoint": "GET /Users/Me"
+  },
+  {
+    "member": "ajax",
+    "status": "local",
+    "title": "pipeline HTTP unique (run)",
+    "reason": "remplacé par run() typé ; aucune échappatoire HTTP brute dans la façade"
+  },
+  {
+    "member": "appName",
+    "status": "exercised",
+    "title": "en-tête X-Emby-Client",
+    "endpoint": "GET /System/Info/Public"
+  },
+  {
+    "member": "appVersion",
+    "status": "exercised",
+    "title": "en-tête X-Emby-Version",
+    "endpoint": "GET /System/Info/Public"
+  },
+  {
+    "member": "cancelLiveTvSeriesTimer",
+    "status": "not-exercisable",
+    "title": "annulation d’un minuteur de série",
+    "reason": "serveur sans tuner : 0 chaîne, 0 minuteur de série (mesuré par sonde)"
+  },
+  {
+    "member": "cancelLiveTvTimer",
+    "status": "not-exercisable",
+    "title": "annulation d’un minuteur",
+    "reason": "serveur sans tuner : 0 chaîne, 0 minuteur (mesuré par sonde)"
+  },
+  {
+    "member": "createLiveTvSeriesTimer",
+    "status": "not-exercisable",
+    "title": "création d’un minuteur de série",
+    "reason": "serveur sans tuner : aucun programme à planifier (mesuré par sonde)"
+  },
+  {
+    "member": "createLiveTvTimer",
+    "status": "not-exercisable",
+    "title": "création d’un minuteur",
+    "reason": "serveur sans tuner : aucun programme à planifier (mesuré par sonde)"
+  },
+  {
+    "member": "createSyncPlayGroup",
+    "status": "exercised",
+    "title": "création d’un groupe SyncPlay",
+    "endpoint": "POST /SyncPlay/New"
+  },
+  {
+    "member": "deleteItem",
+    "status": "exercised",
+    "title": "suppression d’un élément",
+    "endpoint": "DELETE /Items/{id}"
+  },
+  {
+    "member": "deleteItemImage",
+    "status": "exercised",
+    "title": "suppression d’une image d’élément",
+    "endpoint": "DELETE /Items/{id}/Images/{type}[/{index}]"
+  },
+  {
+    "member": "deviceId",
+    "status": "exercised",
+    "title": "en-tête X-Emby-DeviceId",
+    "endpoint": "GET /System/Info/Public"
+  },
+  {
+    "member": "deviceName",
+    "status": "exercised",
+    "title": "en-tête X-Emby-Device",
+    "endpoint": "GET /System/Info/Public"
+  },
+  {
+    "member": "downloadRemoteImage",
+    "status": "exercised",
+    "title": "téléchargement d’une image distante",
+    "endpoint": "POST /Items/{id}/RemoteImages/Download"
+  },
+  {
+    "member": "enableAutomaticBitrateDetection",
+    "status": "local",
+    "title": "préférence de débit automatique",
+    "reason": "réglage local (src/lib/playback/quality.ts), pas un appel HTTP"
+  },
+  {
+    "member": "enableAutomaticNetworking",
+    "status": "local",
+    "title": "détection réseau automatique",
+    "reason": "la couche connexion ne sonde pas le réseau ; choix manuel (divergence assumée)"
+  },
+  {
+    "member": "getAvailableRemoteImages",
+    "status": "exercised",
+    "title": "images distantes disponibles",
+    "endpoint": "GET /Items/{id}/RemoteImages"
+  },
+  {
+    "member": "getCountries",
+    "status": "exercised",
+    "title": "pays de localisation",
+    "endpoint": "GET /Localization/Countries"
+  },
+  {
+    "member": "getCultures",
+    "status": "exercised",
+    "title": "cultures de localisation",
+    "endpoint": "GET /Localization/Cultures"
+  },
+  {
+    "member": "getCurrentUser",
+    "status": "exercised",
+    "title": "utilisateur courant",
+    "endpoint": "GET /Users/Me"
+  },
+  {
+    "member": "getCurrentUserId",
+    "status": "exercised",
+    "title": "identifiant de l’utilisateur courant",
+    "endpoint": "GET /Users/Me"
+  },
+  {
+    "member": "getDirectoryContents",
+    "status": "exercised",
+    "title": "contenu d’un dossier (équivalent /Items borné)",
+    "endpoint": "GET /Items?parentId=&recursive=false"
+  },
+  {
+    "member": "getEndpointInfo",
+    "status": "exercised",
+    "title": "informations du point de terminaison",
+    "endpoint": "GET /System/Endpoint"
+  },
+  {
+    "member": "getEpisodes",
+    "status": "exercised",
+    "title": "épisodes d’une série",
+    "endpoint": "GET /Shows/{id}/Episodes"
+  },
+  {
+    "member": "getFilters",
+    "status": "exercised",
+    "title": "filtres legacy",
+    "endpoint": "GET /Items/Filters"
+  },
+  {
+    "member": "getGenre",
+    "status": "exercised",
+    "title": "genre par nom",
+    "endpoint": "GET /Genres/{name}"
+  },
+  {
+    "member": "getGenres",
+    "status": "exercised",
+    "title": "genres",
+    "endpoint": "GET /Genres"
+  },
+  {
+    "member": "getInstantMixFromItem",
+    "status": "exercised",
+    "title": "mix instantané d’un élément",
+    "endpoint": "GET /Items/{id}/InstantMix"
+  },
+  {
+    "member": "getIntros",
+    "status": "exercised",
+    "title": "intros d’un élément",
+    "endpoint": "GET /Items/{id}/Intros"
+  },
+  {
+    "member": "getItem",
+    "status": "exercised",
+    "title": "détail d’un élément",
+    "endpoint": "GET /Items/{id}"
+  },
+  {
+    "member": "getItemImageInfos",
+    "status": "exercised",
+    "title": "images d’un élément",
+    "endpoint": "GET /Items/{id}/Images"
+  },
+  {
+    "member": "getItems",
+    "status": "exercised",
+    "title": "liste paginée d’éléments",
+    "endpoint": "GET /Items"
+  },
+  {
+    "member": "getJSON",
+    "status": "local",
+    "title": "GET JSON brut",
+    "reason": "remplacé par les méthodes typées ; run() est le seul point HTTP"
+  },
+  {
+    "member": "getLiveTvChannel",
+    "status": "not-exercisable",
+    "title": "détail d’une chaîne",
+    "reason": "serveur sans tuner : 0 chaîne (mesuré par sonde)"
+  },
+  {
+    "member": "getLiveTvChannels",
+    "status": "exercised",
+    "title": "liste des chaînes (vide sans tuner)",
+    "endpoint": "GET /LiveTv/Channels"
+  },
+  {
+    "member": "getLiveTvGuideInfo",
+    "status": "exercised",
+    "title": "bornes du guide",
+    "endpoint": "GET /LiveTv/GuideInfo"
+  },
+  {
+    "member": "getLiveTvProgram",
+    "status": "not-exercisable",
+    "title": "détail d’un programme",
+    "reason": "serveur sans tuner : 0 programme (mesuré par sonde)"
+  },
+  {
+    "member": "getLiveTvPrograms",
+    "status": "exercised",
+    "title": "programmes du guide (vide sans tuner)",
+    "endpoint": "GET /LiveTv/Programs"
+  },
+  {
+    "member": "getLiveTvRecommendedPrograms",
+    "status": "exercised",
+    "title": "programmes recommandés (vide sans tuner)",
+    "endpoint": "GET /LiveTv/Programs/Recommended"
+  },
+  {
+    "member": "getLiveTvRecordings",
+    "status": "exercised",
+    "title": "enregistrements (vide sans tuner)",
+    "endpoint": "GET /LiveTv/Recordings"
+  },
+  {
+    "member": "getLiveTvSeriesTimer",
+    "status": "not-exercisable",
+    "title": "détail d’un minuteur de série",
+    "reason": "serveur sans tuner : aucun minuteur de série (mesuré par sonde)"
+  },
+  {
+    "member": "getLiveTvTimer",
+    "status": "not-exercisable",
+    "title": "détail d’un minuteur",
+    "reason": "serveur sans tuner : aucun minuteur (mesuré par sonde)"
+  },
+  {
+    "member": "getLiveTvTimers",
+    "status": "exercised",
+    "title": "minuteurs (vide sans tuner)",
+    "endpoint": "GET /LiveTv/Timers"
+  },
+  {
+    "member": "getLocalTrailers",
+    "status": "exercised",
+    "title": "bandes-annonces locales",
+    "endpoint": "GET /Items/{id}/LocalTrailers"
+  },
+  {
+    "member": "getMaxBandwidth",
+    "status": "local",
+    "title": "débit maximal estimé",
+    "reason": "calcul local depuis la Network Information API (src/lib/playback/bitrate.ts)"
+  },
+  {
+    "member": "getMusicGenre",
+    "status": "not-exercisable",
+    "title": "genre musical par nom",
+    "reason": "médiathèque de fixtures sans genre musical (mesuré par sonde)"
+  },
+  {
+    "member": "getNamedConfiguration",
+    "status": "exercised",
+    "title": "configuration nommée",
+    "endpoint": "GET /System/Configuration/{key}"
+  },
+  {
+    "member": "getNewLiveTvTimerDefaults",
+    "status": "exercised",
+    "title": "valeurs par défaut d’un minuteur",
+    "endpoint": "GET /LiveTv/Timers/Defaults"
+  },
+  {
+    "member": "getNextUpEpisodes",
+    "status": "exercised",
+    "title": "prochain épisode",
+    "endpoint": "GET /Shows/NextUp"
+  },
+  {
+    "member": "getPeople",
+    "status": "exercised",
+    "title": "personnes (vide possible)",
+    "endpoint": "GET /Persons"
+  },
+  {
+    "member": "getPerson",
+    "status": "exercised",
+    "title": "personne par nom",
+    "endpoint": "GET /Persons/{name}"
+  },
+  {
+    "member": "getPublicSystemInfo",
+    "status": "exercised",
+    "title": "informations publiques du serveur",
+    "endpoint": "GET /System/Info/Public"
+  },
+  {
+    "member": "getRecordingFolders",
+    "status": "exercised",
+    "title": "dossiers d’enregistrement",
+    "endpoint": "GET /LiveTv/Recordings/Folders"
+  },
+  {
+    "member": "getRemoteImageProviders",
+    "status": "exercised",
+    "title": "fournisseurs d’images distantes",
+    "endpoint": "GET /Items/{id}/RemoteImages/Providers"
+  },
+  {
+    "member": "getSavedEndpointInfo",
+    "status": "local",
+    "title": "endpoint mémorisé",
+    "reason": "notre couche conserve l’URL de base, pas un EndPointInfo cacheté (divergence assumée)"
+  },
+  {
+    "member": "getScaledImageUrl",
+    "status": "local",
+    "title": "URL d’image dimensionnée",
+    "reason": "helper local src/lib/ui/media-card/image.ts (vérifié par un GET réel)"
+  },
+  {
+    "member": "getSeasons",
+    "status": "exercised",
+    "title": "saisons d’une série",
+    "endpoint": "GET /Shows/{id}/Seasons"
+  },
+  {
+    "member": "getServerTime",
+    "status": "exercised",
+    "title": "heure du serveur",
+    "endpoint": "GET /GetUtcTime"
+  },
+  {
+    "member": "getSessions",
+    "status": "exercised",
+    "title": "sessions actives",
+    "endpoint": "GET /Sessions"
+  },
+  {
+    "member": "getSimilarItems",
+    "status": "exercised",
+    "title": "éléments similaires",
+    "endpoint": "GET /Items/{id}/Similar"
+  },
+  {
+    "member": "getStudios",
+    "status": "exercised",
+    "title": "studios",
+    "endpoint": "GET /Studios"
+  },
+  {
+    "member": "getSyncPlayGroups",
+    "status": "exercised",
+    "title": "groupes SyncPlay",
+    "endpoint": "GET /SyncPlay/List"
+  },
+  {
+    "member": "getSystemInfo",
+    "status": "exercised",
+    "title": "informations système",
+    "endpoint": "GET /System/Info"
+  },
+  {
+    "member": "getUrl",
+    "status": "local",
+    "title": "construction d’URL",
+    "reason": "remplacé par baseUrl + helpers typés"
+  },
+  {
+    "member": "getUser",
+    "status": "exercised",
+    "title": "utilisateur par identifiant",
+    "endpoint": "GET /Users/{id}"
+  },
+  {
+    "member": "getUserImageUrl",
+    "status": "local",
+    "title": "URL d’avatar utilisateur",
+    "reason": "helper local src/lib/api/domains/users.ts (vérifié par un GET réel)"
+  },
+  {
+    "member": "handleMessageReceived",
+    "status": "local",
+    "title": "réception des messages WebSocket",
+    "reason": "traité par subscribeSyncPlay (SDK) ; pas de handler public séparé"
+  },
+  {
+    "member": "joinSyncPlayGroup",
+    "status": "exercised",
+    "title": "adhésion à un groupe SyncPlay",
+    "endpoint": "POST /SyncPlay/Join"
+  },
+  {
+    "member": "leaveSyncPlayGroup",
+    "status": "exercised",
+    "title": "sortie du groupe SyncPlay",
+    "endpoint": "POST /SyncPlay/Leave"
+  },
+  {
+    "member": "logout",
+    "status": "exercised",
+    "title": "déconnexion de la session",
+    "endpoint": "POST /Sessions/Logout"
+  },
+  {
+    "member": "manualAddressOnly",
+    "status": "local",
+    "title": "serveur de config.json en mode manuel",
+    "reason": "réglage local de la couche connexion (src/lib/connection/web-config.ts)"
+  },
+  {
+    "member": "markPlayed",
+    "status": "exercised",
+    "title": "marquage vu",
+    "endpoint": "POST /UserPlayedItems/{id}"
+  },
+  {
+    "member": "markUnplayed",
+    "status": "exercised",
+    "title": "marquage non vu",
+    "endpoint": "DELETE /UserPlayedItems/{id}"
+  },
+  {
+    "member": "normalizeImageOptions",
+    "status": "local",
+    "title": "normalisation des options d’image",
+    "reason": "helper local imageUrlFor (fillWidth/fillHeight/quality/tag/api_key)"
+  },
+  {
+    "member": "onAuthenticated",
+    "status": "local",
+    "title": "callback post-authentification",
+    "reason": "remplacé par le résultat d’authenticate() consommé par les stores"
+  },
+  {
+    "member": "refreshItem",
+    "status": "exercised",
+    "title": "rafraîchissement ciblé",
+    "endpoint": "POST /Items/{id}/Refresh"
+  },
+  {
+    "member": "reportCapabilities",
+    "status": "exercised",
+    "title": "déclaration des capacités du client",
+    "endpoint": "POST /Sessions/Capabilities/Full"
+  },
+  {
+    "member": "requestSyncPlayBuffering",
+    "status": "exercised",
+    "title": "état de mise en tampon du groupe",
+    "endpoint": "POST /SyncPlay/Buffering"
+  },
+  {
+    "member": "requestSyncPlayMovePlaylistItem",
+    "status": "exercised",
+    "title": "déplacement d’un item de la playlist",
+    "endpoint": "POST /SyncPlay/MovePlaylistItem"
+  },
+  {
+    "member": "requestSyncPlayNextItem",
+    "status": "exercised",
+    "title": "item suivant du groupe",
+    "endpoint": "POST /SyncPlay/NextItem"
+  },
+  {
+    "member": "requestSyncPlayPause",
+    "status": "exercised",
+    "title": "pause du groupe",
+    "endpoint": "POST /SyncPlay/Pause"
+  },
+  {
+    "member": "requestSyncPlayPreviousItem",
+    "status": "exercised",
+    "title": "item précédent du groupe",
+    "endpoint": "POST /SyncPlay/PreviousItem"
+  },
+  {
+    "member": "requestSyncPlayQueue",
+    "status": "exercised",
+    "title": "ajout à la file du groupe",
+    "endpoint": "POST /SyncPlay/Queue"
+  },
+  {
+    "member": "requestSyncPlayReady",
+    "status": "exercised",
+    "title": "lecteur prêt",
+    "endpoint": "POST /SyncPlay/Ready"
+  },
+  {
+    "member": "requestSyncPlayRemoveFromPlaylist",
+    "status": "exercised",
+    "title": "retrait de la playlist du groupe",
+    "endpoint": "POST /SyncPlay/RemoveFromPlaylist"
+  },
+  {
+    "member": "requestSyncPlaySeek",
+    "status": "exercised",
+    "title": "seek du groupe",
+    "endpoint": "POST /SyncPlay/Seek"
+  },
+  {
+    "member": "requestSyncPlaySetIgnoreWait",
+    "status": "exercised",
+    "title": "ignorer l’attente du groupe",
+    "endpoint": "POST /SyncPlay/SetIgnoreWait"
+  },
+  {
+    "member": "requestSyncPlaySetNewQueue",
+    "status": "exercised",
+    "title": "remplacement de la file",
+    "endpoint": "POST /SyncPlay/SetNewQueue"
+  },
+  {
+    "member": "requestSyncPlaySetPlaylistItem",
+    "status": "exercised",
+    "title": "sélection d’un item",
+    "endpoint": "POST /SyncPlay/SetPlaylistItem"
+  },
+  {
+    "member": "requestSyncPlaySetRepeatMode",
+    "status": "exercised",
+    "title": "mode de répétition",
+    "endpoint": "POST /SyncPlay/SetRepeatMode"
+  },
+  {
+    "member": "requestSyncPlaySetShuffleMode",
+    "status": "exercised",
+    "title": "lecture aléatoire",
+    "endpoint": "POST /SyncPlay/SetShuffleMode"
+  },
+  {
+    "member": "requestSyncPlayUnpause",
+    "status": "exercised",
+    "title": "reprise du groupe",
+    "endpoint": "POST /SyncPlay/Unpause"
+  },
+  {
+    "member": "sendCommand",
+    "status": "exercised",
+    "title": "commande générale vers une session",
+    "endpoint": "POST /Sessions/{id}/Command"
+  },
+  {
+    "member": "sendPlayCommand",
+    "status": "exercised",
+    "title": "commande de lecture vers une session",
+    "endpoint": "POST /Sessions/{id}/Playing"
+  },
+  {
+    "member": "sendPlayStateCommand",
+    "status": "exercised",
+    "title": "commande d’état de lecture",
+    "endpoint": "POST /Sessions/{id}/Playing/{command}"
+  },
+  {
+    "member": "serverAddress",
+    "status": "local",
+    "title": "adresse du serveur",
+    "reason": "exposée par client.baseUrl (pas d’accesseur séparé)"
+  },
+  {
+    "member": "serverId",
+    "status": "exercised",
+    "title": "identifiant du serveur",
+    "endpoint": "GET /System/Info/Public"
+  },
+  {
+    "member": "serverInfo",
+    "status": "exercised",
+    "title": "informations serveur",
+    "endpoint": "GET /System/Info"
+  },
+  {
+    "member": "serverVersion",
+    "status": "exercised",
+    "title": "version du serveur",
+    "endpoint": "GET /System/Info/Public"
+  },
+  {
+    "member": "setAuthenticationInfo",
+    "status": "local",
+    "title": "injection du jeton",
+    "reason": "client.setAccessToken(), vérifié par un appel authentifié réel"
+  },
+  {
+    "member": "stopActiveEncodings",
+    "status": "not-exercisable",
+    "title": "arrêt d’un encodage actif",
+    "reason": "aucun encodage actif sur le serveur jetable : DELETE renvoie 400 (mesuré par sonde)"
+  },
+  {
+    "member": "subscribe",
+    "status": "local",
+    "title": "abonnement WebSocket",
+    "reason": "subscribeSyncPlay ouvre le WebSocket /socket réel et se désabonne"
+  },
+  {
+    "member": "updateFavoriteStatus",
+    "status": "exercised",
+    "title": "favori",
+    "endpoint": "POST|DELETE /UserFavoriteItems/{id}"
+  },
+  {
+    "member": "updateItemImageIndex",
+    "status": "exercised",
+    "title": "réordonnancement des images",
+    "endpoint": "POST /Items/{id}/Images/{type}/{index}/Index"
+  },
+  {
+    "member": "updateLiveTvSeriesTimer",
+    "status": "not-exercisable",
+    "title": "mise à jour d’un minuteur de série",
+    "reason": "serveur sans tuner : aucun minuteur de série (mesuré par sonde)"
+  },
+  {
+    "member": "updateLiveTvTimer",
+    "status": "not-exercisable",
+    "title": "mise à jour d’un minuteur",
+    "reason": "serveur sans tuner : aucun minuteur (mesuré par sonde)"
+  },
+  {
+    "member": "updateUserConfiguration",
+    "status": "exercised",
+    "title": "configuration utilisateur",
+    "endpoint": "POST /Users/Configuration"
+  }
+]

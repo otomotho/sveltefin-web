@@ -185,8 +185,9 @@ export function createPlaybackDomain({ api, run }: ApiContext): PlaybackDomain {
 					path: '/Videos/ActiveEncodings',
 					query: { playSessionId },
 					send: (signal) =>
-						api.axiosInstance.delete('/Videos/ActiveEncodings', {
+						api.axiosInstance.delete(`${api.basePath}/Videos/ActiveEncodings`, {
 							params: { playSessionId },
+							headers: { Authorization: api.authorizationHeader },
 							signal
 						}) as unknown as Promise<AxiosResponse<void>>
 				},

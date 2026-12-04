@@ -285,6 +285,31 @@ export const SCREEN_REGISTRY = {
 	metadata: {
 		load: () => import('#lib/metadata/MetadataEditPage.svelte'),
 		props: ({ resolution }) => ({ resolution })
+	},
+	// Préférences utilisateur (#46) : menu + cinq pages de la référence.
+	mypreferencesmenu: {
+		load: () => import('#lib/preferences/PreferencesMenuPage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	},
+	mypreferencesdisplay: {
+		load: () => import('#lib/preferences/DisplayPreferencesPage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	},
+	mypreferenceshome: {
+		load: () => import('#lib/preferences/HomePreferencesPage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	},
+	mypreferencesplayback: {
+		load: () => import('#lib/preferences/PlaybackPreferencesPage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	},
+	mypreferencessubtitles: {
+		load: () => import('#lib/preferences/SubtitlePreferencesPage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	},
+	mypreferencescontrols: {
+		load: () => import('#lib/preferences/ControlsPreferencesPage.svelte'),
+		props: ({ resolution }) => ({ resolution })
 	}
 } as const satisfies Partial<Record<RouteId, ScreenEntry>>;
 
@@ -296,13 +321,7 @@ export const SCREEN_REGISTRY = {
 export const SCREEN_PLACEHOLDERS = [
 	'forgotpassword',
 	'forgotpasswordpin',
-	'mypreferencesdisplay',
-	'mypreferencesmenu',
 	'lyrics',
-	'mypreferencescontrols',
-	'mypreferenceshome',
-	'mypreferencesplayback',
-	'mypreferencessubtitles',
 	'queue'
 ] as const satisfies readonly ScreenRouteId[];
 

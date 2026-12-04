@@ -7,6 +7,7 @@
 import type {
 	BackupManifestDto,
 	BackupOptionsDto,
+	EndPointInfo,
 	ServerConfiguration,
 	SystemInfo,
 	SystemStorageDto,
@@ -22,6 +23,11 @@ export interface SystemDomain {
 	getSystemInfo(options?: ApiRequestOptions): Promise<SystemInfo>;
 	/** `GET /System/Info/Storage` — chemins et espaces disque du serveur (issue 155). */
 	getSystemStorage(options?: ApiRequestOptions): Promise<SystemStorageDto>;
+	/**
+	 * `GET /System/Endpoint` — le client est-il sur le réseau local du serveur ?
+	 * Choisit la qualité de lecture affichée par les préférences (#46).
+	 */
+	getEndpointInfo(options?: ApiRequestOptions): Promise<EndPointInfo>;
 	/** `POST /System/Restart` — redémarre le serveur (`ServerInfoWidget`). */
 	restartServer(options?: ApiRequestOptions): Promise<void>;
 	/** `POST /System/Shutdown` — éteint le serveur (`ServerInfoWidget`). */
@@ -88,6 +94,17 @@ export function createSystemDomain({ api, run }: ApiContext): SystemDomain {
 					method: 'GET',
 					path: '/System/Info/Storage',
 					send: (signal) => getSystemApi(api).getSystemStorage({ signal })
+				},
+				requestOptions
+			);
+		},
+
+		getEndpointInfo(requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/System/Endpoint',
+					send: (signal) => getSystemApi(api).getEndpointInfo({ signal })
 				},
 				requestOptions
 			);
@@ -223,6 +240,7 @@ export function createSystemDomain({ api, run }: ApiContext): SystemDomain {
 export type {
 	BackupManifestDto,
 	BackupOptionsDto,
+	EndPointInfo,
 	ServerConfiguration,
 	SystemInfo,
 	SystemStorageDto,

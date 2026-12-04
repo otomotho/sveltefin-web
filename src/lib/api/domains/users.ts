@@ -3,13 +3,16 @@
  * fournisseurs d'authentification.
  */
 import type {
+	DisplayPreferencesDto,
 	NameIdPair,
 	UpdateUserPassword,
+	UserConfiguration,
 	UserDto,
 	UserPolicy
 } from '@jellyfin/sdk/lib/generated-client/models';
 import {
 	getAuthenticationApi,
+	getDisplayPreferenceApi,
 	getImageApi,
 	getUserApi
 } from '@jellyfin/sdk/lib/utils/api/index.js';
@@ -73,7 +76,45 @@ export interface UsersDomain {
 	getAuthProviders(options?: ApiRequestOptions): Promise<NameIdPair[]>;
 	/** `GET /Auth/PasswordResetProviders` — fournisseurs de réinitialisation. */
 	getPasswordResetProviders(options?: ApiRequestOptions): Promise<NameIdPair[]>;
+	/**
+	 * `GET /DisplayPreferences/usersettings` — préférences d'affichage et
+	 * `CustomPrefs` serveur de l'utilisateur (#46, `userSettings.setUserInfo`).
+	 * Le client et l'identifiant de préférences sont ceux de la référence
+	 * (`emby`, `usersettings`).
+	 */
+	getDisplayPreferences(
+		userId: string,
+		params?: DisplayPreferencesRequest,
+		options?: ApiRequestOptions
+	): Promise<DisplayPreferencesDto>;
+	/**
+	 * `POST /DisplayPreferences/usersettings` — écrit l'objet complet, comme
+	 * `saveServerPreferences` (la référence renvoie le DTO hydraté tel quel).
+	 */
+	updateDisplayPreferences(
+		userId: string,
+		displayPreferencesDto: DisplayPreferencesDto,
+		params?: DisplayPreferencesRequest,
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/** `POST /Users/Configuration?userId=…` — configuration utilisateur complète (#46). */
+	updateUserConfiguration(
+		userId: string,
+		userConfiguration: UserConfiguration,
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/** `GET /QuickConnect/Enabled` — le menu de préférences n'affiche le lien que si actif. */
+	getQuickConnectEnabled(options?: ApiRequestOptions): Promise<boolean>;
 }
+
+/** Coordonnées de `DisplayPreferences` de la référence (`userSettings.js`). */
+export interface DisplayPreferencesRequest {
+	readonly displayPreferencesId?: string;
+	readonly client?: string;
+}
+
+const DISPLAY_PREFERENCES_ID = 'usersettings';
+const DISPLAY_PREFERENCES_CLIENT = 'emby';
 
 export function createUsersDomain({ api, run }: ApiContext): UsersDomain {
 	return {
@@ -232,8 +273,75 @@ export function createUsersDomain({ api, run }: ApiContext): UsersDomain {
 				},
 				requestOptions
 			);
+		},
+
+		getDisplayPreferences(userId, params = {}, requestOptions) {
+			const displayPreferencesId = params.displayPreferencesId ?? DISPLAY_PREFERENCES_ID;
+			const client = params.client ?? DISPLAY_PREFERENCES_CLIENT;
+
+			return run(
+				{
+					method: 'GET',
+					path: `/DisplayPreferences/${encodeSegment(displayPreferencesId)}`,
+					query: { userId, client },
+					send: (signal) =>
+						getDisplayPreferenceApi(api).getDisplayPreferences(
+							{ userId, client, displayPreferencesId },
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+		},
+
+		updateDisplayPreferences(userId, displayPreferencesDto, params = {}, requestOptions) {
+			const displayPreferencesId = params.displayPreferencesId ?? DISPLAY_PREFERENCES_ID;
+			const client = params.client ?? DISPLAY_PREFERENCES_CLIENT;
+
+			return run(
+				{
+					method: 'POST',
+					path: `/DisplayPreferences/${encodeSegment(displayPreferencesId)}`,
+					query: { userId, client },
+					send: (signal) =>
+						getDisplayPreferenceApi(api).updateDisplayPreferences(
+							{ userId, client, displayPreferencesId, displayPreferencesDto },
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+		},
+
+		updateUserConfiguration(userId, userConfiguration, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/Users/Configuration',
+					query: { userId },
+					send: (signal) =>
+						getUserApi(api).updateUserConfiguration({ userId, userConfiguration }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getQuickConnectEnabled(requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/QuickConnect/Enabled',
+					send: (signal) => getAuthenticationApi(api).getQuickConnectEnabled({ signal })
+				},
+				requestOptions
+			);
 		}
 	};
 }
 
-export type { NameIdPair, UpdateUserPassword, UserDto, UserPolicy };
+export type {
+	NameIdPair,
+	UpdateUserPassword,
+	UserDto,
+	UserPolicy
+};

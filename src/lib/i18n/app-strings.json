@@ -621,7 +621,11 @@
 		"App.PlaybackTrickplayProgress": "Progress",
 		"App.PlaybackTrickplayLastRun": "Last run",
 		"App.PlaybackTrickplayTaskMissing": "The server does not report a trickplay task.",
-		"App.PlaybackTrickplayViewTasks": "View scheduled tasks"
+		"App.PlaybackTrickplayViewTasks": "View scheduled tasks",
+		"App.PreferencesLoadError": "The preferences could not be loaded.",
+		"App.PreferencesSaveError": "The preferences could not be saved.",
+		"App.PreferencesOrderUp": "Move {0} up",
+		"App.PreferencesOrderDown": "Move {0} down"
 	},
 	"fr": {
 		"App.SkipToContent": "Aller au contenu",
@@ -1245,6 +1249,10 @@
 		"App.PlaybackTrickplayProgress": "Progression",
 		"App.PlaybackTrickplayLastRun": "Dernière exécution",
 		"App.PlaybackTrickplayTaskMissing": "Le serveur ne signale pas de tâche trickplay.",
-		"App.PlaybackTrickplayViewTasks": "Voir les tâches planifiées"
+		"App.PlaybackTrickplayViewTasks": "Voir les tâches planifiées",
+		"App.PreferencesLoadError": "Les préférences n’ont pas pu être chargées.",
+		"App.PreferencesSaveError": "Les préférences n’ont pas pu être enregistrées.",
+		"App.PreferencesOrderUp": "Monter {0}",
+		"App.PreferencesOrderDown": "Descendre {0}"
 	}
 }

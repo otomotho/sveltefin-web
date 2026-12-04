@@ -140,13 +140,13 @@ export class PrefsStore {
 	 * Applique les `CustomPrefs` du serveur (`GET /DisplayPreferences/usersettings`).
 	 * Hydratation mémoire uniquement : rien n'est écrit dans `localStorage`.
 	 */
-	hydrateCustomPrefs(customPrefs: Readonly<Record<string, string>>): void {
+	hydrateCustomPrefs(customPrefs: Readonly<Record<string, string | null | undefined>>): void {
 		const changes: PrefChangeEvent[] = [];
 		const next = { ...this.#cache };
 
 		for (const [name, raw] of Object.entries(customPrefs)) {
 			const pref = resolveCustomPref(name);
-			if (!pref || pref.target !== 'customPrefs') continue;
+			if (!pref || pref.target !== 'customPrefs' || raw == null) continue;
 
 			const previous = this.get(pref);
 			const value = pref.read(typeof raw === 'string' ? raw : String(raw));
@@ -164,7 +164,7 @@ export class PrefsStore {
 	 * Hydratation mémoire uniquement : la référence ne la recopie jamais dans
 	 * `localStorage`.
 	 */
-	hydrateUserConfiguration(config: Readonly<Record<string, unknown>>): void {
+	hydrateUserConfiguration(config: Readonly<object>): void {
 		const changes: PrefChangeEvent[] = [];
 		const next = { ...this.#cache };
 

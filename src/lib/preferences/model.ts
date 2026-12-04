@@ -468,7 +468,14 @@ export const SEGMENT_ACTIONS: readonly Option[] = [
 	{ value: 'Skip', labelKey: 'MediaSegmentAction.Skip' }
 ];
 
-export const SEGMENT_TYPES: readonly { value: string; labelKey: string }[] = [
+export type SegmentType =
+	| 'Intro'
+	| 'Preview'
+	| 'Recap'
+	| 'Commercial'
+	| 'Outro';
+
+export const SEGMENT_TYPES: readonly { value: SegmentType; labelKey: string }[] = [
 	{ value: 'Intro', labelKey: 'MediaSegmentType.Intro' },
 	{ value: 'Preview', labelKey: 'MediaSegmentType.Preview' },
 	{ value: 'Recap', labelKey: 'MediaSegmentType.Recap' },
@@ -476,13 +483,8 @@ export const SEGMENT_TYPES: readonly { value: string; labelKey: string }[] = [
 	{ value: 'Outro', labelKey: 'MediaSegmentType.Outro' }
 ];
 
-export const STILL_WATCHING_OPTIONS: readonly Option[] = [
-	{ value: 'disabled', labelKey: 'Disabled' },
-	{ value: 'short', labelKey: 'StillWatchingPromptShort' },
-	{ value: 'default', labelKey: 'StillWatchingPromptDefault' },
-	{ value: 'long', labelKey: 'StillWatchingPromptLong' },
-	{ value: 'veryLong', labelKey: 'StillWatchingPromptVeryLong' }
-];
+export const STILL_WATCHING_VALUES = ['disabled', 'short', 'default', 'long', 'veryLong'] as const;
+export type StillWatchingValue = (typeof STILL_WATCHING_VALUES)[number];
 
 /** Garde les champs `Configuration` non modifiés par la page. */
 export function mergeUserConfiguration(
@@ -494,10 +496,13 @@ export function mergeUserConfiguration(
 
 /** Un champ `CustomPrefs` n'est réécrit que s'il change réellement. */
 export function mergeCustomPrefs(
-	current: Readonly<Record<string, string>> | null | undefined,
+	current: Readonly<Record<string, string | null>> | null | undefined,
 	changes: Readonly<Record<string, string>>
 ): { readonly next: Record<string, string>; readonly changed: boolean } {
-	const next: Record<string, string> = { ...(current ?? {}) };
+	const next: Record<string, string> = {};
+	for (const [key, value] of Object.entries(current ?? {})) {
+		if (typeof value === 'string') next[key] = value;
+	}
 	let changed = false;
 
 	for (const [key, value] of Object.entries(changes)) {

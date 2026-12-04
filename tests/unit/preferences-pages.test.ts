@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 
 import { createJellyfinApiClient, type UserDto, type UserConfiguration } from '#lib/api/index.js';
 import DisplayPreferencesPage from '#lib/preferences/DisplayPreferencesPage.svelte';
+import PlaybackPreferencesPage from '#lib/preferences/PlaybackPreferencesPage.svelte';
 import { resolveLocation, type MatchedResolution } from '#lib/router/match.js';
 import { JELLYFIN_ORIGIN, jellyfinHandlers, server, setupJellyfinApi } from '../helpers/msw';
 import { renderWithProviders } from '../helpers/render';
@@ -137,5 +138,80 @@ describe('page de préférences d’affichage', () => {
 		expect(localStorage.getItem(`${USER_ID}-fastFadein`)).toBe('false');
 		expect(localStorage.getItem(`${USER_ID}-libraryPageSize`)).toBe('50');
 		expect(within(document.body).getByText(/Paramètres enregistrés/)).toBeTruthy();
+	});
+});
+
+describe('page de préférences de lecture', () => {
+	function installPlayback() {
+		const state = { displayPosts: [] as unknown[], configurationPosts: [] as UserConfiguration[] };
+		const current = user({ Configuration: configuration() });
+
+		server.use(
+			jellyfinHandlers.currentUser(current),
+			http.get(`${JELLYFIN_ORIGIN}/Users/${USER_ID}`, () => HttpResponse.json(current)),
+			http.get(`${JELLYFIN_ORIGIN}/DisplayPreferences/usersettings`, () =>
+				HttpResponse.json({ Id: 'usersettings', CustomPrefs: {} })
+			),
+			http.post(`${JELLYFIN_ORIGIN}/DisplayPreferences/usersettings`, async ({ request }) => {
+				state.displayPosts.push(await request.json());
+				return new HttpResponse(null, { status: 204 });
+			}),
+			http.post(`${JELLYFIN_ORIGIN}/Users/Configuration`, async ({ request }) => {
+				state.configurationPosts.push((await request.json()) as UserConfiguration);
+				return new HttpResponse(null, { status: 204 });
+			}),
+			http.get(`${JELLYFIN_ORIGIN}/Localization/Cultures`, () =>
+				HttpResponse.json([
+					{ ThreeLetterISOLanguageName: 'fre', DisplayName: 'Français' },
+					{ ThreeLetterISOLanguageName: 'eng', DisplayName: 'English' }
+				])
+			),
+			http.get(`${JELLYFIN_ORIGIN}/System/Info`, () =>
+				HttpResponse.json({ CastReceiverApplications: [] })
+			),
+			http.get(`${JELLYFIN_ORIGIN}/System/Endpoint`, () =>
+				HttpResponse.json({ IsInNetwork: true })
+			)
+		);
+
+		return state;
+	}
+
+	it('affiche les défauts de lecture et enregistre chaque clé une seule fois', async () => {
+		const state = installPlayback();
+		const { findByTestId, findByLabelText, getByRole } = await renderWithProviders(
+			PlaybackPreferencesPage,
+			{ props: { resolution: resolution('#/mypreferencesplayback'), client: createClient() } }
+		);
+
+		await findByTestId('playback-preferences-page');
+		expect(((await findByLabelText('Nombre maximal de canaux audio autorisés')) as HTMLSelectElement).value).toBe('-1');
+		expect(((await findByLabelText("Langue audio préférée")) as HTMLSelectElement).value).toBe('');
+		expect(((await findByLabelText('Mode cinéma')) as HTMLInputElement).checked).toBe(true);
+		expect(((await findByLabelText('Durée des sauts en avant')) as HTMLSelectElement).value).toBe('30000');
+		expect(((await findByLabelText("Normalisation de l'audio")) as HTMLSelectElement).value).toBe(
+			'TrackGain'
+		);
+
+		await fireEvent.change(await findByLabelText('Durée des sauts en avant'), { target: { value: '15000' } });
+		await fireEvent.change(await findByLabelText('Langue audio préférée'), {
+			target: { value: 'fre' }
+		});
+		await fireEvent.click(await findByLabelText('Utiliser le flux audio par défaut quelle que soit la langue'));
+		await fireEvent.click(await findByLabelText('Mode cinéma'));
+		await fireEvent.click(getByRole('button', { name: 'Sauvegarder' }));
+
+		await waitFor(() => expect(state.configurationPosts).toHaveLength(1));
+		expect(state.displayPosts).toHaveLength(1);
+		expect(state.configurationPosts[0]).toMatchObject({
+			AudioLanguagePreference: 'fre',
+			PlayDefaultAudioTrack: true,
+			EnableNextEpisodeAutoPlay: false
+		});
+		expect(state.displayPosts[0]).toMatchObject({
+			CustomPrefs: { skipForwardLength: '15000' }
+		});
+		expect(localStorage.getItem(`${USER_ID}-skipForwardLength`)).toBe('15000');
+		expect(localStorage.getItem(`${USER_ID}-enableCinemaMode`)).toBe('false');
 	});
 });

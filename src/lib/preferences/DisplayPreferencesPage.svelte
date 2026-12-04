@@ -148,8 +148,8 @@
 			const configuration = loadedUser.Configuration ?? {};
 			draft = {
 				language: readLanguage(),
-				dateTimeLocale: store.get(prefs.dateTimeLocale),
-				layout: store.get(prefs.layout),
+				dateTimeLocale: store.get(prefs.dateTimeLocale) ?? '',
+				layout: store.get(prefs.layout) ?? '',
 				theme: readTheme(),
 				disableCustomCss: store.get(prefs.disableCustomCss),
 				customCss: store.get(prefs.customCss) ?? '',

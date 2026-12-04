@@ -1,6 +1,22 @@
 // Point d'entrée des écrans de médiathèques du dashboard (#57).
 
 export {
+	applyLibrarySettings,
+	EMBEDDED_SUBTITLE_OPTIONS,
+	isLibraryOptionVisible,
+	isRefreshActive,
+	libraryCapabilities,
+	readLibrarySettings,
+	REFRESH_INTERVAL_OPTIONS,
+	validateLibrarySettings,
+	validateMediaPath,
+	type LibraryCapabilities,
+	type LibraryOptionId,
+	type LibrarySettings,
+	type LibrarySettingsErrors,
+	type MediaPathError
+} from './editor.js';
+export {
 	COLLECTION_TYPES,
 	collectionTypeLabelKey,
 	type CollectionTypeOption

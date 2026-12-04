@@ -155,8 +155,8 @@ describe('image de marque — upload', () => {
 
 		await fireEvent.change(input, { target: { files: [file] } });
 
-		await waitFor(() => expect(body).toBe('aGVsbG8='));
-		expect(contentType).toBe('image/png');
+		await waitFor(() => expect(body).toBe('Ym9uam91cg=='));
+		expect(contentType ?? '').toBe('image/png');
 		await waitFor(() =>
 			expect(view.getByTestId('branding-splashscreen').getAttribute('src')).not.toBe(before)
 		);
@@ -180,13 +180,13 @@ describe('image de marque — suppression', () => {
 		const image = await view.findByTestId('branding-splashscreen');
 		const before = image.getAttribute('src');
 
-		await fireEvent.click(view.getByRole('button', { name: 'Supprimer l’image personnalisée' }));
+		await fireEvent.click(view.getByRole('button', { name: "Supprimer l'image personnalisée" }));
 		expect(view.getByRole('dialog', { name: 'Supprimer l’image de connexion ?' })).toBeInTheDocument();
 
 		await fireEvent.click(view.getByRole('button', { name: 'Annuler' }));
 		expect(deletes).toBe(0);
 
-		await fireEvent.click(view.getByRole('button', { name: 'Supprimer l’image personnalisée' }));
+		await fireEvent.click(view.getByRole('button', { name: "Supprimer l'image personnalisée" }));
 		await fireEvent.click(view.getByRole('button', { name: 'Supprimer l’image' }));
 
 		await waitFor(() => expect(deletes).toBe(1));

@@ -226,8 +226,6 @@
 		{/if}
 
 		<section class="splash">
-			<h2 id="branding-splashscreen-title">{i18n.t('EnableSplashScreen')}</h2>
-
 			<div class="splash-grid">
 				<div class="preview">
 					{#if settings.splashscreenEnabled && !previewFailed}

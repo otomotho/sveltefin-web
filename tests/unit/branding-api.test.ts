@@ -82,7 +82,7 @@ describe('client API — image de marque', () => {
 		await client.uploadSplashscreen('iVBORw0KGgo=', 'image/png');
 
 		expect(body).toBe('iVBORw0KGgo=');
-		expect(contentType).toBe('image/png');
+		expect(contentType ?? '').toBe('image/png');
 		expect(traces).toMatchObject([
 			{ method: 'POST', path: '/Branding/Splashscreen', status: 204 }
 		]);

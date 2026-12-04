@@ -10,7 +10,7 @@ qa/visual/
   run.mjs                 # orchestrateur (build, stack, rendu, validation, rapport)
   screens/                # registre : login (active), home (active), règles par écran
   container/render.mjs    # Playwright + diff, exécuté DANS l'image épinglée
-  container/audit.mjs     # les cinq règles mécaniques + mutations de preuve
+  container/audit.mjs     # les sept règles mécaniques + mutations de preuve
   lib/rules.mjs           # identifiants et libellés des règles
   baselines/<écran>/<vue>.png
   report/index.html       # rapport généré (gitignoré)
@@ -64,7 +64,7 @@ Options :
 | `--update-baselines` | remplace les baselines des vues jouées (**exige `--reason`**) |
 | `--reason <texte>` | justification écrite, recopiée dans le rapport |
 | `--selftest-invalid-dom` | diagnostic : injecte un `<div>` dans un `<p>` du DOM rendu (preuve négative de `html-validate`) |
-| `--selftest-rule <id>` | preuve négative d'une règle mécanique (`column`, `truncate`, `overflow`, `focus`, `contrast`) ; la mutation est appliquée **après** la capture, donc le diff pixel reste à 0 |
+| `--selftest-rule <id>` | preuve négative d'une règle mécanique (`column`, `truncate`, `overflow`, `focus`, `contrast`, `overlap`, `header-align`) ; la mutation est appliquée **après** la capture, donc le diff pixel reste à 0 |
 | `--keep-work` | garde la stack et les fichiers de travail (debug, non propre) |
 
 Ce que fait un run :
@@ -76,7 +76,7 @@ Ce que fait un run :
 4. lance `render.mjs` dans l'image Playwright épinglée : captures, DOM, comparaison ; les
    images d'items sont synthétiques (SVG par id) et ne touchent jamais le serveur ;
 5. valide chaque DOM avec `html-validate` (même configuration que `tests/helpers/html.ts`) ;
-6. joue les **cinq règles mécaniques** (#123) sur le DOM rendu et imprime chaque échec en
+6. joue les **sept règles mécaniques** (#123, #162) sur le DOM rendu et imprime chaque échec en
    `écran/vue — règle — attendu/constaté` ;
 7. écrit `qa/visual/report/index.html` (baseline / actuel / diff + verdicts + règles) et
    imprime sur stdout la ligne de chaque vue en échec ;
@@ -87,7 +87,7 @@ Le run sort en code ≠ 0 si : une baseline manque, le diff dépasse le seuil, `
 signale une erreur, une **règle mécanique** échoue, une erreur console inattendue apparaît,
 ou un résidu subsiste.
 
-## Règles mécaniques (#123)
+## Règles mécaniques (#123, #162)
 
 La revue humaine ne doit plus traiter que la composition : les défauts mécaniques sont
 vérifiés sur le DOM rendu, pour chaque vue déclarée, par `qa/visual/container/audit.mjs`.
@@ -97,6 +97,8 @@ Chaque échec s'imprime sur stdout au format exact :
 login/initial-1440x900 — colonne — attendu 32px (bord gauche du header) / constaté 40px (h1)
 home/initial-390x844 — troncature — attendu scrollWidth ≤ clientWidth + 1 / constaté 480 > 296 (span.card-title)
 home/erreur-1440x900 — contraste — attendu ratio ≥ 4,5:1 (corps : p.message) / constaté 2.13:1 (#9a9a9a sur #e0e0e0)
+login/initial-1440x900 — chevauchement — attendu aucun chevauchement > 1px entre éléments interactifs/badges / constaté 8px × 30px entre button et button
+login/initial-1440x900 — alignement en-tête — attendu bord gauche du texte de « Taille » aligné sur les valeurs (±2 px) / constaté décalage 20px (th.probe-header vs td.probe-value)
 ```
 
 | Règle | Ce qui est mesuré | Seuil |
@@ -106,6 +108,29 @@ home/erreur-1440x900 — contraste — attendu ratio ≥ 4,5:1 (corps : p.messag
 | `débordement` | `document.scrollingElement.scrollWidth` vs `window.innerWidth` | `scrollWidth ≤ innerWidth` |
 | `focus` | `outline-style`, largeur et alpha sur le premier élément focusable, atteint par une vraie pression de `Tab` (une ancre temporaire force le début du document) | outline non `none`, largeur > 0, couleur opaque |
 | `contraste` | paires titre/corps/muted déclarées : couleur calculée (alpha composité sur les fonds ancêtres) vs fond résolu, formule WCAG | ratio ≥ 4,5:1 |
+| `chevauchement` | chaque paire d'éléments **interactifs** (`button`, `a[href]`, `[role=button]`, `[role=link]`) et de **badges/chips** : intersection des `getBoundingClientRect()` | aucune intersection > 1 px sur les deux axes |
+| `alignement en-tête` | pour chaque `table`, `[role=table]` ou `[role=grid]` : bord du **texte** de l'en-tête (`th`, `[role=columnheader]`) vs bord du texte des valeurs de sa colonne ; l'alignement (gauche/droite) est déduit des valeurs, jamais du CSS de l'en-tête | écart ≤ 2 px |
+
+**Vocabulaire du chevauchement.** Les badges/chips sont les classes réellement utilisées dans
+`src/` : `.badge`, `.badge-current`, `.chip`, `.filter-chip`, `.live-badge`, `.channel-badge`,
+`.rating-badge`, plus les marqueurs `[data-badge]` / `[data-chip]`. Elles sont listées
+explicitement (pas de `[class*=badge]`) pour qu'une classe décorative ne puisse jamais activer
+la règle par accident.
+
+**Exemptions du chevauchement.** Une paire est ignorée dans trois cas, tous documentés :
+
+1. **élément imbriqué** : un badge dans le lien qui le porte n'est pas un chevauchement ;
+2. **overlay légitime** : si un seul des deux éléments est dans `dialog[open]`,
+   `[role=dialog]`, `[aria-modal=true]`, `[role=tooltip]`, `.tooltip` ou `[data-overlay]`,
+   l'un recouvre la page par design (dialogue ouvert, infobulle) et la paire est exemptée ;
+3. **exemption d'écran** : `rules.overlap.ignore: ['.sélecteur']` dans le module de l'écran,
+   à réserver aux cas que la porte ne possède pas, avec un commentaire justificatif.
+
+**Alignement : ce que la règle ne couvre pas.** Elle s'applique aux tables **sémantiques**
+(`table`, `role=table`, `role=grid`). Une grille en `div` (`div.log-head` + `ul.log-list` sans
+rôle ARIA) n'expose ni `th` ni `[role=columnheader]` : elle doit ajouter ces rôles pour entrer
+dans le périmètre. Le décalage d'en-têtes de la liste des journaux relève de cette limite et
+du ressort de la PR des journaux, pas de cette porte.
 
 **Déclaration par écran.** Chaque écran ajoute un objet `rules` dans son module
 (`qa/visual/screens/<id>.mjs`) ; sans lui, `colonne` et `contraste` échouent explicitement
@@ -122,7 +147,9 @@ rules: {
 		{ name: 'muted', selector: '.card-parent' }
 	],
 	// Exemptions de troncature propres à l'écran (voir ci-dessous).
-	truncate: { allow: ['.card-parent'] }
+	truncate: { allow: ['.card-parent'] },
+	// Exemptions de chevauchement propres à l'écran (facultatif, justifier ici).
+	overlap: { ignore: ['.exemple'] }
 }
 ```
 
@@ -263,7 +290,7 @@ node qa/visual/run.mjs --host thomo@10.50.20.12 --view initial-1440x900
 # → PASS, diff 0 %
 ```
 
-**Règles mécaniques — cinq mutations, une par règle.** Chaque mode applique sa mutation
+**Règles mécaniques — sept mutations, une par règle.** Chaque mode applique sa mutation
 **après** la capture et après l'écriture du DOM : le diff pixel reste à 0 et seule la règle
 visée passe au rouge. Un mode qui ne fait échouer aucune vue sort en échec explicite
 (« preuve négative SANS ÉCHEC »), une preuve ne peut donc pas devenir silencieusement vide.
@@ -299,7 +326,19 @@ node qa/visual/run.mjs --host thomo@10.50.20.12 --skip-build \
 # → login/initial-1440x900 — contraste — attendu ratio ≥ 4,5:1 (titre : h1…) / constaté 2.13:1 (#9a9a9a sur #e0e0e0)
 #   diff 0/1296000 px — ÉCHEC attendu
 
-# Retour au vert : sans mutation, les 16 vues repassent à 0 pixel et 5/5 règles.
+# 6. chevauchement : deux boutons superposés de 8 px
+node qa/visual/run.mjs --host thomo@10.50.20.12 --skip-build \
+  --screen login --view initial-1440x900 --selftest-rule overlap
+# → login/initial-1440x900 — chevauchement — attendu aucun chevauchement > 1px entre éléments interactifs/badges / constaté 8px × 30px entre button et button
+#   diff 0/1296000 px — ÉCHEC attendu
+
+# 7. alignement en-tête : en-tête décalé de 20 px de ses valeurs
+node qa/visual/run.mjs --host thomo@10.50.20.12 --skip-build \
+  --screen login --view initial-1440x900 --selftest-rule header-align
+# → login/initial-1440x900 — alignement en-tête — attendu bord gauche du texte de « Taille » aligné sur les valeurs (±2 px) / constaté décalage 20px (th.probe-header vs td.probe-value)
+#   diff 0/1296000 px — ÉCHEC attendu
+
+# Retour au vert : sans mutation, les 16 vues repassent à 0 pixel et 7/7 règles.
 node qa/visual/run.mjs --host thomo@10.50.20.12 --skip-build
 # → PASS, 16/16 vues, diff 0 %
 ```
@@ -322,6 +361,10 @@ contournée.
 ## Limites
 
 - **Écrans** : `login` et `home` sont actifs et couverts aux trois breakpoints + états.
+- **Règles `chevauchement` / `alignement en-tête`** : la première ne compare que le
+  vocabulaire déclaré (interactifs + badges/chips) ; la seconde ne lit que les tables
+  sémantiques. Une grille en `div` sans rôle ARIA (liste des journaux) n'est pas couverte
+  tant qu'elle n'expose pas `role=table`/`grid` et `role=columnheader`.
 - **États** : `chargement` tient la vraie requête d'authentification (login) ou `UserViews`
   (home) ouverte 3 s ; ce n'est pas une mesure de performance, seulement une capture de
   l'état occupé.

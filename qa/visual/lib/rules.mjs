@@ -1,4 +1,4 @@
-// The five mechanical visual rules (#123).
+// The seven mechanical visual rules (#123, #162).
 //
 // The renderer collects them on the live DOM (inside the pinned Playwright
 // image); the orchestrator only aggregates and prints. Identifiers are stable
@@ -32,6 +32,16 @@ export const RULES = [
 		id: 'contrast',
 		label: 'contraste',
 		expected: 'ratio ≥ 4,5:1 sur les paires texte/fond principales'
+	},
+	{
+		id: 'overlap',
+		label: 'chevauchement',
+		expected: 'aucun chevauchement > 1px entre éléments interactifs et badges/chips'
+	},
+	{
+		id: 'header-align',
+		label: 'alignement en-tête',
+		expected: 'bord du texte de chaque en-tête aligné sur les valeurs de sa colonne (±2 px)'
 	}
 ];
 

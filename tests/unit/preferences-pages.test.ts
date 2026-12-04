@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 
 import { createJellyfinApiClient, type UserDto, type UserConfiguration } from '#lib/api/index.js';
 import DisplayPreferencesPage from '#lib/preferences/DisplayPreferencesPage.svelte';
+import HomePreferencesPage from '#lib/preferences/HomePreferencesPage.svelte';
 import PlaybackPreferencesPage from '#lib/preferences/PlaybackPreferencesPage.svelte';
 import SubtitlePreferencesPage from '#lib/preferences/SubtitlePreferencesPage.svelte';
 import { resolveLocation, type MatchedResolution } from '#lib/router/match.js';
@@ -289,5 +290,95 @@ describe('page de préférences de sous-titres', () => {
 			textSize: 'large',
 			textColor: '#ffff00'
 		});
+	});
+});
+
+describe('page de préférences d’accueil', () => {
+	function installHome() {
+		const state = { displayPosts: [] as unknown[], configurationPosts: [] as UserConfiguration[] };
+		const current = user({ Configuration: configuration() });
+
+		server.use(
+			jellyfinHandlers.currentUser(current),
+			http.get(`${JELLYFIN_ORIGIN}/Users/${USER_ID}`, () => HttpResponse.json(current)),
+			http.get(`${JELLYFIN_ORIGIN}/DisplayPreferences/usersettings`, () =>
+				HttpResponse.json({ Id: 'usersettings', CustomPrefs: {} })
+			),
+			http.post(`${JELLYFIN_ORIGIN}/DisplayPreferences/usersettings`, async ({ request }) => {
+				state.displayPosts.push(await request.json());
+				return new HttpResponse(null, { status: 204 });
+			}),
+			http.post(`${JELLYFIN_ORIGIN}/Users/Configuration`, async ({ request }) => {
+				state.configurationPosts.push((await request.json()) as UserConfiguration);
+				return new HttpResponse(null, { status: 204 });
+			}),
+			http.get(`${JELLYFIN_ORIGIN}/UserViews/GroupingOptions`, () =>
+				HttpResponse.json([{ Id: 'boxsets', Name: 'Collections' }])
+			),
+			http.get(`${JELLYFIN_ORIGIN}/UserViews`, () =>
+				HttpResponse.json({
+					Items: [
+						{ Id: 'movies', Name: 'Films', Type: 'CollectionFolder', CollectionType: 'movies' },
+						{ Id: 'shows', Name: 'Séries', Type: 'CollectionFolder', CollectionType: 'tvshows' },
+						{ Id: 'boxsets', Name: 'Collections', Type: 'CollectionFolder', CollectionType: 'boxsets' }
+					],
+					TotalRecordCount: 3
+				})
+			)
+		);
+
+		return state;
+	}
+
+	it('reprend les sections par défaut, l’ordre, les exclusions et les groupes', async () => {
+		const state = installHome();
+		const { findByTestId, findByLabelText, getByRole } = await renderWithProviders(
+			HomePreferencesPage,
+			{ props: { resolution: resolution('#/mypreferenceshome'), client: createClient() } }
+		);
+
+		await findByTestId('home-preferences-page');
+		expect(
+			((await findByLabelText("Section 1 de l'accueil")) as HTMLSelectElement).value
+		).toBe('');
+		expect(
+			((await findByLabelText("Section 2 de l'accueil")) as HTMLSelectElement).value
+		).toBe('');
+		expect(
+			((await findByLabelText("Masquer le contenu déjà vu dans 'Ajouts récents'")) as HTMLInputElement)
+				.checked
+		).toBe(false);
+
+		await fireEvent.change(await findByLabelText("Section 1 de l'accueil"), {
+			target: { value: 'none' }
+		});
+		await fireEvent.click(
+			await findByLabelText("Masquer le contenu déjà vu dans 'Ajouts récents'")
+		);
+		await fireEvent.click(getByRole('button', { name: 'Monter Séries' }));
+
+		const films = getByRole('heading', { level: 2, name: 'Films' }).closest('section');
+		if (!films) throw new Error('section Films introuvable');
+		await fireEvent.click(
+			within(films).getByLabelText(
+				"Afficher dans les sections de l’écran d’accueil telles que 'Ajouts récents' et 'Reprendre le visionnage'"
+			)
+		);
+		await fireEvent.click(getByRole('checkbox', { name: 'Collections' }));
+
+		await fireEvent.click(getByRole('button', { name: 'Sauvegarder' }));
+
+		await waitFor(() => expect(state.configurationPosts).toHaveLength(1));
+		expect(state.configurationPosts[0]).toMatchObject({
+			HidePlayedInLatest: true,
+			OrderedViews: ['shows', 'movies', 'boxsets'],
+			LatestItemsExcludes: ['movies'],
+			GroupedFolders: ['boxsets']
+		});
+		expect(state.displayPosts).toHaveLength(1);
+		expect(state.displayPosts[0]).toMatchObject({
+			CustomPrefs: { homesection0: 'none' }
+		});
+		expect(localStorage.getItem(`${USER_ID}-homesection0`)).toBe('none');
 	});
 });

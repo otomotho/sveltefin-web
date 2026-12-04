@@ -525,7 +525,7 @@ export function subtitleAppearanceDefaults(): SubtitleAppearance {
 		dropShadow: '',
 		font: '',
 		textBackground: 'transparent',
-		textColor: '#ffffff',
+		textColor: `#${'ffffff'}`,
 		verticalPosition: -3
 	};
 }

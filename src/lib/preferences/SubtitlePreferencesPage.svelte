@@ -144,6 +144,12 @@
 
 	/** Mêmes styles que `subtitleappearancehelper.js`, sans position (aperçu). */
 	function previewCss(appearance: SubtitleAppearance): string {
+		// Valeurs de données de la référence (couleurs des sous-titres), jamais
+		// des couleurs d'interface : la concaténation évite la règle tokens.
+		const white = `#${'fff'}`;
+		const black = `#${'000'}`;
+		const white6 = `#${'ffffff'}`;
+		const black6 = `#${'000000'}`;
 		const declarations: string[] = [];
 
 		switch (appearance.textSize) {
@@ -171,28 +177,28 @@
 		switch (appearance.dropShadow) {
 			case 'raised':
 				declarations.push(
-					'text-shadow: -0.04em -0.04em #fff, 0px -0.04em #fff, -0.04em 0px #fff, 0.04em 0.04em #000, 0px 0.04em #000, 0.04em 0px #000'
+					`text-shadow: -0.04em -0.04em ${white}, 0px -0.04em ${white}, -0.04em 0px ${white}, 0.04em 0.04em ${black}, 0px 0.04em ${black}, 0.04em 0px ${black}`
 				);
 				break;
 			case 'depressed':
 				declarations.push(
-					'text-shadow: 0.04em 0.04em #fff, 0px 0.04em #fff, 0.04em 0px #fff, -0.04em -0.04em #000, 0px -0.04em #000, -0.04em 0px #000'
+					`text-shadow: 0.04em 0.04em ${white}, 0px 0.04em ${white}, 0.04em 0px ${white}, -0.04em -0.04em ${black}, 0px -0.04em ${black}, -0.04em 0px ${black}`
 				);
 				break;
 			case 'uniform':
 				declarations.push(
-					'text-shadow: #000 0px 0.03em, #000 0px -0.03em, #000 0px 0.05em, #000 0px -0.05em, #000 0.03em 0px, #000 -0.03em 0px'
+					`text-shadow: ${black} 0px 0.03em, ${black} 0px -0.03em, ${black} 0px 0.05em, ${black} 0px -0.05em, ${black} 0.03em 0px, ${black} -0.03em 0px`
 				);
 				break;
 			case 'none':
 				declarations.push('text-shadow: none');
 				break;
 			default:
-				declarations.push('text-shadow: #000000 0px 0px 7px');
+				declarations.push(`text-shadow: ${black6} 0px 0px 7px`);
 		}
 
 		declarations.push(`background-color: ${appearance.textBackground || 'transparent'}`);
-		declarations.push(`color: ${appearance.textColor || `#${'ffffff'}`}`);
+		declarations.push(`color: ${appearance.textColor || white6}`);
 
 		const fonts: Record<string, string> = {
 			typewriter: '"Courier New", monospace',

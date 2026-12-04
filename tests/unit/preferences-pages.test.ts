@@ -7,6 +7,7 @@ import ControlsPreferencesPage from '#lib/preferences/ControlsPreferencesPage.sv
 import DisplayPreferencesPage from '#lib/preferences/DisplayPreferencesPage.svelte';
 import HomePreferencesPage from '#lib/preferences/HomePreferencesPage.svelte';
 import PlaybackPreferencesPage from '#lib/preferences/PlaybackPreferencesPage.svelte';
+import PreferencesMenuPage from '#lib/preferences/PreferencesMenuPage.svelte';
 import SubtitlePreferencesPage from '#lib/preferences/SubtitlePreferencesPage.svelte';
 import { resolveLocation, type MatchedResolution } from '#lib/router/match.js';
 import { JELLYFIN_ORIGIN, jellyfinHandlers, server, setupJellyfinApi } from '../helpers/msw';
@@ -403,7 +404,7 @@ describe('page de préférences de contrôle', () => {
 
 	it('affiche le défilement fluide uniquement en layout TV', async () => {
 		const original = window.innerWidth;
-		Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1920 });
+		Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 1920 });
 
 		try {
 			const { findByTestId, findByLabelText, getByRole } = await renderWithProviders(
@@ -417,7 +418,41 @@ describe('page de préférences de contrôle', () => {
 
 			expect(localStorage.getItem('enableSmoothScroll')).toBe('true');
 		} finally {
-			Object.defineProperty(window, 'innerWidth', { configurable: true, value: original });
+			Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: original });
+		}
+	});
+});
+
+describe('menu des préférences', () => {
+	function installMenu() {
+		const current = user();
+		server.use(
+			jellyfinHandlers.currentUser(current),
+			http.get(`${JELLYFIN_ORIGIN}/Users/${USER_ID}`, () => HttpResponse.json(current)),
+			http.get(`${JELLYFIN_ORIGIN}/QuickConnect/Enabled`, () => HttpResponse.json(true))
+		);
+	}
+
+	it('liste profil, QuickConnect et les cinq pages de préférences', async () => {
+		installMenu();
+		const { findByTestId, findByRole } = await renderWithProviders(PreferencesMenuPage, {
+			props: { resolution: resolution('#/mypreferencesmenu'), client: createClient() }
+		});
+
+		await findByTestId('preferences-menu-page');
+
+		const expected = [
+			['Profil', `#/userprofile?userId=${USER_ID}`],
+			['Connexion rapide', `#/quickconnect?userId=${USER_ID}`],
+			['Affichage', `#/mypreferencesdisplay?userId=${USER_ID}`],
+			['Accueil', `#/mypreferenceshome?userId=${USER_ID}`],
+			['Lecture', `#/mypreferencesplayback?userId=${USER_ID}`],
+			['Sous-titres', `#/mypreferencessubtitles?userId=${USER_ID}`],
+			['Contrôles', `#/mypreferencescontrols?userId=${USER_ID}`]
+		] as const;
+
+		for (const [name, href] of expected) {
+			expect(await findByRole('link', { name })).toHaveAttribute('href', href);
 		}
 	});
 });

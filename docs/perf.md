@@ -59,7 +59,7 @@ lente, borne basse) et runner GitHub Actions (environnement de la porte).
 |---|---|---|---|---|---|
 | Premier écran accueil, desktop | 139 ms | 688 ms | 170 ms | 2 000 ms | temps machine : le même build va de 139 à 688 ms selon l'hôte ; le seuil attrape un doublement, pas +10 % |
 | Premier écran accueil, mobile | 117 ms | 552 ms | 263 ms | 2 000 ms | idem |
-| Mémoire, grille de 500 items | 25,2 Mio | 25,6 Mio | 24,1 Mio | 48 Mio | `usedJSHeapSize` varie avec le GC ; ×1,9 couvre la variance sans masquer une fuite |
+| Mémoire, grille de 500 items | 26,9 Mio | — | — | 48 Mio | protocole GC forcé (§3), 26,9 Mio stables à 0,01 % sur 3 exécutions ; ×1,8 pour ne pas masquer une fuite |
 | Mutations DOM au changement de filtre | 16 | 16 | 16 | 64 | compte stable ; ×4 pour absorber les mises à jour asynchrones de puces |
 | Frames 4K < 40 ms | 100 % | 98,5 % | 100 % | 80 % | décodage logiciel : un runner lent peut perdre quelques frames, pas la moitié |
 
@@ -67,10 +67,30 @@ lente, borne basse) et runner GitHub Actions (environnement de la porte).
 devient visible (`home-page`), sur un document neuf. Pas de Lighthouse ici : le
 temps machine n'est plus noyé dans des métriques simulées.
 
-**Mémoire 500 items** : la grille paginée est chargée jusqu'à 500 cartes
-(`performance.memory.usedJSHeapSize`, Chromium lancé avec
-`--enable-precise-memory-info` ; sans ce drapeau la valeur est quantifiée par
-paliers de plusieurs Mo).
+**Mémoire 500 items** : la grille paginée est chargée jusqu'à 500 cartes. Une
+seule lecture de `performance.memory.usedJSHeapSize` flake : le GC passif tourne
+quand il veut, et le test a échoué une fois sur deux sur la PR #186 sans
+changement de code. Protocole déterministe retenu :
+
+1. Chromium lancé avec `--enable-precise-memory-info` (sinon la valeur est
+   quantifiée par paliers de plusieurs Mo) **et** `--js-flags=--expose-gc` ;
+2. attente de 500 ms après la 500ᵉ carte, puis `gc()` **deux fois** (le second
+   ramasse ce que le premier a rendu inatteignable), espacés de 100 ms ;
+3. **trois lectures** espacées de 200 ms, valeur retenue = **médiane** ;
+4. le test échoue si `gc` est absent, pour qu'une régression du drapeau de
+   lancement soit visible au lieu d'être noyée dans le bruit ;
+5. le chargement des pages utilise `scrollIntoViewIfNeeded()` sur la sentinelle,
+   pas `mouse.wheel` : la molette dépendait de la position du pointeur et
+   l'IntersectionObserver manquait parfois une page (même flake).
+
+Trois exécutions consécutives de `bun run test:perf` donnent **28 246 977 /
+28 248 485 / 28 245 817 o** (26,94 Mio), soit **0,01 % d'écart** ; dans chaque
+exécution les trois lectures sont identiques à l'octet. Le seuil de 48 Mio
+(×1,78) reste donc une marge anti-fuite, pas une compensation de bruit.
+
+Le protocole a changé après les premières mesures : les colonnes « image
+locale » et « runner GitHub » de la ligne mémoire seront rafraîchies au premier
+job CI qui l'exécute, pas recopiées d'un chiffre pris avec l'ancien protocole.
 
 **Changement de filtre** : `MutationObserver` sur `body`. Le seuil porte sur le
 plus gros lot (`added + removed` d'un même enregistrement) : il reste sous la

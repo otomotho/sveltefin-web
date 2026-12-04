@@ -14,9 +14,14 @@ const GRID_SIZE = 500;
 
 // `--enable-precise-memory-info` : sans lui, Chromium quantifie `performance.memory`
 // par paliers de plusieurs Mo et la mesure ne veut plus rien dire.
+// `--js-flags=--expose-gc` : `gc()` est appelé deux fois avant lecture, sinon la
+// mesure dépend de l'instant où le GC passif daigne tourner (flake d'un run à
+// l'autre, constaté sur la PR #186).
 test.use({
 	serviceWorkers: 'block',
-	launchOptions: { args: ['--enable-precise-memory-info'] }
+	launchOptions: {
+		args: ['--enable-precise-memory-info', '--js-flags=--expose-gc']
+	}
 });
 
 test.beforeAll(() => {
@@ -75,26 +80,58 @@ test('mémoire — grille de 500 items', async ({ page }) => {
 	await page.goto('/web/#/movies');
 	await expect(page.getByTestId('media-grid-item')).toHaveCount(100);
 
-	// Le sentinel charge la page suivante à chaque scroll en bas de grille.
+	// Le sentinel charge la page suivante quand il entre dans le viewport
+	// (`rootMargin` 600 px). On l'amène explicitement en vue : `mouse.wheel`
+	// dépendait de la position du pointeur et de l'IntersectionObserver, ce qui
+	// faisait parfois manquer une page (flake observé sur la PR #186).
+	const sentinel = page.getByTestId('media-grid-sentinel');
 	for (let pageIndex = 1; pageIndex < GRID_SIZE / 100; pageIndex += 1) {
-		await page.mouse.wheel(0, 100_000);
+		await sentinel.scrollIntoViewIfNeeded();
 		await expect
 			.poll(() => page.getByTestId('media-grid-item').count(), { timeout: 20_000 })
 			.toBe(Math.min(GRID_SIZE, (pageIndex + 1) * 100));
 	}
 	await expect(page.getByTestId('media-grid-item')).toHaveCount(GRID_SIZE);
 
-	// Laisse le rendu et les images se poser avant de lire le tas.
-	await page.waitForTimeout(1_000);
-	const heap = await page.evaluate(() => {
+	// Protocole déterministe : le rendu et les images se posent (500 ms), puis
+	// deux `gc()` forcés — le second ramasse ce que le premier a rendu
+	// inatteignable — puis trois lectures espacées de 200 ms ; la médiane
+	// absorbe un timer ou une frame de retard.
+	await page.waitForTimeout(500);
+	const reading = await page.evaluate(async () => {
 		const memory = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory;
-		return memory?.usedJSHeapSize ?? 0;
+		if (!memory) throw new Error('performance.memory indisponible');
+		const gc = (globalThis as unknown as { gc?: () => void }).gc;
+		if (typeof gc !== 'function') {
+			throw new Error('gc absent : --js-flags=--expose-gc n’a pas été appliqué');
+		}
+
+		const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+		gc();
+		await pause(100);
+		gc();
+		await pause(200);
+
+		const samples: number[] = [];
+		for (let index = 0; index < 3; index += 1) {
+			await pause(200);
+			samples.push(memory.usedJSHeapSize);
+		}
+
+		const sorted = [...samples].sort((left, right) => left - right);
+		return { samples, median: sorted[1]!, min: sorted[0]!, max: sorted[2]! };
 	});
+	const heap = reading.median;
 
 	console.log(
-		`[perf] grille ${GRID_SIZE}: usedJSHeapSize=${heap} o (${(heap / 1024 / 1024).toFixed(1)} Mio)`
+		`[perf] grille ${GRID_SIZE}: usedJSHeapSize médian=${(heap / 1024 / 1024).toFixed(1)} Mio ` +
+			`(lectures ${reading.samples.map((value) => value).join(', ')} o ; ` +
+			`min ${(reading.min / 1024 / 1024).toFixed(1)}, max ${(reading.max / 1024 / 1024).toFixed(1)})`
 	);
-	writeFileSync(join(REPORT, 'heap-grid500.json'), JSON.stringify({ heap, items: GRID_SIZE }));
+	writeFileSync(
+		join(REPORT, 'heap-grid500.json'),
+		JSON.stringify({ ...reading, heap, items: GRID_SIZE }, null, 2)
+	);
 
 	expect(heap, 'usedJSHeapSize de la grille de 500 items').toBeGreaterThan(0);
 	expect(heap, 'usedJSHeapSize de la grille de 500 items').toBeLessThanOrEqual(

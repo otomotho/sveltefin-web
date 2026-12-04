@@ -184,8 +184,8 @@ describe('formulaire de tuner TV en direct', () => {
 		expect(view.getByLabelText('Fichier ou URL')).toHaveValue('http://example.test/list.m3u');
 		expect(view.getByLabelText("Nom d'affichage")).toHaveValue('Salon');
 		expect(view.getByLabelText('User-Agent')).toHaveValue('VLC');
-		expect(view.getByLabelText('Limite de flux simultanée')).toHaveValue('3');
-		expect(view.getByLabelText('Bitrate de flux maximum de repli (Mbps)')).toHaveValue('20');
+		expect(view.getByLabelText('Limite de flux simultanée')).toHaveValue(3);
+		expect(view.getByLabelText('Bitrate de flux maximum de repli (Mbps)')).toHaveValue(20);
 		expect(view.getByLabelText('Autoriser le partage de flux')).not.toBeChecked();
 		expect(view.getByLabelText('Ignorer le DTS (horodatage de décodage)')).not.toBeChecked();
 

@@ -211,7 +211,8 @@ describe('configuration du fournisseur de guide TV', () => {
 		);
 		await fireEvent.change(lineup, { target: { value: 'lineup-1' } });
 
-		await fireEvent.click(view.getByRole('button', { name: 'Sauvegarder' }));
+		const listings = view.getByTestId('livetv-guide-listings-form');
+		await fireEvent.click(within(listings).getByRole('button', { name: 'Sauvegarder' }));
 
 		await waitFor(() => expect(state.bodies).toHaveLength(1));
 		expect(state.validations[0]).toBe('listings=true;login=null');

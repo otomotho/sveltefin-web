@@ -95,8 +95,8 @@ describe('réglages DVR des enregistrements TV', () => {
 		expect(view.getByLabelText("Chemin d'enregistrement par défaut")).toHaveValue('/media/tv');
 		expect(view.getByLabelText("Chemin d'enregistrement des films")).toHaveValue('/media/films');
 		expect(view.getByLabelText("Chemin d'enregistrement des séries")).toHaveValue('/media/series');
-		expect(view.getByLabelText('Commencer si possible')).toHaveValue('2');
-		expect(view.getByLabelText('Arrêter si possible')).toHaveValue('5');
+		expect(view.getByLabelText('Commencer si possible')).toHaveValue(2);
+		expect(view.getByLabelText('Arrêter si possible')).toHaveValue(5);
 		expect(view.getByLabelText('Application post-processeur')).toHaveValue('/usr/bin/post');
 		expect(view.getByLabelText('Arguments en ligne de commande du post-processeur')).toHaveValue(
 			'--fast'

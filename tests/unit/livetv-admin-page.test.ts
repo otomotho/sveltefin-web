@@ -165,7 +165,7 @@ describe('page TV en direct (administration)', () => {
 		expect(
 			view.getByRole('heading', { level: 2, name: 'Fournisseurs de données de guides TV' })
 		).toBeVisible();
-		const provider = view.getByRole('link', { name: /XMLTV/ });
+		const provider = view.getByRole('link', { name: 'XMLTV /media/guide.xml' });
 		expect(provider).toHaveAttribute(
 			'href',
 			'#/dashboard/livetv/guide?type=xmltv&id=provider-1'
@@ -223,7 +223,7 @@ describe('page TV en direct (administration)', () => {
 		const state = install();
 		const view = await renderPage();
 
-		await view.findByRole('link', { name: /XMLTV/ });
+		await view.findByRole('link', { name: 'XMLTV /media/guide.xml' });
 		await fireEvent.click(view.getByRole('button', { name: 'Supprimer le fournisseur XMLTV' }));
 
 		const dialog = view.getByRole('dialog', { name: 'Supprimer le fournisseur' });
@@ -259,14 +259,14 @@ describe('page TV en direct (administration)', () => {
 		const state = install();
 		const view = await renderPage();
 
-		await view.findByRole('link', { name: /XMLTV/ });
+		await view.findByRole('link', { name: 'XMLTV /media/guide.xml' });
 		await fireEvent.click(view.getByRole('button', { name: 'Mapper les chaînes de XMLTV' }));
 
 		const dialog = await view.findByRole('dialog', { name: 'Carte des chaînes' });
-		expect(within(dialog).getByText('La Une')).toBeVisible();
-		expect(within(dialog).getByText('La Deux')).toBeVisible();
+		expect(await within(dialog).findByText('La Une')).toBeVisible();
+		expect(await within(dialog).findByText('La Deux')).toBeVisible();
 
-		const select = within(dialog).getByRole('combobox', { name: 'Chaîne du guide — La Une' });
+		const select = await within(dialog).findByRole('combobox', { name: 'Chaîne du guide — La Une' });
 		await fireEvent.change(select, { target: { value: 'provider-ch-1' } });
 
 		await waitFor(() => expect(state.mappings).toHaveLength(1));

@@ -52,10 +52,10 @@ describe('client API — TV en direct (administration)', () => {
 	});
 
 	it('ajoute un tuner via POST /LiveTv/TunerHosts', async () => {
-		let body: unknown;
+		let body: Record<string, unknown> = {};
 		server.use(
 			http.post(`${JELLYFIN_ORIGIN}/LiveTv/TunerHosts`, async ({ request }) => {
-				body = await request.json();
+				body = (await request.json()) as Record<string, unknown>;
 				return HttpResponse.json(body);
 			})
 		);
@@ -111,7 +111,7 @@ describe('client API — TV en direct (administration)', () => {
 			{
 				method: 'GET',
 				path: '/LiveTv/Tuners/Discover',
-				query: { newDevicesOnly: true },
+				query: { newDevicesOnly: 'true' },
 				status: 200
 			}
 		]);
@@ -119,11 +119,11 @@ describe('client API — TV en direct (administration)', () => {
 
 	it('ajoute un fournisseur de guide avec les drapeaux de validation', async () => {
 		let query: URLSearchParams | undefined;
-		let body: unknown;
+		let body: Record<string, unknown> = {};
 		server.use(
 			http.post(`${JELLYFIN_ORIGIN}/LiveTv/ListingProviders`, async ({ request }) => {
 				query = new URL(request.url).searchParams;
-				body = await request.json();
+				body = (await request.json()) as Record<string, unknown>;
 				return HttpResponse.json(body);
 			})
 		);
@@ -139,7 +139,7 @@ describe('client API — TV en direct (administration)', () => {
 			{
 				method: 'POST',
 				path: '/LiveTv/ListingProviders',
-				query: { validateListings: true },
+				query: { validateListings: 'true' },
 				status: 200
 			}
 		]);
@@ -279,7 +279,7 @@ describe('client API — TV en direct (administration)', () => {
 	});
 
 	it('écrit un mappage de chaîne', async () => {
-		let body: unknown;
+		let body: Record<string, unknown> = {};
 		const mapped = {
 			Id: 'tuner-ch-1',
 			Name: 'La Une',
@@ -288,7 +288,7 @@ describe('client API — TV en direct (administration)', () => {
 		};
 		server.use(
 			http.post(`${JELLYFIN_ORIGIN}/LiveTv/ChannelMappings`, async ({ request }) => {
-				body = await request.json();
+				body = (await request.json()) as Record<string, unknown>;
 				return HttpResponse.json(mapped);
 			})
 		);

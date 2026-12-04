@@ -159,6 +159,48 @@ jobs:
             ${{ runner.os }}-parity-
       - run: node scripts/parity-inventory.mjs --check
 
+  perf:
+    name: perf (budgets + Lighthouse)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # Même image Playwright que le job e2e et la porte visuelle : Chromium,
+    # polices et pile système identiques à ceux qui ont produit les budgets
+    # committés. Aucun téléchargement de navigateur.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Outils absents de l'image (unzip pour setup-bun)
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends unzip
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      # Budgets committés (perf/budgets.json) : JS/CSS initial puis runtime.
+      - name: Budget de bundle initial
+        run: node qa/perf/bundle-budget.mjs
+      - name: Budgets runtime (Playwright)
+        run: bun run test:perf
+      - name: Lighthouse CI (accueil, détail, lecture — mobile + desktop)
+        run: bun run perf:lighthouse
+      - name: Rapports de performance
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: perf-report
+          path: perf/report/
+          if-no-files-found: warn
+          retention-days: 14
+
   e2e:
     name: e2e (Playwright chromium)
     runs-on: ubuntu-latest

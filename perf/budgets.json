@@ -1,0 +1,87 @@
+{
+	"$comment": "Budgets de performance vérifiés en CI (issue #75). Mesure : `bun run test:perf`. Le format {base, budget} suit la règle +20 % du budget gzip du job build : base = mesure du jour, budget = base × 1,2 arrondi au supérieur. Chaque écriture de ce fichier doit venir avec le chiffre mesuré dans la PR.",
+	"measured": "2026-12-04",
+	"runtime": "Chromium 1.65.2 (image Playwright épinglée, linux/amd64 en CI). base = mesure du 2026-12-04 ; les seuils temps/Lighthouse ont été calibrés dans l'image (voir docs/perf.md).",
+	"bundle": {
+		"initialJsGzip": {
+			"base": 147720,
+			"budget": 177264
+		},
+		"initialCssGzip": {
+			"base": 4817,
+			"budget": 5781
+		}
+	},
+	"routes": {
+		"home": {
+			"jsGzip": {
+				"base": 321048,
+				"budget": 385258
+			},
+			"largestChunkGzip": {
+				"base": 60134,
+				"budget": 72161
+			}
+		},
+		"details": {
+			"jsGzip": {
+				"base": 350575,
+				"budget": 420690
+			},
+			"largestChunkGzip": {
+				"base": 60134,
+				"budget": 72161
+			}
+		},
+		"video": {
+			"jsGzip": {
+				"base": 353079,
+				"budget": 423695
+			},
+			"largestChunkGzip": {
+				"base": 60134,
+				"budget": 72161
+			}
+		}
+	},
+	"firstScreenMs": {
+		"desktop": {
+			"base": 688,
+			"budget": 2000
+		},
+		"mobile": {
+			"base": 552,
+			"budget": 2000
+		}
+	},
+	"heap": {
+		"grid500Bytes": {
+			"base": 28248485,
+			"budget": 50331648
+		}
+	},
+	"filter": {
+		"mutations": {
+			"base": 16,
+			"budget": 64
+		}
+	},
+	"frames4k": {
+		"ratioUnder40ms": {
+			"base": 1.0,
+			"budget": 0.8
+		}
+	},
+	"lighthouse": {
+		"desktop": {
+			"home": 0.9,
+			"details": 0.9,
+			"video": 0.85
+		},
+		"mobile": {
+			"home": 0.75,
+			"details": 0.72,
+			"video": 0.75
+		}
+	}
+}

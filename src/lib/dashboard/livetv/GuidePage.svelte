@@ -550,7 +550,7 @@
 {#snippet tunerSelection()}
 	<div class="tuners">
 		<div class="check-field">
-			<label class="check" for="guide-all-tuners">
+			<label class="check">
 				<input
 					id="guide-all-tuners"
 					type="checkbox"
@@ -567,7 +567,7 @@
 				<legend>{i18n.t('App.LiveTvAdminTunersList')}</legend>
 				{#each tuners as tuner, index (tuner.Id ?? index)}
 					{@const name = tunerName(tuner)}
-					<label class="check" for={`guide-tuner-${tuner.Id ?? index}`}>
+					<label class="check">
 						<input
 							id={`guide-tuner-${tuner.Id ?? index}`}
 							type="checkbox"

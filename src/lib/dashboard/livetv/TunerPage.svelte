@@ -212,13 +212,9 @@
 							value={form.url}
 							autocomplete="off"
 							required
-							aria-describedby="tuner-url-help"
 							disabled={saving}
 							oninput={(event) => update('url', event.currentTarget.value)}
 						/>
-						<p class="help" id="tuner-url-help">
-							{capabilities.supportsTunerIpAddress ? i18n.t('LabelTunerIpAddress') : i18n.t('XmlTvPathHelp')}
-						</p>
 					</div>
 				{/if}
 
@@ -366,7 +362,7 @@
 
 {#snippet check(id: string, field: 'importFavoritesOnly' | 'allowHWTranscoding' | 'allowFmp4TranscodingContainer' | 'allowStreamSharing' | 'enableStreamLooping' | 'ignoreDts' | 'readAtNativeFramerate', labelKey: string, helpKey: string)}
 	<div class="field check-field">
-		<label class="check" for={`tuner-${id}`}>
+		<label class="check">
 			<input
 				id={`tuner-${id}`}
 				type="checkbox"

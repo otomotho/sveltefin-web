@@ -111,7 +111,7 @@
 				{/if}
 
 				<section class="group" aria-labelledby="dvr-general">
-					<h2 id="dvr-general">{i18n.t('HeaderDVR')}</h2>
+					<h2 id="dvr-general">{i18n.t('App.LiveTvAdminDvrPaths')}</h2>
 
 					<div class="field">
 						<label for="dvr-guide-days">{i18n.t('LabelNumberOfGuideDays')}</label>
@@ -242,7 +242,7 @@
 					<h2 id="dvr-metadata">{i18n.t('HeaderRecordingMetadataSaving')}</h2>
 
 					<div class="field check-field">
-						<label class="check" for="dvr-save-nfo">
+						<label class="check">
 							<input
 								id="dvr-save-nfo"
 								type="checkbox"
@@ -256,7 +256,7 @@
 					</div>
 
 					<div class="field check-field">
-						<label class="check" for="dvr-save-images">
+						<label class="check">
 							<input
 								id="dvr-save-images"
 								type="checkbox"

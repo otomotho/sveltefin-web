@@ -11,6 +11,12 @@
 
 import type { HandleClientError } from '@sveltejs/kit/hooks';
 
+import { installPolyfills } from '#lib/polyfills.js';
+
+// Avant tout module applicatif : la cible basse (ADR-0014) peut manquer de
+// fonctions ES2020+ utilisées par le routeur, i18n et les stores.
+installPolyfills();
+
 export interface SanitizedClientError {
 	name: string;
 	message: string;
@@ -21,9 +27,7 @@ export interface ClientErrorLogger {
 	error: (...args: unknown[]) => void;
 }
 
-const DEV = Boolean(
-	(import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV
-);
+const DEV = Boolean((import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV);
 
 /** Réduit une erreur à ses champs de diagnostic, sans objet ni propriété sensible. */
 export function sanitizeClientError(error: unknown): SanitizedClientError {
@@ -35,11 +39,7 @@ export function sanitizeClientError(error: unknown): SanitizedClientError {
 }
 
 /** Journalise uniquement en DEV, et uniquement la forme assainie. */
-export function reportClientError(
-	error: unknown,
-	logger: ClientErrorLogger,
-	dev: boolean
-): void {
+export function reportClientError(error: unknown, logger: ClientErrorLogger, dev: boolean): void {
 	if (!dev) return;
 	logger.error('[client]', sanitizeClientError(error));
 }

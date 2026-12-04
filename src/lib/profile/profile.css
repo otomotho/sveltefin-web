@@ -1,0 +1,95 @@
+/* Page profil (#45) : identité centrée puis formulaire de mot de passe, comme
+   `userprofile.tsx` de la référence. Uniquement des tokens (DESIGN.md §5). */
+
+.profile-page {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-32);
+	width: 100%;
+	max-width: 720px;
+	margin: 0 auto;
+	padding: var(--space-16);
+}
+
+.identity {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-24);
+	padding-block: var(--space-24);
+}
+
+.identity-text {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--space-16);
+	min-width: 0;
+}
+
+.username {
+	margin: 0;
+	font-size: var(--font-size-32);
+	font-weight: var(--font-weight-bold);
+	line-height: var(--line-height-tight);
+	overflow-wrap: anywhere;
+	text-align: center;
+}
+
+.profile-notice,
+.profile-error {
+	margin: 0;
+	padding: var(--space-12) var(--space-16);
+	border-radius: var(--radius-sm);
+	font-size: var(--font-size-14);
+	text-align: center;
+}
+
+.profile-notice {
+	border: 1px solid var(--color-accent);
+	background: var(--color-accent-soft);
+	color: var(--color-text);
+}
+
+.profile-error {
+	border: 1px solid var(--color-danger);
+	background: var(--color-danger-soft);
+	color: var(--color-text);
+}
+
+.password-section {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-16);
+	padding: var(--space-16);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-md);
+	background: var(--color-surface);
+}
+
+.section-title {
+	margin: 0;
+	font-size: var(--font-size-20);
+	line-height: var(--line-height-tight);
+}
+
+@media (min-width: 720px) {
+	.profile-page {
+		padding: var(--space-24);
+	}
+
+	.identity {
+		flex-direction: row;
+		align-items: center;
+		gap: var(--space-48);
+	}
+
+	.identity-text {
+		align-items: flex-start;
+	}
+
+	.username {
+		text-align: left;
+	}
+}

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'bun:test';
 import { fireEvent, waitFor } from '@testing-library/svelte';
 import { http, HttpResponse } from 'msw';
 
-import { createJellyfinApiClient, type UserDto } from '#lib/api/index.js';
+import { createJellyfinApiClient, type UserDto, type UserPolicy } from '#lib/api/index.js';
 import UserProfilePage from '../../src/lib/profile/UserProfilePage.svelte';
 import { resolveLocation, type MatchedResolution } from '../../src/lib/router/match.js';
 import { JELLYFIN_ORIGIN, server, setupJellyfinApi } from '../helpers/msw';
@@ -13,17 +13,22 @@ setupJellyfinApi();
 const USER_ID = 'profile-current-user';
 const OTHER_ID = 'profile-other-user';
 
+function policy(overrides: Partial<UserPolicy> = {}): UserPolicy {
+	return {
+		IsAdministrator: false,
+		EnableUserPreferenceAccess: true,
+		AuthenticationProviderId: 'Default',
+		PasswordResetProviderId: 'Default',
+		...overrides
+	};
+}
+
 function user(overrides: Partial<UserDto> = {}): UserDto {
 	return {
 		Id: USER_ID,
 		Name: 'Camille',
 		PrimaryImageTag: 'tag-init',
-		Policy: {
-			IsAdministrator: false,
-			EnableUserPreferenceAccess: true,
-			AuthenticationProviderId: 'Default',
-			PasswordResetProviderId: 'Default'
-		},
+		Policy: policy(),
 		...overrides
 	};
 }
@@ -57,6 +62,7 @@ interface InstallOptions {
 	readonly target?: UserDto;
 	readonly passwordStatus?: number;
 	readonly failLoad?: boolean;
+	readonly failUpload?: boolean;
 }
 
 /** Installe les routes du profil : compte courant, cible éventuelle, avatar et mot de passe. */
@@ -80,6 +86,7 @@ function install(options: InstallOptions = {}): Installed {
 			const url = new URL(request.url);
 			const userId = url.searchParams.get('userId');
 			uploads.push({ userId, contentType: request.headers.get('content-type') });
+			if (options.failUpload) return new HttpResponse(null, { status: 500 });
 			// Le serveur renvoie un nouveau tag : c'est lui qui casse le cache de l'avatar.
 			current = { ...current, PrimaryImageTag: 'tag-uploaded' };
 			return new HttpResponse(null, { status: 204 });
@@ -126,7 +133,7 @@ describe('profil — identité', () => {
 		install({
 			current: user({
 				PrimaryImageTag: undefined,
-				Policy: { IsAdministrator: false, EnableUserPreferenceAccess: false }
+				Policy: policy({ EnableUserPreferenceAccess: false })
 			})
 		});
 		const view = await renderPage();
@@ -173,8 +180,25 @@ describe('profil — avatar', () => {
 			target: { files: [new File(['texte'], 'note.txt', { type: 'text/plain' })] }
 		});
 
-		expect(await view.findByRole('alert')).toHaveTextContent('erreur');
+		expect(await view.findByRole('alert')).toHaveTextContent('fichier image');
 		expect(mock.uploads).toHaveLength(0);
+	});
+
+	it('affiche une erreur si le serveur refuse l’image et retire l’aperçu', async () => {
+		install({ failUpload: true });
+		const view = await renderPage();
+
+		const input = (await view.findByTestId('profile-avatar-input')) as HTMLInputElement;
+		await fireEvent.change(input, {
+			target: { files: [new File(['avatar-bytes'], 'avatar.png', { type: 'image/png' })] }
+		});
+
+		expect(await view.findByRole('alert')).toHaveTextContent("L'envoi de l'image");
+		await waitFor(() =>
+			expect(view.getByTestId('user-avatar').querySelector('img')?.getAttribute('src')).toContain(
+				'tag=tag-init'
+			)
+		);
 	});
 
 	it('supprime l’avatar après confirmation et retombe sur les initiales', async () => {

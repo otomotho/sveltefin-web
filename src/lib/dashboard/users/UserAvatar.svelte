@@ -11,19 +11,27 @@
 	let {
 		user,
 		client = null,
-		size = 64
+		size = 64,
+		src = undefined
 	}: {
 		user: UserDto;
 		client?: JellyfinApiClient | null;
 		/** Diamètre CSS en pixels ; l'URL demande le double pour les écrans HiDPI. */
 		size?: number;
+		/**
+		 * Aperçu local prioritaire (data URL du fichier choisi, page profil #45).
+		 * Dès qu'il est retiré, l'URL serveur — porteuse du nouveau `PrimaryImageTag` —
+		 * reprend la main : c'est le cache-busting.
+		 */
+		src?: string;
 	} = $props();
 
 	const initials = $derived(userInitials(user.Name));
 	const imageUrl = $derived(
-		user.PrimaryImageTag && client
-			? client.getUserImageUrl(user, { width: Math.round(size * 2) })
-			: undefined
+		src ??
+			(user.PrimaryImageTag && client
+				? client.getUserImageUrl(user, { width: Math.round(size * 2) })
+				: undefined)
 	);
 
 	let failed = $state(false);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
-import type { UserDto } from '#lib/api/index.js';
+import type { UserDto, UserPolicy } from '#lib/api/index.js';
 import {
 	canDeleteAvatar,
 	canUploadAvatar,
@@ -8,11 +8,21 @@ import {
 	requestedProfileUserId
 } from '../../src/lib/profile/model.js';
 
+function policy(overrides: Partial<UserPolicy> = {}): UserPolicy {
+	return {
+		IsAdministrator: false,
+		EnableUserPreferenceAccess: true,
+		AuthenticationProviderId: 'Default',
+		PasswordResetProviderId: 'Default',
+		...overrides
+	};
+}
+
 function user(overrides: Partial<UserDto> = {}): UserDto {
 	return {
 		Id: 'profile-user-1',
 		Name: 'Camille',
-		Policy: { IsAdministrator: false, EnableUserPreferenceAccess: true },
+		Policy: policy(),
 		...overrides
 	};
 }
@@ -40,14 +50,14 @@ describe('profil — permissions avatar', () => {
 		// Même règle que la référence : une image existante masque le bouton d'ajout.
 		expect(canUploadAvatar(current, user({ PrimaryImageTag: 'tag' }))).toBe(false);
 		expect(
-			canUploadAvatar(current, user({ PrimaryImageTag: undefined, Policy: { EnableUserPreferenceAccess: false } }))
+			canUploadAvatar(current, user({ PrimaryImageTag: undefined, Policy: policy({ EnableUserPreferenceAccess: false }) }))
 		).toBe(false);
 	});
 
 	it('un administrateur peut modifier l’avatar d’un compte sans accès aux préférences', () => {
-		const admin = user({ Policy: { IsAdministrator: true } });
+		const admin = user({ Policy: policy({ IsAdministrator: true }) });
 		expect(
-			canUploadAvatar(admin, user({ PrimaryImageTag: undefined, Policy: { EnableUserPreferenceAccess: false } }))
+			canUploadAvatar(admin, user({ PrimaryImageTag: undefined, Policy: policy({ EnableUserPreferenceAccess: false }) }))
 		).toBe(true);
 	});
 

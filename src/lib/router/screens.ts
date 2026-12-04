@@ -129,6 +129,10 @@ export const SCREEN_REGISTRY = {
 		})
 	},
 	tv: mediaGrid('tv'),
+	userprofile: {
+		load: () => import('#lib/profile/UserProfilePage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	},
 	details: {
 		load: () => import('#lib/details/DetailsPage.svelte'),
 		props: ({ resolution }) => ({
@@ -294,7 +298,6 @@ export const SCREEN_PLACEHOLDERS = [
 	'forgotpasswordpin',
 	'mypreferencesdisplay',
 	'mypreferencesmenu',
-	'userprofile',
 	'lyrics',
 	'mypreferencescontrols',
 	'mypreferenceshome',

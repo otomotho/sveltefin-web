@@ -56,6 +56,14 @@ export interface UsersDomain {
 		options?: ApiRequestOptions
 	): Promise<void>;
 	/**
+	 * `POST /UserImage?userId=…` — remplace l'avatar d'un compte. Le fichier part
+	 * en corps brut (`Content-Type: image/*`), comme `postUserImage` de la
+	 * référence (`apps/legacy/routes/user/userprofile.tsx`).
+	 */
+	uploadUserImage(userId: string, file: File, options?: ApiRequestOptions): Promise<void>;
+	/** `DELETE /UserImage?userId=…` — supprime l'avatar d'un compte. */
+	deleteUserImage(userId: string, options?: ApiRequestOptions): Promise<void>;
+	/**
 	 * URL de l'image primaire d'un compte, construite par le SDK (`ImageUrlsApi`)
 	 * pour que l'écran n'ait jamais à assembler un chemin. Même comportement que
 	 * `getUserImageUrl` de la référence : `undefined` sans identifiant.
@@ -160,6 +168,41 @@ export function createUsersDomain({ api, run }: ApiContext): UsersDomain {
 					query,
 					send: (signal) =>
 						getUserApi(api).updateUserPassword({ userId, updateUserPassword: password }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		uploadUserImage(userId, file, requestOptions) {
+			const query = { userId };
+
+			return run(
+				{
+					method: 'POST',
+					// Le SDK généré route aussi l'upload par `/UserImage?userId=…`
+					// (`ImageApi.postUserImage`), pas par `/Users/{id}/Images/Primary`.
+					path: '/UserImage',
+					query,
+					send: async (signal) => {
+						// Corps binaire explicite : le SDK annonce `Content-Type: image/*`,
+						// et un `File` passé tel quel est sérialisé en JSON hors navigateur.
+						const body = (await file.arrayBuffer()) as unknown as File;
+						return getImageApi(api).postUserImage({ userId, body }, { signal });
+					}
+				},
+				requestOptions
+			);
+		},
+
+		deleteUserImage(userId, requestOptions) {
+			const query = { userId };
+
+			return run(
+				{
+					method: 'DELETE',
+					path: '/UserImage',
+					query,
+					send: (signal) => getImageApi(api).deleteUserImage({ userId }, { signal })
 				},
 				requestOptions
 			);

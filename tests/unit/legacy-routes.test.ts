@@ -23,6 +23,17 @@ function basePath(hash: string): string {
 	return hash.split('?')[0] ?? hash;
 }
 
+/** Compare un hash concret à une cible qui peut contenir des paramètres (`:id`). */
+function matchesTarget(hash: string, target: string): boolean {
+	const pattern = target
+		.split('/')
+		.map((segment) =>
+			segment.startsWith(':') ? '[^/]+' : segment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+		)
+		.join('/');
+	return new RegExp(`^${pattern}$`).test(hash);
+}
+
 /** Androïde : la redirection est stable, sans boucle. */
 function expectStable(hash: string): void {
 	expect(normalizeHash(hash).hash, `normalisation instable de ${hash}`).toBe(hash);
@@ -46,7 +57,10 @@ describe('table de correspondance legacy — résolution', () => {
 			expect(resolution.route.id, `${entry.legacy} résout vers ${resolution.route.id}`).toBe(
 				entry.routeId
 			);
-			expect(basePath(resolution.canonicalHash), `${entry.legacy} cible`).toBe(entry.target);
+			expect(
+				matchesTarget(basePath(resolution.canonicalHash), entry.target),
+				`${entry.legacy} : ${basePath(resolution.canonicalHash)} ≠ ${entry.target}`
+			).toBe(true);
 
 			// Pas de boucle : la cible canonique se résout en elle-même.
 			expectStable(basePath(resolution.canonicalHash));
@@ -94,14 +108,7 @@ describe('alias de chemins — redirections sans boucle', () => {
 	});
 
 	it('redirige les anciens chemins wizard sans .html (PUBLIC_PATHS)', () => {
-		const steps = [
-			'start',
-			'user',
-			'library',
-			'settings',
-			'remoteaccess',
-			'finish'
-		] as const;
+		const steps = ['start', 'user', 'library', 'settings', 'remoteaccess', 'finish'] as const;
 		for (const step of steps) {
 			const resolution = resolveLocation(`#/wizard${step}`);
 			expect(resolution.kind, `#/wizard${step}`).toBe('route');
@@ -163,12 +170,12 @@ describe('variantes de format — .html, #!/, #/!/ sur toutes les routes', () =>
 
 describe('table documentée — cohérence avec la source machine', () => {
 	const doc = readFileSync(new URL('../../docs/legacy-routes.md', import.meta.url), 'utf8');
-	// Chaque ligne d'URL legacy commence par `| \`#/…` : les autres tableaux du
-	// document (contrôleurs, variantes) ne sont pas confondus.
+	// Chaque ligne d'URL legacy commence par `| \`#…` (y compris `#!/`) : les autres
+	// tableaux du document (contrôleurs, légende) ne sont pas confondus.
 	const documentedRows = doc
 		.split('\n')
 		.map((line) => line.trim())
-		.filter((line) => line.startsWith('| `#/'))
+		.filter((line) => line.startsWith('| `#'))
 		.map((line) => {
 			const [, legacy = '', controller = '', status = '', target = ''] = line
 				.split('|')

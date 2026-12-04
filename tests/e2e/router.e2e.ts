@@ -235,6 +235,9 @@ test.describe('routeur hash', () => {
 
 		await expect(page).toHaveURL(/#\/dashboard$/);
 		await expect(page.getByRole('heading', { level: 1, name: 'Tableau de bord' })).toBeVisible();
+		// L'index rend le vrai accueil à widgets (#155), plus la page conteneur.
+		await expect(page.getByTestId('server-info-widget')).toBeVisible();
+		await expect(page.getByTestId('item-counts-widget')).toBeVisible();
 	});
 
 	test('redirige #/wizard vers la première étape', async ({ page }) => {

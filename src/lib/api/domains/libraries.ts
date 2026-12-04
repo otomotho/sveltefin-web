@@ -6,8 +6,10 @@ import type {
 	AddVirtualFolderDto,
 	BaseItemDtoQueryResult,
 	CollectionTypeOptions,
+	ItemCounts,
 	VirtualFolderInfo
 } from '@jellyfin/sdk/lib/generated-client/models';
+import type { LibraryApiGetItemCountsRequest } from '@jellyfin/sdk/lib/generated-client/api/library-api';
 import { MetadataRefreshMode } from '@jellyfin/sdk/lib/generated-client/models';
 import type { LibraryApiGetMediaFoldersRequest } from '@jellyfin/sdk/lib/generated-client/api/library-api';
 import type { ChannelApiGetChannelsRequest } from '@jellyfin/sdk/lib/generated-client/api/channel-api';
@@ -39,6 +41,11 @@ export interface RenameVirtualFolderRequest {
 }
 
 export interface LibrariesDomain {
+	/** `GET /Items/Counts` — compteurs d'éléments de l'accueil admin (issue 155). */
+	getItemCounts(
+		params?: LibraryApiGetItemCountsRequest,
+		options?: ApiRequestOptions
+	): Promise<ItemCounts>;
 	/** `GET /Library/MediaFolders` — médiathèques proposées dans les accès. */
 	getMediaFolders(
 		params?: LibraryApiGetMediaFoldersRequest,
@@ -79,6 +86,18 @@ export interface LibrariesDomain {
 
 export function createLibrariesDomain({ api, run }: ApiContext): LibrariesDomain {
 	return {
+		getItemCounts(params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/Items/Counts',
+					query: params,
+					send: (signal) => getLibraryApi(api).getItemCounts(params, { signal })
+				},
+				requestOptions
+			);
+		},
+
 		getMediaFolders(params = {}, requestOptions) {
 			return run(
 				{
@@ -208,6 +227,7 @@ export function createLibrariesDomain({ api, run }: ApiContext): LibrariesDomain
 	};
 }
 
-export type { CollectionTypeOptions, VirtualFolderInfo };
+export type { CollectionTypeOptions, ItemCounts, VirtualFolderInfo };
+export type { LibraryApiGetItemCountsRequest };
 export type { LibraryApiGetMediaFoldersRequest } from '@jellyfin/sdk/lib/generated-client/api/library-api';
 export type { ChannelApiGetChannelsRequest } from '@jellyfin/sdk/lib/generated-client/api/channel-api';

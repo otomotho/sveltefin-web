@@ -1,8 +1,11 @@
 /**
- * Domaine « système » : configuration serveur complète et nommée, horloge.
+ * Domaine « système » : informations et chemins du serveur (issue 155), configuration
+ * complète et nommée, horloge, redémarrage et extinction.
  */
 import type {
 	ServerConfiguration,
+	SystemInfo,
+	SystemStorageDto,
 	UtcTimeResponse
 } from '@jellyfin/sdk/lib/generated-client/models';
 import { getSystemApi } from '@jellyfin/sdk/lib/utils/api/index.js';
@@ -11,6 +14,14 @@ import type { ApiContext, ApiRequestOptions } from '../types.js';
 import { encodeSegment } from '../types.js';
 
 export interface SystemDomain {
+	/** `GET /System/Info` — informations du serveur affichées par l'accueil (issue 155). */
+	getSystemInfo(options?: ApiRequestOptions): Promise<SystemInfo>;
+	/** `GET /System/Info/Storage` — chemins et espaces disque du serveur (issue 155). */
+	getSystemStorage(options?: ApiRequestOptions): Promise<SystemStorageDto>;
+	/** `POST /System/Restart` — redémarre le serveur (`ServerInfoWidget`). */
+	restartServer(options?: ApiRequestOptions): Promise<void>;
+	/** `POST /System/Shutdown` — éteint le serveur (`ServerInfoWidget`). */
+	shutdownServer(options?: ApiRequestOptions): Promise<void>;
 	/** `GET /System/Configuration` — configuration serveur complète (admin). */
 	getConfiguration(options?: ApiRequestOptions): Promise<ServerConfiguration>;
 	/** `POST /System/Configuration` — écrit la configuration serveur complète. */
@@ -36,6 +47,50 @@ export interface SystemDomain {
 
 export function createSystemDomain({ api, run }: ApiContext): SystemDomain {
 	return {
+		getSystemInfo(requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/System/Info',
+					send: (signal) => getSystemApi(api).getSystemInfo({ signal })
+				},
+				requestOptions
+			);
+		},
+
+		getSystemStorage(requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/System/Info/Storage',
+					send: (signal) => getSystemApi(api).getSystemStorage({ signal })
+				},
+				requestOptions
+			);
+		},
+
+		restartServer(requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/System/Restart',
+					send: (signal) => getSystemApi(api).restartApplication({ signal })
+				},
+				requestOptions
+			);
+		},
+
+		shutdownServer(requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/System/Shutdown',
+					send: (signal) => getSystemApi(api).shutdownApplication({ signal })
+				},
+				requestOptions
+			);
+		},
+
 		getConfiguration(requestOptions) {
 			return run(
 				{
@@ -103,4 +158,4 @@ export function createSystemDomain({ api, run }: ApiContext): SystemDomain {
 	};
 }
 
-export type { ServerConfiguration, UtcTimeResponse };
+export type { ServerConfiguration, SystemInfo, SystemStorageDto, UtcTimeResponse };

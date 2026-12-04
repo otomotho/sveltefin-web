@@ -1,14 +1,19 @@
 /**
- * Domaine « sessions » : groupes SyncPlay (création, adhésion, commandes de
- * lecture) et abonnement WebSocket aux messages du serveur.
+ * Domaine « sessions » : sessions actives (accueil admin, issue 155), groupes
+ * SyncPlay (création, adhésion, commandes de lecture) et abonnement WebSocket
+ * aux messages du serveur.
  */
 import type {
 	GroupInfoDto,
 	GroupUpdate,
+	MessageCommand,
 	ReadyRequestDto,
-	SendCommand
+	SendCommand,
+	SessionInfoDto
 } from '@jellyfin/sdk/lib/generated-client/models';
-import { getSyncPlayApi } from '@jellyfin/sdk/lib/utils/api/index.js';
+import { PlaystateCommand } from '@jellyfin/sdk/lib/generated-client/models';
+import type { SessionApiGetSessionsRequest } from '@jellyfin/sdk/lib/generated-client/api/session-api';
+import { getSessionApi, getSyncPlayApi } from '@jellyfin/sdk/lib/utils/api/index.js';
 import { OutboundWebSocketMessageType } from '@jellyfin/sdk/lib/websocket/index.js';
 import type { ApiContext, ApiRequestOptions } from '../types.js';
 import { encodeSegment } from '../types.js';
@@ -24,6 +29,26 @@ export interface SyncPlaySocketHandlers {
 }
 
 export interface SessionsDomain {
+	/**
+	 * `GET /Sessions` — sessions actives du serveur (issue 155).
+	 * La référence (`useLiveSessions`) demande `activeWithinSeconds: 960`
+	 * puis filtre les 95 dernières secondes côté client.
+	 */
+	getSessions(
+		params?: SessionApiGetSessionsRequest,
+		options?: ApiRequestOptions
+	): Promise<SessionInfoDto[]>;
+	/**
+	 * `POST /Sessions/{id}/Message` — affiche un message sur le client distant
+	 * (`DeviceCard` de la référence, `TimeoutMs: 5000`).
+	 */
+	sendSessionMessage(
+		sessionId: string,
+		message: MessageCommand,
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/** `POST /Sessions/{id}/Playing/Stop` — arrête la lecture de la session. */
+	stopSession(sessionId: string, options?: ApiRequestOptions): Promise<void>;
 	/** `GET /SyncPlay/List` — groupes disponibles. */
 	getSyncPlayGroups(options?: ApiRequestOptions): Promise<GroupInfoDto[]>;
 	/** `GET /SyncPlay/{id}` — état d'un groupe. */
@@ -57,6 +82,48 @@ export interface SessionsDomain {
 
 export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 	return {
+		getSessions(params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: '/Sessions',
+					query: params,
+					send: (signal) => getSessionApi(api).getSessions(params, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		sendSessionMessage(sessionId, message, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: `/Sessions/${encodeSegment(sessionId)}/Message`,
+					send: (signal) =>
+						getSessionApi(api).sendMessageCommand(
+							{ sessionId, messageCommand: message },
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+		},
+
+		stopSession(sessionId, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: `/Sessions/${encodeSegment(sessionId)}/Playing/Stop`,
+					send: (signal) =>
+						getSessionApi(api).sendPlaystateCommand(
+							{ sessionId, command: PlaystateCommand.Stop },
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+		},
+
 		getSyncPlayGroups(requestOptions) {
 			return run(
 				{
@@ -227,4 +294,12 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 	};
 }
 
-export type { GroupInfoDto, GroupUpdate, ReadyRequestDto, SendCommand };
+export type {
+	GroupInfoDto,
+	GroupUpdate,
+	MessageCommand,
+	ReadyRequestDto,
+	SendCommand,
+	SessionInfoDto
+};
+export type { SessionApiGetSessionsRequest };

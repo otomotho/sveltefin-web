@@ -136,13 +136,13 @@
 | `createLiveTvTimer` | method | 1 fichier | #39 | non couvert | `src/components/recordingcreator/recordinghelper.js` |
 | `createSyncPlayGroup` | method | 1 fichier | #41 | couvert | `src/plugins/syncPlay/ui/groupSelectionMenu.js` |
 | `deleteItem` | method | 2 fichiers | #10 | non couvert | `src/components/multiSelect/multiSelect.js` |
-| `deleteItemImage` | method | 1 fichier | #10 | non couvert | `src/components/imageeditor/imageeditor.js` |
+| `deleteItemImage` | method | 1 fichier | #10 | couvert | `src/components/imageeditor/imageeditor.js` |
 | `deviceId` | method | 5 fichiers | #10 | couvert | `src/components/playerstats/playerstats.js` |
 | `deviceName` | method | 1 fichier | #10 | non couvert | `src/lib/jellyfin-apiclient/utils/compat.ts` |
-| `downloadRemoteImage` | method | 1 fichier | #10 | non couvert | `src/components/imageDownloader/imageDownloader.js` |
+| `downloadRemoteImage` | method | 1 fichier | #10 | couvert | `src/components/imageDownloader/imageDownloader.js` |
 | `enableAutomaticBitrateDetection` | property | 1 fichier | #10 | non couvert | `src/lib/jellyfin-apiclient/connectionManager.js` |
 | `enableAutomaticNetworking` | property | 1 fichier | #10 | non couvert | `src/lib/jellyfin-apiclient/ServerConnections.js` |
-| `getAvailableRemoteImages` | method | 1 fichier | #10 | non couvert | `src/components/imageDownloader/imageDownloader.js` |
+| `getAvailableRemoteImages` | method | 1 fichier | #10 | couvert | `src/components/imageDownloader/imageDownloader.js` |
 | `getCountries` | method | 1 fichier | #10 | couvert | `src/apps/wizard/controllers/settings/index.js` |
 | `getCultures` | method | 3 fichiers | #10 | couvert | `src/apps/wizard/controllers/settings/index.js` |
 | `getCurrentUser` | method | 13 fichiers | #12 | couvert | `src/apps/legacy/controllers/hometab.js` |
@@ -156,7 +156,7 @@
 | `getInstantMixFromItem` | method | 1 fichier | #10 | couvert | `src/components/playback/playbackmanager.js` |
 | `getIntros` | method | 1 fichier | #10 | non couvert | `src/components/playback/playbackmanager.js` |
 | `getItem` | method | 20 fichiers | #10 | couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
-| `getItemImageInfos` | method | 1 fichier | #10 | non couvert | `src/components/imageeditor/imageeditor.js` |
+| `getItemImageInfos` | method | 1 fichier | #10 | couvert | `src/components/imageeditor/imageeditor.js` |
 | `getItems` | method | 17 fichiers | #10 | couvert | `src/apps/legacy/controllers/favorites.js` |
 | `getJSON` | method | 6 fichiers | #10 | non couvert | `src/apps/wizard/controllers/settings/index.js` |
 | `getLiveTvChannel` | method | 1 fichier | #39 | non couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
@@ -179,7 +179,7 @@
 | `getPerson` | method | 1 fichier | #10 | non couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
 | `getPublicSystemInfo` | method | 1 fichier | #10 | couvert | `src/apps/wizard/controllers/start/index.js` |
 | `getRecordingFolders` | method | 1 fichier | #10 | non couvert | `src/apps/legacy/controllers/livetv/livetvrecordings.js` |
-| `getRemoteImageProviders` | method | 1 fichier | #10 | non couvert | `src/components/imageeditor/imageeditor.js` |
+| `getRemoteImageProviders` | method | 1 fichier | #10 | couvert | `src/components/imageeditor/imageeditor.js` |
 | `getSavedEndpointInfo` | method | 1 fichier | #10 | non couvert | `src/components/playback/playbackmanager.js` |
 | `getScaledImageUrl` | method | 15 fichiers | #10 | non couvert | `src/apps/dashboard/features/sessions/utils/getNowPlayingImageUrl.ts` |
 | `getSeasons` | method | 2 fichiers | #10 | couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
@@ -229,7 +229,7 @@
 | `stopActiveEncodings` | method | 1 fichier | #36 | non couvert | `src/components/playback/playbackmanager.js` |
 | `subscribe` | method | 8 fichiers | #10 | couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
 | `updateFavoriteStatus` | method | 1 fichier | #43 | non couvert | `src/elements/emby-ratingbutton/emby-ratingbutton.js` |
-| `updateItemImageIndex` | method | 1 fichier | #10 | non couvert | `src/components/imageeditor/imageeditor.js` |
+| `updateItemImageIndex` | method | 1 fichier | #10 | couvert | `src/components/imageeditor/imageeditor.js` |
 | `updateLiveTvSeriesTimer` | method | 1 fichier | #39 | non couvert | `src/components/recordingcreator/seriesrecordingeditor.js` |
 | `updateLiveTvTimer` | method | 1 fichier | #39 | non couvert | `src/components/recordingcreator/recordingeditor.js` |
 | `updateUserConfiguration` | method | 4 fichiers | #46 | couvert | `src/components/displaySettings/displaySettings.js` |

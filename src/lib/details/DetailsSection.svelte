@@ -463,6 +463,13 @@
 		row-gap: var(--space-8);
 	}
 
+	.playlist-row.reorderable .playlist-index,
+	.playlist-row.reorderable .drag-handle {
+		align-self: start;
+		padding-top: var(--space-4);
+		line-height: var(--line-height-tight);
+	}
+
 	.playlist-index {
 		grid-area: index;
 		color: var(--color-text-muted);

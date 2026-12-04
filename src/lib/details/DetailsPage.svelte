@@ -250,7 +250,7 @@
 			onRead={isBook ? () => (readerOpen = true) : undefined}
 		/>
 
-		{#if store.actionError && !userData.error}
+		{#if store.actionError && !userData.error && !store.playlistOrderError}
 			<p class="action-error" role="alert">{i18n.t('App.DetailsActionError')}</p>
 		{/if}
 

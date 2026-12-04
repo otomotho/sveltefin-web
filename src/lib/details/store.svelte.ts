@@ -6,10 +6,17 @@
  * page). Les écritures favori/vu sont optimistes : l'état bascule tout de suite,
  * puis revient en arrière si le serveur refuse.
  */
-import type { BaseItemDto, ImageType, ItemFields, JellyfinApiClient } from '../api/index.js';
+import type {
+	BaseItemDto,
+	ImageType,
+	ItemFields,
+	JellyfinApiClient,
+	PlaylistDto
+} from '../api/index.js';
 import { ApiRequestError } from '../api/index.js';
 import type { UserDataStore } from '../userdata/store.svelte.js';
 import {
+	detailsKind,
 	detailsSections,
 	type DetailsSectionKind,
 	type DetailsSectionSpec
@@ -28,6 +35,12 @@ export type DetailsApi = Pick<
 	| 'addToCollection'
 	| 'removeFromCollection'
 	| 'getPlaylistItems'
+	| 'getPlaylistUser'
+	| 'getPlaylist'
+	| 'updatePlaylist'
+	| 'deletePlaylist'
+	| 'removeFromPlaylist'
+	| 'movePlaylistItem'
 	| 'setFavorite'
 	| 'setPlayed'
 	| 'updateUserItemRating'
@@ -128,6 +141,11 @@ export class DetailsStore {
 	#addPending = $state(false);
 	#addedCollectionIds = $state.raw<string[]>([]);
 	#removingIds = $state.raw<string[]>([]);
+	#playlistCanEdit = $state(false);
+	#playlistOpenAccess = $state(false);
+	#playlistOrderError = $state(false);
+	#playlistDeleted = $state(false);
+	#playlistPending = $state(false);
 	#loadPromise: Promise<void> | null = null;
 	#collectionsPromise: Promise<void> | null = null;
 
@@ -206,6 +224,215 @@ export class DetailsStore {
 
 	get removingIds(): readonly string[] {
 		return this.#removingIds;
+	}
+
+	/** L'utilisateur courant peut modifier l'ordre et le contenu. */
+	get playlistCanEdit(): boolean {
+		return this.#playlistCanEdit;
+	}
+
+	/** Visibilité publique lue à l'ouverture de l'éditeur. */
+	get playlistOpenAccess(): boolean {
+		return this.#playlistOpenAccess;
+	}
+
+	/** Un réordonnancement ou un retrait a échoué : l'ordre a été restauré. */
+	get playlistOrderError(): boolean {
+		return this.#playlistOrderError;
+	}
+
+	get playlistDeleted(): boolean {
+		return this.#playlistDeleted;
+	}
+
+	get playlistPending(): boolean {
+		return this.#playlistPending;
+	}
+
+	/**
+	 * Reflète localement un renommage déjà écrit par le dialogue d'édition
+	 * (le serveur a répondu : pas de second appel).
+	 */
+	applyPlaylistDetails(name?: string, isPublic?: boolean): void {
+		if (this.#item && name !== undefined) {
+			this.#item = { ...this.#item, Name: name };
+		}
+		if (isPublic !== undefined) this.#playlistOpenAccess = isPublic;
+	}
+
+	#playlistSectionIndex(): number {
+		return this.#sections.findIndex((section) => section.spec.kind === 'playlistItems');
+	}
+
+	/** Charge les permissions d'édition (`CanEdit`) de la playlist. */
+	async loadPlaylistPermissions(): Promise<void> {
+		const client = this.#client;
+		const playlistId = this.#item?.Id;
+		const userId = this.#userId;
+		if (!client || !playlistId || !userId) {
+			this.#playlistCanEdit = false;
+			return;
+		}
+
+		try {
+			const permissions = await client.getPlaylistUser(playlistId, userId);
+			this.#playlistCanEdit = permissions.CanEdit === true;
+		} catch {
+			// Pas d'accès (404) : lecture seule, comme la référence.
+			this.#playlistCanEdit = false;
+		}
+	}
+
+	/** Charge la visibilité publique et les partages pour le dialogue d'édition. */
+	async loadPlaylistDetails(): Promise<PlaylistDto | null> {
+		const client = this.#client;
+		const playlistId = this.#item?.Id;
+		if (!client || !playlistId) return null;
+
+		try {
+			const details = await client.getPlaylist(playlistId);
+			this.#playlistOpenAccess = details.OpenAccess === true;
+			return details;
+		} catch (caught) {
+			this.#actionError = caught;
+			return null;
+		}
+	}
+
+	/**
+	 * Réordonnancement optimiste. L'ordre local change tout de suite ; si le
+	 * serveur refuse, l'ordre d'origine est restauré et un message est exposé.
+	 * `playlistItemId` est l'identifiant d'entrée du serveur, jamais un index.
+	 */
+	async movePlaylistItem(playlistItemId: string, newIndex: number): Promise<void> {
+		const client = this.#client;
+		const playlistId = this.#item?.Id;
+		const index = this.#playlistSectionIndex();
+		const section = index < 0 ? undefined : this.#sections[index];
+		if (!client || !playlistId || !section || !this.#playlistCanEdit || this.#playlistPending) {
+			return;
+		}
+
+		const from = section.items.findIndex((item) => item.PlaylistItemId === playlistItemId);
+		if (from < 0) return;
+
+		const target = Math.max(0, Math.min(newIndex, section.items.length - 1));
+		if (target === from) return;
+
+		const previous = section.items;
+		const next = [...previous];
+		const [moved] = next.splice(from, 1);
+		next.splice(target, 0, moved!);
+		this.#sections = withStatus(this.#sections, index, { items: next });
+		this.#playlistOrderError = false;
+		this.#playlistPending = true;
+
+		try {
+			await client.movePlaylistItem(playlistId, playlistItemId, target);
+		} catch (caught) {
+			this.#sections = withStatus(this.#sections, index, { items: previous });
+			this.#playlistOrderError = true;
+			this.#actionError = caught;
+		} finally {
+			this.#playlistPending = false;
+		}
+	}
+
+	/**
+	 * Retrait optimiste d'une ligne, par `PlaylistItemId`. En cas d'échec, la
+	 * ligne reprend sa place d'origine (pas en fin de liste).
+	 */
+	async removePlaylistItem(playlistItemId: string): Promise<void> {
+		const client = this.#client;
+		const playlistId = this.#item?.Id;
+		const index = this.#playlistSectionIndex();
+		const section = index < 0 ? undefined : this.#sections[index];
+		if (!client || !playlistId || !section || !this.#playlistCanEdit || this.#playlistPending) {
+			return;
+		}
+
+		const originalIndex = section.items.findIndex((item) => item.PlaylistItemId === playlistItemId);
+		const item = originalIndex < 0 ? undefined : section.items[originalIndex];
+		if (!item) return;
+
+		const previous = section.items;
+		this.#sections = withStatus(this.#sections, index, {
+			items: previous.filter((candidate) => candidate.PlaylistItemId !== playlistItemId)
+		});
+		this.#playlistOrderError = false;
+		this.#playlistPending = true;
+
+		try {
+			await client.removeFromPlaylist(playlistId, [playlistItemId]);
+		} catch (caught) {
+			const current = this.#sections[index];
+			if (
+				current &&
+				!current.items.some((candidate) => candidate.PlaylistItemId === playlistItemId)
+			) {
+				const restored = [...current.items];
+				restored.splice(Math.min(originalIndex, restored.length), 0, item);
+				this.#sections = withStatus(this.#sections, index, { items: restored });
+			}
+			this.#playlistOrderError = true;
+			this.#actionError = caught;
+		} finally {
+			this.#playlistPending = false;
+		}
+	}
+
+	/**
+	 * Renomme la playlist et change sa visibilité. Un nom vide est refusé sans
+	 * appel serveur, comme le dialogue de la référence.
+	 */
+	async updatePlaylistDetails(input: { name?: string; isPublic?: boolean }): Promise<boolean> {
+		const client = this.#client;
+		const playlistId = this.#item?.Id;
+		if (!client || !playlistId) return false;
+
+		const name = input.name?.trim();
+		if (input.name !== undefined && !name) return false;
+
+		this.#playlistPending = true;
+		this.#actionError = null;
+		try {
+			await client.updatePlaylist(playlistId, {
+				...(name !== undefined ? { name } : {}),
+				...(input.isPublic !== undefined ? { isPublic: input.isPublic } : {})
+			});
+			if (name !== undefined && this.#item) {
+				this.#item = { ...this.#item, Name: name };
+				this.#playlistOpenAccess = input.isPublic ?? this.#playlistOpenAccess;
+			} else if (input.isPublic !== undefined) {
+				this.#playlistOpenAccess = input.isPublic;
+			}
+			return true;
+		} catch (caught) {
+			this.#actionError = caught;
+			return false;
+		} finally {
+			this.#playlistPending = false;
+		}
+	}
+
+	/** Supprime la playlist (`DELETE /Items/{id}`), comme `deleteHelper`. */
+	async deletePlaylist(): Promise<boolean> {
+		const client = this.#client;
+		const playlistId = this.#item?.Id;
+		if (!client || !playlistId) return false;
+
+		this.#playlistPending = true;
+		this.#actionError = null;
+		try {
+			await client.deletePlaylist(playlistId);
+			this.#playlistDeleted = true;
+			return true;
+		} catch (caught) {
+			this.#actionError = caught;
+			return false;
+		} finally {
+			this.#playlistPending = false;
+		}
 	}
 
 	isCollectionAdded(collectionId: string): boolean {
@@ -420,6 +647,10 @@ export class DetailsStore {
 		this.#error = null;
 		this.#item = null;
 		this.#sections = [];
+		this.#playlistCanEdit = false;
+		this.#playlistOpenAccess = false;
+		this.#playlistOrderError = false;
+		this.#playlistDeleted = false;
 
 		let item: BaseItemDto;
 		try {
@@ -444,7 +675,12 @@ export class DetailsStore {
 			error: null
 		}));
 
-		await Promise.all(specs.map((_, index) => this.#loadSection(index)));
+		await Promise.all([
+			...specs.map((_, index) => this.#loadSection(index)),
+			// Une playlist éditable n'affiche la poignée et les boutons qu'une fois
+			// les permissions connues ; la lecture reste possible en cas d'échec.
+			...(detailsKind(item) === 'playlist' ? [this.loadPlaylistPermissions()] : [])
+		]);
 		this.#status = 'ready';
 	}
 
@@ -483,82 +719,98 @@ export class DetailsStore {
 				return client.getLocalTrailers(item.Id ?? this.#itemId, { userId });
 			case 'similar':
 				return (
-					await client.getSimilarItems(item.Id ?? this.#itemId, {
-						userId,
-						limit: 12,
-						fields: ['PrimaryImageAspectRatio', 'CanDelete']
-					})
-				).Items ?? [];
+					(
+						await client.getSimilarItems(item.Id ?? this.#itemId, {
+							userId,
+							limit: 12,
+							fields: ['PrimaryImageAspectRatio', 'CanDelete']
+						})
+					).Items ?? []
+				);
 			case 'seasons':
 				return (
-					await client.getSeasons(item.Id ?? this.#itemId, {
-						userId,
-						fields: SEASON_FIELDS
-					})
-				).Items ?? [];
+					(
+						await client.getSeasons(item.Id ?? this.#itemId, {
+							userId,
+							fields: SEASON_FIELDS
+						})
+					).Items ?? []
+				);
 			case 'nextup':
 				return (
-					await client.getNextUp({
-						seriesId: item.Id ?? this.#itemId,
-						userId,
-						limit: 24,
-						fields: ['PrimaryImageAspectRatio']
-					})
-				).Items ?? [];
+					(
+						await client.getNextUp({
+							seriesId: item.Id ?? this.#itemId,
+							userId,
+							limit: 24,
+							fields: ['PrimaryImageAspectRatio']
+						})
+					).Items ?? []
+				);
 			case 'episodes': {
 				const seriesId = item.SeriesId;
 				const seasonId = item.Type === 'Season' ? item.Id : item.SeasonId;
 				if (!seriesId) return [];
 				return (
-					await client.getEpisodes(seriesId, {
-						userId,
-						seasonId: seasonId ?? undefined,
-						fields: EPISODE_FIELDS
-					})
-				).Items ?? [];
+					(
+						await client.getEpisodes(seriesId, {
+							userId,
+							seasonId: seasonId ?? undefined,
+							fields: EPISODE_FIELDS
+						})
+					).Items ?? []
+				);
 			}
 			case 'tracks':
 				return (
-					await client.getItems({
-						userId,
-						parentId: item.Id ?? this.#itemId,
-						sortBy: ['ParentIndexNumber', 'IndexNumber', 'SortName'],
-						fields: SECTION_FIELDS
-					})
-				).Items ?? [];
+					(
+						await client.getItems({
+							userId,
+							parentId: item.Id ?? this.#itemId,
+							sortBy: ['ParentIndexNumber', 'IndexNumber', 'SortName'],
+							fields: SECTION_FIELDS
+						})
+					).Items ?? []
+				);
 			case 'filmography':
 				return (
-					await client.getItems({
-						userId,
-						personIds: [item.Id ?? this.#itemId],
-						recursive: true,
-						includeItemTypes: ['Movie', 'Series'],
-						sortBy: ['PremiereDate', 'ProductionYear', 'SortName'],
-						sortOrder: ['Descending'],
-						limit: 24,
-						fields: ['PrimaryImageAspectRatio']
-					})
-				).Items ?? [];
+					(
+						await client.getItems({
+							userId,
+							personIds: [item.Id ?? this.#itemId],
+							recursive: true,
+							includeItemTypes: ['Movie', 'Series'],
+							sortBy: ['PremiereDate', 'ProductionYear', 'SortName'],
+							sortOrder: ['Descending'],
+							limit: 24,
+							fields: ['PrimaryImageAspectRatio']
+						})
+					).Items ?? []
+				);
 			case 'children':
 				// `renderChildren` ne force pas de tri pour un BoxSet : l'ordre
 				// renvoyé par le serveur (ordre d'ajout dans la collection) est
 				// celui que montre la référence.
 				return (
-					await client.getItems({
-						userId,
-						parentId: item.Id ?? this.#itemId,
-						fields: CHILDREN_FIELDS
-					})
-				).Items ?? [];
+					(
+						await client.getItems({
+							userId,
+							parentId: item.Id ?? this.#itemId,
+							fields: CHILDREN_FIELDS
+						})
+					).Items ?? []
+				);
 			case 'playlistItems':
 				// La playlist garde elle aussi l'ordre du serveur.
 				return (
-					await client.getPlaylistItems(item.Id ?? this.#itemId, {
-						userId,
-						fields: PLAYLIST_FIELDS,
-						enableImageTypes: PLAYLIST_IMAGE_TYPES
-					})
-				).Items ?? [];
+					(
+						await client.getPlaylistItems(item.Id ?? this.#itemId, {
+							userId,
+							fields: PLAYLIST_FIELDS,
+							enableImageTypes: PLAYLIST_IMAGE_TYPES
+						})
+					).Items ?? []
+				);
 		}
 	}
 

@@ -8,6 +8,7 @@
 	import ErrorState from '#lib/ui/states/ErrorState.svelte';
 
 	import { episodeCode, isUnaired, playbackHref, trailerHref } from './model.js';
+	import { playlistItemKey } from '../playlists/model.js';
 	import type { DetailsSectionState } from './store.svelte.js';
 
 	let {
@@ -17,7 +18,11 @@
 		onRetry,
 		onRemoveItem = undefined,
 		removingIds = [],
-		onPlayItem
+		onPlayItem,
+		canEditPlaylist = false,
+		playlistPending = false,
+		onMovePlaylistItem = undefined,
+		onRemovePlaylistItem = undefined
 	}: {
 		section: DetailsSectionState;
 		client: JellyfinApiClient | null;
@@ -27,16 +32,60 @@
 		removingIds?: readonly string[];
 		/** Playlist uniquement : démarre la file à l'index de la ligne cliquée. */
 		onPlayItem?: (index: number) => void;
+		/** Playlist modifiable : glisser-déposer et boutons monter/descendre. */
+		canEditPlaylist?: boolean;
+		playlistPending?: boolean;
+		onMovePlaylistItem?: (playlistItemId: string, newIndex: number) => void;
+		onRemovePlaylistItem?: (playlistItemId: string) => void;
 	} = $props();
 
 	const i18n = getI18nStore();
+	const reorderHintId = $derived(
+		`playlist-reorder-hint-${section.key.replace(/[^a-zA-Z0-9_-]/g, '-')}`
+	);
+
+	let dragIndex = $state<number | null>(null);
+	let overIndex = $state<number | null>(null);
+
+	function startDrag(event: DragEvent, index: number): void {
+		if (!canEditPlaylist) return;
+		dragIndex = index;
+		overIndex = index;
+		if (event.dataTransfer) {
+			event.dataTransfer.effectAllowed = 'move';
+			event.dataTransfer.setData('text/plain', String(index));
+		}
+	}
+
+	function dragOver(event: DragEvent, index: number): void {
+		if (dragIndex === null) return;
+		event.preventDefault();
+		if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+		overIndex = index;
+	}
+
+	function drop(event: DragEvent, index: number): void {
+		if (!canEditPlaylist) return;
+		event.preventDefault();
+		const from = dragIndex ?? Number.parseInt(event.dataTransfer?.getData('text/plain') ?? '', 10);
+		dragIndex = null;
+		overIndex = null;
+		if (!Number.isInteger(from) || from === index) return;
+
+		const entry = section.items[from];
+		// Seul le `PlaylistItemId` du serveur part : jamais l'index local.
+		if (entry?.PlaylistItemId) onMovePlaylistItem?.(entry.PlaylistItemId, index);
+	}
+
+	function endDrag(): void {
+		dragIndex = null;
+		overIndex = null;
+	}
 
 	// Une playlist vide garde sa section visible : l'utilisateur doit voir
 	// « aucun article » plutôt qu'un écran sans section.
 	const visible = $derived(
-		section.status !== 'ready' ||
-			section.items.length > 0 ||
-			section.spec.kind === 'playlistItems'
+		section.status !== 'ready' || section.items.length > 0 || section.spec.kind === 'playlistItems'
 	);
 	const skeletonIndexes = $derived(Array.from({ length: 6 }, (_, index) => index));
 
@@ -53,7 +102,12 @@
 			return 'square';
 		}
 		if (item.Type === 'Episode') return 'backdrop';
-		if (item.Type === 'Movie' || item.Type === 'Series' || item.Type === 'Season' || item.Type === 'Person') {
+		if (
+			item.Type === 'Movie' ||
+			item.Type === 'Series' ||
+			item.Type === 'Season' ||
+			item.Type === 'Person'
+		) {
 			return 'portrait';
 		}
 		return 'backdrop';
@@ -74,7 +128,13 @@
 	/** Contexte d'un élément de playlist : série, album ou artiste (référence). */
 	function playlistMeta(item: BaseItemDto): string {
 		if (item.Type === 'Audio') {
-			return item.AlbumArtists?.map((artist) => artist.Name).filter(Boolean).join(', ') || item.Album || '';
+			return (
+				item.AlbumArtists?.map((artist) => artist.Name)
+					.filter(Boolean)
+					.join(', ') ||
+				item.Album ||
+				''
+			);
 		}
 
 		return item.SeriesName ?? '';
@@ -89,10 +149,7 @@
 		data-section-status={section.status}
 		aria-labelledby={`details-section-${section.key.replace(/[^a-zA-Z0-9_-]/g, '-')}`}
 	>
-		<h2
-			id={`details-section-${section.key.replace(/[^a-zA-Z0-9_-]/g, '-')}`}
-			class="section-title"
-		>
+		<h2 id={`details-section-${section.key.replace(/[^a-zA-Z0-9_-]/g, '-')}`} class="section-title">
 			{i18n.t(section.spec.titleKey)}
 		</h2>
 
@@ -111,11 +168,7 @@
 				</div>
 			{/if}
 		{:else if section.status === 'error'}
-			<ErrorState
-				error={section.error}
-				headingLevel={3}
-				onRetry={() => onRetry(section.key)}
-			/>
+			<ErrorState error={section.error} headingLevel={3} onRetry={() => onRetry(section.key)} />
 		{:else if section.spec.kind === 'tracks'}
 			<ol class="track-list">
 				{#each section.items as item, index (item.Id ?? index)}
@@ -174,10 +227,35 @@
 			{#if section.items.length === 0}
 				<Empty title={i18n.t('MessageNoItemsAvailable')} headingLevel={3} />
 			{:else}
-				<ol class="playlist-list" data-testid="playlist-items">
-					{#each section.items as item, index (item.Id ?? index)}
-						<li class="playlist-row" data-testid="playlist-item">
+				{#if canEditPlaylist}
+					<p id={reorderHintId} class="reorder-hint" data-testid="playlist-reorder-hint">
+						{i18n.t('App.PlaylistReorderHint')}
+					</p>
+				{/if}
+				<ol
+					class="playlist-list"
+					class:reorderable={canEditPlaylist}
+					data-testid="playlist-items"
+					aria-describedby={canEditPlaylist ? reorderHintId : undefined}
+				>
+					{#each section.items as item, index (playlistItemKey(item, index))}
+						<li
+							class="playlist-row"
+							class:reorderable={canEditPlaylist}
+							class:dragging={dragIndex === index}
+							class:drop-target={overIndex === index && dragIndex !== index}
+							data-testid="playlist-item"
+							data-playlist-item-id={item.PlaylistItemId ?? undefined}
+							draggable={canEditPlaylist ? 'true' : undefined}
+							ondragstart={(event) => startDrag(event, index)}
+							ondragover={(event) => dragOver(event, index)}
+							ondrop={(event) => drop(event, index)}
+							ondragend={endDrag}
+						>
 							<span class="playlist-index" aria-hidden="true">{index + 1}</span>
+							<span class="drag-handle" aria-hidden="true" data-testid="playlist-drag-handle">
+								{#if canEditPlaylist}⠿{/if}
+							</span>
 							<span class="playlist-body">
 								<a
 									class="playlist-title"
@@ -185,11 +263,51 @@
 								>
 									{item.Name}
 								</a>
-								{#if playlistMeta(item)}
-									<span class="playlist-meta">{playlistMeta(item)}</span>
-								{/if}
+								<span class="playlist-meta-line">
+									{#if playlistMeta(item)}
+										<span class="playlist-meta">{playlistMeta(item)}</span>
+									{/if}
+									<span class="playlist-duration">{duration(item)}</span>
+								</span>
 							</span>
-							<span class="playlist-duration">{duration(item)}</span>
+							{#if canEditPlaylist}
+								<span class="playlist-controls">
+									<button
+										class="row-control"
+										type="button"
+										aria-label={`${i18n.t('App.PlaylistMoveUp')} : ${item.Name ?? ''}`}
+										title={i18n.t('App.PlaylistMoveUp')}
+										disabled={index === 0 || playlistPending}
+										onclick={() =>
+											item.PlaylistItemId && onMovePlaylistItem?.(item.PlaylistItemId, index - 1)}
+									>
+										<span aria-hidden="true">↑</span>
+									</button>
+									<button
+										class="row-control"
+										type="button"
+										aria-label={`${i18n.t('App.PlaylistMoveDown')} : ${item.Name ?? ''}`}
+										title={i18n.t('App.PlaylistMoveDown')}
+										disabled={index === section.items.length - 1 || playlistPending}
+										onclick={() =>
+											item.PlaylistItemId && onMovePlaylistItem?.(item.PlaylistItemId, index + 1)}
+									>
+										<span aria-hidden="true">↓</span>
+									</button>
+									<button
+										class="row-control remove"
+										type="button"
+										aria-label={`${i18n.t('RemoveFromPlaylist')} : ${item.Name ?? ''}`}
+										title={i18n.t('RemoveFromPlaylist')}
+										disabled={playlistPending}
+										data-testid="playlist-remove"
+										onclick={() =>
+											item.PlaylistItemId && onRemovePlaylistItem?.(item.PlaylistItemId)}
+									>
+										<span aria-hidden="true">✕</span>
+									</button>
+								</span>
+							{/if}
 							<button
 								class="playlist-play"
 								type="button"
@@ -334,19 +452,96 @@
 	}
 
 	.playlist-row {
-		grid-template-columns: var(--space-32) 1fr auto auto;
+		grid-template-columns: var(--space-24) var(--space-16) minmax(0, 1fr) auto;
+	}
+
+	.playlist-row.reorderable {
+		grid-template-areas:
+			'index handle body play'
+			'index handle controls controls';
+		grid-template-columns: var(--space-24) var(--space-16) minmax(0, 1fr) auto;
+		row-gap: var(--space-8);
 	}
 
 	.playlist-index {
+		grid-area: index;
 		color: var(--color-text-muted);
 		font-size: var(--font-size-14);
 		font-variant-numeric: tabular-nums;
 	}
 
+	.drag-handle {
+		grid-area: handle;
+		color: var(--color-text-muted);
+		font-size: var(--font-size-16);
+		text-align: center;
+		cursor: grab;
+	}
+
+	.playlist-row.dragging {
+		opacity: 0.6;
+	}
+
+	.playlist-row.drop-target {
+		border-color: var(--color-accent);
+		background: var(--color-surface-raised);
+	}
+
+	.reorder-hint {
+		margin: 0 0 var(--space-8);
+		color: var(--color-text-muted);
+		font-size: var(--font-size-12);
+		line-height: var(--line-height-body);
+	}
+
+	.playlist-controls {
+		grid-area: controls;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-4);
+	}
+
+	.row-control {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: var(--control-min);
+		height: var(--control-min);
+		padding: 0;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-sm);
+		background: var(--color-surface-raised);
+		color: var(--color-text);
+		font-size: var(--font-size-14);
+		cursor: pointer;
+	}
+
+	.row-control:hover:not(:disabled) {
+		border-color: var(--color-accent);
+	}
+
+	.row-control:focus-visible {
+		outline: 2px solid var(--color-focus);
+		outline-offset: 2px;
+	}
+
+	.row-control:disabled {
+		cursor: not-allowed;
+		opacity: 0.5;
+	}
+
 	.playlist-body {
+		grid-area: body;
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-4);
+		min-width: 0;
+	}
+
+	.playlist-meta-line {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-4) var(--space-8);
 		min-width: 0;
 	}
 
@@ -371,6 +566,7 @@
 	}
 
 	.playlist-play {
+		grid-area: play;
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;

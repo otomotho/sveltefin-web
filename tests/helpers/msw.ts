@@ -180,6 +180,30 @@ export const jellyfinHandlers = {
 		} = { LoginDisclaimer: '', CustomCss: '', SplashscreenEnabled: false }
 	): RequestHandler {
 		return http.get(`${JELLYFIN_ORIGIN}/Branding/Configuration`, () => HttpResponse.json(response));
+	},
+
+	/**
+	 * `GET /Playlists/{id}/Users/{userId}` — permissions de l'éditeur.
+	 * Modifiable par défaut : les pages détails d'une playlist affichent leurs
+	 * actions d'édition sans handler local.
+	 */
+	playlistUser(
+		response: { UserId?: string; CanEdit?: boolean } = { CanEdit: true }
+	): RequestHandler {
+		return http.get(`${JELLYFIN_ORIGIN}/Playlists/:playlistId/Users/:userId`, () =>
+			HttpResponse.json(response)
+		);
+	},
+
+	/** `GET /Playlists/{id}` — visibilité publique lue par l'éditeur. */
+	playlistDetails(
+		response: { OpenAccess?: boolean; Shares?: unknown[]; ItemIds?: string[] } = {
+			OpenAccess: false,
+			Shares: [],
+			ItemIds: []
+		}
+	): RequestHandler {
+		return http.get(`${JELLYFIN_ORIGIN}/Playlists/:playlistId`, () => HttpResponse.json(response));
 	}
 };
 
@@ -199,7 +223,9 @@ export const defaultHandlers: RequestHandler[] = [
 	jellyfinHandlers.persons(),
 	jellyfinHandlers.studios(),
 	jellyfinHandlers.queryFiltersLegacy(),
-	jellyfinHandlers.queryFilters()
+	jellyfinHandlers.queryFilters(),
+	jellyfinHandlers.playlistUser(),
+	jellyfinHandlers.playlistDetails()
 ];
 
 /** Serveur partagé ; démarré/arrêté par `setupJellyfinApi()`. */

@@ -5,7 +5,7 @@
 		ApiRequestError,
 		createJellyfinApiClient,
 		type ItemSortBy,
-		type JellyfinApiClient,
+		type JellyfinApiClient
 	} from '#lib/api/index.js';
 	import {
 		defaultStorage,
@@ -15,6 +15,10 @@
 		type StorageLike
 	} from '#lib/connection/index.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
+	import { createMediaListSelection } from '#lib/media-list/selection.svelte.js';
+	import AddToPlaylistDialog from '#lib/playlists/AddToPlaylistDialog.svelte';
+	import PlaylistBulkBar from '#lib/playlists/PlaylistBulkBar.svelte';
+	import PlaylistDialog from '#lib/playlists/PlaylistDialog.svelte';
 	import {
 		createPlaybackRequest,
 		shufflePlaybackRequest,
@@ -212,6 +216,31 @@
 	const canPlay = $derived(route.playable === true && store.items.length > 0);
 	let queueMessage = $state('');
 
+	// Sélection multiple des bibliothèques : un seul lot pour la playlist.
+	const selection = untrack(() => createMediaListSelection());
+	let selectMode = $state(false);
+	let standaloneAddItems = $state<readonly string[] | null>(null);
+	let standaloneCreateItems = $state<readonly string[]>([]);
+	let standaloneCreateOpen = $state(false);
+	let newPlaylistOpen = $state(false);
+	const isPlaylists = $derived(routeId === 'playlists');
+
+	function toggleSelectMode(): void {
+		selectMode = !selectMode;
+		if (!selectMode) selection.clear();
+	}
+
+	function addSingleToPlaylist(item: { Id?: string | null }): void {
+		if (!item.Id) return;
+		standaloneAddItems = [item.Id];
+	}
+
+	function createFromStandalone(): void {
+		standaloneCreateItems = standaloneAddItems ?? [];
+		standaloneAddItems = null;
+		standaloneCreateOpen = true;
+	}
+
 	function readHash(): string {
 		return urlAdapter.read();
 	}
@@ -320,8 +349,8 @@
 			</div>
 
 			<MediaGridFilterControls
-				store={store}
-				route={route}
+				{store}
+				{route}
 				client={resolvedClient}
 				userId={resolvedUserId}
 				parentId={activeParentId}
@@ -348,6 +377,27 @@
 					</button>
 				</div>
 			{/if}
+
+			{#if isPlaylists}
+				<button
+					class="play-button primary"
+					type="button"
+					data-testid="new-playlist-button"
+					onclick={() => (newPlaylistOpen = true)}
+				>
+					{i18n.t('NewPlaylist')}
+				</button>
+			{:else}
+				<button
+					class="order-button"
+					type="button"
+					aria-pressed={selectMode}
+					data-testid="select-mode-toggle"
+					onclick={toggleSelectMode}
+				>
+					{selectMode ? i18n.t('App.PlaylistSelectDone') : i18n.t('Select')}
+				</button>
+			{/if}
 		</div>
 
 		{#if route.playable}
@@ -355,13 +405,64 @@
 		{/if}
 	</div>
 
+	{#if selectMode && selection.count > 0}
+		<PlaylistBulkBar
+			{selection}
+			client={resolvedClient}
+			userId={resolvedUserId}
+			onDone={() => (selectMode = false)}
+		/>
+	{/if}
+
 	<MediaGrid
 		grid={store}
 		{shape}
 		skeletonShape={route.autoShape ? 'backdrop' : shape}
 		baseUrl={resolvedClient?.baseUrl ?? ''}
 		accessToken={resolvedClient?.accessToken}
+		selection={selectMode ? selection : undefined}
+		onAddToPlaylist={isPlaylists ? undefined : addSingleToPlaylist}
 	/>
+
+	{#if newPlaylistOpen}
+		<PlaylistDialog
+			open={newPlaylistOpen}
+			mode="create"
+			client={resolvedClient}
+			userId={resolvedUserId}
+			onClose={() => (newPlaylistOpen = false)}
+			onSaved={(playlistId) => {
+				newPlaylistOpen = false;
+				if (playlistId && typeof window !== 'undefined') {
+					window.location.hash = `#/details?id=${playlistId}`;
+				}
+			}}
+		/>
+	{/if}
+
+	{#if standaloneAddItems}
+		<AddToPlaylistDialog
+			open={standaloneAddItems !== null}
+			itemIds={standaloneAddItems}
+			client={resolvedClient}
+			userId={resolvedUserId}
+			onClose={() => (standaloneAddItems = null)}
+			onAdded={() => (standaloneAddItems = null)}
+			onCreateNew={createFromStandalone}
+		/>
+	{/if}
+
+	{#if standaloneCreateOpen}
+		<PlaylistDialog
+			open={standaloneCreateOpen}
+			mode="create"
+			itemIds={standaloneCreateItems}
+			client={resolvedClient}
+			userId={resolvedUserId}
+			onClose={() => (standaloneCreateOpen = false)}
+			onSaved={() => (standaloneCreateOpen = false)}
+		/>
+	{/if}
 </div>
 
 <style>
@@ -487,14 +588,12 @@
 		.page-title {
 			font-size: var(--font-size-40);
 		}
-
 	}
 
 	@media (min-width: 1024px) {
 		.library-page {
 			padding: var(--space-32) var(--space-32) calc(var(--space-64) + var(--safe-area-bottom));
 		}
-
 	}
 
 	@media (min-width: 1920px) {
@@ -504,6 +603,5 @@
 			min-height: var(--control-tv);
 			font-size: var(--font-size-20);
 		}
-
 	}
 </style>

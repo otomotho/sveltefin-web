@@ -6,6 +6,7 @@
 	import Loading from '#lib/ui/states/Loading.svelte';
 
 	import type { BaseItemDto } from '#lib/api/index.js';
+	import type { MediaListSelection } from '#lib/media-list/selection.svelte.js';
 
 	import MediaGridList from './MediaGridList.svelte';
 	import ScrollSentinel from './ScrollSentinel.svelte';
@@ -23,7 +24,9 @@
 		baseUrl = '',
 		accessToken = undefined,
 		emptyTitle = undefined,
-		hrefFor = undefined
+		hrefFor = undefined,
+		selection = undefined,
+		onAddToPlaylist = undefined
 	}: {
 		grid: MediaGridStore;
 		shape?: CardShape;
@@ -33,12 +36,15 @@
 		emptyTitle?: string;
 		/** Destination par item (dossiers de `#/list`) ; détails par défaut. */
 		hrefFor?: (item: BaseItemDto) => string | undefined;
+		/** Sélection multiple : case à cocher sur chaque carte. */
+		selection?: Pick<MediaListSelection, 'isSelected' | 'setSelected'>;
+		/** Action « Ajouter à une liste de lecture » sur chaque carte. */
+		onAddToPlaylist?: (item: BaseItemDto) => void;
 	} = $props();
 
 	const i18n = getI18nStore();
 	const SKELETON_COUNT = 12;
 	const MORE_SKELETON_COUNT = 4;
-
 </script>
 
 {#if grid.status === 'idle' || grid.status === 'loading'}
@@ -65,6 +71,8 @@
 		testId="media-grid"
 		itemTestId="media-grid-item"
 		{hrefFor}
+		{selection}
+		{onAddToPlaylist}
 		moreSkeletonCount={grid.loadingMore ? MORE_SKELETON_COUNT : 0}
 		ariaBusy={grid.loadingMore}
 	/>

@@ -41,6 +41,7 @@ import { createLogsDomain } from './domains/logs.js';
 import { createMusicDomain } from './domains/music.js';
 import { createNetworkingDomain } from './domains/networking.js';
 import { createPlaybackDomain } from './domains/playback.js';
+import { createPlaylistsDomain } from './domains/playlists.js';
 import { createPluginsDomain } from './domains/plugins.js';
 import { createSessionsDomain } from './domains/sessions.js';
 import { createShowsDomain } from './domains/shows.js';
@@ -61,6 +62,7 @@ import type { LogsDomain } from './domains/logs.js';
 import type { MusicDomain } from './domains/music.js';
 import type { NetworkingDomain } from './domains/networking.js';
 import type { PlaybackDomain } from './domains/playback.js';
+import type { PlaylistsDomain } from './domains/playlists.js';
 import type { PluginsDomain } from './domains/plugins.js';
 import type { SessionsDomain } from './domains/sessions.js';
 import type { ShowsDomain } from './domains/shows.js';
@@ -129,6 +131,7 @@ export interface JellyfinApiClient
 		ItemsDomain,
 		MusicDomain,
 		CollectionsDomain,
+		PlaylistsDomain,
 		ShowsDomain,
 		StartupDomain,
 		LocalizationDomain,
@@ -387,6 +390,7 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 		...createItemsDomain(context),
 		...createMusicDomain(context),
 		...createCollectionsDomain(context),
+		...createPlaylistsDomain(context),
 		...createShowsDomain(context),
 		...createStartupDomain(context),
 		...createLocalizationDomain(context),

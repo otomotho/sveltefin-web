@@ -13,6 +13,10 @@
 		type StorageLike
 	} from '#lib/connection/index.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
+	import { supportsAddingToPlaylist } from '#lib/playlists/model.js';
+	import AddToPlaylistDialog from '#lib/playlists/AddToPlaylistDialog.svelte';
+	import ConfirmDialog from '#lib/playlists/ConfirmDialog.svelte';
+	import PlaylistDialog from '#lib/playlists/PlaylistDialog.svelte';
 	import { DEVICE_NAME } from '#lib/session/device.js';
 	import { getSessionStore } from '#lib/session/session.svelte.js';
 	import Empty from '#lib/ui/states/Empty.svelte';
@@ -101,9 +105,7 @@
 	);
 	const kind = $derived(store.item ? detailsKind(store.item) : null);
 	const canAddToCollection = $derived(kind === 'movie' || kind === 'series');
-	const collections = $derived(
-		store.collectionsStatus === 'ready' ? store.collections : []
-	);
+	const collections = $derived(store.collectionsStatus === 'ready' ? store.collections : []);
 	const childrenSection = $derived(
 		store.sections.find((section) => section.spec.kind === 'children')
 	);
@@ -120,6 +122,16 @@
 	let queueMessage = $state('');
 	let queueStartIndex = $state(0);
 	let readerOpen = $state(false);
+
+	let playlistEditorOpen = $state(false);
+	let playlistEditorMode = $state<'edit' | 'create'>('edit');
+	let playlistCreateOpen = $state(false);
+	let playlistDeleteOpen = $state(false);
+	let addToPlaylistItems = $state<string[] | null>(null);
+	let createPlaylistItems = $state<readonly string[]>([]);
+
+	const canAddToPlaylist = $derived(store.item ? supportsAddingToPlaylist(store.item) : false);
+	const canEditPlaylist = $derived(kind === 'playlist' && store.playlistCanEdit);
 
 	const isBook = $derived(store.item ? detailsKind(store.item) === 'book' : false);
 	const bookFormat = $derived(store.item ? detectBookFormat(store.item) : null);
@@ -144,6 +156,47 @@
 		if (!request) return;
 
 		getAudioEngine().playRequest(request);
+	}
+
+	async function openPlaylistEditor(): Promise<void> {
+		await store.loadPlaylistDetails();
+		playlistEditorMode = 'edit';
+		playlistEditorOpen = true;
+	}
+
+	function openAddToPlaylist(): void {
+		const id = store.item?.Id;
+		if (!id) return;
+		addToPlaylistItems = [id];
+	}
+
+	function createFromAddDialog(): void {
+		createPlaylistItems = addToPlaylistItems ?? [];
+		addToPlaylistItems = null;
+		playlistEditorMode = 'create';
+		playlistCreateOpen = true;
+	}
+
+	function onPlaylistSaved(
+		playlistId?: string,
+		values?: { name: string; isPublic: boolean }
+	): void {
+		playlistEditorOpen = false;
+		playlistCreateOpen = false;
+		if (playlistId && playlistEditorMode === 'create') {
+			// Création depuis la sélection d'items : la page courante ne change pas.
+			playlistEditorMode = 'edit';
+			return;
+		}
+		// Le dialogue a écrit directement côté serveur : le nom local suit sans
+		// recharger toute la page.
+		store.applyPlaylistDetails(values?.name, values?.isPublic);
+	}
+
+	async function confirmPlaylistDelete(): Promise<void> {
+		const deleted = await store.deletePlaylist();
+		playlistDeleteOpen = false;
+		if (deleted && typeof window !== 'undefined') window.location.hash = '#/playlists';
 	}
 
 	onMount(() => {
@@ -188,12 +241,23 @@
 			onAddToCollection={canAddToCollection
 				? (collectionId) => store.addToCollection(collectionId)
 				: undefined}
+			onAddToPlaylist={canAddToPlaylist ? openAddToPlaylist : undefined}
+			onEditPlaylist={canEditPlaylist ? () => void openPlaylistEditor() : undefined}
+			onDeletePlaylist={canEditPlaylist && store.item.CanDelete
+				? () => (playlistDeleteOpen = true)
+				: undefined}
 			onPlay={() => playPlaylist(0)}
 			onRead={isBook ? () => (readerOpen = true) : undefined}
 		/>
 
 		{#if store.actionError && !userData.error}
 			<p class="action-error" role="alert">{i18n.t('App.DetailsActionError')}</p>
+		{/if}
+
+		{#if store.playlistOrderError}
+			<p class="action-error" role="alert" data-testid="playlist-order-error">
+				{i18n.t('App.PlaylistReorderFailed')}
+			</p>
 		{/if}
 
 		{#if queueMessage}
@@ -218,6 +282,11 @@
 				onRemoveItem={store.item.Type === 'BoxSet'
 					? (itemId) => store.removeFromCollection(itemId)
 					: undefined}
+				{canEditPlaylist}
+				playlistPending={store.playlistPending}
+				onMovePlaylistItem={(playlistItemId, newIndex) =>
+					void store.movePlaylistItem(playlistItemId, newIndex)}
+				onRemovePlaylistItem={(playlistItemId) => void store.removePlaylistItem(playlistItemId)}
 			/>
 		{/each}
 
@@ -255,6 +324,58 @@
 			{storage}
 			initialPercentage={bookPercentage}
 			onClose={() => (readerOpen = false)}
+		/>
+	{/if}
+
+	{#if playlistEditorOpen && store.item}
+		<PlaylistDialog
+			open={playlistEditorOpen}
+			mode="edit"
+			playlistId={store.item.Id}
+			initialName={store.item.Name ?? ''}
+			initialPublic={store.playlistOpenAccess}
+			client={resolvedClient}
+			userId={store.item ? (userIdProp ?? session.currentUser?.id ?? null) : null}
+			onClose={() => (playlistEditorOpen = false)}
+			onSaved={onPlaylistSaved}
+		/>
+	{/if}
+
+	{#if playlistCreateOpen}
+		<PlaylistDialog
+			open={playlistCreateOpen}
+			mode="create"
+			itemIds={createPlaylistItems}
+			client={resolvedClient}
+			userId={userIdProp ?? session.currentUser?.id ?? null}
+			onClose={() => (playlistCreateOpen = false)}
+			onSaved={onPlaylistSaved}
+		/>
+	{/if}
+
+	{#if addToPlaylistItems}
+		<AddToPlaylistDialog
+			open={addToPlaylistItems !== null}
+			itemIds={addToPlaylistItems}
+			client={resolvedClient}
+			userId={userIdProp ?? session.currentUser?.id ?? null}
+			onClose={() => (addToPlaylistItems = null)}
+			onAdded={() => {
+				addToPlaylistItems = null;
+			}}
+			onCreateNew={createFromAddDialog}
+		/>
+	{/if}
+
+	{#if playlistDeleteOpen}
+		<ConfirmDialog
+			open={playlistDeleteOpen}
+			title={i18n.t('HeaderDeletePlaylist')}
+			message={i18n.t('ConfirmDeletePlaylist')}
+			confirmLabel={i18n.t('Delete')}
+			busy={store.playlistPending}
+			onClose={() => (playlistDeleteOpen = false)}
+			onConfirm={() => void confirmPlaylistDelete()}
 		/>
 	{/if}
 </div>

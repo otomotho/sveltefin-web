@@ -39,6 +39,9 @@
 		onTogglePlayed,
 		onToggleRating = undefined,
 		onAddToCollection,
+		onAddToPlaylist = undefined,
+		onEditPlaylist = undefined,
+		onDeletePlaylist = undefined,
 		onPlay,
 		onRead
 	}: {
@@ -57,6 +60,12 @@
 		onTogglePlayed: () => void;
 		onToggleRating?: (likes: boolean) => void;
 		onAddToCollection?: (collectionId: string) => void;
+		/** Média isolé : ouvre le dialogue « Ajouter à une liste de lecture ». */
+		onAddToPlaylist?: () => void;
+		/** Playlist modifiable : renommage et visibilité. */
+		onEditPlaylist?: () => void;
+		/** Playlist supprimable (`CanDelete` côté serveur). */
+		onDeletePlaylist?: () => void;
 		/** Playlist : « Lire » démarre la file locale au lieu d'ouvrir le lecteur. */
 		onPlay?: () => void;
 		/** Livre : « Lire » ouvre le lecteur EPUB au lieu du lecteur vidéo. */
@@ -71,7 +80,9 @@
 	const backdrop = $derived(detailsBackdrop(item));
 	const logo = $derived(detailsLogo(item));
 	const posterUrl = $derived(
-		poster && baseUrl ? imageUrlFor(baseUrl, accessToken, poster, { width: 400, height: 600 }) : null
+		poster && baseUrl
+			? imageUrlFor(baseUrl, accessToken, poster, { width: 400, height: 600 })
+			: null
 	);
 	const backdropUrl = $derived(
 		backdrop && baseUrl
@@ -268,6 +279,38 @@
 							pending={addPending}
 							onAdd={onAddToCollection}
 						/>
+					{/if}
+					{#if onAddToPlaylist}
+						<button
+							class="action"
+							type="button"
+							data-testid="details-add-to-playlist"
+							onclick={onAddToPlaylist}
+						>
+							{i18n.t('AddToPlaylist')}
+						</button>
+					{/if}
+					{#if onEditPlaylist}
+						<button
+							class="action"
+							type="button"
+							data-testid="details-edit-playlist"
+							disabled={actionPending}
+							onclick={onEditPlaylist}
+						>
+							{i18n.t('Edit')}
+						</button>
+					{/if}
+					{#if onDeletePlaylist}
+						<button
+							class="action danger"
+							type="button"
+							data-testid="details-delete-playlist"
+							disabled={actionPending}
+							onclick={onDeletePlaylist}
+						>
+							{i18n.t('Delete')}
+						</button>
 					{/if}
 				</div>
 
@@ -572,6 +615,11 @@
 		border-color: var(--color-accent);
 		background: var(--color-accent);
 		color: var(--color-on-accent);
+	}
+
+	.action.danger {
+		border-color: var(--color-accent);
+		color: var(--color-accent-text);
 	}
 
 	.rating-actions {

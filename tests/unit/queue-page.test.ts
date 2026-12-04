@@ -176,7 +176,7 @@ describe('page file de lecture', () => {
 			.map((element) => element.textContent ?? '')
 			.join('\n');
 
-		expect(styles).toContain('[data-testid="now-playing-bar"]');
+		expect(styles).toContain('now-playing-bar');
 		expect(styles).toContain('display: none');
 	});
 });

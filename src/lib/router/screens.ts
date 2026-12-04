@@ -318,7 +318,9 @@ export const SCREEN_REGISTRY = {
 	mypreferencescontrols: {
 		load: () => import('#lib/preferences/ControlsPreferencesPage.svelte'),
 		props: ({ resolution }) => ({ resolution })
-	}
+	},
+	// File de lecture (#47) : page plein écran pilotant la session audio unique.
+	queue: { load: () => import('#lib/queue/QueuePage.svelte') }
 } as const satisfies Partial<Record<RouteId, ScreenEntry>>;
 
 /*
@@ -328,8 +330,7 @@ export const SCREEN_REGISTRY = {
  */
 export const SCREEN_PLACEHOLDERS = [
 	'forgotpassword',
-	'forgotpasswordpin',
-	'queue'
+	'forgotpasswordpin'
 ] as const satisfies readonly ScreenRouteId[];
 
 /**

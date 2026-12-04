@@ -8,10 +8,11 @@
 // le routeur rend alors `RoutePlaceholder`. `scripts/generate-routes.mjs --check` échoue
 // si une route du manifeste n'est ni enregistrée ni déclarée en placeholder.
 //
-// Les routes auxiliaires (`metadata`, `configurationpage`) ne sont pas des écrans :
-// elles restent hors du registre et rendent `RoutePlaceholder` par défaut. Exception :
-// l'index `dashboard` est enregistré (#54) car c'est une vraie page conteneur ; le
-// générateur accepte un identifiant auxiliaire dans le registre sans l'exiger.
+// Les routes auxiliaires restent hors du registre tant qu'elles ne sont pas livrées :
+// `configurationpage` rend `RoutePlaceholder` (c'est une page servie par le serveur).
+// Exception : l'index `dashboard` (#54) et l'éditeur `metadata` (#59) sont enregistrés
+// car ce sont de vraies pages ; le générateur accepte un identifiant auxiliaire dans
+// le registre sans l'exiger.
 import type { Component } from 'svelte';
 
 import type { MediaGridRouteId } from '#lib/media-grid/routes.js';
@@ -148,9 +149,7 @@ export const SCREEN_REGISTRY = {
 		props: ({ resolution }) => ({
 			itemId: String(resolution.query.id ?? ''),
 			mediaSourceId:
-				typeof resolution.query.mediaSourceId === 'string'
-					? resolution.query.mediaSourceId
-					: null,
+				typeof resolution.query.mediaSourceId === 'string' ? resolution.query.mediaSourceId : null,
 			startPositionTicks:
 				typeof resolution.query.startPositionTicks === 'number'
 					? resolution.query.startPositionTicks
@@ -246,7 +245,13 @@ export const SCREEN_REGISTRY = {
 	'dashboard-livetv-tuner': dashboardPage,
 	// Route auxiliaire servie par le serveur : notre écran ne fait que l'encadrer
 	// dans une iframe (jamais de réimplémentation, #60).
-	configurationpage: pluginConfigurationPage
+	configurationpage: pluginConfigurationPage,
+	// Éditeur de métadonnées (#59) : route auxiliaire `#/metadata?id=…`, livrée
+	// comme un vrai écran (elle n'est plus un placeholder).
+	metadata: {
+		load: () => import('#lib/metadata/MetadataEditPage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	}
 } as const satisfies Partial<Record<RouteId, ScreenEntry>>;
 
 /*

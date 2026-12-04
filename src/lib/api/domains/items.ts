@@ -1,12 +1,29 @@
 /**
  * Domaine « items » : parcours et lecture des éléments (listes, dossiers,
- * filtres, vues, reprise, favoris, « vu », fichiers de livres).
+ * filtres, vues, reprise, favoris, « vu », fichiers de livres) et édition de
+ * leurs métadonnées et images (#59 : `updateItem`, `MetadataEditor`,
+ * images locales et distantes, identification).
  */
 import type {
+	AlbumInfoRemoteSearchQuery,
+	ArtistInfoRemoteSearchQuery,
 	BaseItemDto,
 	BaseItemDtoQueryResult,
+	BookInfoRemoteSearchQuery,
+	BoxSetInfoRemoteSearchQuery,
+	ImageInfo,
+	ImageProviderInfo,
+	ImageType,
+	MetadataEditorInfo,
+	MovieInfoRemoteSearchQuery,
+	MusicVideoInfoRemoteSearchQuery,
+	PersonLookupInfoRemoteSearchQuery,
 	QueryFilters,
 	QueryFiltersLegacy,
+	RemoteImageResult,
+	RemoteSearchResult,
+	SeriesInfoRemoteSearchQuery,
+	TrailerInfoRemoteSearchQuery,
 	UserItemDataDto
 } from '@jellyfin/sdk/lib/generated-client/models';
 import type {
@@ -15,7 +32,8 @@ import type {
 	LibraryApiGetLatestMediaRequest,
 	LibraryApiGetLocalTrailersRequest,
 	LibraryApiGetResumeItemsRequest,
-	LibraryApiGetSimilarItemsRequest
+	LibraryApiGetSimilarItemsRequest,
+	LibraryApiRefreshItemRequest
 } from '@jellyfin/sdk/lib/generated-client/api/library-api';
 import type {
 	FilterApiGetQueryFiltersLegacyRequest,
@@ -23,11 +41,16 @@ import type {
 } from '@jellyfin/sdk/lib/generated-client/api/filter-api';
 import type { PersonApiGetPersonsRequest } from '@jellyfin/sdk/lib/generated-client/api/person-api';
 import type { StudioApiGetStudiosRequest } from '@jellyfin/sdk/lib/generated-client/api/studio-api';
+import type { RemoteImageApiGetRemoteImagesRequest } from '@jellyfin/sdk/lib/generated-client/api/remote-image-api';
 import type { UserViewApiGetUserViewsRequest } from '@jellyfin/sdk/lib/generated-client/api/user-view-api';
 import {
 	getFilterApi,
+	getImageApi,
+	getItemLookupApi,
+	getItemUpdateApi,
 	getLibraryApi,
 	getPersonApi,
+	getRemoteImageApi,
 	getStudioApi,
 	getUserDataApi,
 	getUserViewApi
@@ -35,6 +58,33 @@ import {
 import type { AxiosResponse } from 'axios';
 import type { ApiContext, ApiRequestOptions } from '../types.js';
 import { encodeSegment } from '../types.js';
+
+/** Champs de recherche de l'identification, communs aux types d'élément. */
+export interface RemoteSearchInfo {
+	Name?: string;
+	Year?: number;
+	ProviderIds?: Record<string, string>;
+}
+
+export interface RemoteSearchQuery {
+	/** Élément à réidentifier : ses métadonnées courantes alimentent la recherche. */
+	ItemId?: string;
+	SearchInfo: RemoteSearchInfo;
+	IncludeDisabledProviders?: boolean;
+}
+
+/** Types acceptés par `/Items/RemoteSearch/{type}` (comme `canIdentify` de la référence). */
+const REMOTE_SEARCH_TYPES = new Set([
+	'Book',
+	'BoxSet',
+	'Movie',
+	'MusicAlbum',
+	'MusicArtist',
+	'MusicVideo',
+	'Person',
+	'Series',
+	'Trailer'
+]);
 
 export interface ItemsDomain {
 	getItems(
@@ -139,6 +189,93 @@ export interface ItemsDomain {
 		datePlayed?: string,
 		options?: ApiRequestOptions
 	): Promise<UserItemDataDto>;
+
+	/*
+	 * Éditeur de métadonnées (#59). Même pipeline que le reste du domaine.
+	 */
+	/** `GET /Items/{id}/MetadataEditor` — options de l'éditeur (langues, pays, ids externes…). */
+	getMetadataEditorInfo(itemId: string, options?: ApiRequestOptions): Promise<MetadataEditorInfo>;
+	/** `POST /Items/{id}` — remplace le DTO de l'élément (champs métadonnées éditables). */
+	updateItem(itemId: string, item: BaseItemDto, options?: ApiRequestOptions): Promise<void>;
+	/** `POST /Items/{id}/ContentType?contentType=…` — type de contenu d'une médiathèque. */
+	updateItemContentType(
+		itemId: string,
+		contentType: string,
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/**
+	 * `POST /Items/{id}/Refresh` — rafraîchissement ciblé. Les modes viennent du
+	 * dialogue de la référence : `None` n'actualise pas, `FullRefresh` remplace.
+	 */
+	refreshItem(
+		itemId: string,
+		params?: Omit<LibraryApiRefreshItemRequest, 'itemId'>,
+		options?: ApiRequestOptions
+	): Promise<void>;
+
+	/** `GET /Items/{id}/Images` — images existantes (type, index, dimensions). */
+	getItemImageInfos(itemId: string, options?: ApiRequestOptions): Promise<ImageInfo[]>;
+	/** `DELETE /Items/{id}/Images/{type}[/{index}]` — supprime une image. */
+	deleteItemImage(
+		itemId: string,
+		imageType: ImageType,
+		imageIndex?: number,
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/** `POST /Items/{id}/Images/{type}/{index}/Index?newIndex=…` — réordonne les backdrops. */
+	updateItemImageIndex(
+		itemId: string,
+		imageType: ImageType,
+		imageIndex: number,
+		newIndex: number,
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/**
+	 * `POST /Items/{id}/Images/{type}` — envoie le fichier brut en `image/*`.
+	 * Le corps est un `Blob` (un `File` en navigateur) : le SDK ne fait aucune
+	 * transformation, le serveur reçoit les octets de l'image.
+	 */
+	uploadItemImage(
+		itemId: string,
+		imageType: ImageType,
+		body: Blob,
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/** `GET /Items/{id}/RemoteImages/Providers` — fournisseurs d'images distantes. */
+	getRemoteImageProviders(
+		itemId: string,
+		options?: ApiRequestOptions
+	): Promise<ImageProviderInfo[]>;
+	/** `GET /Items/{id}/RemoteImages` — images distantes paginées, par type et langue. */
+	getAvailableRemoteImages(
+		itemId: string,
+		params?: Omit<RemoteImageApiGetRemoteImagesRequest, 'itemId'>,
+		options?: ApiRequestOptions
+	): Promise<RemoteImageResult>;
+	/** `POST /Items/{id}/RemoteImages/Download?type=…&imageUrl=…` — télécharge une image distante. */
+	downloadRemoteImage(
+		itemId: string,
+		type: ImageType,
+		imageUrl: string,
+		options?: ApiRequestOptions
+	): Promise<void>;
+	/**
+	 * `POST /Items/RemoteSearch/{type}` — résultats d'identification distante.
+	 * Le type d'élément choisit la route, comme `remoteSearch` de la référence ;
+	 * un type sans route (épisode…) lève une erreur explicite.
+	 */
+	remoteSearch(
+		itemType: string,
+		query: RemoteSearchQuery,
+		options?: ApiRequestOptions
+	): Promise<RemoteSearchResult[]>;
+	/** `POST /Items/RemoteSearch/Apply/{id}?replaceAllImages=…` — applique un résultat. */
+	applySearchCriteria(
+		itemId: string,
+		result: RemoteSearchResult,
+		replaceAllImages: boolean,
+		options?: ApiRequestOptions
+	): Promise<void>;
 }
 
 export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
@@ -348,19 +485,273 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 				},
 				requestOptions
 			);
+		},
+
+		getMetadataEditorInfo(itemId, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: `/Items/${encodeSegment(itemId)}/MetadataEditor`,
+					send: (signal) => getItemUpdateApi(api).getMetadataEditorInfo({ itemId }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		updateItem(itemId, item, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: `/Items/${encodeSegment(itemId)}`,
+					send: (signal) =>
+						getItemUpdateApi(api).updateItem({ itemId, baseItemDto: item }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		updateItemContentType(itemId, contentType, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: `/Items/${encodeSegment(itemId)}/ContentType`,
+					query: { contentType },
+					send: (signal) =>
+						getItemUpdateApi(api).updateItemContentType({ itemId, contentType }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		refreshItem(itemId, params = {}, requestOptions) {
+			const request: LibraryApiRefreshItemRequest = { itemId, ...params };
+
+			return run(
+				{
+					method: 'POST',
+					path: `/Items/${encodeSegment(itemId)}/Refresh`,
+					query: { ...params },
+					send: (signal) => getLibraryApi(api).refreshItem(request, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getItemImageInfos(itemId, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: `/Items/${encodeSegment(itemId)}/Images`,
+					send: (signal) => getImageApi(api).getItemImageInfos({ itemId }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		deleteItemImage(itemId, imageType, imageIndex, requestOptions) {
+			const hasIndex = imageIndex !== undefined && imageIndex !== null;
+
+			return run(
+				{
+					method: 'DELETE',
+					path: `/Items/${encodeSegment(itemId)}/Images/${encodeSegment(imageType)}${
+						hasIndex ? `/${imageIndex}` : ''
+					}`,
+					send: (signal) =>
+						hasIndex
+							? getImageApi(api).deleteItemImageByIndex(
+									{ itemId, imageType, imageIndex: imageIndex as number },
+									{ signal }
+								)
+							: getImageApi(api).deleteItemImage({ itemId, imageType }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		updateItemImageIndex(itemId, imageType, imageIndex, newIndex, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: `/Items/${encodeSegment(itemId)}/Images/${encodeSegment(imageType)}/${imageIndex}/Index`,
+					query: { newIndex },
+					send: (signal) =>
+						getImageApi(api).updateItemImageIndex(
+							{ itemId, imageType, imageIndex, newIndex },
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+		},
+
+		uploadItemImage(itemId, imageType, body, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: `/Items/${encodeSegment(itemId)}/Images/${encodeSegment(imageType)}`,
+					// Le SDK type le corps en `File` (navigateur) ; le domaine expose
+					// `Blob` pour que les tests puissent fournir un corps synthétique.
+					send: (signal) =>
+						getImageApi(api).setItemImage(
+							{ itemId, imageType, body: body as unknown as File },
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+		},
+
+		getRemoteImageProviders(itemId, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: `/Items/${encodeSegment(itemId)}/RemoteImages/Providers`,
+					send: (signal) => getRemoteImageApi(api).getRemoteImageProviders({ itemId }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		getAvailableRemoteImages(itemId, params = {}, requestOptions) {
+			return run(
+				{
+					method: 'GET',
+					path: `/Items/${encodeSegment(itemId)}/RemoteImages`,
+					query: { ...params },
+					send: (signal) =>
+						getRemoteImageApi(api).getRemoteImages({ itemId, ...params }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		downloadRemoteImage(itemId, type, imageUrl, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: `/Items/${encodeSegment(itemId)}/RemoteImages/Download`,
+					query: { type, imageUrl },
+					send: (signal) =>
+						getRemoteImageApi(api).downloadRemoteImage({ itemId, type, imageUrl }, { signal })
+				},
+				requestOptions
+			);
+		},
+
+		remoteSearch(itemType, query, requestOptions) {
+			if (!REMOTE_SEARCH_TYPES.has(itemType)) {
+				throw new Error(`Aucune route de recherche distante pour le type « ${itemType} ».`);
+			}
+
+			const lookup = getItemLookupApi(api);
+
+			return run(
+				{
+					method: 'POST',
+					path: `/Items/RemoteSearch/${encodeSegment(itemType)}`,
+					send: (signal) => {
+						switch (itemType) {
+							case 'Book':
+								return lookup.getBookRemoteSearchResults(
+									{ bookInfoRemoteSearchQuery: query as unknown as BookInfoRemoteSearchQuery },
+									{ signal }
+								);
+							case 'BoxSet':
+								return lookup.getBoxSetRemoteSearchResults(
+									{ boxSetInfoRemoteSearchQuery: query as unknown as BoxSetInfoRemoteSearchQuery },
+									{ signal }
+								);
+							case 'MusicAlbum':
+								return lookup.getMusicAlbumRemoteSearchResults(
+									{ albumInfoRemoteSearchQuery: query as unknown as AlbumInfoRemoteSearchQuery },
+									{ signal }
+								);
+							case 'MusicArtist':
+								return lookup.getMusicArtistRemoteSearchResults(
+									{ artistInfoRemoteSearchQuery: query as unknown as ArtistInfoRemoteSearchQuery },
+									{ signal }
+								);
+							case 'MusicVideo':
+								return lookup.getMusicVideoRemoteSearchResults(
+									{
+										musicVideoInfoRemoteSearchQuery:
+											query as unknown as MusicVideoInfoRemoteSearchQuery
+									},
+									{ signal }
+								);
+							case 'Person':
+								return lookup.getPersonRemoteSearchResults(
+									{
+										personLookupInfoRemoteSearchQuery:
+											query as unknown as PersonLookupInfoRemoteSearchQuery
+									},
+									{ signal }
+								);
+							case 'Series':
+								return lookup.getSeriesRemoteSearchResults(
+									{ seriesInfoRemoteSearchQuery: query as unknown as SeriesInfoRemoteSearchQuery },
+									{ signal }
+								);
+							case 'Trailer':
+								return lookup.getTrailerRemoteSearchResults(
+									{
+										trailerInfoRemoteSearchQuery: query as unknown as TrailerInfoRemoteSearchQuery
+									},
+									{ signal }
+								);
+							default:
+								return lookup.getMovieRemoteSearchResults(
+									{ movieInfoRemoteSearchQuery: query as unknown as MovieInfoRemoteSearchQuery },
+									{ signal }
+								);
+						}
+					}
+				},
+				requestOptions
+			);
+		},
+
+		applySearchCriteria(itemId, result, replaceAllImages, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: `/Items/RemoteSearch/Apply/${encodeSegment(itemId)}`,
+					query: { replaceAllImages },
+					send: (signal) =>
+						getItemLookupApi(api).applySearchCriteria(
+							{ itemId, remoteSearchResult: result, replaceAllImages },
+							{ signal }
+						)
+				},
+				requestOptions
+			);
 		}
 	};
 }
 
-export type { BaseItemDto, BaseItemDtoQueryResult, QueryFilters, QueryFiltersLegacy, UserItemDataDto };
+export type {
+	BaseItemDto,
+	BaseItemDtoQueryResult,
+	QueryFilters,
+	QueryFiltersLegacy,
+	UserItemDataDto
+};
+export type { ImageInfo, ImageProviderInfo, ImageType, MetadataEditorInfo, RemoteImageResult };
+export type { RemoteImageInfo } from '@jellyfin/sdk/lib/generated-client/models/remote-image-info';
+export type { BaseItemPerson } from '@jellyfin/sdk/lib/generated-client/models/base-item-person';
+export type { RemoteSearchResult } from '@jellyfin/sdk/lib/generated-client/models/remote-search-result';
+export type { ExternalIdInfo } from '@jellyfin/sdk/lib/generated-client/models/external-id-info';
 export type {
 	LibraryApiGetItemRequest,
 	LibraryApiGetItemsRequest,
 	LibraryApiGetLatestMediaRequest,
 	LibraryApiGetLocalTrailersRequest,
 	LibraryApiGetResumeItemsRequest,
-	LibraryApiGetSimilarItemsRequest
+	LibraryApiGetSimilarItemsRequest,
+	LibraryApiRefreshItemRequest
 } from '@jellyfin/sdk/lib/generated-client/api/library-api';
+export type { RemoteImageApiGetRemoteImagesRequest } from '@jellyfin/sdk/lib/generated-client/api/remote-image-api';
 export type {
 	FilterApiGetQueryFiltersLegacyRequest,
 	FilterApiGetQueryFiltersRequest

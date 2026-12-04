@@ -240,6 +240,54 @@ test.describe('routeur hash', () => {
 		await expect(page.getByTestId('item-counts-widget')).toBeVisible();
 	});
 
+	test('résout la route auxiliaire d’édition des métadonnées', async ({ page }) => {
+		const itemId = 'routeur-metadata-id';
+		const item = {
+			Id: itemId,
+			Name: 'Métadonnées du routeur',
+			Type: 'Movie',
+			MediaType: 'Video'
+		};
+
+		await page.route(
+			(url) => url.pathname === `/Items/${itemId}`,
+			(route) =>
+				route.fulfill({
+					status: 200,
+					contentType: 'application/json',
+					body: JSON.stringify(item)
+				})
+		);
+		await page.route(
+			(url) => url.pathname === `/Items/${itemId}/MetadataEditor`,
+			(route) =>
+				route.fulfill({
+					status: 200,
+					contentType: 'application/json',
+					body: JSON.stringify({ Cultures: [], Countries: [], ParentalRatingOptions: [] })
+				})
+		);
+		await page.route(
+			(url) => url.pathname === `/Items/${itemId}/Images`,
+			(route) =>
+				route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([]) })
+		);
+		await page.route(
+			(url) => url.pathname === `/Items/${itemId}/RemoteImages/Providers`,
+			(route) =>
+				route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([]) })
+		);
+
+		await page.goto(`/web/#/metadata?id=${itemId}`);
+
+		// La route auxiliaire est un vrai écran : plus de placeholder.
+		await expect(page.getByTestId('route-placeholder')).toHaveCount(0);
+		await expect(page.getByTestId('metadata-page')).toBeVisible();
+		await expect(
+			page.getByRole('heading', { level: 1, name: 'Métadonnées du routeur' })
+		).toBeVisible();
+	});
+
 	test('redirige #/wizard vers la première étape', async ({ page }) => {
 		await page.goto('/web/#/wizard');
 

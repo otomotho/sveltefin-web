@@ -86,7 +86,7 @@
 				<ScreenHost entry={screen} {resolution} {scrollTarget} />
 			{:else}
 				<!-- Placeholder explicite : route d'écran pas encore livrée (`SCREEN_PLACEHOLDERS`)
-				     ou route auxiliaire non-écran (`dashboard`, `metadata`, `configurationpage`).
+				     ou route auxiliaire non-écran (`configurationpage`).
 				     Le générateur garantit qu'aucune route d'écran n'arrive ici par oubli. -->
 				<RoutePlaceholder {resolution} />
 				<ScrollRestore y={scrollTarget} />

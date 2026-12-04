@@ -224,3 +224,22 @@ describe('AppShell — thème', () => {
 		expect(toggle).toHaveAccessibleName(/thème sombre/i);
 	});
 });
+
+describe('AppShell — mode TV', () => {
+	it('publie `layout-tv` sur le document et le retire au démontage', () => {
+		const view = renderShell('tv');
+
+		expect(document.documentElement.classList.contains('layout-tv')).toBe(true);
+		expect(document.documentElement.classList.contains('layout-desktop')).toBe(false);
+
+		view.unmount();
+		expect(document.documentElement.classList.contains('layout-tv')).toBe(false);
+	});
+
+	it('ne publie la classe TV qu’en mode TV', () => {
+		const view = renderShell('desktop');
+		expect(document.documentElement.classList.contains('layout-tv')).toBe(false);
+		expect(document.documentElement.classList.contains('layout-desktop')).toBe(true);
+		view.unmount();
+	});
+});

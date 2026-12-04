@@ -200,3 +200,36 @@ describe('InputService — mode d’entrée', () => {
 		expect(service.inputMode).toBe('tv');
 	});
 });
+
+describe('InputService — sortie d’un champ en mode TV', () => {
+	it('laisse Haut/Bas quitter un champ texte, jamais Gauche/Droite', () => {
+		const handler = handlerMock(true);
+		service.register('route', handler);
+		service.refreshInputMode(1920, '');
+
+		const input = field('input');
+		input.setAttribute('type', 'text');
+
+		expect(press({ code: 'ArrowDown', key: 'ArrowDown' }, input).defaultPrevented).toBe(true);
+		expect(press({ code: 'ArrowUp', key: 'ArrowUp' }, input).defaultPrevented).toBe(true);
+		expect(press({ code: 'ArrowLeft', key: 'ArrowLeft' }, input).defaultPrevented).toBe(false);
+		expect(press({ code: 'ArrowRight', key: 'ArrowRight' }, input).defaultPrevented).toBe(false);
+		expect(handler).toHaveBeenCalledTimes(2);
+
+		input.remove();
+	});
+
+	it('garde le comportement natif d’un select et d’un textarea', () => {
+		const handler = handlerMock(true);
+		service.register('route', handler);
+		service.refreshInputMode(1920, '');
+
+		for (const tag of ['select', 'textarea'] as const) {
+			const element = field(tag);
+			expect(press({ code: 'ArrowDown', key: 'ArrowDown' }, element).defaultPrevented).toBe(false);
+			element.remove();
+		}
+
+		expect(handler).not.toHaveBeenCalled();
+	});
+});

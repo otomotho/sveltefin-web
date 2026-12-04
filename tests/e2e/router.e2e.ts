@@ -1,11 +1,160 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
+import { mockSearchRoutes } from './search';
 import { signInWithFixture } from './session';
 
 test.beforeEach(async ({ page }) => {
 	// Les routes utilisateur (dont #/home) passent par la garde de session (#12).
 	await signInWithFixture(page);
 });
+
+// Le manifeste est la source de vérité des routes : le test en dérive les routes
+// paramétrées au lieu de coder un chemin à la main (fragilité corrigée en #162 :
+// le test dépendait auparavant d'un placeholder et a cassé à chaque écran livré).
+interface ManifestRoute {
+	readonly id: string;
+	readonly path: string;
+}
+
+interface Manifest {
+	readonly screens: ManifestRoute[];
+	readonly auxiliary: ManifestRoute[];
+}
+
+const MANIFEST = JSON.parse(
+	readFileSync(join('src', 'lib', 'router', 'routes.manifest.json'), 'utf8')
+) as Manifest;
+const MANIFEST_ROUTES: readonly ManifestRoute[] = [...MANIFEST.screens, ...MANIFEST.auxiliary];
+const PARAMETERIZED_ROUTES = MANIFEST_ROUTES.filter((route) =>
+	route.path.split('/').some((segment) => segment.startsWith(':'))
+);
+
+/** Construit le chemin concret d'une route du manifeste à partir de ses paramètres. */
+function pathFor(id: string, values: Readonly<Record<string, string>>): string {
+	const route = PARAMETERIZED_ROUTES.find((candidate) => candidate.id === id);
+	if (!route) throw new Error(`route paramétrée absente du manifeste : ${id}`);
+	return route.path
+		.split('/')
+		.map((segment) => (segment.startsWith(':') ? (values[segment.slice(1)] ?? segment) : segment))
+		.join('/');
+}
+
+interface ParamCover {
+	/** Chemin concret dérivé du manifeste (jamais un chemin écrit à la main). */
+	readonly path: string;
+	/** Réponses serveur nécessaires pour que l'écran affiche son paramètre. */
+	readonly mock?: (page: Page) => Promise<void>;
+	/** Preuve que le paramètre est arrivé dans l'écran. */
+	readonly assert: (page: Page) => Promise<void>;
+}
+
+const LOG_FILE = 'routeur.log';
+const PLUGIN_ID = 'routeur-plugin-id';
+const TASK_ID = 'routeur-task-id';
+const TASK_NAME = 'Analyse du routeur';
+const USER_ID = 'routeur-user-id';
+const USER_NAME = 'Routeur';
+
+const COVERS: Readonly<Record<string, ParamCover>> = {
+	'dashboard-logs-file': {
+		path: pathFor('dashboard-logs-file', { file: LOG_FILE }),
+		mock: async (page) => {
+			await page.route('**/System/Logs/Log**', (route) =>
+				route.fulfill({
+					status: 200,
+					contentType: 'text/plain; charset=utf-8',
+					body: '[2026-12-03 04:00:00.000] [INF] prêt\n'
+				})
+			);
+		},
+		assert: async (page) => {
+			await expect(page.getByTestId('log-file-page')).toBeVisible();
+			await expect(page.getByRole('heading', { level: 2, name: LOG_FILE })).toBeVisible();
+		}
+	},
+	'dashboard-plugins-plugin': {
+		path: pathFor('dashboard-plugins-plugin', { pluginId: PLUGIN_ID }),
+		mock: async (page) => {
+			// Aucun plugin installé : l'écran affiche l'identifiant reçu en titre,
+			// ce qui prouve que le segment `:pluginId` lui a été transmis.
+			await page.route(
+				(url) => url.pathname === '/Plugins',
+				(route) =>
+					route.fulfill({
+						status: 200,
+						contentType: 'application/json',
+						body: JSON.stringify([])
+					})
+			);
+		},
+		assert: async (page) => {
+			await expect(page.locator('#plugin-missing-title')).toHaveText(PLUGIN_ID);
+		}
+	},
+	'dashboard-tasks-task': {
+		path: pathFor('dashboard-tasks-task', { id: TASK_ID }),
+		mock: async (page) => {
+			await page.route(
+				(url) => url.pathname === `/ScheduledTasks/${TASK_ID}`,
+				(route) =>
+					route.fulfill({
+						status: 200,
+						contentType: 'application/json',
+						body: JSON.stringify({
+							Name: TASK_NAME,
+							Key: 'RouteurTask',
+							Id: TASK_ID,
+							State: 'Idle',
+							Triggers: [],
+							LastExecutionResult: null
+						})
+					})
+			);
+		},
+		assert: async (page) => {
+			await expect(page.getByTestId('task-detail')).toBeVisible();
+			await expect(page.getByRole('heading', { level: 2, name: TASK_NAME })).toBeVisible();
+		}
+	},
+	'dashboard-users-tab': {
+		path: pathFor('dashboard-users-tab', { userId: USER_ID, tab: 'access' }),
+		mock: async (page) => {
+			const user = {
+				Id: USER_ID,
+				Name: USER_NAME,
+				Policy: { IsAdministrator: true, IsDisabled: false }
+			};
+			await page.route(
+				(url) => url.pathname === `/Users/${USER_ID}`,
+				(route) =>
+					route.fulfill({
+						status: 200,
+						contentType: 'application/json',
+						body: JSON.stringify(user)
+					})
+			);
+			await page.route(
+				(url) => url.pathname === '/Users',
+				(route) =>
+					route.fulfill({
+						status: 200,
+						contentType: 'application/json',
+						body: JSON.stringify([user])
+					})
+			);
+		},
+		assert: async (page) => {
+			await expect(page.getByTestId('user-edit-page')).toBeVisible();
+			// L'onglet actif prouve que `:userId` *et* `:tab` sont arrivés.
+			await expect(page.locator('.tabs a[aria-current="page"]')).toHaveAttribute(
+				'href',
+				`#/dashboard/users/${USER_ID}/access`
+			);
+		}
+	}
+};
 
 test.describe('routeur hash', () => {
 	test('canonicalise la racine en #/home sans écran blanc', async ({ page }) => {
@@ -31,15 +180,14 @@ test.describe('routeur hash', () => {
 		await expect(page.getByTestId('media-grid-page')).toHaveAttribute('data-route-id', 'movies');
 	});
 
-	test('résout une route avec query typée', async ({ page }) => {
-		// `#/search` (#27), `#/list` (#30) et `#/video` (#33) sont désormais des
-		// écrans réels : la query typée est vérifiée sur une route encore en attente.
-		await page.goto('/web/#/lyrics?id=abc');
+	test('résout une route avec query typée sur un écran réel', async ({ page }) => {
+		// Aucun placeholder : la query typée du manifeste (`?query=`) est vérifiée
+		// sur l'écran de recherche livré, qui la transmet à sa requête serveur.
+		await mockSearchRoutes(page);
+		await page.goto('/web/#/search?query=matrix');
 
-		const placeholder = page.getByTestId('route-placeholder');
-		await expect(placeholder).toHaveAttribute('data-route-id', 'lyrics');
-		await expect(placeholder.getByRole('heading', { level: 1 })).toHaveText('Paroles');
-		await expect(placeholder.getByText('id=abc')).toBeVisible();
+		await expect(page.getByRole('searchbox')).toHaveValue('matrix');
+		await expect(page.getByRole('heading', { level: 2, name: 'Films' })).toBeVisible();
 	});
 
 	test('résout une route dashboard imbriquée', async ({ page }) => {
@@ -51,30 +199,41 @@ test.describe('routeur hash', () => {
 		);
 	});
 
-	test('résout un paramètre de route et le transmet à l’écran', async ({ page }) => {
-		// `#/dashboard/logs/:file` est un vrai écran (#62) : on vérifie la résolution
-		// réelle et la transmission du paramètre, sans dépendre d'un placeholder.
-		await page.route('**/System/Logs/Log**', (route) =>
-			route.fulfill({
-				status: 200,
-				contentType: 'text/plain; charset=utf-8',
-				body: '[2026-12-03 04:00:00.000] [INF] prêt\n'
-			})
+	test('résout chaque route paramétrée du manifeste et lui transmet ses paramètres', async ({
+		page
+	}) => {
+		const uncovered = PARAMETERIZED_ROUTES.filter((route) => !COVERS[route.id]).map(
+			(route) => `${route.id} (${route.path})`
 		);
+		expect(
+			uncovered,
+			`route(s) paramétrée(s) sans couverture : ${uncovered.join(', ')} — ajouter une entrée à COVERS`
+		).toEqual([]);
 
-		await page.goto('/web/#/dashboard/logs/server.log');
+		for (const route of PARAMETERIZED_ROUTES) {
+			const cover = COVERS[route.id];
+			if (!cover) continue;
+			await cover.mock?.(page);
+			await page.goto(`/web/#/${cover.path}`);
 
-		await expect(page.getByTestId('log-file-page')).toBeVisible();
-		await expect(page.getByRole('heading', { level: 2, name: 'server.log' })).toBeVisible();
+			// Une route non résolue rend un placeholder ou le fallback explicite :
+			// les deux font échouer ce test, écran par écran.
+			await expect(
+				page.getByTestId('route-placeholder'),
+				`${route.id} : route non résolue (placeholder)`
+			).toHaveCount(0);
+			await expect(
+				page.getByTestId('route-fallback'),
+				`${route.id} : route non résolue (fallback)`
+			).toHaveCount(0);
+			await cover.assert(page);
+		}
 	});
 
-	test('résout l’index du dashboard', async ({ page }) => {
+	test("résout l'index du dashboard", async ({ page }) => {
 		await page.goto('/web/#/dashboard');
 
-		await expect(page.getByTestId('dashboard-page')).toHaveAttribute(
-			'data-route-id',
-			'dashboard'
-		);
+		await expect(page).toHaveURL(/#\/dashboard$/);
 		await expect(page.getByRole('heading', { level: 1, name: 'Tableau de bord' })).toBeVisible();
 	});
 

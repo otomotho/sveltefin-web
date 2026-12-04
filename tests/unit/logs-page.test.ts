@@ -64,7 +64,7 @@ describe('liste des journaux', () => {
 		expect(view.getByText('2 KiB')).toBeInTheDocument();
 		expect(view.getByText('1 MiB')).toBeInTheDocument();
 		expect(view.container.querySelectorAll('time').length).toBe(3);
-		expect(view.getByRole('link', { name: `Ouvrir le journal ${LOG_NAME}` })).toHaveAttribute(
+		expect(view.getByRole('link', { name: LOG_NAME })).toHaveAttribute(
 			'href',
 			`#/dashboard/logs/${LOG_NAME}`
 		);

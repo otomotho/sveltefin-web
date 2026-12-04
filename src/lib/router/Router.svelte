@@ -36,9 +36,32 @@
 
 		canonicalize(resolution);
 		let activeKey = resolution.canonicalHash;
+		let activeRouteId = resolution.kind === 'route' ? resolution.route.id : null;
+
+		/** Après une navigation SPA, l'ancien écran est démonté et le focus tombe
+		 *  sur `<body>` : on le ramène sur `<main>` (`tabindex="-1"`), cible
+		 *  standard. Un écran qui a déjà posé son focus (champ de recherche,
+		 *  dialogue) garde la main. Le premier essai est synchrone (le focus ne
+		 *  doit pas dépendre d'une frame) ; le second couvre un écran qui le
+		 *  remettrait sur `body` en se démontant. */
+		function restoreFocus(): void {
+			const focusMain = (): void => {
+				const main = document.getElementById('main-content');
+				const active = document.activeElement;
+				if (!main || (active && active !== document.body && main.contains(active))) return;
+				main.focus({ preventScroll: true });
+			};
+
+			focusMain();
+			requestAnimationFrame(() => {
+				if (document.activeElement === document.body) focusMain();
+			});
+		}
 
 		function apply(hash: string): void {
 			const next = resolveLocation(hash);
+			const nextRouteId = next.kind === 'route' ? next.route.id : null;
+			const routeChanged = nextRouteId !== activeRouteId;
 			// `hashchange` et `popstate` peuvent décrire la même navigation : ne
 			// sauvegarde la position de l'ancienne route qu'au vrai changement de clé,
 			// sinon le second événement écraserait la position mémorisée par le premier
@@ -47,10 +70,12 @@
 				scrollMemory.save(activeKey, window.scrollY);
 				activeKey = next.canonicalHash;
 			}
+			activeRouteId = nextRouteId;
 			resolution = next;
 			canonicalize(next);
 
 			scrollTarget = scrollMemory.restore(next.canonicalHash) ?? 0;
+			if (routeChanged) restoreFocus();
 		}
 
 		function onHashChange(): void {

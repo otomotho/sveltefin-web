@@ -105,7 +105,7 @@ test('paroles synchronisées : la ligne de la position courante est la seule act
 				.locator('.lyrics-line')
 				.evaluateAll((lines) => lines.map((line) => getComputedStyle(line).opacity))
 		)
-		.toEqual(['0.7', '1', '0.3', '0.3', '0.3']);
+		.toEqual(['0.7', '1', '0.6', '0.6', '0.6']);
 
 	// La page ne crée aucun média : un seul `<audio>` (le moteur global) et
 	// aucune requête de flux.

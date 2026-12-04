@@ -50,8 +50,9 @@
 		return sort.key === key;
 	}
 
-	function directionLabel(): string {
-		return i18n.t(sort.direction === 'asc' ? 'App.AdminLogAscending' : 'App.AdminLogDescending');
+	function ariaSort(key: LogSortKey): 'ascending' | 'descending' | 'none' {
+		if (!isSorted(key)) return 'none';
+		return sort.direction === 'asc' ? 'ascending' : 'descending';
 	}
 
 	function formatModified(value: LogFile['DateModified']): string {
@@ -79,49 +80,57 @@
 		/>
 	{:else}
 		<section class="logs" data-testid="logs-page">
-			<div class="log-table">
-				<div class="log-head">
+			<!-- Table sémantique (#74) : rôles ARIA complets sur la grille CSS.
+			     Une `table` native imposerait de réécrire la disposition mobile ;
+			     les rôles ci-dessous exposent la même structure aux lecteurs
+			     d'écran et à la règle d'alignement de la porte visuelle. -->
+			<div class="log-table" role="table">
+				<div class="log-head" role="row">
 					{#each [
 						{ key: 'name' as const, label: 'App.AdminLogName' },
 						{ key: 'size' as const, label: 'App.AdminLogSize' },
 						{ key: 'modified' as const, label: 'App.AdminLogModified' }
 					] as column (column.key)}
-						<button
-							type="button"
-							class="sort"
-							class:active={isSorted(column.key)}
-							aria-pressed={isSorted(column.key)}
-							onclick={() => toggleSort(column.key)}
-						>
-							{i18n.t(column.label)}
-							{#if isSorted(column.key)}
-								<span class="visually-hidden">{directionLabel()}</span>
-								<span class="arrow" aria-hidden="true">{sort.direction === 'asc' ? '↑' : '↓'}</span>
-							{/if}
-						</button>
+						<div class="head-cell" role="columnheader" aria-sort={ariaSort(column.key)}>
+							<button
+								type="button"
+								class="sort"
+								class:active={isSorted(column.key)}
+								onclick={() => toggleSort(column.key)}
+							>
+								{i18n.t(column.label)}
+								{#if isSorted(column.key)}
+									<span class="arrow" aria-hidden="true"
+										>{sort.direction === 'asc' ? '↑' : '↓'}</span
+									>
+								{/if}
+							</button>
+						</div>
 					{/each}
 				</div>
 
-				<ul class="log-list">
+				<div class="log-list" role="rowgroup">
 					{#each rows as log (log.Name)}
 						{@const modified = formatModified(log.DateModified)}
-						<li class="log-row" data-testid="log-row">
-							<a
-								class="log-link"
-								href={`#/dashboard/logs/${encodeURIComponent(log.Name)}`}
-								aria-label={i18n.t('App.AdminLogOpen', [log.Name])}
-							>
-								<span class="log-name" data-testid="log-name">{log.Name}</span>
+						<div class="log-row" role="row" data-testid="log-row">
+							<div class="log-name-cell" role="cell">
+								<a class="log-link" href={`#/dashboard/logs/${encodeURIComponent(log.Name)}`}>
+									<span class="log-name" data-testid="log-name">{log.Name}</span>
+								</a>
+							</div>
+							<div class="log-size-cell" role="cell">
 								<span class="log-size">{formatSize(log.Size)}</span>
+							</div>
+							<div class="log-date-cell" role="cell">
 								{#if modified}
 									<time class="log-date" datetime={log.DateModified}>{modified}</time>
 								{:else}
 									<span class="log-date"></span>
 								{/if}
-							</a>
-						</li>
+							</div>
+						</div>
 					{/each}
-				</ul>
+				</div>
 			</div>
 		</section>
 	{/if}
@@ -142,8 +151,11 @@
 		background: var(--color-surface);
 	}
 
+	/* En-tête et lignes partagent la même grille : les colonnes restent
+	   alignées sans dépendre d'une `table` native (la disposition mobile à
+	   deux lignes reste celle de la référence). */
 	.log-head,
-	.log-link {
+	.log-row {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) 8rem 14rem;
 		gap: var(--space-16);
@@ -153,6 +165,17 @@
 	.log-head {
 		padding: 0 var(--space-16);
 		border-bottom: 1px solid var(--color-border);
+	}
+
+	.head-cell {
+		display: flex;
+		min-width: 0;
+	}
+
+	/* Les colonnes de valeurs sont alignées à droite : leur en-tête aussi. */
+	.head-cell:nth-child(2),
+	.head-cell:nth-child(3) {
+		justify-content: flex-end;
 	}
 
 	.sort {
@@ -171,9 +194,8 @@
 		cursor: pointer;
 	}
 
-	/* Les colonnes de valeurs sont alignées à droite : leur en-tête aussi. */
-	.sort:nth-child(2),
-	.sort:nth-child(3) {
+	.head-cell:nth-child(2) .sort,
+	.head-cell:nth-child(3) .sort {
 		justify-content: flex-end;
 		text-align: end;
 	}
@@ -193,40 +215,50 @@
 	}
 
 	.log-list {
-		display: flex;
-		flex-direction: column;
 		margin: 0;
-		padding: 0;
-		list-style: none;
 	}
 
 	.log-row {
-		display: block;
+		position: relative;
+		min-height: calc(var(--control-min) + var(--space-16));
+		padding: var(--space-12) var(--space-16);
 	}
 
 	.log-row + .log-row {
 		border-top: 1px solid var(--color-border);
 	}
 
+	.log-row:hover {
+		background: var(--color-surface-raised);
+	}
+
+	/* Le lien reste le seul point d'entrée clavier, mais son pseudo-élément
+	   rend toute la ligne cliquable, comme la référence. */
 	.log-link {
-		min-height: calc(var(--control-min) + var(--space-16));
-		padding: var(--space-12) var(--space-16);
-		background: transparent;
+		display: inline-block;
 		color: var(--color-text);
 		text-decoration: none;
 	}
 
-	.log-link:hover {
-		background: var(--color-surface-raised);
+	.log-link::after {
+		content: '';
+		position: absolute;
+		inset: 0;
 	}
 
 	.log-link:focus-visible {
 		outline: 2px solid var(--color-accent);
-		outline-offset: -2px;
+		outline-offset: 2px;
+		border-radius: var(--radius-sm);
+	}
+
+	.log-name-cell,
+	.log-size-cell,
+	.log-date-cell {
+		min-width: 0;
 	}
 
 	.log-name {
-		min-width: 0;
 		font-size: var(--font-size-16);
 		font-weight: var(--font-weight-bold);
 		overflow-wrap: anywhere;
@@ -239,16 +271,13 @@
 		font-variant-numeric: tabular-nums;
 	}
 
-	.log-size {
-		text-align: right;
-	}
-
-	.log-date {
+	.log-size-cell,
+	.log-date-cell {
 		text-align: right;
 	}
 
 	@media (max-width: 639px) {
-		.log-link {
+		.log-row {
 			grid-template-columns: minmax(0, 1fr) auto;
 			gap: var(--space-4) var(--space-12);
 		}
@@ -259,37 +288,37 @@
 			padding: 0 var(--space-16);
 		}
 
-		.log-head .sort {
-			min-height: var(--control-min);
-		}
-
-		.log-head .sort:nth-child(1) {
+		.head-cell:nth-child(1) {
 			grid-column: 1 / -1;
-			justify-content: flex-start;
 		}
 
-		.log-head .sort:nth-child(2) {
+		.head-cell:nth-child(2) {
 			grid-column: 1;
 			grid-row: 2;
 			justify-content: flex-start;
 		}
 
-		.log-head .sort:nth-child(3) {
+		.head-cell:nth-child(3) {
 			grid-column: 2;
 			grid-row: 2;
 			justify-content: flex-end;
 		}
 
-		.log-name {
-			grid-column: 1 / -1;
-		}
-
-		.log-size,
-		.log-date {
+		.head-cell:nth-child(2) .sort {
+			justify-content: flex-start;
 			text-align: left;
 		}
 
-		.log-date {
+		.log-name-cell {
+			grid-column: 1 / -1;
+		}
+
+		.log-size-cell,
+		.log-date-cell {
+			text-align: left;
+		}
+
+		.log-date-cell {
 			text-align: right;
 		}
 	}

@@ -203,7 +203,7 @@ test.describe('journaux du serveur', () => {
 		await page.getByRole('button', { name: /^Nom/ }).click();
 		await expect(page.getByTestId('log-name').first()).toHaveText(LOG_NAME);
 
-		await page.getByRole('link', { name: `Ouvrir le journal ${LOG_NAME}` }).click();
+		await page.getByRole('link', { name: LOG_NAME }).click();
 		await expect(page.getByRole('heading', { level: 2, name: LOG_NAME })).toBeVisible();
 		await expect(page.getByTestId('log-content')).toContainText('message 0');
 		await expect(page.getByTestId('log-line')).toHaveCount(400);

@@ -16,7 +16,7 @@ Playwright scenario against a real server.
 
 | | |
 |---|---|
-| Phase | **M3 — Playback** (catalogue complet, lecture en cours de livraison) |
+| Phase | **M6 — Tableau de bord terminé** (17/17) ; prochain : M4 (fonctions utilisateur), puis M7 et le gate M8 |
 | Reference | [`jellyfin/jellyfin-web`](https://github.com/jellyfin/jellyfin-web) `master` @ `6d967b1` (2026-12-01) |
 | Reference size | 1 232 files, ~147k LOC in `src/`, 4 apps, 15 client plugins |
 | Parity target | **108 API members** (102 methods + 6 properties), **68 routes** (65 screens + 3 auxiliaries), **15 client plugins**, 109 locales, 10 themes |
@@ -30,22 +30,26 @@ Playwright scenario against a real server.
 |---|---|---|
 | M0 — Foundations & harness | **10/10** | dual-run Playwright, CI, drop-in in both images, visual gate |
 | M1 — Client core | **9/9** | typed API, discovery, auth, shell, 10 themes, 109 locales, states, input, preferences |
-| M2 — Browsing | **14/14** | home, details, grids, shows, music, search, playlists, clips, box sets, books |
-| M3 — Playback | **3/12** | negotiation, direct play, HLS; subtitles, tracks, progress, OSD… |
-| M4 — User features | 0/7 | favorites, playlists editing, profile, preferences pages, queue, lyrics |
+| M2 — Browsing | **15/15** | home, details, grids, shows, music, search, playlists, clips, box sets, books |
+| M3 — Playback | **12/12** | negotiation, direct play, HLS, subtitles, tracks, OSD, progress, cast, SyncPlay |
+| M4 — User features | 0/7 | favorites, playlists editing, profile, preferences pages, queue, lyrics, now-playing bar |
 | M5 — Setup | **4/4** | server select/add, login, quick connect (authorizer), six-step wizard |
-| M6 — Admin dashboard | 0/16 | users, libraries, metadata, plugins, tasks, logs, Live TV |
-| M7 — Legacy, TV, a11y, perf | 0/6 | legacy routes, TV layout, accessibility, budgets |
-| M8 — 1:1 gate | 0/5 | 108/108 API, 68/68 routes, device matrix, release |
-| M9 — Pipeline velocity | **3/4** | Playwright container, mechanical visual rules, data-driven router |
+| M6 — Admin dashboard | **17/17** | shell, home widgets, activity, users, libraries + editor, metadata, plugins, tasks, logs, networking, devices, keys, backups, branding, playback, Live TV |
+| M7 — Legacy, TV, a11y, perf | 0/6 | legacy routes, TV layout, client plugins, old browsers, accessibility, budgets |
+| M8 — 1:1 gate | 0/5 | 108/108 API, 68/68 routes, drop-in both images, device matrix, release |
+| M9 — Pipeline velocity | **4/4** | Playwright container, mechanical visual rules, data-driven router, flake fix |
 
 **Works today**: server discovery and login against a real Jellyfin, full browsing (libraries,
-details, search, filters, list and folder views), books (EPUB/PDF/CBZ), and video playback for
-direct play, direct stream and HLS transcode (4K HEVC verified), with resume and progress
-reporting.
+details, search, filters, list and folder views), books (EPUB/PDF/CBZ), video and music
+playback (direct play, direct stream, HLS transcode, 4K HEVC verified, subtitles, tracks,
+cast, SyncPlay), and the **complete admin dashboard**: home widgets with live sessions,
+activity log, users and their tabs, libraries and their editor, the metadata/image editor,
+plugins and repositories, scheduled tasks, server logs, networking, devices, API keys,
+backups, branding, playback settings and Live TV administration.
 
-**Not yet**: player controls (OSD, chapters, PiP), track switching, music playback, Live TV, cast,
-SyncPlay, the admin dashboard, and the TV layout.
+**Not yet**: user features (favorites and ratings, playlist editing, profile and preferences
+pages, queue, lyrics, now-playing bar), the TV layout, the remaining legacy routes and the
+final 1:1 gate.
 
 ## Documents
 

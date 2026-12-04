@@ -48,6 +48,9 @@
 	let settings = $state<SettingsDraft>(
 		untrack(() => readLibrarySettings(library.LibraryOptions ?? {}))
 	);
+	let baseline = $state<SettingsDraft>(
+		untrack(() => readLibrarySettings(library.LibraryOptions ?? {}))
+	);
 	let settingsErrors = $state<LibrarySettingsErrors>({});
 	let pathInput = $state('');
 	let pathError = $state<MediaPathError | 'invalidItem' | 'api' | null>(null);
@@ -59,10 +62,15 @@
 	dialogCounter += 1;
 	const titleId = `library-editor-title-${dialogCounter}`;
 	const fieldPrefix = `library-editor-${dialogCounter}`;
+	const settingsFormId = `${fieldPrefix}-settings`;
+	const dirty = $derived(!sameSettings(settings, baseline));
 
 	onMount(() => {
 		void store.load().then(() => {
-			if (store.settings) settings = { ...store.settings };
+			if (store.settings) {
+				settings = { ...store.settings };
+				baseline = { ...store.settings };
+			}
 		});
 
 		void tick().then(() => {
@@ -71,6 +79,10 @@
 	});
 
 	onDestroy(() => store.destroy());
+
+	function sameSettings(left: SettingsDraft, right: SettingsDraft): boolean {
+		return JSON.stringify(left) === JSON.stringify(right);
+	}
 
 	function set<K extends keyof SettingsDraft>(key: K, value: SettingsDraft[K]): void {
 		settings = { ...settings, [key]: value } as SettingsDraft;
@@ -132,7 +144,12 @@
 		const result = await store.save(settings);
 		if (result.ok) {
 			settingsErrors = {};
-			if (store.settings) settings = { ...store.settings };
+			if (store.settings) {
+				settings = { ...store.settings };
+				baseline = { ...store.settings };
+			} else {
+				baseline = { ...settings };
+			}
 			saveMessage = 'saved';
 			onChanged?.();
 			return;
@@ -303,7 +320,11 @@
 					</form>
 				</section>
 
-				<form class="section settings" onsubmit={(event) => void save(event)}>
+				<form
+					class="section settings"
+					id={settingsFormId}
+					onsubmit={(event) => void save(event)}
+				>
 					<h3>{i18n.t('HeaderLibrarySettings')}</h3>
 
 					<label class="checkbox">
@@ -727,11 +748,6 @@
 						</p>
 					{/if}
 
-					<div class="actions">
-						<button class="button primary" type="submit" disabled={store.busy}>
-							{i18n.t('Save')}
-						</button>
-					</div>
 				</form>
 
 				<section class="section scan" aria-labelledby="{fieldPrefix}-scan">
@@ -804,6 +820,14 @@
 		<footer class="dialog-footer">
 			<button class="button" type="button" onclick={onClose} disabled={store.busy}>
 				{i18n.t('ButtonCancel')}
+			</button>
+			<button
+				class="button primary"
+				type="submit"
+				form={settingsFormId}
+				disabled={store.busy || store.status !== 'ready' || !dirty}
+			>
+				{i18n.t('Save')}
 			</button>
 		</footer>
 	</div>

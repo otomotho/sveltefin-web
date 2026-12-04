@@ -111,6 +111,7 @@ describe('dialog d’édition d’une médiathèque', () => {
 			'Actualiser automatiquement les métadonnées depuis Internet'
 		) as HTMLSelectElement;
 		expect(interval.selectedOptions[0]?.textContent?.trim()).toBe('Tous les 30 jours');
+		expect(view.getByRole('button', { name: 'Sauvegarder' })).toBeDisabled();
 	});
 
 	it('refuse un chemin relatif avant tout appel réseau', async () => {

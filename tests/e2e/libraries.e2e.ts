@@ -490,6 +490,10 @@ test.describe('médiathèques — éditeur', () => {
 			await expect(dialog.getByText('/media/films', { exact: true })).toBeVisible();
 			await expect(dialog.getByText('/media/films-4k')).toBeVisible();
 
+			const save = dialog.locator('footer').getByRole('button', { name: 'Sauvegarder' });
+			await expect(save).toBeInViewport();
+			await expect(save).toBeDisabled();
+
 			await page.screenshot({
 				path: join(EDITOR_SCREENSHOTS, `${viewport.name}-reglages.png`)
 			});
@@ -542,8 +546,21 @@ test.describe('médiathèques — éditeur', () => {
 		await dialog.getByRole('button', { name: 'Ajouter' }).click();
 		await expect(dialog.getByText('/media/nouveau')).toBeVisible();
 
+		const save = dialog.locator('footer').getByRole('button', { name: 'Sauvegarder' });
+		await expect(save).toBeInViewport();
+		await expect(save).toBeDisabled();
+
 		await dialog.getByLabel('Activer la surveillance en temps réel').uncheck();
-		await dialog.getByRole('button', { name: 'Sauvegarder' }).click();
+		await expect(save).toBeEnabled();
+
+		const posted = page.waitForRequest(
+			(request) =>
+				request.method() === 'POST' &&
+				request.url().includes('/Library/VirtualFolders/LibraryOptions')
+		);
+		await save.click();
+		await posted;
 		await expect(dialog.getByText('Paramètres enregistrés.')).toBeVisible();
+		await expect(save).toBeDisabled();
 	});
 });

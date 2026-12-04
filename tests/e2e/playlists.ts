@@ -65,9 +65,14 @@ const ITEMS: BaseItemDto[] = [
 	}
 ];
 
+/** Entrées du serveur : deux occurrences du même média ont deux ids d'entrée. */
+function withEntries(items: BaseItemDto[], prefix: string): BaseItemDto[] {
+	return items.map((item, index) => ({ ...item, PlaylistItemId: `${prefix}-entry-${index + 1}` }));
+}
+
 const PLAYLIST_ITEMS: Record<string, BaseItemDto[]> = {
-	[MIXED_PLAYLIST_ID]: ITEMS,
-	[JAZZ_PLAYLIST_ID]: ITEMS.slice(1, 2),
+	[MIXED_PLAYLIST_ID]: withEntries(ITEMS, 'mix'),
+	[JAZZ_PLAYLIST_ID]: withEntries(ITEMS.slice(1, 2), 'jazz'),
 	'pl-vide': []
 };
 
@@ -169,6 +174,26 @@ export async function mockPlaylistsRoutes(page: Page): Promise<void> {
 				body: JSON.stringify(playlist)
 			});
 		}
+	);
+
+	await page.route(
+		(url) => /^\/Playlists\/[^/]+\/Users\/[^/]+$/.test(url.pathname),
+		(route) =>
+			route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({ UserId: 'fixture-user', CanEdit: true })
+			})
+	);
+
+	await page.route(
+		(url) => /^\/Playlists\/[^/]+$/.test(url.pathname),
+		(route) =>
+			route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({ OpenAccess: false, Shares: [], ItemIds: [] })
+			})
 	);
 
 	await page.route(

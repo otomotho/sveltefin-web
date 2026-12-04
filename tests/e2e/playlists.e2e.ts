@@ -192,7 +192,10 @@ test.describe('porte visuelle', () => {
 		await page.goto(`/web/#/details?id=${MIXED_PLAYLIST_ID}`);
 		await expect(page.getByTestId('playlist-item').first()).toBeVisible();
 
-		const button = page.getByTestId('playlist-item').first().getByRole('button');
+		const button = page
+			.getByTestId('playlist-item')
+			.first()
+			.getByRole('button', { name: "Tout lire à partir d'ici" });
 		await button.focus();
 		await expect(button).toBeFocused();
 		await page.screenshot({ path: `${SCREENSHOTS}/focus-clavier-1440x900.png` });

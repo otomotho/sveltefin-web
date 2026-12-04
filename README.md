@@ -65,5 +65,8 @@ pass, and the final 1:1 gate.
 
 - Reimplementing the Jellyfin **server** (Ferrofin does that; we consume its API).
 - Reimplementing **server-side plugin** configuration pages: they are HTML served by the
-  Jellyfin server and stay embedded exactly as they are today.
+  Jellyfin server and stay embedded exactly as they are today (iframe, #60).
+- Loading **client-side plugin modules** or reproducing the reference's `pluginManager`:
+  the 15 built-in plugins are reimplemented natively, and a `config.json` that asks for
+  an unknown plugin is reported without breaking boot ([ADR-0013](docs/adr/0013-plugins-client.md)).
 - A native/TV app. Browser only, including the TV layout the reference already ships.

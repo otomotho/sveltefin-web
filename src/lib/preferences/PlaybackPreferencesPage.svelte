@@ -5,7 +5,6 @@
 		CultureDto,
 		DisplayPreferencesDto,
 		JellyfinApiClient,
-		SystemInfo,
 		UserDto
 	} from '#lib/api/index.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
@@ -136,7 +135,7 @@
 		}))
 	]);
 	const qualityOptions = $derived(
-		videoQualityOptions(true).map((option) => ({
+		videoQualityOptions().map((option) => ({
 			value: option.bitrate > 0 ? String(option.bitrate) : '',
 			label: option.bitrate > 0 ? option.name : i18n.t('Auto')
 		}))

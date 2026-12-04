@@ -402,7 +402,7 @@ export interface QualityOption {
 }
 
 /** `getVideoQualityOptions` sans `videoBitRate` (la page n'en fournit pas). */
-export function videoQualityOptions(auto: boolean): readonly QualityOption[] {
+export function videoQualityOptions(): readonly QualityOption[] {
 	return [
 		{ name: 'Auto', bitrate: 0 },
 		...VIDEO_QUALITY_BITRATES.map((option) => ({ name: option.name, bitrate: option.bitrate }))

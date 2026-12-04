@@ -6,7 +6,6 @@
 		DisplayPreferencesDto,
 		JellyfinApiClient,
 		SpecialViewOptionDto,
-		UserConfiguration,
 		UserDto
 	} from '#lib/api/index.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';

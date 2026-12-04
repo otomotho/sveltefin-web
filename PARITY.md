@@ -148,7 +148,7 @@
 | `getCurrentUser` | method | 13 fichiers | #12 | couvert | `src/apps/legacy/controllers/hometab.js` |
 | `getCurrentUserId` | method | 55 fichiers | #12 | non couvert | `src/apps/legacy/controllers/favorites.js` |
 | `getDirectoryContents` | method | 1 fichier | #10 | couvert | `src/components/mediaLibraryCreator/mediaLibraryCreator.js` |
-| `getEndpointInfo` | method | 2 fichiers | #10 | non couvert | `src/components/playback/playbackmanager.js` |
+| `getEndpointInfo` | method | 2 fichiers | #10 | couvert | `src/components/playback/playbackmanager.js` |
 | `getEpisodes` | method | 4 fichiers | #10 | couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
 | `getFilters` | method | 1 fichier | #10 | non couvert | `src/components/filtermenu/filtermenu.js` |
 | `getGenre` | method | 1 fichier | #10 | non couvert | `src/apps/legacy/controllers/itemDetails/index.js` |

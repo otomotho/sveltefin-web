@@ -11,6 +11,7 @@
 	import './preferences.css';
 
 	let { resolution }: { resolution: MatchedResolution } = $props();
+void resolution;
 
 	const i18n = getI18nStore();
 	const session = getSessionStore();

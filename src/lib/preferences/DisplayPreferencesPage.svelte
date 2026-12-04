@@ -1,5 +1,4 @@
 <script lang="ts">
-	/* eslint-disable svelte/no-navigation-without-resolve -- pages hash de la référence */
 	import { onMount, untrack } from 'svelte';
 
 	import type { DisplayPreferencesDto, JellyfinApiClient, UserDto } from '#lib/api/index.js';

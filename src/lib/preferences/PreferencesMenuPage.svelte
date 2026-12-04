@@ -132,8 +132,16 @@
 		}
 	}
 
+	let stopResize: (() => void) | undefined;
+
 	onMount(() => {
 		void load();
+		const onResize = (): void => {
+			isMobile = detectLayoutMode(window.innerWidth, navigator.userAgent) === 'mobile';
+		};
+		window.addEventListener('resize', onResize);
+		stopResize = () => window.removeEventListener('resize', onResize);
+		return () => stopResize?.();
 	});
 </script>
 
@@ -148,9 +156,10 @@
 			onRetry={() => load()}
 		/>
 	{:else}
-		<h1 class="pref-title">{user?.Name ?? i18n.t('Settings')}</h1>
+		<h1 class="pref-title">{i18n.t('Settings')}</h1>
 
 		<nav aria-label={i18n.t('Settings')}>
+			<h2 class="pref-section-title pref-user-name">{user?.Name ?? ''}</h2>
 			<ul class="pref-link-list">
 				{#each entries as entry (entry.href)}
 					<li>

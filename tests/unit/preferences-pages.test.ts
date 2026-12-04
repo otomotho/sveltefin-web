@@ -3,6 +3,7 @@ import { fireEvent, waitFor, within } from '@testing-library/svelte';
 import { http, HttpResponse } from 'msw';
 
 import { createJellyfinApiClient, type UserDto, type UserConfiguration } from '#lib/api/index.js';
+import ControlsPreferencesPage from '#lib/preferences/ControlsPreferencesPage.svelte';
 import DisplayPreferencesPage from '#lib/preferences/DisplayPreferencesPage.svelte';
 import HomePreferencesPage from '#lib/preferences/HomePreferencesPage.svelte';
 import PlaybackPreferencesPage from '#lib/preferences/PlaybackPreferencesPage.svelte';
@@ -380,5 +381,43 @@ describe('page de préférences d’accueil', () => {
 			CustomPrefs: { homesection0: 'none' }
 		});
 		expect(localStorage.getItem(`${USER_ID}-homesection0`)).toBe('none');
+	});
+});
+
+describe('page de préférences de contrôle', () => {
+	it('enregistre la manette en portée application, sans appel serveur', async () => {
+		const { findByTestId, findByLabelText, getByRole, queryByLabelText } =
+			await renderWithProviders(ControlsPreferencesPage, {
+				props: { resolution: resolution('#/mypreferencescontrols') }
+			});
+
+		await findByTestId('controls-preferences-page');
+		expect(queryByLabelText('Activer le défilement fluide')).toBeNull();
+
+		await fireEvent.click(await findByLabelText('Activer la manette de jeu'));
+		await fireEvent.click(getByRole('button', { name: 'Sauvegarder' }));
+
+		expect(localStorage.getItem('enableGamepad')).toBe('true');
+		expect(localStorage.getItem(`${USER_ID}-enableGamepad`)).toBeNull();
+	});
+
+	it('affiche le défilement fluide uniquement en layout TV', async () => {
+		const original = window.innerWidth;
+		Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1920 });
+
+		try {
+			const { findByTestId, findByLabelText, getByRole } = await renderWithProviders(
+				ControlsPreferencesPage,
+				{ props: { resolution: resolution('#/mypreferencescontrols') } }
+			);
+
+			await findByTestId('controls-preferences-page');
+			await fireEvent.click(await findByLabelText('Activer le défilement fluide'));
+			await fireEvent.click(getByRole('button', { name: 'Sauvegarder' }));
+
+			expect(localStorage.getItem('enableSmoothScroll')).toBe('true');
+		} finally {
+			Object.defineProperty(window, 'innerWidth', { configurable: true, value: original });
+		}
 	});
 });

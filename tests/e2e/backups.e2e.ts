@@ -162,6 +162,7 @@ test.describe('sauvegardes — écran du dashboard', () => {
 			if (message.type() === 'error') consoleErrors.push(message.text());
 		});
 
+		await page.setViewportSize({ width: 1440, height: 900 });
 		await openScreen(page);
 
 		const rows = page.getByTestId('backup-row');
@@ -171,6 +172,16 @@ test.describe('sauvegardes — écran du dashboard', () => {
 		await expect(rows.nth(1)).toContainText('2026-11-15_08-30-00.zip');
 		await expect(page.getByRole('columnheader', { name: 'Sauvegarde' })).toBeVisible();
 		await expect(page.getByRole('columnheader', { name: 'Version' })).toBeVisible();
+
+		// Le chemin est l'information principale : il tient en entier à 1440
+		// (une ellipse signifierait `scrollWidth > clientWidth`).
+		const path = page.locator('code.path').first();
+		await expect(path).toHaveText('/var/lib/jellyfin/backups/2026-12-01_10-00-00.zip');
+		const overflow = await path.evaluate((element) => ({
+			scroll: element.scrollWidth,
+			client: element.clientWidth
+		}));
+		expect(overflow.scroll - overflow.client, 'chemin tronqué à 1440px').toBeLessThanOrEqual(0);
 
 		expect(consoleErrors).toEqual([]);
 	});

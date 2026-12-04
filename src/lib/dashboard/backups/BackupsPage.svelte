@@ -596,16 +596,20 @@
 		background: var(--color-surface-raised);
 	}
 
+	/* Le chemin est l'information principale : la colonne archive prend tout
+	   l'espace restant (`table-layout: fixed`), date et version n'ont que le
+	   strict nécessaire. Un chemin exceptionnellement long reste lisible en
+	   entier dans le dialogue de détails et via `title`. */
 	.col-date {
-		width: 220px;
+		width: 160px;
 	}
 
 	.col-version {
-		width: 140px;
+		width: 100px;
 	}
 
 	.col-actions {
-		width: 128px;
+		width: 120px;
 		text-align: end;
 		white-space: nowrap;
 	}

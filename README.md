@@ -16,7 +16,7 @@ Playwright scenario against a real server.
 
 | | |
 |---|---|
-| Phase | **M4 — Fonctions utilisateur terminé** (7/7) ; prochain : M7 (legacy, TV, a11y, perf), puis le gate M8 |
+| Phase | **M7 — Legacy, TV, accessibilité, performance terminé** (6/6) ; reste le **gate M8** (1:1, drop-in, release) |
 | Reference | [`jellyfin/jellyfin-web`](https://github.com/jellyfin/jellyfin-web) `master` @ `6d967b1` (2026-12-01) |
 | Reference size | 1 232 files, ~147k LOC in `src/`, 4 apps, 15 client plugins |
 | Parity target | **108 API members** (102 methods + 6 properties), **68 routes** (65 screens + 3 auxiliaries), **15 client plugins**, 109 locales, 10 themes |
@@ -35,7 +35,7 @@ Playwright scenario against a real server.
 | M4 — User features | **7/7** | favorites/likes/played, playlist editing, profile, six preferences pages, queue, lyrics, now-playing bar |
 | M5 — Setup | **4/4** | server select/add, login, quick connect (authorizer), six-step wizard |
 | M6 — Admin dashboard | **17/17** | shell, home widgets, activity, users, libraries + editor, metadata, plugins, tasks, logs, networking, devices, keys, backups, branding, playback, Live TV |
-| M7 — Legacy, TV, a11y, perf | 0/6 | legacy routes, TV layout, client plugins, old browsers, accessibility, budgets |
+| M7 — Legacy, TV, a11y, perf | **6/6** | legacy URLs (134 mappings, ADR), TV layout + spatial nav, client plugins (ADR), es2019 + es-check, axe 0 violation, perf/Lighthouse gates |
 | M8 — 1:1 gate | 0/5 | 108/108 API, 68/68 routes, drop-in both images, device matrix, release |
 | M9 — Pipeline velocity | **4/4** | Playwright container, mechanical visual rules, data-driven router, flake fix |
 
@@ -50,8 +50,14 @@ and their editor, the metadata/image editor, plugins and repositories, scheduled
 logs, networking, devices, API keys, backups, branding, playback settings and Live TV
 administration.
 
-**Not yet**: the TV layout, the remaining legacy routes, the accessibility and performance
-pass, and the final 1:1 gate.
+**Also verified**: the TV layout with spatial navigation, the legacy URL table (134 mappings,
+redirects for `.html`/`#!/`/`#/wizard*`, ADR for the assumed divergences), WCAG AA (axe: 0
+violations on 17 screens, keyboard-only journey, 200 % zoom), `es2019` with `es-check` in CI,
+and measured performance (Lighthouse 98/98/88 desktop, budgets in CI, and a head-to-head with
+the reference: 772 ms vs 1 472 ms LCP, 1.3 MB vs 6.4 MB transferred).
+
+**Not yet**: the final 1:1 gate — full API contract exercised against a real server, 65 routes
+in dual-run, drop-in validation in both images, device matrix and the release itself.
 
 ## Documents
 

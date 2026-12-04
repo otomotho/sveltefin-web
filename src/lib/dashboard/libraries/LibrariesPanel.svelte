@@ -8,6 +8,7 @@
 	import Loading from '#lib/ui/states/Loading.svelte';
 
 	import { resolveActiveClient } from './active-client.js';
+	import LibraryEditorDialog from './LibraryEditorDialog.svelte';
 	import { COLLECTION_TYPES, collectionTypeLabelKey } from './collection-types.js';
 	import { createLibrariesStore, type LibraryDraftErrors } from './store.svelte.js';
 
@@ -30,6 +31,7 @@
 	let renameValue = $state('');
 
 	let confirmingDelete = $state<string | null>(null);
+	let editing = $state<VirtualFolderInfo | null>(null);
 
 	onMount(() => {
 		void store.load();
@@ -81,6 +83,12 @@
 
 		const ok = await store.rename(renaming, renameValue);
 		if (ok) cancelRename();
+	}
+
+	function startEdit(item: VirtualFolderInfo): void {
+		editing = item;
+		renaming = null;
+		confirmingDelete = null;
 	}
 
 	function askDelete(item: VirtualFolderInfo): void {
@@ -258,6 +266,14 @@
 								<button
 									class="button"
 									type="button"
+									onclick={() => startEdit(item)}
+									disabled={store.busy}
+								>
+									{i18n.t('ManageLibrary')}
+								</button>
+								<button
+									class="button"
+									type="button"
 									aria-label={i18n.t('App.LibrariesRename', [name])}
 									onclick={() => startRename(item)}
 									disabled={store.busy}
@@ -289,6 +305,15 @@
 		{/if}
 	{/if}
 </div>
+
+{#if editing}
+	<LibraryEditorDialog
+		library={editing}
+		{client}
+		onClose={() => (editing = null)}
+		onChanged={() => void store.load()}
+	/>
+{/if}
 
 <style>
 	.libraries {

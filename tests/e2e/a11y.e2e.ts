@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+import { collectRules } from '../../qa/visual/container/audit.mjs';
 import { A11Y_SCREENS, signInForScreen } from './a11y-screens';
 
 /**
@@ -87,4 +88,13 @@ test('les journaux exposent une table sémantique (role table + columnheader)', 
 	await expect(page.getByRole('columnheader')).toHaveCount(3);
 	await expect(page.getByRole('row')).toHaveCount(3);
 	await expect(page.getByRole('link', { name: 'log_20261203.log' }).first()).toBeVisible();
+
+	// La règle mécanique d'alignement de la porte visuelle sélectionne
+	// `table, [role="table"], [role="grid"]` : elle doit contrôler les trois
+	// colonnes de cette grille ARIA, pas seulement les tables natives.
+	const audit = await page.evaluate(collectRules, { config: {} });
+	const headerAlign = audit.checks.find((check) => check.rule === 'header-align');
+	expect(headerAlign?.status).toBe('pass');
+	expect(headerAlign?.checked).toBe(3);
+	expect(audit.failures.filter((failure) => failure.rule === 'header-align')).toEqual([]);
 });

@@ -216,7 +216,7 @@ export const A11Y_SCREENS: readonly A11yScreen[] = [
 		setup: mockMusicRoutes,
 		ready: async (page) => {
 			await page.getByTestId('music-page').waitFor();
-			await page.getByRole('tab', { name: 'Albums' }).waitFor();
+			await page.getByRole('tab', { name: 'Albums', exact: true }).waitFor();
 			await page.getByTestId('media-grid-item').first().waitFor();
 		}
 	},

@@ -143,7 +143,7 @@
 						id="current-password"
 						class="uf-input"
 						type="password"
-						autocomplete="off"
+						autocomplete="current-password"
 						bind:value={currentPassword}
 					/>
 				</div>

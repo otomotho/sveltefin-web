@@ -240,6 +240,34 @@ test.describe('routeur hash', () => {
 		await expect(page.getByTestId('item-counts-widget')).toBeVisible();
 	});
 
+	test('résout la route profil utilisateur', async ({ page }) => {
+		// `#/userprofile` est une route utilisateur sans paramètre de chemin : elle
+		// n'entre pas dans COVERS. Sa résolution est vérifiée ici pour que le
+		// manifeste ne la déclare pas livrée sans son écran (#45).
+		await page.route(/\/Users\/Me(\?.*)?$/, (route) =>
+			route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({
+					Id: 'routeur-profile-id',
+					Name: 'Routeur Profil',
+					Policy: {
+						IsAdministrator: false,
+						EnableUserPreferenceAccess: true,
+						AuthenticationProviderId: 'Default',
+						PasswordResetProviderId: 'Default'
+					}
+				})
+			})
+		);
+		await page.goto('/web/#/userprofile');
+
+		await expect(page.getByTestId('route-placeholder')).toHaveCount(0);
+		await expect(page.getByTestId('route-fallback')).toHaveCount(0);
+		await expect(page.getByTestId('user-profile-page')).toBeVisible();
+		await expect(page.getByRole('heading', { level: 2, name: 'Routeur Profil' })).toBeVisible();
+	});
+
 	test('résout la route auxiliaire d’édition des métadonnées', async ({ page }) => {
 		const itemId = 'routeur-metadata-id';
 		const item = {

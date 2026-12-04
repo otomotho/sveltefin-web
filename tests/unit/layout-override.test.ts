@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 
 import {
+	appliesTelevisionStyling,
 	parseLayoutOverride,
 	resolveLayoutMode,
 	TV_MIN_WIDTH
@@ -30,5 +31,15 @@ describe('forçage du layout par paramètre', () => {
 		expect(resolveLayoutMode(390, '', null)).toBe('mobile');
 		expect(resolveLayoutMode(1440, '', null)).toBe('desktop');
 		expect(resolveLayoutMode(TV_MIN_WIDTH, '', null)).toBe('tv');
+	});
+});
+
+describe('présentation TV', () => {
+	it('exige un vrai signal TV, pas seulement une fenêtre de 1920 px', () => {
+		expect(appliesTelevisionStyling('tv', 'Mozilla/5.0 (Macintosh)')).toBe(false);
+		expect(appliesTelevisionStyling('tv', 'Mozilla/5.0 (SMART-TV) tv')).toBe(true);
+		expect(appliesTelevisionStyling('tv', '', 'tv')).toBe(true);
+		expect(appliesTelevisionStyling('tv', '', null, true)).toBe(true);
+		expect(appliesTelevisionStyling('desktop', 'Mozilla/5.0 (SMART-TV) tv')).toBe(false);
 	});
 });

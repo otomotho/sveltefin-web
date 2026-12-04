@@ -133,3 +133,30 @@ export function isEditableTarget(target: EventTarget | null): boolean {
 
 	return target.closest('[contenteditable]:not([contenteditable="false"])') !== null;
 }
+
+/** Types d'`input` qui ne sont pas des champs de texte (navigation native). */
+const NON_TEXT_INPUT_TYPES = new Set([
+	'button',
+	'checkbox',
+	'color',
+	'file',
+	'hidden',
+	'image',
+	'radio',
+	'range',
+	'reset',
+	'submit'
+]);
+
+/**
+ * Vrai pour un champ de saisie monoligne. En mode TV, Haut/Bas peut alors
+ * quitter le champ (la référence capture ces deux flèches même dans un champ) ;
+ * Gauche/Droite restent au caret, un `select`/`textarea` garde son natif.
+ */
+export function isSingleLineTextInput(target: EventTarget | null): boolean {
+	if (!target || typeof Element === 'undefined' || !(target instanceof Element)) return false;
+	if (target.tagName !== 'INPUT') return false;
+
+	const type = (target as HTMLInputElement).type?.toLowerCase() || 'text';
+	return !NON_TEXT_INPUT_TYPES.has(type);
+}

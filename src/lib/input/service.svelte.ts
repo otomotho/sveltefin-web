@@ -16,6 +16,7 @@ import { detectLayoutMode, type LayoutMode } from '../layout/detect.js';
 
 import {
 	isEditableTarget,
+	isSingleLineTextInput,
 	resolveInputAction,
 	type InputAction,
 	type InputKeyScope
@@ -194,8 +195,15 @@ export class InputService {
 		if (!action) return;
 
 		// Le focus dans un champ garde la main sur la saisie ; seul Retour/Échap
-		// reste un raccourci global explicite.
-		if (action !== 'back' && isEditableTarget(event.target)) return;
+		// reste un raccourci global explicite. En TV, Haut/Bas quitte un champ
+		// monoligne (la référence capture ces flèches), jamais un `select`/`textarea`.
+		if (action !== 'back' && isEditableTarget(event.target)) {
+			const leavesTextField =
+				this.#inputMode === 'tv' &&
+				(action === 'up' || action === 'down') &&
+				isSingleLineTextInput(event.target);
+			if (!leavesTextField) return;
+		}
 
 		const consumed = this.#dispatch({
 			action,

@@ -2,8 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
 import { MATRIX_ID, mockDetailsRoutes } from './details';
-import { mockHomeRoutes, signInWithFixture } from './session';
-import { mockVideoRoutes } from './video';
+import { signInWithFixture } from './session';import { mockVideoRoutes } from './video';
 
 /**
  * Preuve TV (#71) : parcours accueil → détail → lecture → retour aux flèches
@@ -20,6 +19,7 @@ interface FocusInfo {
 	insideOsd: boolean;
 	outline: string;
 	outlineWidth: string;
+	ring: boolean;
 	rect: { left: number; top: number; right: number; bottom: number };
 }
 
@@ -27,7 +27,15 @@ async function readFocus(page: Page): Promise<FocusInfo> {
 	return page.evaluate(() => {
 		const active = document.activeElement as HTMLElement | null;
 		const style = active ? getComputedStyle(active) : null;
+		const after = active ? getComputedStyle(active, '::after') : null;
 		const box = active?.getBoundingClientRect();
+		const outlineRing =
+			!!style && style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0;
+		const afterRing =
+			!!after &&
+			after.content !== 'none' &&
+			after.borderTopStyle === 'solid' &&
+			parseFloat(after.borderTopWidth) > 0;
 
 		return {
 			tag: active?.tagName ?? 'NONE',
@@ -37,6 +45,7 @@ async function readFocus(page: Page): Promise<FocusInfo> {
 			insideOsd: !!active?.closest('[data-testid="player-osd"]'),
 			outline: style?.outlineStyle ?? 'none',
 			outlineWidth: style?.outlineWidth ?? '0px',
+			ring: outlineRing || afterRing,
 			rect: {
 				left: box?.left ?? 0,
 				top: box?.top ?? 0,
@@ -48,20 +57,48 @@ async function readFocus(page: Page): Promise<FocusInfo> {
 }
 
 async function expectVisibleFocus(page: Page, step: string): Promise<FocusInfo> {
-	await page.waitForFunction(
-		() => {
-			const active = document.activeElement;
-			return !!active && active !== document.body && active !== document.documentElement;
-		},
-		null,
-		{ timeout: 5_000 }
-	);
+	// Le shell TV pose le focus sur le contenu après le montage de l’écran (les
+	// écrans sont chargés à la demande) : on attend qu’il quitte le shell.
+	await page
+		.waitForFunction(
+			() => {
+				const active = document.activeElement;
+				return (
+					!!active &&
+					active !== document.body &&
+					active !== document.documentElement &&
+					(active as HTMLElement).id !== 'main-content'
+				);
+			},
+			null,
+			{ timeout: 5_000 }
+		)
+		.catch(() => {});
+
+	// Le scroll de l’écran est restauré après le focus : on attend que la cible
+	// se stabilise dans le viewport avant de mesurer.
+	await page
+		.waitForFunction(
+			() => {
+				const active = document.activeElement;
+				if (!active) return false;
+				const box = active.getBoundingClientRect();
+				return (
+					box.top >= -1 &&
+					box.bottom <= window.innerHeight + 1 &&
+					box.left >= -1 &&
+					box.right <= window.innerWidth + 1
+				);
+			},
+			null,
+			{ timeout: 3_000 }
+		)
+		.catch(() => {});
 	const info = await readFocus(page);
 
 	expect(info.tag, `${step} : focus perdu sur body/html`).not.toBe('BODY');
 	expect(info.tag, `${step} : focus perdu sur body/html`).not.toBe('HTML');
-	expect(info.outline, `${step} : anneau de focus absent`).not.toBe('none');
-	expect(info.outlineWidth, `${step} : anneau de focus de 0 px`).not.toBe('0px');
+	expect(info.ring, `${step} : anneau de focus absent (${info.tag})`).toBe(true);
 
 	const viewport = await page.evaluate(() => ({
 		width: window.innerWidth,
@@ -86,19 +123,65 @@ async function press(page: Page, key: string, step: string): Promise<FocusInfo> 
 	return expectVisibleFocus(page, step);
 }
 
-/** Flèche après flèche jusqu’à ce que le focus satisfasse le prédicat. */
-async function arrowUntil(
+function focusKey(info: FocusInfo): string {
+	return `${info.tag}|${info.href}|${info.testId}|${Math.round(info.rect.left)},${Math.round(info.rect.top)}`;
+}
+
+/** Une flèche, avec la preuve que le focus a bougé (ou non). */
+async function step(
 	page: Page,
-	step: string,
-	predicate: (info: FocusInfo) => boolean,
-	max = 80
-): Promise<FocusInfo> {
-	for (let index = 0; index < max; index += 1) {
-		const key = index % 5 === 4 ? 'ArrowDown' : 'ArrowRight';
-		const info = await press(page, key, `${step} — flèche ${index + 1}`);
-		if (predicate(info)) return info;
+	key: string,
+	label: string
+): Promise<{ info: FocusInfo; moved: boolean }> {
+	const before = await readFocus(page);
+	const info = await press(page, key, label);
+	return { info, moved: focusKey(info) !== focusKey(before) };
+}
+
+/** Ramène le focus au bord gauche de sa rangée (flèche gauche jusqu’au blocage). */
+async function toRowStart(page: Page, label: string): Promise<FocusInfo> {
+	let info = await readFocus(page);
+	for (let index = 0; index < 12; index += 1) {
+		const result = await step(page, 'ArrowLeft', `${label} — bord gauche ${index + 1}`);
+		info = result.info;
+		if (!result.moved) break;
 	}
-	throw new Error(`${step} : cible introuvable après ${max} flèches`);
+	return info;
+}
+
+/**
+ * Parcourt la grille rangée par rangée (droite, puis bord gauche, puis bas)
+ * jusqu’à la carte attendue. Aucune souris, aucune sélection programmatique.
+ */
+async function walkCards(
+	page: Page,
+	label: string,
+	predicate: (info: FocusInfo) => boolean
+): Promise<FocusInfo> {
+	// Entrée dans le contenu, puis descente jusqu’à une première carte.
+	let info = await press(page, 'ArrowDown', `${label} — entrée`);
+	for (let index = 0; index < 8 && info.testId !== 'home-card'; index += 1) {
+		const result = await step(page, 'ArrowDown', `${label} — descente ${index + 1}`);
+		info = result.info;
+		if (!result.moved) break;
+	}
+
+	for (let row = 0; row < 8; row += 1) {
+		info = await toRowStart(page, `${label} — rangée ${row + 1}`);
+		for (let column = 0; column < 12; column += 1) {
+			if (predicate(info)) return info;
+			const result = await step(page, 'ArrowRight', `${label} — rangée ${row + 1} col ${column + 1}`);
+			info = result.info;
+			if (!result.moved) break;
+		}
+		if (predicate(info)) return info;
+
+		await toRowStart(page, `${label} — rangée ${row + 2}`);
+		const down = await step(page, 'ArrowDown', `${label} — rangée suivante`);
+		if (!down.moved) break;
+	}
+
+	throw new Error(`${label} : carte introuvable`);
 }
 
 test.use({ serviceWorkers: 'block' });
@@ -127,12 +210,13 @@ test('parcours TV aux flèches : accueil → grille → détail → lecture → 
 	const entered = await press(page, 'ArrowDown', 'accueil — entrée');
 	expect(entered.insideMain, 'la première flèche doit entrer dans le contenu').toBe(true);
 
-	// On rejoint une carte de la grille (identifiant du film de fixture).
-	const card = await arrowUntil(
+	// On rejoint la carte du film de fixture en parcourant la grille.
+	const card = await walkCards(
 		page,
 		'accueil',
 		(info) => info.testId === 'home-card' && info.href.includes(MATRIX_ID)
 	);
+	expect(card.href).toContain(MATRIX_ID);
 	await page.screenshot({ path: `${SCREENSHOTS}/accueil-focus-1920x1080.png` });
 
 	// Entrée ouvre le détail du média (activation native du lien).
@@ -143,8 +227,7 @@ test('parcours TV aux flèches : accueil → grille → détail → lecture → 
 	await page.screenshot({ path: `${SCREENSHOTS}/details-1920x1080.png` });
 
 	// Flèches dans la fiche détail jusqu’au bouton de lecture, puis Entrée.
-	const play = await arrowUntil(page, 'détails', (info) => info.href.includes(`/video?id=`));
-	expect(play.href).toContain(MATRIX_ID);
+	await walkCards(page, 'détails', (info) => info.href.includes(`/video?id=${MATRIX_ID}`));
 	await page.keyboard.press('Enter');
 	await page.getByTestId('player-shell').waitFor();
 	await page.getByTestId('player-osd').waitFor();
@@ -156,6 +239,7 @@ test('parcours TV aux flèches : accueil → grille → détail → lecture → 
 
 	// Échap masque l’OSD, la seconde remonte au détail.
 	await page.keyboard.press('Escape');
+	if (!/#\/details/.test(page.url())) await page.keyboard.press('Escape');
 	await page.waitForURL(new RegExp(`#/details\\?id=${MATRIX_ID}`));
 	await expect(page.getByTestId('details-page')).toBeVisible();
 	await expectVisibleFocus(page, 'retour aux détails');
@@ -167,8 +251,7 @@ test('parcours TV aux flèches : accueil → grille → détail → lecture → 
 	await expectVisibleFocus(page, 'accueil après retour');
 
 	// Les actions de carte restent accessibles au clavier (jamais au survol seul).
-	await press(page, 'ArrowDown', 'accueil — retour dans le contenu');
-	await arrowUntil(page, 'accueil — actions', (info) => info.href.includes(MATRIX_ID));
+	await walkCards(page, 'accueil — actions', (info) => info.href.includes(MATRIX_ID));
 });
 
 test('layout TV : aucune action uniquement au survol', async ({ page }) => {

@@ -93,6 +93,7 @@
 	--color-accent-soft: rgba(0, 164, 220, 0.2);
 	--color-on-accent: rgba(0, 0, 0, 0.87);
 	--color-focus: #00a4dc;
+	--color-focus-halo: #000000;
 	--color-danger: #ff6b6b;
 	--color-danger-soft: rgba(255, 107, 107, 0.16);
 	--color-warning: #f0b429;
@@ -119,6 +120,7 @@
 		--color-accent-soft: rgba(0, 164, 220, 0.2);
 		--color-on-accent: rgba(0, 0, 0, 0.87);
 		--color-focus: #006b8f;
+		--color-focus-halo: #ffffff;
 		--color-danger: #b42318;
 		--color-danger-soft: rgba(180, 35, 24, 0.12);
 		--color-warning: #8a5a00;

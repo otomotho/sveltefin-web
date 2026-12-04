@@ -356,6 +356,32 @@
 		border-color: var(--color-accent);
 	}
 
+	/*
+	 * Focus TV : l'anneau générique (inset) passe sous l'image et n'entoure que
+	 * la zone de texte. On peint un anneau au-dessus de toute la carte via un
+	 * pseudo-élément, dernier enfant peint : l'affiche ET le titre sont cadrés.
+	 * L'anneau générique est neutralisé pour ce lien (pas de double trait).
+	 */
+	:global(.layout-tv-styled) .card-link {
+		position: relative;
+	}
+
+	:global(.layout-tv-styled) .card-link:focus-visible {
+		outline: none;
+		box-shadow: none;
+	}
+
+	:global(.layout-tv-styled) .card-link:focus-visible::after {
+		position: absolute;
+		inset: -4px;
+		z-index: 2;
+		border: 4px solid var(--color-focus);
+		border-radius: var(--radius-md);
+		box-shadow: 0 0 0 3px var(--color-focus-halo);
+		pointer-events: none;
+		content: '';
+	}
+
 	.card-art {
 		position: relative;
 		display: block;

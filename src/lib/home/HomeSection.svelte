@@ -164,6 +164,17 @@
 		scroll-snap-align: start;
 	}
 
+	/*
+	 * En TV, l'anneau de focus de la carte est peint à l'extérieur (`inset: -4px`).
+	 * La rangée est un scroller `overflow-x: auto` qui rognerait cet anneau : on
+	 * lui donne 8 px de marge intérieure, compensés par une marge négative pour
+	 * garder l'alignement de colonne avec le titre et le bandeau.
+	 */
+	:global(.layout-tv-styled) .row {
+		margin: calc(-1 * var(--space-8));
+		padding: var(--space-8) var(--space-24) var(--space-8) var(--space-8);
+	}
+
 	@media (max-width: 767px) {
 		.row {
 			/* La carte suivante dépasse volontairement : le fondu rend le peek

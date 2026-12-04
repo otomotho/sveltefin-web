@@ -23,6 +23,7 @@
 	import ScrollSentinel from '#lib/media-grid/ScrollSentinel.svelte';
 	import { createMediaGridStore } from '#lib/media-grid/store.svelte.js';
 	import type { MediaGridSort } from '#lib/media-grid/routes.js';
+	import PlaylistBulkBar from '#lib/playlists/PlaylistBulkBar.svelte';
 	import { DEVICE_NAME } from '#lib/session/device.js';
 	import { getSessionStore } from '#lib/session/session.svelte.js';
 	import Empty from '#lib/ui/states/Empty.svelte';
@@ -33,10 +34,7 @@
 	import MediaList from './MediaList.svelte';
 	import type { MediaListColumn } from './columns.js';
 	import { buildMediaListRequest } from './request.js';
-	import {
-		createMediaListSelection,
-		type MediaListSelection
-	} from './selection.svelte.js';
+	import { createMediaListSelection, type MediaListSelection } from './selection.svelte.js';
 	import { fetchFolderTrail, type FolderCrumb } from './trail.js';
 	import {
 		parseMediaListUrlState,
@@ -122,9 +120,7 @@
 			userId: resolvedUserId,
 			storage: storageLike
 		});
-		const defaultSort: readonly ItemSortBy[] = folderId
-			? ['IsFolder', 'SortName']
-			: ['SortName'];
+		const defaultSort: readonly ItemSortBy[] = folderId ? ['IsFolder', 'SortName'] : ['SortName'];
 		const initialSort: MediaGridSort = {
 			sortBy: (initial.sortBy ?? defaultSort) as ItemSortBy[],
 			sortOrder: initial.sortOrder ?? 'Ascending'
@@ -190,9 +186,7 @@
 	let storeRef: ReturnType<typeof createMediaGridStore> | null = null;
 	storeRef = store;
 
-	const mediaSelection = untrack(
-		() => selectionProp ?? createMediaListSelection()
-	);
+	const mediaSelection = untrack(() => selectionProp ?? createMediaListSelection());
 
 	let folderStatus = $state<'idle' | 'loading' | 'ready' | 'error'>(folderId ? 'idle' : 'ready');
 	let folderError = $state<unknown>(null);
@@ -255,9 +249,7 @@
 
 	function listHref(id: string): string {
 		const parent = `parentId=${encodeURIComponent(id)}`;
-		return listType
-			? `#/list?${parent}&type=${encodeURIComponent(listType)}`
-			: `#/list?${parent}`;
+		return listType ? `#/list?${parent}&type=${encodeURIComponent(listType)}` : `#/list?${parent}`;
 	}
 
 	function itemHref(item: BaseItemDto): string | undefined {
@@ -300,7 +292,8 @@
 	}
 
 	function onSort(column: MediaListColumn): void {
-		const active = store.sortBy.length === column.sortBy.length &&
+		const active =
+			store.sortBy.length === column.sortBy.length &&
 			store.sortBy.every((value, index) => value === column.sortBy[index]);
 		void store.setSort({
 			sortBy: column.sortBy,
@@ -317,8 +310,7 @@
 			mediaSelection.selectAll(
 				store.items.map((item) => item.Id).filter((id): id is string => typeof id === 'string')
 			);
-		}
-		else mediaSelection.clear();
+		} else mediaSelection.clear();
 	}
 
 	function toggleView(next: MediaListViewMode): void {
@@ -356,7 +348,12 @@
 	<div class="page-header">
 		<div class="title-row">
 			{#if backHref}
-				<a class="back" href={backHref} data-testid="media-list-back" aria-label={i18n.t('ButtonBack')}>
+				<a
+					class="back"
+					href={backHref}
+					data-testid="media-list-back"
+					aria-label={i18n.t('ButtonBack')}
+				>
 					<svg viewBox="0 0 20 20" aria-hidden="true">
 						<path
 							d="M12.5 4.5 7 10l5.5 5.5"
@@ -429,7 +426,7 @@
 
 		<div class="toolbar">
 			<MediaGridFilterControls
-				store={store}
+				{store}
 				route={filterRoute}
 				client={resolvedClient}
 				userId={resolvedUserId}
@@ -444,12 +441,7 @@
 		<ErrorState error={folderError} headingLevel={2} onRetry={retryFolder} />
 	{:else}
 		{#if mediaSelection.count > 0}
-			<div class="selection-bar" data-testid="media-list-selection-count" aria-live="polite">
-				<span>{i18n.t('App.SelectionCount', [String(mediaSelection.count)])}</span>
-				<button class="clear-selection" type="button" onclick={() => mediaSelection.clear()}>
-					{i18n.t('App.ClearSelection')}
-				</button>
-			</div>
+			<PlaylistBulkBar selection={mediaSelection} client={resolvedClient} userId={resolvedUserId} />
 		{/if}
 
 		{#if view === 'grid'}
@@ -459,6 +451,7 @@
 				hrefFor={itemHref}
 				baseUrl={resolvedClient?.baseUrl ?? ''}
 				accessToken={resolvedClient?.accessToken}
+				selection={mediaSelection}
 			/>
 		{:else if loading}
 			<MediaList
@@ -467,9 +460,9 @@
 				sort={store.sort}
 				selection={mediaSelection}
 				hrefFor={itemHref}
-				onSort={onSort}
-				onToggle={onToggle}
-				onToggleAll={onToggleAll}
+				{onSort}
+				{onToggle}
+				{onToggleAll}
 			/>
 		{:else if store.status === 'error'}
 			<ErrorState error={store.error} headingLevel={2} onRetry={() => store.retry()} />
@@ -481,9 +474,9 @@
 				sort={store.sort}
 				selection={mediaSelection}
 				hrefFor={itemHref}
-				onSort={onSort}
-				onToggle={onToggle}
-				onToggleAll={onToggleAll}
+				{onSort}
+				{onToggle}
+				{onToggleAll}
 			/>
 
 			{#if store.pageError}
@@ -491,10 +484,7 @@
 					<ErrorState error={store.pageError} headingLevel={3} onRetry={() => store.retryPage()} />
 				</div>
 			{:else if store.hasMore}
-				<ScrollSentinel
-					testId="media-list-sentinel"
-					onVisible={() => void store.loadMore()}
-				/>
+				<ScrollSentinel testId="media-list-sentinel" onVisible={() => void store.loadMore()} />
 			{/if}
 		{/if}
 	{/if}
@@ -659,42 +649,6 @@
 		align-items: center;
 		gap: var(--space-8);
 		min-width: 0;
-	}
-
-	.selection-bar {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-12);
-		margin-bottom: var(--space-8);
-		padding: var(--space-8) var(--space-12);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-sm);
-		background: var(--color-accent-soft);
-		font-size: var(--font-size-14);
-	}
-
-	.clear-selection {
-		min-height: 32px;
-		padding: 0 var(--space-12);
-		border: 1px solid transparent;
-		border-radius: var(--radius-sm);
-		background: transparent;
-		color: var(--color-accent-text);
-		font-family: var(--font-sans);
-		font-size: var(--font-size-14);
-		font-weight: var(--font-weight-bold);
-		cursor: pointer;
-	}
-
-	.clear-selection:hover {
-		border-color: var(--color-accent);
-	}
-
-	.clear-selection:focus-visible {
-		outline: 2px solid var(--color-focus);
-		outline-offset: 2px;
 	}
 
 	.page-error {

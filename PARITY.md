@@ -135,7 +135,7 @@
 | `createLiveTvSeriesTimer` | method | 1 fichier | #39 | non couvert | `src/components/recordingcreator/recordinghelper.js` |
 | `createLiveTvTimer` | method | 1 fichier | #39 | non couvert | `src/components/recordingcreator/recordinghelper.js` |
 | `createSyncPlayGroup` | method | 1 fichier | #41 | couvert | `src/plugins/syncPlay/ui/groupSelectionMenu.js` |
-| `deleteItem` | method | 2 fichiers | #10 | non couvert | `src/components/multiSelect/multiSelect.js` |
+| `deleteItem` | method | 2 fichiers | #10 | couvert | `src/components/multiSelect/multiSelect.js` |
 | `deleteItemImage` | method | 1 fichier | #10 | couvert | `src/components/imageeditor/imageeditor.js` |
 | `deviceId` | method | 5 fichiers | #10 | couvert | `src/components/playerstats/playerstats.js` |
 | `deviceName` | method | 1 fichier | #10 | non couvert | `src/lib/jellyfin-apiclient/utils/compat.ts` |

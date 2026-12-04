@@ -18,7 +18,8 @@
 		library = false,
 		collectionType = null,
 		link = undefined,
-		defaultText = false
+		defaultText = false,
+		onAddToPlaylist = undefined
 	}: {
 		item?: BaseItemDto;
 		shape?: CardShape;
@@ -37,6 +38,12 @@
 		 * d'icône : une saison sans affiche montre son nom, pas un monogramme.
 		 */
 		defaultText?: boolean;
+		/**
+		 * Action « Ajouter à une liste de lecture », posée sur l'affiche comme
+		 * les boutons favori/vu. La référence l'expose dans son menu contextuel ;
+		 * ici elle reste atteignable au clavier (pas de clic droit seul).
+		 */
+		onAddToPlaylist?: () => void;
 	} = $props();
 
 	const i18n = getI18nStore();
@@ -115,7 +122,11 @@
 			data-item-id={item?.Id}
 			data-context-menu-anchor={item?.Id}
 		>
-			<span class="card-art" class:portrait={shape === 'portrait'} class:square={shape === 'square'}>
+			<span
+				class="card-art"
+				class:portrait={shape === 'portrait'}
+				class:square={shape === 'square'}
+			>
 				{#if showImage && source}
 					<img
 						class="card-image"
@@ -138,7 +149,11 @@
 				{/if}
 
 				{#if !played && progress > 0}
-					<progress class="progress" aria-label={`${title} — ${progress}%`} value={progress} max={100}
+					<progress
+						class="progress"
+						aria-label={`${title} — ${progress}%`}
+						value={progress}
+						max={100}
 					></progress>
 					<span class="visually-hidden">{progress}%</span>
 				{/if}
@@ -162,53 +177,69 @@
 			</span>
 		</a>
 
-		{#if interactive && item}
-			<!-- Boutons de la référence (cardBuilder) : favori et vu, posés sur
-			     l'affiche. Hors du lien pour ne pas imbriquer d'interactifs. -->
+		{#if item && (interactive || onAddToPlaylist)}
+			<!-- Boutons de la référence (cardBuilder) : favori, vu et ajout à une
+			     liste de lecture, posés sur l'affiche. Hors du lien pour ne pas
+			     imbriquer d'interactifs. -->
 			<div class="card-actions" data-overlay data-testid="card-actions">
-				{#if canRate(item)}
+				{#if item && onAddToPlaylist}
 					<button
 						class="card-action"
-						class:active={favorite}
 						type="button"
-						data-testid="card-favorite"
-						aria-pressed={favorite}
-						aria-label={favorite
-							? i18n.t('App.DetailsFavoriteRemove')
-							: i18n.t('App.DetailsFavoriteAdd')}
-						title={favorite
-							? i18n.t('App.DetailsFavoriteRemove')
-							: i18n.t('App.DetailsFavoriteAdd')}
-						disabled={pending}
-						onclick={() => void userData.toggleFavorite(item!)}
+						data-testid="card-add-to-playlist"
+						aria-label={i18n.t('AddToPlaylist')}
+						title={i18n.t('AddToPlaylist')}
+						onclick={onAddToPlaylist}
 					>
 						<svg viewBox="0 0 24 24" aria-hidden="true">
-							<path
-								d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 5 6.3 5c2 0 3.3 1.1 4.2 2.4C11.4 6.1 12.7 5 14.7 5 18 5 20 8.6 18.6 11.8 16.5 16.4 12 21 12 21z"
-							/>
+							<path d="M4 6h10M4 12h10M4 18h7" />
+							<path d="M17 14v6M14 17h6" />
 						</svg>
 					</button>
 				{/if}
-				{#if canMarkPlayed(item)}
-					<button
-						class="card-action"
-						class:active={played}
-						type="button"
-						data-testid="card-played"
-						aria-pressed={played}
-						aria-label={played
-							? i18n.t('App.DetailsMarkUnwatched')
-							: i18n.t('App.DetailsMarkWatched')}
-						title={played
-							? i18n.t('App.DetailsMarkUnwatched')
-							: i18n.t('App.DetailsMarkWatched')}
-						disabled={pending}
-						onclick={() => void userData.togglePlayed(item!)}
-					>
-						<svg viewBox="0 0 24 24" aria-hidden="true">
-							<path d="M5 12.5l4.5 4.5L19 7" />
-						</svg>
-					</button>
+				{#if interactive && item}
+					{#if canRate(item)}
+						<button
+							class="card-action"
+							class:active={favorite}
+							type="button"
+							data-testid="card-favorite"
+							aria-pressed={favorite}
+							aria-label={favorite
+								? i18n.t('App.DetailsFavoriteRemove')
+								: i18n.t('App.DetailsFavoriteAdd')}
+							title={favorite
+								? i18n.t('App.DetailsFavoriteRemove')
+								: i18n.t('App.DetailsFavoriteAdd')}
+							disabled={pending}
+							onclick={() => void userData.toggleFavorite(item!)}
+						>
+							<svg viewBox="0 0 24 24" aria-hidden="true">
+								<path
+									d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 5 6.3 5c2 0 3.3 1.1 4.2 2.4C11.4 6.1 12.7 5 14.7 5 18 5 20 8.6 18.6 11.8 16.5 16.4 12 21 12 21z"
+								/>
+							</svg>
+						</button>
+					{/if}
+					{#if canMarkPlayed(item)}
+						<button
+							class="card-action"
+							class:active={played}
+							type="button"
+							data-testid="card-played"
+							aria-pressed={played}
+							aria-label={played
+								? i18n.t('App.DetailsMarkUnwatched')
+								: i18n.t('App.DetailsMarkWatched')}
+							title={played ? i18n.t('App.DetailsMarkUnwatched') : i18n.t('App.DetailsMarkWatched')}
+							disabled={pending}
+							onclick={() => void userData.togglePlayed(item!)}
+						>
+							<svg viewBox="0 0 24 24" aria-hidden="true">
+								<path d="M5 12.5l4.5 4.5L19 7" />
+							</svg>
+						</button>
+					{/if}
 				{/if}
 			</div>
 		{/if}

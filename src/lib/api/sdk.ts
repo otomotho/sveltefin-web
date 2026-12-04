@@ -32,6 +32,7 @@ export type {
 	DirectPlayProfile,
 	DlnaProfileType,
 	EncodingContext,
+	EncodingOptions,
 	GroupInfoDto,
 	GroupUpdate,
 	ImageType,
@@ -78,6 +79,8 @@ export type {
 	TaskResult,
 	TaskTriggerInfo,
 	TranscodingProfile,
+	/** Options de trickplay (`ServerConfiguration.TrickplayOptions`), écran #68. */
+	TrickplayOptions,
 	/** Planche de vignettes trickplay de l'OSD (#37), exposée en additif. */
 	TrickplayInfoDto,
 	UpdateUserPassword,
@@ -107,6 +110,19 @@ export {
 	TaskCompletionStatus,
 	TaskState,
 	TaskTriggerInfoType
+} from '@jellyfin/sdk/lib/generated-client/models';
+/** Énumérations des réglages de lecture (#68) : valeurs lues sur le serveur, jamais dupliquées. */
+export {
+	DeinterlaceMethod,
+	DownMixStereoAlgorithms,
+	EncoderPreset,
+	HardwareAccelerationType,
+	HlsAudioSeekStrategy,
+	ProcessPriorityClass,
+	TonemappingAlgorithm,
+	TonemappingMode,
+	TonemappingRange,
+	TrickplayScanBehavior
 } from '@jellyfin/sdk/lib/generated-client/models';
 /** Statut de chargement d'un plugin (`Active`, `Restart`, `Disabled`…). */
 export { PluginStatus } from '@jellyfin/sdk/lib/generated-client/models/plugin-status';

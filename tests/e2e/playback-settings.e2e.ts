@@ -20,7 +20,7 @@ function baseConfiguration(): Record<string, unknown> {
 		MaxAudiobookResume: 5,
 		MinResumeDurationSeconds: 300,
 		RemoteClientBitrateLimit: 4_000_000,
-		MaxAudioChannels: '8',
+		ServerName: 'guinness',
 		TrickplayOptions: {
 			EnableHwAcceleration: false,
 			EnableHwEncoding: false,
@@ -157,7 +157,7 @@ test.describe('réglages de lecture', () => {
 
 		const min = page.getByLabel('Pourcentage minimal pour reprendre');
 		await expect(min).toHaveValue('5');
-		await expect(page.getByLabel('Temps de reprise minimal')).toHaveValue('300');
+		await expect(page.getByLabel('Temps de reprise minimal', { exact: true })).toHaveValue('300');
 
 		await min.fill('101');
 		await page.getByRole('button', { name: 'Sauvegarder' }).click();
@@ -173,7 +173,7 @@ test.describe('réglages de lecture', () => {
 			MinResumePct: 12,
 			MaxResumePct: 90,
 			MinResumeDurationSeconds: 300,
-			MaxAudioChannels: '8'
+			ServerName: 'guinness'
 		});
 	});
 
@@ -224,7 +224,7 @@ test.describe('réglages de lecture', () => {
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await page.goto('/web/#/dashboard/playback/trickplay');
 
-		await expect(page.getByLabel('Intervalle d’image')).toHaveValue('10000');
+		await expect(page.getByLabel("Intervalle d'image")).toHaveValue('10000');
 		await expect(page.getByRole('cell', { name: 'En cours' })).toBeVisible();
 		await expect(page.getByRole('cell', { name: '42 %' })).toBeVisible();
 
@@ -255,8 +255,7 @@ test.describe('réglages de lecture', () => {
 				await expect(page.getByRole('button', { name: 'Sauvegarder' })).toBeVisible();
 
 				const overflow = await page.evaluate(
-					() =>
-						document.documentElement.scrollWidth - document.documentElement.clientWidth
+					() => document.documentElement.scrollWidth - document.documentElement.clientWidth
 				);
 				expect(overflow, `débordement ${route} à ${width}px`).toBe(0);
 
@@ -274,52 +273,67 @@ test.describe('réglages de lecture', () => {
 		await mockPlayback(page);
 
 		for (const width of [390, 1440]) {
-			await page.setViewportSize({ width, height: 844 });
-			await page.goto(`/web/?overlap=${width}#/dashboard/playback/trickplay`);
-			await expect(page.getByLabel('Intervalle d’image')).toBeVisible();
+			for (const route of ['resume', 'streaming', 'transcoding', 'trickplay']) {
+				await page.setViewportSize({ width, height: 844 });
+				await page.goto(`/web/?overlap=${width}-${route}#/dashboard/playback/${route}`);
+				await expect(page.getByRole('button', { name: 'Sauvegarder' })).toBeVisible();
 
-			const headCells = await page.locator('.pb-table th').evaluateAll((nodes) =>
-				nodes.map((node) => ({
-					left: node.getBoundingClientRect().left,
-					right: node.getBoundingClientRect().right
-				}))
-			);
-			const valueCells = await page.locator('.pb-table td').evaluateAll((nodes) =>
-				nodes.map((node) => ({
-					left: node.getBoundingClientRect().left,
-					top: node.getBoundingClientRect().top
-				}))
-			);
+				const overlaps = await page.evaluate(() => {
+					const interactive = [
+						...document.querySelectorAll<HTMLElement>(
+							'.pb-form input, .pb-form select, .pb-form button, .pb-form a'
+						)
+					].filter((element) => element.offsetParent !== null);
+					const boxes = interactive.map((element) => element.getBoundingClientRect());
+					const collisions: string[] = [];
 
-			expect(headCells.length).toBeGreaterThan(0);
-			expect(valueCells.length).toBe(headCells.length);
-			for (const cell of valueCells) {
-				expect(Math.abs(cell.left - headCells[0]!.left)).toBeLessThanOrEqual(2);
+					for (let index = 0; index < boxes.length; index += 1) {
+						for (let other = index + 1; other < boxes.length; other += 1) {
+							const a = boxes[index]!;
+							const b = boxes[other]!;
+							const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+							const overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+							if (overlapX > 1 && overlapY > 1) collisions.push(`${index}/${other}`);
+						}
+					}
+
+					return collisions;
+				});
+
+				expect(overlaps, `chevauchement ${route} à ${width}px`).toEqual([]);
 			}
 
-			const overlaps = await page.evaluate(() => {
-				const interactive = [
-					...document.querySelectorAll<HTMLElement>(
-						'.pb-form input, .pb-form select, .pb-form button, .pb-form a'
-					)
-				].filter((element) => element.offsetParent !== null);
-				const boxes = interactive.map((element) => element.getBoundingClientRect());
-				const collisions: string[] = [];
+			await page.goto(`/web/?overlap=table-${width}#/dashboard/playback/trickplay`);
+			await expect(page.getByLabel("Intervalle d'image")).toBeVisible();
 
-				for (let index = 0; index < boxes.length; index += 1) {
-					for (let other = index + 1; other < boxes.length; other += 1) {
-						const a = boxes[index]!;
-						const b = boxes[other]!;
-						const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
-						const overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-						if (overlapX > 1 && overlapY > 1) collisions.push(`${index}/${other}`);
-					}
-				}
+			const rows = await page.locator('.pb-table tr').evaluateAll((nodes) =>
+				nodes.map((row) => {
+					const head = row.querySelector('th')!.getBoundingClientRect();
+					const value = row.querySelector('td')!.getBoundingClientRect();
+					return {
+						headLeft: head.left,
+						valueLeft: value.left,
+						headTop: head.top,
+						valueTop: value.top
+					};
+				})
+			);
 
-				return collisions;
-			});
+			const widths = await page.evaluate(() => ({
+				table: document.querySelector('.pb-table')!.getBoundingClientRect().width,
+				form: document.querySelector('.pb-form')!.getBoundingClientRect().width
+			}));
+			expect(
+				Math.abs(widths.table - widths.form),
+				`largeur du tableau à ${width}px`
+			).toBeLessThanOrEqual(1);
 
-			expect(overlaps, `chevauchement à ${width}px`).toEqual([]);
+			expect(rows.length).toBeGreaterThan(0);
+			for (const row of rows) {
+				expect(Math.abs(row.valueLeft - rows[0]!.valueLeft)).toBeLessThanOrEqual(2);
+				expect(Math.abs(row.headLeft - rows[0]!.headLeft)).toBeLessThanOrEqual(2);
+				expect(Math.abs(row.headTop - row.valueTop)).toBeLessThanOrEqual(2);
+			}
 		}
 	});
 

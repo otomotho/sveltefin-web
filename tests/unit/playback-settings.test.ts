@@ -2,7 +2,12 @@ import { describe, expect, it } from 'bun:test';
 
 import type { EncodingOptions, ServerConfiguration } from '#lib/api/index.js';
 
-import { CODECS, availableCodecs, supportsHevcRext, supportsHevcVp9TenBit } from '#lib/dashboard/playback/codecs.js';
+import {
+	CODECS,
+	availableCodecs,
+	supportsHevcRext,
+	supportsHevcVp9TenBit
+} from '#lib/dashboard/playback/codecs.js';
 import {
 	ENCODING_NUMBER_FIELDS,
 	RESUME_FIELDS,
@@ -132,7 +137,7 @@ describe('playback — reprise de lecture', () => {
 	});
 
 	it('écrit les champs convertis en nombres et conserve les autres réglages', () => {
-		const loaded = configuration({ MaxAudioChannels: '8' });
+		const loaded = configuration({ ServerName: 'guinness' });
 
 		const applied = applyResumeSettings(
 			loaded,
@@ -151,7 +156,7 @@ describe('playback — reprise de lecture', () => {
 			MinAudiobookResume: 3,
 			MaxAudiobookResume: 7,
 			MinResumeDurationSeconds: 600,
-			MaxAudioChannels: '8'
+			ServerName: 'guinness'
 		});
 	});
 
@@ -326,8 +331,8 @@ describe('playback — trickplay', () => {
 			{ field: 'interval', code: 'range' },
 			{ field: 'widthResolutions', code: 'list' },
 			{ field: 'tileWidth', code: 'range' },
-			{ field: 'qscale', code: 'range' },
 			{ field: 'jpegQuality', code: 'range' },
+			{ field: 'qscale', code: 'range' },
 			{ field: 'processThreads', code: 'range' }
 		]);
 
@@ -413,7 +418,7 @@ describe('playback — transcodage', () => {
 
 	it('ne valide que les champs visibles pour l’accélération choisie', () => {
 		const hidden = encodingSettings({
-			hardwareAccelerationType: 'none',
+			hardwareAccelerationType: 'v4l2m2m',
 			vppTonemappingContrast: '9',
 			tonemappingDesat: '-5'
 		});
@@ -499,11 +504,11 @@ describe('playback — transcodage', () => {
 			'h264Crf',
 			'throttleDelaySeconds',
 			'segmentKeepSeconds',
+			'vppTonemappingBrightness',
+			'vppTonemappingContrast',
 			'tonemappingDesat',
 			'tonemappingPeak',
-			'tonemappingParam',
-			'vppTonemappingBrightness',
-			'vppTonemappingContrast'
+			'tonemappingParam'
 		]);
 		expect(ENCODING_NUMBER_FIELDS.find((field) => field.field === 'h264Crf')?.rule).toEqual({
 			min: 0,

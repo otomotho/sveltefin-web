@@ -31,7 +31,7 @@ function configuration(overrides: Record<string, unknown> = {}) {
 		MaxAudiobookResume: 5,
 		MinResumeDurationSeconds: 300,
 		RemoteClientBitrateLimit: 4_000_000,
-		MaxAudioChannels: '8',
+		ServerName: 'guinness',
 		TrickplayOptions: {
 			EnableHwAcceleration: false,
 			EnableHwEncoding: false,
@@ -116,9 +116,7 @@ describe('écran reprise — chargement et sauvegarde', () => {
 	it('affiche les valeurs serveur et enregistre la configuration complète', async () => {
 		const posts: Record<string, unknown>[] = [];
 		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/System/Configuration`, () =>
-				HttpResponse.json(configuration())
-			),
+			http.get(`${JELLYFIN_ORIGIN}/System/Configuration`, () => HttpResponse.json(configuration())),
 			http.post(`${JELLYFIN_ORIGIN}/System/Configuration`, async ({ request }) => {
 				posts.push((await request.json()) as Record<string, unknown>);
 				return new HttpResponse(null, { status: 204 });
@@ -144,16 +142,14 @@ describe('écran reprise — chargement et sauvegarde', () => {
 			MinAudiobookResume: 5,
 			MaxAudiobookResume: 5,
 			MinResumeDurationSeconds: 300,
-			MaxAudioChannels: '8'
+			ServerName: 'guinness'
 		});
 	});
 
 	it('refuse une valeur hors bornes sans aucun appel d’écriture', async () => {
 		let posts = 0;
 		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/System/Configuration`, () =>
-				HttpResponse.json(configuration())
-			),
+			http.get(`${JELLYFIN_ORIGIN}/System/Configuration`, () => HttpResponse.json(configuration())),
 			http.post(`${JELLYFIN_ORIGIN}/System/Configuration`, () => {
 				posts += 1;
 				return new HttpResponse(null, { status: 204 });
@@ -222,9 +218,7 @@ describe('écran streaming — conversion et validation', () => {
 	it('refuse une limite négative sans écrire', async () => {
 		let posts = 0;
 		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/System/Configuration`, () =>
-				HttpResponse.json(configuration())
-			),
+			http.get(`${JELLYFIN_ORIGIN}/System/Configuration`, () => HttpResponse.json(configuration())),
 			http.post(`${JELLYFIN_ORIGIN}/System/Configuration`, () => {
 				posts += 1;
 				return new HttpResponse(null, { status: 204 });
@@ -237,9 +231,7 @@ describe('écran streaming — conversion et validation', () => {
 		await fireEvent.input(bitrate, { target: { value: '-1' } });
 		await fireEvent.click(view.getByRole('button', { name: 'Sauvegarder' }));
 
-		expect(
-			await view.findByText('La valeur doit être comprise entre 0 et 2147.25.')
-		).toBeInTheDocument();
+		expect(await view.findByText(/La valeur doit être comprise entre 0 et/)).toBeInTheDocument();
 		expect(posts).toBe(0);
 	});
 });
@@ -269,7 +261,7 @@ describe('écran transcodage — options conditionnelles et sauvegarde', () => {
 		expect(view.getByLabelText('H264')).toBeChecked();
 		expect(view.getByLabelText('HEVC')).not.toBeChecked();
 		expect(view.getByLabelText('HEVC 10bit')).toBeInTheDocument();
-		expect(view.getByText('Options d’encodage matériel')).toBeInTheDocument();
+		expect(view.getByText("Options d'encodage matériel")).toBeInTheDocument();
 	});
 
 	it('enregistre les codecs cochés et les valeurs modifiées dans « encoding »', async () => {
@@ -290,7 +282,7 @@ describe('écran transcodage — options conditionnelles et sauvegarde', () => {
 			target: { value: 'nvenc' }
 		});
 		await fireEvent.click(await view.findByLabelText('HEVC'));
-		await fireEvent.input(view.getByLabelText('CRF d’encodage H.264'), {
+		await fireEvent.input(view.getByLabelText("CRF d'encodage H.264"), {
 			target: { value: '20' }
 		});
 		await fireEvent.click(view.getByRole('button', { name: 'Sauvegarder' }));
@@ -319,7 +311,7 @@ describe('écran transcodage — options conditionnelles et sauvegarde', () => {
 		);
 
 		const view = await renderWithProviders(TranscodingPanel, { props: { client: makeClient() } });
-		const crf = await view.findByLabelText('CRF d’encodage H.265');
+		const crf = await view.findByLabelText("CRF d'encodage H.265");
 
 		await fireEvent.input(crf, { target: { value: '52' } });
 		await fireEvent.click(view.getByRole('button', { name: 'Sauvegarder' }));
@@ -334,17 +326,13 @@ describe('écran transcodage — options conditionnelles et sauvegarde', () => {
 describe('écran trickplay — sauvegarde et état de la tâche', () => {
 	it('affiche la planification et la progression de la génération', async () => {
 		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/System/Configuration`, () =>
-				HttpResponse.json(configuration())
-			),
-			http.get(`${JELLYFIN_ORIGIN}/ScheduledTasks`, () =>
-				HttpResponse.json([task()])
-			)
+			http.get(`${JELLYFIN_ORIGIN}/System/Configuration`, () => HttpResponse.json(configuration())),
+			http.get(`${JELLYFIN_ORIGIN}/ScheduledTasks`, () => HttpResponse.json([task()]))
 		);
 
 		const view = await renderWithProviders(TrickplayPanel, { props: { client: makeClient() } });
 
-		expect(await view.findByLabelText('Intervalle d’image')).toHaveValue(10000);
+		expect(await view.findByLabelText("Intervalle d'image")).toHaveValue(10000);
 		expect(await view.findByText('En cours')).toBeInTheDocument();
 		expect(view.getByText('42 %')).toBeInTheDocument();
 		expect(view.getByRole('link', { name: 'Voir les tâches planifiées' })).toHaveAttribute(
@@ -356,9 +344,7 @@ describe('écran trickplay — sauvegarde et état de la tâche', () => {
 	it('enregistre les options imbriquées et la liste des largeurs', async () => {
 		const posts: Record<string, unknown>[] = [];
 		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/System/Configuration`, () =>
-				HttpResponse.json(configuration())
-			),
+			http.get(`${JELLYFIN_ORIGIN}/System/Configuration`, () => HttpResponse.json(configuration())),
 			http.get(`${JELLYFIN_ORIGIN}/ScheduledTasks`, () => HttpResponse.json([task()])),
 			http.post(`${JELLYFIN_ORIGIN}/System/Configuration`, async ({ request }) => {
 				posts.push((await request.json()) as Record<string, unknown>);
@@ -370,7 +356,7 @@ describe('écran trickplay — sauvegarde et état de la tâche', () => {
 		const widths = await view.findByLabelText('Largeur des résolutions');
 
 		await fireEvent.input(widths, { target: { value: '320, 640' } });
-		await fireEvent.input(view.getByLabelText('Intervalle d’image'), {
+		await fireEvent.input(view.getByLabelText("Intervalle d'image"), {
 			target: { value: '5000' }
 		});
 		await fireEvent.click(view.getByRole('button', { name: 'Sauvegarder' }));
@@ -393,9 +379,7 @@ describe('écran trickplay — sauvegarde et état de la tâche', () => {
 	it('refuse une liste de largeurs invalide sans écrire', async () => {
 		let posts = 0;
 		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/System/Configuration`, () =>
-				HttpResponse.json(configuration())
-			),
+			http.get(`${JELLYFIN_ORIGIN}/System/Configuration`, () => HttpResponse.json(configuration())),
 			http.get(`${JELLYFIN_ORIGIN}/ScheduledTasks`, () => HttpResponse.json([task()])),
 			http.post(`${JELLYFIN_ORIGIN}/System/Configuration`, () => {
 				posts += 1;

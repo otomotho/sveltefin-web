@@ -220,10 +220,22 @@ export const SCREEN_REGISTRY = {
 		load: () => import('#lib/dashboard/networking/NetworkingPage.svelte'),
 		props: ({ resolution }) => ({ resolution })
 	},
-	'dashboard-playback-resume': dashboardPage,
-	'dashboard-playback-streaming': dashboardPage,
-	'dashboard-playback-transcoding': dashboardPage,
-	'dashboard-playback-trickplay': dashboardPage,
+	'dashboard-playback-resume': {
+		load: () => import('#lib/dashboard/playback/ResumePage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	},
+	'dashboard-playback-streaming': {
+		load: () => import('#lib/dashboard/playback/StreamingPage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	},
+	'dashboard-playback-transcoding': {
+		load: () => import('#lib/dashboard/playback/TranscodingPage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	},
+	'dashboard-playback-trickplay': {
+		load: () => import('#lib/dashboard/playback/TrickplayPage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	},
 	'dashboard-plugins': pluginsList,
 	'dashboard-plugins-plugin': pluginsDetail,
 	'dashboard-plugins-repositories': pluginsRepositories,

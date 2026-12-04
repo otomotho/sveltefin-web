@@ -44,6 +44,8 @@ export type {
 	LibraryOptions,
 	LocalizationOption,
 	LogFile,
+	LyricDto,
+	LyricLine,
 	PackageInfo,
 	MediaProtocol,
 	MediaSourceInfo,

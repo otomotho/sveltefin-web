@@ -58,9 +58,12 @@ async function renderPage(itemId: string | null = ITEM_ID) {
 }
 
 beforeEach(() => {
-	const queue = getAudioEngine().queue;
-	queue.clear();
-	queue.setPositionTicks(0);
+	const engine = getAudioEngine();
+	// Le moteur n'attache son lecteur qu'au montage d'`AudioEngine` ; en test on
+	// monte un élément minimal pour que `seek` écrive la position de la file.
+	engine.attach(document.createElement('audio'));
+	engine.queue.clear();
+	engine.queue.setPositionTicks(0);
 });
 
 afterEach(() => {
@@ -182,5 +185,134 @@ describe('page paroles — états explicites', () => {
 		expect(
 			await findByRole('heading', { level: 2, name: 'Aucune lecture en cours' })
 		).toBeVisible();
+	});
+});
+
+describe('page paroles — autodéfilement', () => {
+	const LONG_LYRICS = {
+		Metadata: { IsSynced: true },
+		Lyrics: Array.from({ length: 30 }, (_, index) => ({
+			Text: `Ligne ${index + 1}`,
+			Start: index * 2 * TICKS_PER_SECOND
+		}))
+	};
+
+	interface ScrollCall {
+		readonly behavior?: ScrollBehavior;
+		readonly top?: number;
+	}
+
+	async function withScrollSpy(
+		run: (calls: ScrollCall[]) => Promise<void>
+	): Promise<void> {
+		const calls: ScrollCall[] = [];
+		const original = Element.prototype.scrollTo;
+		Element.prototype.scrollTo = function scrollTo(
+			options?: ScrollToOptions | number
+		): void {
+			calls.push(typeof options === 'object' ? options : { top: options });
+		} as typeof Element.prototype.scrollTo;
+
+		try {
+			await run(calls);
+		} finally {
+			Element.prototype.scrollTo = original;
+		}
+	}
+
+	function fakeReducedMotion(matches: boolean): () => void {
+		const original = window.matchMedia;
+		window.matchMedia = ((query: string) => ({
+			matches: matches && query.includes('reduced-motion'),
+			media: query,
+			onchange: null,
+			addListener: () => {},
+			removeListener: () => {},
+			addEventListener: () => {},
+			removeEventListener: () => {},
+			dispatchEvent: () => false
+		})) as unknown as typeof window.matchMedia;
+		return () => {
+			window.matchMedia = original;
+		};
+	}
+
+	it('utilise un défilement instantané sous prefers-reduced-motion', async () => {
+		serve(() => HttpResponse.json(LONG_LYRICS));
+		play(ITEM_ID, 0);
+		const restore = fakeReducedMotion(true);
+
+		try {
+			await withScrollSpy(async (calls) => {
+				const { findByRole } = await renderPage();
+				await findByRole('button', { name: 'Ligne 1' });
+
+				getAudioEngine().queue.setPositionTicks(10 * 2 * TICKS_PER_SECOND);
+				await waitFor(() => {
+					expect(document.querySelector('[data-line-index="10"]')).toHaveAttribute(
+						'aria-current',
+						'true'
+					);
+				});
+
+				expect(calls.at(-1)?.behavior).toBe('auto');
+			});
+		} finally {
+			restore();
+		}
+	});
+
+	it('utilise un défilement fluide sans préférence de mouvement réduit', async () => {
+		serve(() => HttpResponse.json(LONG_LYRICS));
+		play(ITEM_ID, 0);
+		const restore = fakeReducedMotion(false);
+
+		try {
+			await withScrollSpy(async (calls) => {
+				const { findByRole } = await renderPage();
+				await findByRole('button', { name: 'Ligne 1' });
+
+				getAudioEngine().queue.setPositionTicks(10 * 2 * TICKS_PER_SECOND);
+				await waitFor(() => {
+					expect(document.querySelector('[data-line-index="10"]')).toHaveAttribute(
+						'aria-current',
+						'true'
+					);
+				});
+
+				expect(calls.at(-1)?.behavior).toBe('smooth');
+			});
+		} finally {
+			restore();
+		}
+	});
+
+	it('suspend l’autodéfilement après une interaction de défilement', async () => {
+		serve(() => HttpResponse.json(LONG_LYRICS));
+		play(ITEM_ID, 0);
+		const restore = fakeReducedMotion(true);
+
+		try {
+			await withScrollSpy(async (calls) => {
+				const { findByRole } = await renderPage();
+				await findByRole('button', { name: 'Ligne 1' });
+
+				window.dispatchEvent(new WheelEvent('wheel'));
+				const before = calls.length;
+
+				getAudioEngine().queue.setPositionTicks(20 * 2 * TICKS_PER_SECOND);
+				await waitFor(() => {
+					expect(document.querySelector('[data-line-index="20"]')).toHaveAttribute(
+						'aria-current',
+						'true'
+					);
+				});
+				await new Promise((resolve) => setTimeout(resolve, 20));
+
+				expect(calls).toHaveLength(before);
+			});
+		} finally {
+			restore();
+		}
 	});
 });

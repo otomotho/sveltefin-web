@@ -148,6 +148,14 @@ export const SCREEN_REGISTRY = {
 			type: typeof resolution.query.type === 'string' ? resolution.query.type : null
 		})
 	},
+	lyrics: {
+		load: () => import('#lib/lyrics/LyricsPage.svelte'),
+		props: ({ resolution }) => ({
+			// `?id=` sert de repli quand aucune piste ne joue ; en lecture, la page
+			// suit la file du moteur audio (#38).
+			itemId: typeof resolution.query.id === 'string' ? resolution.query.id : null
+		})
+	},
 	video: {
 		load: () => import('#lib/playback/VideoPage.svelte'),
 		props: ({ resolution }) => ({
@@ -321,7 +329,6 @@ export const SCREEN_REGISTRY = {
 export const SCREEN_PLACEHOLDERS = [
 	'forgotpassword',
 	'forgotpasswordpin',
-	'lyrics',
 	'queue'
 ] as const satisfies readonly ScreenRouteId[];
 

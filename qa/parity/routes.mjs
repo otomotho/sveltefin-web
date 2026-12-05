@@ -25,6 +25,7 @@ import { CLIENT_LABELS, IMAGES, PATHS, REFERENCE } from './lib/config.mjs';
 import { Host, Tunnel, findFreePort, sh as q } from './lib/host.mjs';
 import { ParityStack } from './lib/orchestrate.mjs';
 import { credentialsFor } from './lib/ids.mjs';
+import { provisionLiveTv } from '../lib/livetv.mjs';
 
 const ROOT = PATHS.root;
 const ROUTES_PATH = join(ROOT, 'parity/routes.json');
@@ -272,11 +273,17 @@ async function fetchRuntimeIds(origin, ids) {
 	const token = auth.data?.AccessToken;
 	if (!token) throw new Error('token administrateur indisponible pour les IDs de routes');
 
-	const [tasks, logs, plugins, liveInfo, configPages] = await Promise.all([
+	const [tasks, logs, plugins, liveConfig, configPages] = await Promise.all([
 		apiRequest(origin, { path: '/ScheduledTasks', token }),
 		apiRequest(origin, { path: '/System/Logs', token }),
 		apiRequest(origin, { path: '/Plugins', token }),
-		apiRequest(origin, { path: '/LiveTv/Info', token }).catch(() => ({ status: 0, data: null })),
+		// `/LiveTv/Info` n'expose ni tuners ni fournisseurs de guide : la
+		// configuration réelle est dans LiveTvOptions. Mesurer le bon endpoint
+		// évite de déclarer « 0 tuner » alors que le provisionnement en a posé un.
+		apiRequest(origin, { path: '/System/Configuration/livetv', token }).catch(() => ({
+			status: 0,
+			data: null
+		})),
 		apiRequest(origin, { path: '/web/ConfigurationPages?enableInMainMenu=true', token }).catch(
 			() => ({ status: 0, data: null })
 		)
@@ -299,11 +306,13 @@ async function fetchRuntimeIds(origin, ids) {
 		configPageName: firstConfigPage?.Name ?? null,
 		configPagePluginId: firstConfigPage?.PluginId ?? null,
 		liveTv: {
-			tunerHosts: Array.isArray(liveInfo.data?.TunerHosts) ? liveInfo.data.TunerHosts.length : 0,
-			listingProviders: Array.isArray(liveInfo.data?.ListingProviders)
-				? liveInfo.data.ListingProviders.length
+			tunerHosts: Array.isArray(liveConfig.data?.TunerHosts)
+				? liveConfig.data.TunerHosts.length
 				: 0,
-			status: liveInfo.status
+			listingProviders: Array.isArray(liveConfig.data?.ListingProviders)
+				? liveConfig.data.ListingProviders.length
+				: 0,
+			status: liveConfig.status
 		}
 	};
 }
@@ -339,6 +348,11 @@ function routeCases(manifest, ids, runtime) {
 		'/video': { id: movie, mediaSourceId: movie },
 		'/metadata': { id: movie },
 		'/search': { query: 'signal' },
+		// La page de configuration du guide est paramétrée par le type de
+		// fournisseur : sans `type`, la référence importe
+		// `components/tvproviders/null.template.html` et lève « Cannot find
+		// module './.template.html' ». Le serveur de fixtures utilise XMLTV.
+		'/dashboard/livetv/guide': { type: 'xmltv' },
 		'/dashboard/logs/:file': { file: runtime.logName },
 		'/dashboard/plugins/:pluginId': { pluginId: runtime.pluginId },
 		'/dashboard/tasks/:id': { id: runtime.taskId },
@@ -453,7 +467,13 @@ async function captureRoute({ context, client, origin, testCase, screenshotPath,
 	if (process.env.ROUTES_DEBUG) {
 		page.on('response', async (response) => {
 			const url = response.url();
-			if (!/ConfigurationPages|System\/Info|\/Users$|ActivityLog/.test(url)) return;
+			// En debug, on garde aussi les réponses en erreur : c'est ce qui
+			// explique un `pageerror` « Response » (apiclient rejette l'objet
+			// Response sur un statut non-2xx).
+			const interesting =
+				/ConfigurationPages|System\/Info|\/Users$|ActivityLog/.test(url) ||
+				response.status() >= 400;
+			if (!interesting) return;
 			const body = await response.text().catch(() => '');
 			debugResponses.push({ url, status: response.status(), body: body.slice(0, 800) });
 		});
@@ -978,6 +998,25 @@ async function main() {
 		log('provisionnement du serveur jetable');
 		ids = stack.provision(idsPath);
 		lap('provisionnement');
+
+		// Les cinq routes Live TV ont besoin d'un tuner, d'un guide et de
+		// programmes réels : sans eux elles restaient « non-jouables ». Le
+		// provisionnement réutilise le helper du contrat API (fixtures montées
+		// sur /livetv dans le conteneur) et attend la découverte mesurée.
+		log('provisionnement Live TV (tuner M3U + guide XMLTV)');
+		const liveTv = await provisionLiveTv({
+			host,
+			hostDir: join(workDir, 'livetv'),
+			baseUrl: jellyfinOrigin,
+			credentials: ids.credentials.admin,
+			log
+		});
+		writeFileSync(
+			join(artifactDir, 'logs/livetv.json'),
+			`${JSON.stringify(liveTv, null, 2)}\n`,
+			'utf8'
+		);
+		lap('live tv');
 
 		runtime = await fetchRuntimeIds(jellyfinOrigin, ids);
 		log(

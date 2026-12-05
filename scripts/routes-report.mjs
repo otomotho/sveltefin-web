@@ -185,7 +185,7 @@ function render(manifest, results) {
 	);
 	lines.push(
 		`- ${totals['non-jouable']}/${routes.length} non-jouables sur le serveur jetable, avec la raison mesurée ` +
-			'(Live TV sans tuner, lecture en cours absente, séquence du wizard, garde de session de la référence).'
+			'(lecture en cours absente, séquence du wizard, garde de session de la référence, page de plugin vide).'
 	);
 	lines.push('');
 	lines.push(

@@ -31,27 +31,27 @@
   },
   {
     "member": "cancelLiveTvSeriesTimer",
-    "status": "not-exercisable",
+    "status": "exercised",
     "title": "annulation d’un minuteur de série",
-    "reason": "serveur sans tuner : 0 chaîne, 0 minuteur de série (mesuré par sonde)"
+    "endpoint": "DELETE /LiveTv/SeriesTimers/{id}"
   },
   {
     "member": "cancelLiveTvTimer",
-    "status": "not-exercisable",
+    "status": "exercised",
     "title": "annulation d’un minuteur",
-    "reason": "serveur sans tuner : 0 chaîne, 0 minuteur (mesuré par sonde)"
+    "endpoint": "DELETE /LiveTv/Timers/{id}"
   },
   {
     "member": "createLiveTvSeriesTimer",
-    "status": "not-exercisable",
+    "status": "exercised",
     "title": "création d’un minuteur de série",
-    "reason": "serveur sans tuner : aucun programme à planifier (mesuré par sonde)"
+    "endpoint": "POST /LiveTv/SeriesTimers"
   },
   {
     "member": "createLiveTvTimer",
-    "status": "not-exercisable",
+    "status": "exercised",
     "title": "création d’un minuteur",
-    "reason": "serveur sans tuner : aucun programme à planifier (mesuré par sonde)"
+    "endpoint": "POST /LiveTv/Timers"
   },
   {
     "member": "createSyncPlayGroup",
@@ -205,14 +205,14 @@
   },
   {
     "member": "getLiveTvChannel",
-    "status": "not-exercisable",
+    "status": "exercised",
     "title": "détail d’une chaîne",
-    "reason": "serveur sans tuner : 0 chaîne (mesuré par sonde)"
+    "endpoint": "GET /LiveTv/Channels/{id}"
   },
   {
     "member": "getLiveTvChannels",
     "status": "exercised",
-    "title": "liste des chaînes (vide sans tuner)",
+    "title": "liste des chaînes",
     "endpoint": "GET /LiveTv/Channels"
   },
   {
@@ -223,44 +223,44 @@
   },
   {
     "member": "getLiveTvProgram",
-    "status": "not-exercisable",
+    "status": "exercised",
     "title": "détail d’un programme",
-    "reason": "serveur sans tuner : 0 programme (mesuré par sonde)"
+    "endpoint": "GET /LiveTv/Programs/{id}"
   },
   {
     "member": "getLiveTvPrograms",
     "status": "exercised",
-    "title": "programmes du guide (vide sans tuner)",
+    "title": "programmes du guide",
     "endpoint": "GET /LiveTv/Programs"
   },
   {
     "member": "getLiveTvRecommendedPrograms",
     "status": "exercised",
-    "title": "programmes recommandés (vide sans tuner)",
+    "title": "programmes recommandés",
     "endpoint": "GET /LiveTv/Programs/Recommended"
   },
   {
     "member": "getLiveTvRecordings",
     "status": "exercised",
-    "title": "enregistrements (vide sans tuner)",
+    "title": "enregistrements",
     "endpoint": "GET /LiveTv/Recordings"
   },
   {
     "member": "getLiveTvSeriesTimer",
-    "status": "not-exercisable",
+    "status": "exercised",
     "title": "détail d’un minuteur de série",
-    "reason": "serveur sans tuner : aucun minuteur de série (mesuré par sonde)"
+    "endpoint": "GET /LiveTv/SeriesTimers/{id}"
   },
   {
     "member": "getLiveTvTimer",
-    "status": "not-exercisable",
+    "status": "exercised",
     "title": "détail d’un minuteur",
-    "reason": "serveur sans tuner : aucun minuteur (mesuré par sonde)"
+    "endpoint": "GET /LiveTv/Timers/{id}"
   },
   {
     "member": "getLiveTvTimers",
     "status": "exercised",
-    "title": "minuteurs (vide sans tuner)",
+    "title": "minuteurs",
     "endpoint": "GET /LiveTv/Timers"
   },
   {
@@ -625,15 +625,15 @@
   },
   {
     "member": "updateLiveTvSeriesTimer",
-    "status": "not-exercisable",
+    "status": "exercised",
     "title": "mise à jour d’un minuteur de série",
-    "reason": "serveur sans tuner : aucun minuteur de série (mesuré par sonde)"
+    "endpoint": "POST /LiveTv/SeriesTimers/{id}"
   },
   {
     "member": "updateLiveTvTimer",
-    "status": "not-exercisable",
+    "status": "exercised",
     "title": "mise à jour d’un minuteur",
-    "reason": "serveur sans tuner : aucun minuteur (mesuré par sonde)"
+    "endpoint": "POST /LiveTv/Timers/{id}"
   },
   {
     "member": "updateUserConfiguration",

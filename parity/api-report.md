@@ -4,11 +4,11 @@ Généré par `node scripts/api-report.mjs` depuis `parity/api.json` (107 entré
 
 ## Chiffre réel
 
-- **78/107 exercées contre le serveur jetable** (méthode, chemin, query, corps et DTO assertés) ;
+- **88/107 exercées contre le serveur jetable** (méthode, chemin, query, corps et DTO assertés) ;
 - 17/107 locales : pas d'appel HTTP par conception, assertion sur notre équivalent réel ;
-- 12/107 non-exerçables : raison mesurée sur le serveur jetable.
+- 2/107 non-exerçables : raison mesurée sur le serveur jetable.
 
-Ce n'est donc pas un « 107/107 » : 78 méthodes sont prouvées par une requête réelle, 17 par une assertion locale et 12 sont justifiées.
+Ce n'est donc pas un « 107/107 » : 88 méthodes sont prouvées par une requête réelle, 17 par une assertion locale et 2 sont justifiées.
 
 ## Méthodes
 
@@ -19,10 +19,10 @@ Ce n'est donc pas un « 107/107 » : 78 méthodes sont prouvées par une requêt
 | 3 | `ajax` | method | **locale** | remplacé par run() typé ; aucune échappatoire HTTP brute dans la façade | `contract.ts#ajax` |
 | 4 | `appName` | method | **exercée** | `GET /System/Info/Public` | `contract.ts#appName` |
 | 5 | `appVersion` | method | **exercée** | `GET /System/Info/Public` | `contract.ts#appVersion` |
-| 6 | `cancelLiveTvSeriesTimer` | method | **non-exerçable** | serveur sans tuner : 0 chaîne, 0 minuteur de série (mesuré par sonde) | — (justifié) |
-| 7 | `cancelLiveTvTimer` | method | **non-exerçable** | serveur sans tuner : 0 chaîne, 0 minuteur (mesuré par sonde) | — (justifié) |
-| 8 | `createLiveTvSeriesTimer` | method | **non-exerçable** | serveur sans tuner : aucun programme à planifier (mesuré par sonde) | — (justifié) |
-| 9 | `createLiveTvTimer` | method | **non-exerçable** | serveur sans tuner : aucun programme à planifier (mesuré par sonde) | — (justifié) |
+| 6 | `cancelLiveTvSeriesTimer` | method | **exercée** | `DELETE /LiveTv/SeriesTimers/{id}` | `contract.ts#cancelLiveTvSeriesTimer` |
+| 7 | `cancelLiveTvTimer` | method | **exercée** | `DELETE /LiveTv/Timers/{id}` | `contract.ts#cancelLiveTvTimer` |
+| 8 | `createLiveTvSeriesTimer` | method | **exercée** | `POST /LiveTv/SeriesTimers` | `contract.ts#createLiveTvSeriesTimer` |
+| 9 | `createLiveTvTimer` | method | **exercée** | `POST /LiveTv/Timers` | `contract.ts#createLiveTvTimer` |
 | 10 | `createSyncPlayGroup` | method | **exercée** | `POST /SyncPlay/New` | `contract.ts#createSyncPlayGroup` |
 | 11 | `deleteItem` | method | **exercée** | `DELETE /Items/{id}` | `contract.ts#deleteItem` |
 | 12 | `deleteItemImage` | method | **exercée** | `DELETE /Items/{id}/Images/{type}[/{index}]` | `contract.ts#deleteItemImage` |
@@ -48,15 +48,15 @@ Ce n'est donc pas un « 107/107 » : 78 méthodes sont prouvées par une requêt
 | 32 | `getItemImageInfos` | method | **exercée** | `GET /Items/{id}/Images` | `contract.ts#getItemImageInfos` |
 | 33 | `getItems` | method | **exercée** | `GET /Items` | `contract.ts#getItems` |
 | 34 | `getJSON` | method | **locale** | remplacé par les méthodes typées ; run() est le seul point HTTP | `contract.ts#getJSON` |
-| 35 | `getLiveTvChannel` | method | **non-exerçable** | serveur sans tuner : 0 chaîne (mesuré par sonde) | — (justifié) |
+| 35 | `getLiveTvChannel` | method | **exercée** | `GET /LiveTv/Channels/{id}` | `contract.ts#getLiveTvChannel` |
 | 36 | `getLiveTvChannels` | method | **exercée** | `GET /LiveTv/Channels` | `contract.ts#getLiveTvChannels` |
 | 37 | `getLiveTvGuideInfo` | method | **exercée** | `GET /LiveTv/GuideInfo` | `contract.ts#getLiveTvGuideInfo` |
-| 38 | `getLiveTvProgram` | method | **non-exerçable** | serveur sans tuner : 0 programme (mesuré par sonde) | — (justifié) |
+| 38 | `getLiveTvProgram` | method | **exercée** | `GET /LiveTv/Programs/{id}` | `contract.ts#getLiveTvProgram` |
 | 39 | `getLiveTvPrograms` | method | **exercée** | `GET /LiveTv/Programs` | `contract.ts#getLiveTvPrograms` |
 | 40 | `getLiveTvRecommendedPrograms` | method | **exercée** | `GET /LiveTv/Programs/Recommended` | `contract.ts#getLiveTvRecommendedPrograms` |
 | 41 | `getLiveTvRecordings` | method | **exercée** | `GET /LiveTv/Recordings` | `contract.ts#getLiveTvRecordings` |
-| 42 | `getLiveTvSeriesTimer` | method | **non-exerçable** | serveur sans tuner : aucun minuteur de série (mesuré par sonde) | — (justifié) |
-| 43 | `getLiveTvTimer` | method | **non-exerçable** | serveur sans tuner : aucun minuteur (mesuré par sonde) | — (justifié) |
+| 42 | `getLiveTvSeriesTimer` | method | **exercée** | `GET /LiveTv/SeriesTimers/{id}` | `contract.ts#getLiveTvSeriesTimer` |
+| 43 | `getLiveTvTimer` | method | **exercée** | `GET /LiveTv/Timers/{id}` | `contract.ts#getLiveTvTimer` |
 | 44 | `getLiveTvTimers` | method | **exercée** | `GET /LiveTv/Timers` | `contract.ts#getLiveTvTimers` |
 | 45 | `getLocalTrailers` | method | **exercée** | `GET /Items/{id}/LocalTrailers` | `contract.ts#getLocalTrailers` |
 | 46 | `getMaxBandwidth` | property | **locale** | calcul local depuis la Network Information API (src/lib/playback/bitrate.ts) | `contract.ts#getMaxBandwidth` |
@@ -118,24 +118,14 @@ Ce n'est donc pas un « 107/107 » : 78 méthodes sont prouvées par une requêt
 | 102 | `subscribe` | method | **locale** | subscribeSyncPlay ouvre le WebSocket /socket réel et se désabonne | `contract.ts#subscribe` |
 | 103 | `updateFavoriteStatus` | method | **exercée** | `POST|DELETE /UserFavoriteItems/{id}` | `contract.ts#updateFavoriteStatus` |
 | 104 | `updateItemImageIndex` | method | **exercée** | `POST /Items/{id}/Images/{type}/{index}/Index` | `contract.ts#updateItemImageIndex` |
-| 105 | `updateLiveTvSeriesTimer` | method | **non-exerçable** | serveur sans tuner : aucun minuteur de série (mesuré par sonde) | — (justifié) |
-| 106 | `updateLiveTvTimer` | method | **non-exerçable** | serveur sans tuner : aucun minuteur (mesuré par sonde) | — (justifié) |
+| 105 | `updateLiveTvSeriesTimer` | method | **exercée** | `POST /LiveTv/SeriesTimers/{id}` | `contract.ts#updateLiveTvSeriesTimer` |
+| 106 | `updateLiveTvTimer` | method | **exercée** | `POST /LiveTv/Timers/{id}` | `contract.ts#updateLiveTvTimer` |
 | 107 | `updateUserConfiguration` | method | **exercée** | `POST /Users/Configuration` | `contract.ts#updateUserConfiguration` |
 
 ## Non-exerçables (justifiées)
 
-- `cancelLiveTvSeriesTimer` — serveur sans tuner : 0 chaîne, 0 minuteur de série (mesuré par sonde)
-- `cancelLiveTvTimer` — serveur sans tuner : 0 chaîne, 0 minuteur (mesuré par sonde)
-- `createLiveTvSeriesTimer` — serveur sans tuner : aucun programme à planifier (mesuré par sonde)
-- `createLiveTvTimer` — serveur sans tuner : aucun programme à planifier (mesuré par sonde)
-- `getLiveTvChannel` — serveur sans tuner : 0 chaîne (mesuré par sonde)
-- `getLiveTvProgram` — serveur sans tuner : 0 programme (mesuré par sonde)
-- `getLiveTvSeriesTimer` — serveur sans tuner : aucun minuteur de série (mesuré par sonde)
-- `getLiveTvTimer` — serveur sans tuner : aucun minuteur (mesuré par sonde)
 - `getMusicGenre` — médiathèque de fixtures sans genre musical (mesuré par sonde)
 - `stopActiveEncodings` — aucun encodage actif sur le serveur jetable : DELETE renvoie 400 (mesuré par sonde)
-- `updateLiveTvSeriesTimer` — serveur sans tuner : aucun minuteur de série (mesuré par sonde)
-- `updateLiveTvTimer` — serveur sans tuner : aucun minuteur (mesuré par sonde)
 
 ## Extensions additives (hors parité)
 

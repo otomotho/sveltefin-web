@@ -19,6 +19,8 @@ export interface Budgets {
 	readonly heap: { readonly grid500Bytes: Budget };
 	readonly filter: { readonly mutations: Budget };
 	readonly frames4k: { readonly ratioUnder40ms: Budget };
+	/** Décalage de mise en page cumulé avant interaction (équivalent CLS). */
+	readonly cls: { readonly videoPage: Budget };
 }
 
 /** Budgets committés, lus par les specs : une seule source de vérité. */

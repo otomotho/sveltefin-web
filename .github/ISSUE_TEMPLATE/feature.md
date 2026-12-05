@@ -10,7 +10,7 @@ assignees: ''
 
 <!-- Comportement visible attendu, du point de vue utilisateur. -->
 
-## Référence (jellyfin-web@6d967b1)
+## Référence (jellyfin-web au commit épinglé de `version.json`)
 
 <!-- Chemins exacts dans la référence + routes/URLs concernées. -->
 

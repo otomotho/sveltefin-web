@@ -6,7 +6,7 @@ Closes #
 
 ## Pourquoi
 
-<!-- Le comportement de la référence visé, chemin cité (jellyfin-web@6d967b1). -->
+<!-- Le comportement de la référence visé, chemin cité (jellyfin-web au commit épinglé de `version.json`). -->
 
 ## Comment c'est vérifié
 

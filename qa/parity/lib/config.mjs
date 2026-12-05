@@ -1,12 +1,17 @@
 // Shared constants for the dual-run parity harness.
 //
-// Everything that defines the proof target is pinned here: the reference
-// commit, the image tags, the viewports and the artifact layout.
+// The reference commit is read from `version.json` (source unique) : a harness
+// that hard-codes it drifts at the first bump. The image tags, viewports and
+// artifact layout stay here.
+
+import { pinnedReference } from '../../../scripts/reference.mjs';
+
+const reference = pinnedReference();
 
 export const REFERENCE = {
 	repository: 'https://github.com/jellyfin/jellyfin-web.git',
-	commit: '6d967b1e8b1662bcbe03d27c41f391dd3288fcae',
-	short: '6d967b1'
+	commit: reference.commit,
+	short: reference.shortCommit
 };
 
 export const IMAGES = {

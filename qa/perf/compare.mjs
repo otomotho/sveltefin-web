@@ -2,7 +2,7 @@
 // Comparaison mesurée avec la référence (issue #75).
 //
 // Même machine, même navigateur, même serveur Jellyfin : notre build (servi par
-// le nginx de parité) et `jellyfin-web@6d967b1` (image de référence déjà
+// le nginx de parité) et `jellyfin-web` au commit épinglé de `version.json` (image de référence déjà
 // construite pour `qa/parity`) sont mesurés dos à dos sur l'accueil et le
 // détail. Les métriques sont collectées dans la page (LCP, CLS, TBT = somme
 // des long tasks > 50 ms) et le poids transféré par les réponses du client.

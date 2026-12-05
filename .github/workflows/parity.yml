@@ -4,9 +4,10 @@
 # aura livré un écran d'accueil comparable (sinon le smoke ne prouve que le
 # login). Le runner a Docker : `qa/parity/run.mjs` l'utilise en local.
 #
-# L'image de la référence (jellyfin-web@6d967b1) est construite ici avec le
-# cache GHA ; le harnais la réutilise telle quelle. La médiathèque de fixtures
-# est également mise en cache : seule la toute première exécution la génère.
+# L'image de la référence (commit lu dans version.json) est construite ici avec
+# le cache GHA ; le harnais la réutilise telle quelle. La médiathèque de
+# fixtures est également mise en cache : seule la toute première exécution la
+# génère.
 name: Parity
 
 on:
@@ -22,8 +23,6 @@ permissions:
 env:
   BUN_VERSION: 1.4.5
   NODE_VERSION: '24'
-  REF_COMMIT: 6d967b1e8b1662bcbe03d27c41f391dd3288fcae
-  REF_IMAGE: sveltefin-parity-reference:6d967b1
 
 jobs:
   dual-run:
@@ -32,6 +31,9 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Pin de la référence (version.json)
+        run: |
+          node -e "const { reference } = require('./version.json'); const fs = require('node:fs'); fs.appendFileSync(process.env.GITHUB_ENV, 'REF_COMMIT=' + reference.commit + '\nREF_IMAGE=sveltefin-parity-reference:' + reference.commit.slice(0, 7) + '\n');"
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: ${{ env.BUN_VERSION }}
@@ -58,7 +60,7 @@ jobs:
       - name: Image de la référence (cache buildx GHA)
         uses: docker/setup-buildx-action@b5ca514318bd6ebac0fb2aedd5d36ec1b5c232a2 # v3.10.0
 
-      - name: Construire jellyfin-web@6d967b1
+      - name: Construire jellyfin-web (référence épinglée)
         uses: docker/build-push-action@471d1dc4e07e5cdedd4c2171150001c434f0b7a4 # v6.15.0
         with:
           context: qa/parity
@@ -101,6 +103,9 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Pin de la référence (version.json)
+        run: |
+          node -e "const { reference } = require('./version.json'); const fs = require('node:fs'); fs.appendFileSync(process.env.GITHUB_ENV, 'REF_COMMIT=' + reference.commit + '\nREF_IMAGE=sveltefin-parity-reference:' + reference.commit.slice(0, 7) + '\n');"
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: ${{ env.BUN_VERSION }}
@@ -127,7 +132,7 @@ jobs:
       - name: Image de la référence (cache buildx GHA)
         uses: docker/setup-buildx-action@b5ca514318bd6ebac0fb2aedd5d36ec1b5c232a2 # v3.10.0
 
-      - name: Construire jellyfin-web@6d967b1
+      - name: Construire jellyfin-web (référence épinglée)
         uses: docker/build-push-action@471d1dc4e07e5cdedd4c2171150001c434f0b7a4 # v6.15.0
         with:
           context: qa/parity

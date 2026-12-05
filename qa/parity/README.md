@@ -57,7 +57,8 @@ Options utiles :
 Ce que fait un run :
 
 1. `npm run build` (sauf `--skip-build`) ;
-2. construit l'image de la référence **si elle manque** (`sveltefin-parity-reference:6d967b1`) ;
+2. construit l'image de la référence **si elle manque** (`sveltefin-parity-reference:<commit court>`,
+   commit lu depuis `version.json`) ;
 3. démarre `jellyfin` + les deux statiques (`docker compose up -d --wait`), ports éphémères en loopback ;
 4. provisionne le serveur à froid avec `qa/provision.mjs` et écrit `qa/ids.json` ;
 5. joue le scénario sur la référence puis sur Sveltefin, dans deux viewports (1440×900, 390×844) ;
@@ -78,7 +79,7 @@ donc déclenchable depuis l'onglet Actions après le merge sur `main` ; il joue 
 
 | Étape                                                                              | Mesure                                                              |
 | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Build de la référence (`jellyfin-web@6d967b1`, `npm ci` + webpack)                 | **204 s** — une seule fois, image en cache ensuite                  |
+| Build de la référence (`jellyfin-web@<commit version.json>`, `npm ci` + webpack)   | **204 s** — une seule fois, image en cache ensuite                  |
 | Génération des fixtures ffmpeg                                                     | **77 s** — une seule fois, cache `~/.cache/sveltefin-parity/media`  |
 | Build Sveltefin                                                                    | 3–4 s                                                               |
 | Démarrage serveur (Jellyfin `Healthy` + statiques)                                 | **24 s**                                                            |
@@ -339,6 +340,7 @@ de section correspondant.
   les répétitions de l'accueil.
 - **Référence construite depuis GitHub** : le premier build nécessite le réseau. L'image
   est ensuite réutilisée telle quelle (tag = commit). Pour forcer une reconstruction :
-  `docker image rm sveltefin-parity-reference:6d967b1`.
+  `docker image rm sveltefin-parity-reference:<commit court>` (valeur de
+  `version.json`).
 - **Live TV non couverte** (pas de tuner factice) et médias synthétiques : voir
   `qa/README.md`.

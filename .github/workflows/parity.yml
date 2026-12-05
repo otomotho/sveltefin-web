@@ -90,3 +90,80 @@ jobs:
         run: |
           docker ps -a --filter label=com.docker.compose.project --format '{{.Names}} {{.Status}}' || true
           docker volume ls --filter label=com.docker.compose.project || true
+
+  # Matrice 68 routes × états sur les deux clients (#77). Job dédié : le run
+  # complet tient dans ~15-20 min (3 lots + provisioning à froid), au-delà des
+  # 15 min du job `parity` de ci.yml. Le `--check` sans Docker reste dans
+  # ci.yml et bloque la release dans release.yml.
+  routes:
+    name: routes (68 routes × 2 clients)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+      - run: bun install --frozen-lockfile
+
+      - name: Cache médiathèque de fixtures
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/sveltefin-parity/media
+          key: parity-media-${{ hashFiles('qa/fixtures/make-media.sh') }}
+
+      - name: Navigateur Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Image de la référence (cache buildx GHA)
+        uses: docker/setup-buildx-action@b5ca514318bd6ebac0fb2aedd5d36ec1b5c232a2 # v3.10.0
+
+      - name: Construire jellyfin-web@6d967b1
+        uses: docker/build-push-action@471d1dc4e07e5cdedd4c2171150001c434f0b7a4 # v6.15.0
+        with:
+          context: qa/parity
+          file: qa/parity/docker/reference.Dockerfile
+          build-args: |
+            REF_COMMIT=${{ env.REF_COMMIT }}
+          tags: ${{ env.REF_IMAGE }}
+          load: true
+          cache-from: type=gha,scope=parity-reference
+          cache-to: type=gha,scope=parity-reference,mode=max
+
+      # Trois lots sur le même hôte : les résultats sont fusionnés dans
+      # parity/ci-routes-results.json, jamais dans la baseline committée.
+      - name: Routes publiques + wizard (serveur froid)
+        run: node qa/parity/routes.mjs --group public --results parity/ci-routes-results.json
+
+      - name: Routes utilisateur
+        run: node qa/parity/routes.mjs --group user --skip-build --results parity/ci-routes-results.json
+
+      - name: Routes administrateur
+        run: node qa/parity/routes.mjs --group admin --skip-build --results parity/ci-routes-results.json
+
+      - name: Gate routes (rapport + régression)
+        run: node scripts/routes-report.mjs --check --compare-results parity/ci-routes-results.json
+
+      - name: Rapport et captures de routes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: routes-report
+          path: qa/parity/artifacts
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Résidus en cas d'échec
+        if: failure()
+        run: |
+          docker ps -a --filter label=com.docker.compose.project --format '{{.Names}} {{.Status}}' || true
+          docker volume ls --filter label=com.docker.compose.project || true

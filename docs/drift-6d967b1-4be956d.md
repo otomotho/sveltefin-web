@@ -159,10 +159,10 @@ ajouter pour cette fenêtre.
 Les deux commits épinglent `@tanstack/react-query` **5.104.5** (même version dans
 `package.json`). Dans cette version, `fetchQuery` est **déprécié** au profit de
 `queryClient.query()` : même logique « fetch si périmé, sinon cache », signature d'appel
-identique. Les 11 remplacements (`homesections` ×6, `usePackageInfo`, `displayMirrorManager`,
-`themeMediaPlayer`, `appRouter`, `libraryMenu`, `settings/userSettings`, `displaySettings`,
-`homeScreenSettings`, `autoBackdrops`) sont donc sans effet observable — c'est la définition
-de la catégorie B.
+identique. Les 15 fichiers concernés — 16 appels (`homesections` ×6 fichiers dont `liveTv.ts`
+deux fois, `usePackageInfo`, `displayMirrorManager`, `themeMediaPlayer`, `appRouter`,
+`libraryMenu`, `settings/userSettings`, `displaySettings`, `homeScreenSettings`,
+`autoBackdrops`) — sont donc sans effet observable : c'est la définition de la catégorie B.
 
 ## Hors des 26 : trois changements à effet observable
 

@@ -180,13 +180,17 @@ export async function runJourneys({
 	});
 	page.on('console', (message) => {
 		if (message.type() !== 'error') return;
+		const text = message.text();
 		const url = message.location()?.url ?? '';
 		// Une erreur réseau bloquée vers un tiers n'est pas une erreur de notre
 		// client : elle est déjà tracée dans `external`.
 		if (url && !isSameOrigin(url, origin)) return;
-		if (/Failed to load resource: net::ERR_(?:BLOCKED|FAILED|CONNECTION|NAME)/.test(message.text()))
-			return;
-		consoleErrors.push(message.text().slice(0, 300));
+		if (/Failed to load resource: net::ERR_(?:BLOCKED|FAILED|CONNECTION|NAME)/.test(text)) return;
+		// Bruit d'environnement de la référence uniquement : sur Linux headless,
+		// son renderer libass ne trouve pas fontconfig. Aucune incidence sur la
+		// lecture ; si notre build émettait la même erreur, elle resterait fatale.
+		if (client === 'reference' && /libass: Failed to load fonctconfig fonts/i.test(text)) return;
+		consoleErrors.push(text.slice(0, 300));
 	});
 	page.on('pageerror', (error) => pageErrors.push(String(error.message).slice(0, 300)));
 

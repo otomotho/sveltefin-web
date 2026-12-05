@@ -239,6 +239,11 @@ function render(results) {
 		'- **Erreurs** : zéro erreur console de même origine et zéro exception de page sur chaque parcours ; les ' +
 			'requêtes vers un domaine externe sont bloquées et listées (la référence contacte le SDK Cast).'
 	);
+	lines.push(
+		'- **Bruit déclaré, référence seulement** : sous Linux headless, son renderer libass journalise ' +
+			'`libass: Failed to load fonctconfig fonts` (fontconfig absent de l’image de test). Le filtre s’applique ' +
+			'uniquement au client de référence ; la même erreur côté Sveltefin ferait échouer le parcours.'
+	);
 	lines.push('');
 
 	const external = results.external ?? {};

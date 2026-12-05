@@ -136,7 +136,10 @@ Pour chaque image, le run est fait **deux fois** :
 
 Chaque variante exige zéro erreur console de même origine et zéro exception de page ; les
 requêtes vers un domaine externe sont bloquées et listées (la référence charge le SDK Cast
-depuis `www.gstatic.com`, notre build n'en émet aucune).
+depuis `www.gstatic.com`, notre build n'en émet aucune). Seul bruit toléré, et **uniquement
+pour la référence** : sous Linux headless son renderer libass journalise
+`libass: Failed to load fonctconfig fonts` ; la même erreur côté Sveltefin ferait échouer le
+parcours.
 
 Le dossier web est **découvert dans l'image** (`docker image inspect` puis `test -d`), pas
 supposé : `JELLYFIN_WEB_DIR=/jellyfin/jellyfin-web` pour l'image Jellyfin épinglée,

@@ -64,6 +64,7 @@ Aucun.
 - **Assets** : `index.html` et chaque référence relative (`href`, `src`, `import("./…")`) doivent répondre 2xx/3xx, et aucune requête statique de la page ne sort en 4xx/5xx.
 - **Média** : la lecture est prouvée par un flux `/Videos/<id>` ou `/Audio/<id>` en 200/206 **et** un élément média dont `currentTime` avance, pas par un simple HTTP 200.
 - **Erreurs** : zéro erreur console de même origine et zéro exception de page sur chaque parcours ; les requêtes vers un domaine externe sont bloquées et listées (la référence contacte le SDK Cast).
+- **Bruit déclaré, référence seulement** : sous Linux headless, son renderer libass journalise `libass: Failed to load fonctconfig fonts` (fontconfig absent de l’image de test). Le filtre s’applique uniquement au client de référence ; la même erreur côté Sveltefin ferait échouer le parcours.
 
 ## Requêtes externes
 

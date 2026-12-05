@@ -42,3 +42,6 @@ perf/report/
 
 # Comparaison perf — rapports et ids de travail
 qa/perf/artifacts/
+
+# Décision du job de veille de parité (#198) — corps de PR/issue, jamais commités.
+.drift/

@@ -19,7 +19,8 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { buildManifest, readLocaleFiles } from './generate-i18n.mjs';
-import { buildInventory, collectCoverage, REFERENCE, renderParity } from './parity-inventory.mjs';
+import { buildInventory, collectCoverage, referenceFromVersion, renderParity } from './parity-inventory.mjs';
+import { readVersion } from './version.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = resolve(HERE, '..');
@@ -135,46 +136,27 @@ function compareList({ name, path, expected, actual, command, hint }) {
 }
 
 /**
- * Le pin de `version.json` doit être celui qu'utilisent les générateurs
- * (`REFERENCE` de `scripts/parity-inventory.mjs`). Modifier l'un sans l'autre est
- * exactement la dérive que cette porte doit intercepter.
+ * `version.json` doit être lisible et valide : c'est désormais la **seule**
+ * source du pin de référence (`REFERENCE` de `scripts/parity-inventory.mjs` en
+ * dérive). L'ancien contrôle comparait deux constantes ; il n'y a plus qu'un
+ * fichier, donc on vérifie qu'il se lit et qu'il passe la validation.
  *
  * @param {string} root
  * @returns {object | null}
  */
 function pinIssue(root) {
 	const path = join(root, 'version.json');
-	const version = readJson(path);
-	if (!version?.reference) {
-		return { name: 'version.json', path, command: COMMANDS.parity, problem: 'illisible ou absent' };
-	}
-	const expected = {
-		project: REFERENCE.repository,
-		commit: REFERENCE.commit,
-		date: REFERENCE.date
-	};
-	const actual = {
-		project: version.reference.project,
-		commit: version.reference.commit,
-		date: version.reference.date
-	};
-	if (
-		actual.project === expected.project &&
-		actual.commit === expected.commit &&
-		actual.date === expected.date
-	) {
+	try {
+		readVersion(root);
 		return null;
+	} catch (error) {
+		return {
+			name: 'version.json',
+			path,
+			command: COMMANDS.parity,
+			problem: error instanceof Error ? error.message : String(error)
+		};
 	}
-	return {
-		name: 'version.json',
-		path,
-		command: COMMANDS.parity,
-		hint: 'aligner REFERENCE (repository/commit/date) dans scripts/parity-inventory.mjs, puis relancer',
-		detail: [
-			`version.json : ${actual.project}@${actual.commit} (${actual.date})`,
-			`générateurs  : ${expected.project}@${expected.commit} (${expected.date})`
-		]
-	};
 }
 
 /**
@@ -201,6 +183,16 @@ export function checkFreshness({
 	const versionIssue = pinIssue(root);
 	checked += 1;
 	if (versionIssue) issues.push(versionIssue);
+
+	// Le pin de référence vient de `version.json` **du dépôt vérifié** : avec
+	// `--root <copie>`, le manifeste de routes doit être comparé au pin de cette
+	// copie, pas à celui du dépôt qui exécute le script.
+	let reference;
+	try {
+		reference = referenceFromVersion(readVersion(root));
+	} catch {
+		reference = null;
+	}
 
 	// Marker stable de la référence : `collectPlugins` et `collectThemes` lisent
 	// `src/config.json`, sans lui l'inventaire échoue.
@@ -356,8 +348,8 @@ export function checkFreshness({
 		});
 		if (issue) issues.push(issue);
 
-		const expectedPin = `${REFERENCE.repository}@${REFERENCE.shortCommit}`;
-		if (manifest.reference !== expectedPin) {
+		const expectedPin = reference ? `${reference.repository}@${reference.shortCommit}` : null;
+		if (expectedPin && manifest.reference !== expectedPin) {
 			issues.push({
 				name: 'src/lib/router/routes.manifest.json',
 				path: manifestPath,
@@ -429,7 +421,7 @@ export function formatReport(report, { root = REPO_ROOT } = {}) {
 	} else {
 		lines.push(
 			`parity-freshness : ${report.checked} artefact(s) à jour en ${report.elapsed} ms ` +
-				'(PARITY.md, parity/*.json, api-catalog, routes.manifest, locales.generated, src/strings, pin version.json)'
+				'(PARITY.md, parity/*.json, api-catalog, routes.manifest, locales.generated, src/strings, version.json)'
 		);
 	}
 

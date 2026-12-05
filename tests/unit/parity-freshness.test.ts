@@ -116,7 +116,7 @@ describe('parity-freshness (#200)', () => {
 		expect(result.stderr).toContain("+ 13: \t{ file: 'fr', code: 'fr-FR' }");
 	});
 
-	test('version.json modifié sans réaligner les générateurs → échec explicite', () => {
+	test('version.json avancé sans aligner le pin du manifeste → échec explicite', () => {
 		const dir = makeRepo();
 		const target = join(dir, 'version.json');
 		const version = JSON.parse(readFileSync(target, 'utf8'));
@@ -125,9 +125,22 @@ describe('parity-freshness (#200)', () => {
 
 		const result = run(dir);
 		expect(result.status).toBe(1);
+		expect(result.stderr).toContain('✗ src/lib/router/routes.manifest.json');
+		expect(result.stderr).toContain('aligner le champ « reference » sur le pin');
+	});
+
+	test('version.json invalide → échec explicite', () => {
+		const dir = makeRepo();
+		const target = join(dir, 'version.json');
+		const version = JSON.parse(readFileSync(target, 'utf8'));
+		version.reference.commit = 'pas-un-sha';
+		writeFileSync(target, `${JSON.stringify(version, null, '\t')}\n`);
+
+		const result = run(dir);
+		expect(result.status).toBe(1);
 		expect(result.stderr).toContain('✗ version.json');
+		expect(result.stderr).toContain('version.json invalide');
 		expect(result.stderr).toContain('Commande : node scripts/parity-inventory.mjs');
-		expect(result.stderr).toContain('aligner REFERENCE');
 	});
 });
 

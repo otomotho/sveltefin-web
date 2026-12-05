@@ -1,0 +1,202 @@
+# Veille de parité (issue #198, M10) — mesure hebdomadaire de la dérive de
+# référence, puis une seule sortie :
+#
+#   rien n'a bougé   → aucune écriture, le job dit juste qu'il n'y a rien à faire ;
+#   dérive mécanique → PR `chore(parity): bump reference …` (une seule à la fois,
+#                      mise à jour si elle existe déjà) ;
+#   dérive fonctionnelle (route, membre API, plugin client, fichier d'écran que
+#   nous implémentons) → issue de décision, jamais de PR (politique :
+#   docs/COMPATIBILITY.md).
+#
+# La décision vit dans scripts/drift-decide.mjs (testé) : ce workflow ne fait que
+# dispatcher sur son code de sortie (0 / 10 / 20).
+#
+# `workflow_dispatch` permet de relancer la mesure à la main, et sert de preuve
+# sur un état réel (le run crée alors réellement l'issue ou la PR qu'il décide).
+name: Drift
+
+on:
+  schedule:
+    # Lundi 06:00 UTC.
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: drift
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+env:
+  BUN_VERSION: 1.4.5
+  NODE_VERSION: '24'
+  REFERENCE_URL: https://github.com/jellyfin/jellyfin-web.git
+  REFERENCE_DIR: .cache/jellyfin-web
+
+jobs:
+  drift:
+    name: drift (bump mécanique ou issue de décision)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # `compatibility.mjs` lit `git show <tag>:version.json` : sans tags ni
+          # historique, la matrice ne peut pas être vérifiée. `drift-decide`
+          # committe et pousse sur une branche, d'où l'historique complet.
+          fetch-depth: 0
+          fetch-tags: true
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
+      # Le clone de référence n'est pas épinglé à un commit : il doit pouvoir
+      # avancer. La clé suit la racine `version.json` (version du projet), pas le
+      # pin, pour rester réutilisable d'un run à l'autre.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.REFERENCE_DIR }}
+          key: ${{ runner.os }}-jellyfin-web-${{ hashFiles('version.json') }}
+          restore-keys: |
+            ${{ runner.os }}-jellyfin-web-
+
+      - run: bun install --frozen-lockfile
+
+      # Historique complet des commits (blobs à la demande) : `merge-base` et
+      # `git diff` sont instantanés, là où un clone superficiel déclencherait la
+      # boucle de `--deepen` de `scripts/parity-drift.mjs`.
+      - name: Clone/fetch de la référence
+        run: |
+          if [ ! -d "$REFERENCE_DIR/.git" ]; then
+            git clone --quiet --filter=blob:none "$REFERENCE_URL" "$REFERENCE_DIR"
+          fi
+          git -C "$REFERENCE_DIR" fetch --quiet --filter=blob:none origin master
+
+      # `parity-inventory` place le clone sur le pin de `version.json` (source
+      # unique) ; `parity-drift` mesure pin → master et écrit les deux rapports.
+      - name: Mesure de la dérive
+        run: |
+          node scripts/parity-inventory.mjs
+          node scripts/parity-drift.mjs
+
+      # Portes compatibles avec un runner GitHub. Une dérive qui ne les passe pas
+      # n'est pas un bump : le job s'arrête avant de décider quoi que ce soit.
+      - name: Portes (unités)
+        run: bun run test
+      - name: Portes (typecheck)
+        run: bun run check
+      - name: Portes (build)
+        run: bun run build
+      - name: Portes (fraîcheur des artefacts)
+        run: node scripts/parity-freshness.mjs
+      - name: Portes (matrice de compatibilité)
+        run: node scripts/compatibility.mjs --check
+
+      - name: Décision
+        id: decide
+        run: |
+          set +e
+          node scripts/drift-decide.mjs \
+            --drift parity/drift.json \
+            --report parity/drift-report.md \
+            --out .drift
+          code=$?
+          set -e
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          case "$code" in
+            0 | 10 | 20) ;;
+            *)
+              echo "::error::drift-decide a échoué (code $code) — rien n'est publié"
+              exit "$code"
+              ;;
+          esac
+
+      # Bump mécanique : la décision autorise l'écriture. Le rapport du PR est
+      # celui mesuré avant le bump (le corps a été écrit par l'étape Décision).
+      - name: Appliquer le bump mécanique
+        if: steps.decide.outputs.code == '10'
+        run: |
+          node scripts/drift-decide.mjs --apply --drift parity/drift.json --out .drift
+          node scripts/parity-inventory.mjs
+          node scripts/generate-i18n.mjs
+          node scripts/generate-routes.mjs
+          node scripts/parity-drift.mjs
+          node scripts/compatibility.mjs
+          node scripts/parity-freshness.mjs
+
+      - name: Publier la PR de bump
+        if: steps.decide.outputs.code == '10'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="$(jq -r .branch .drift/decision.json)"
+          title="$(jq -r .prTitle .drift/decision.json)"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -B "$branch"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Aucun changement à committer : la PR n'avance pas."
+            exit 0
+          fi
+          git commit -m "$title"
+          # Une seule PR de bump à la fois : la branche est stable, un nouveau
+          # run la réécrit (force-with-lease) et met à jour la PR existante.
+          git push --force-with-lease origin "$branch"
+          existing="$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            gh pr edit "$existing" --title "$title" --body-file .drift/pr-body.md
+            echo "PR #$existing mise à jour."
+          else
+            gh pr create --base main --head "$branch" --title "$title" --body-file .drift/pr-body.md
+          fi
+
+      # Décision requise : une seule issue ouverte (titre stable + label
+      # area/parity) ; un nouveau run met à jour son corps au lieu d'en créer une.
+      - name: Publier l'issue de décision
+        if: steps.decide.outputs.code == '20'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Titre stable, produit par le script (source unique) : la déduplication
+          # compare ce titre exact, filtre le label area/parity.
+          title="$(jq -r .issueTitle .drift/decision.json)"
+          export DRIFT_TITLE="$title"
+          existing="$(
+            gh issue list --state open --label area/parity --limit 100 \
+              --json number,title \
+              --jq '.[] | select(.title == env.DRIFT_TITLE) | .number'
+          )"
+          if [ -n "$existing" ]; then
+            gh issue edit "$existing" --body-file .drift/issue-body.md
+            echo "Issue #$existing mise à jour (pas de doublon)."
+          else
+            gh issue create \
+              --title "$title" \
+              --label area/parity \
+              --body-file .drift/issue-body.md
+          fi
+
+      - name: Résumé du run
+        if: always()
+        run: |
+          if [ -f .drift/summary.md ]; then
+            cat .drift/summary.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'Aucune décision produite (portes en échec ou script interrompu).' >> "$GITHUB_STEP_SUMMARY"
+          fi

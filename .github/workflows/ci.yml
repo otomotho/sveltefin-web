@@ -162,6 +162,12 @@ jobs:
       # parity/api.json n'a pas de scénario, si une justification manque, ou
       # si parity/api-report.md n'a pas été régénéré. Aucun réseau, aucun Docker.
       - run: node scripts/api-report.mjs --check
+      # Gate routes (#77) : échoue si une route de parity/routes.json manque
+      # aux résultats, si parity/routes-report.md n'a pas été régénéré, ou si
+      # un résultat n'a ni statut ni raison. Le run dual-run complet (Docker)
+      # est le job `routes` de parity.yml ; ici on vérifie la cohérence
+      # versionnée, sans réseau ni Docker.
+      - run: node scripts/routes-report.mjs --check
 
   perf:
     name: perf (budgets + Lighthouse)

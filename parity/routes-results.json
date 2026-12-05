@@ -1,0 +1,4099 @@
+{
+  "generatedAt": "2026-12-05T01:18:52.829Z",
+  "reference": "6d967b1 (6d967b1e8b1662bcbe03d27c41f391dd3288fcae)",
+  "referenceImage": "sveltefin-parity-reference:6d967b1",
+  "run": {
+    "id": "20261205T011349Z-routes",
+    "mode": "SSH thomo@10.50.20.12",
+    "startedAt": "2026-12-05T01:13:49.033Z",
+    "durationMs": 303796,
+    "timingsMs": {
+      "build": 264,
+      "préparation (images, fixtures)": 10635,
+      "démarrage serveur": 23995,
+      "provisionnement": 62963,
+      "connexion": 15713,
+      "matrice": 185184,
+      "arrêt serveur": 3450,
+      "nettoyage": 1578
+    },
+    "viewports": [
+      "desktop-1440x900"
+    ]
+  },
+  "batches": [
+    {
+      "id": "20261205T010612Z-routes",
+      "mode": "SSH thomo@10.50.20.12",
+      "groups": [
+        "public"
+      ],
+      "cases": 11
+    },
+    {
+      "id": "20261205T010849Z-routes",
+      "mode": "SSH thomo@10.50.20.12",
+      "groups": [
+        "user"
+      ],
+      "cases": 43
+    },
+    {
+      "id": "20261205T011349Z-routes",
+      "mode": "SSH thomo@10.50.20.12",
+      "groups": [
+        "admin"
+      ],
+      "cases": 45
+    }
+  ],
+  "totals": {
+    "routes": 68,
+    "cases": 87,
+    "pass": 44,
+    "divergence": 7,
+    "nonJouable": 17
+  },
+  "residue": {
+    "clean": true,
+    "details": []
+  },
+  "results": [
+    {
+      "route": "/addserver",
+      "id": "addserver",
+      "title": "/addserver",
+      "category": "public",
+      "state": "chargé",
+      "hash": "#/addserver",
+      "status": "non-jouable",
+      "reasons": [
+        "la référence sert cette route derrière sa garde de session (redirection #/login?serverid=cfaa14bc4b35491185e22a942d580521&url=%2Faddserver) : le client est servi par la même origine que le serveur, qui est auto-découvert"
+      ],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010612Z-routes/screenshots/addserver-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010612Z-routes/screenshots/addserver-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/login?serverid=cfaa14bc4b35491185e22a942d580521&url=%2Faddserver",
+        "redirected": true,
+        "headings": [
+          "Merci de vous identifier"
+        ],
+        "bodyTextLength": 109,
+        "actionCount": 7,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/addserver",
+        "redirected": false,
+        "headings": [
+          "Connexion au serveur"
+        ],
+        "bodyTextLength": 188,
+        "actionCount": 11,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/books",
+      "id": "books",
+      "title": "/books",
+      "category": "user",
+      "state": "chargé",
+      "hash": "#/books",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/books-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/books-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/books",
+        "redirected": false,
+        "headings": [],
+        "bodyTextLength": 223,
+        "actionCount": 56,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/books",
+        "redirected": false,
+        "headings": [
+          "Livres"
+        ],
+        "bodyTextLength": 245,
+        "actionCount": 15,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/books",
+      "id": "books",
+      "title": "/books",
+      "category": "user",
+      "state": "vide",
+      "hash": "#/books",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/books-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/books-vide-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/books",
+        "redirected": false,
+        "headings": [
+          "Il n'y a rien ici."
+        ],
+        "bodyTextLength": 149,
+        "actionCount": 39,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/books",
+        "redirected": false,
+        "headings": [
+          "Livres",
+          "Aucun article n'est actuellement disponible."
+        ],
+        "bodyTextLength": 255,
+        "actionCount": 11,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/boxsets",
+      "id": "boxsets",
+      "title": "/boxsets",
+      "category": "user",
+      "state": "chargé",
+      "hash": "#/boxsets",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/boxsets-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/boxsets-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/boxsets",
+        "redirected": false,
+        "headings": [
+          "Il n'y a rien ici."
+        ],
+        "bodyTextLength": 184,
+        "actionCount": 44,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/boxsets",
+        "redirected": false,
+        "headings": [
+          "Collections",
+          "Aucun article n'est actuellement disponible."
+        ],
+        "bodyTextLength": 260,
+        "actionCount": 11,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/boxsets",
+      "id": "boxsets",
+      "title": "/boxsets",
+      "category": "user",
+      "state": "vide",
+      "hash": "#/boxsets",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/boxsets-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/boxsets-vide-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/boxsets",
+        "redirected": false,
+        "headings": [
+          "Il n'y a rien ici."
+        ],
+        "bodyTextLength": 152,
+        "actionCount": 39,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/boxsets",
+        "redirected": false,
+        "headings": [
+          "Collections",
+          "Aucun article n'est actuellement disponible."
+        ],
+        "bodyTextLength": 260,
+        "actionCount": 11,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/configurationpage",
+      "id": "configurationpage",
+      "title": "/configurationpage",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/configurationpage?id=a629c0dafac54c7e931a7174223f14c8",
+      "status": "non-jouable",
+      "reasons": [
+        "aucune page de configuration de plugin exposée par le serveur (`/web/ConfigurationPages` vide) : la route n’a pas de contenu à encadrer"
+      ],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/configurationpage-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/configurationpage-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/configurationpage?id=a629c0dafac54c7e931a7174223f14c8",
+        "redirected": false,
+        "headings": [],
+        "bodyTextLength": 233,
+        "actionCount": 19,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [
+          "Cannot read properties of undefined (reading 'classList')"
+        ],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/configurationpage?id=a629c0dafac54c7e931a7174223f14c8",
+        "redirected": false,
+        "headings": [
+          "Configuration du plugin"
+        ],
+        "bodyTextLength": 243,
+        "actionCount": 10,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard",
+      "id": "dashboard",
+      "title": "/dashboard",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard",
+        "redirected": false,
+        "headings": [],
+        "bodyTextLength": 2280,
+        "actionCount": 34,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard",
+        "redirected": false,
+        "headings": [
+          "Tableau de bord",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ",
+          "Serveur",
+          "Appareils"
+        ],
+        "bodyTextLength": 2078,
+        "actionCount": 42,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/activity",
+      "id": "dashboard-activity",
+      "title": "/dashboard/activity",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard/activity",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-activity-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-activity-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/activity",
+        "redirected": false,
+        "headings": [
+          "Activité"
+        ],
+        "bodyTextLength": 2852,
+        "actionCount": 65,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/activity",
+        "redirected": false,
+        "headings": [
+          "Activité",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ"
+        ],
+        "bodyTextLength": 3261,
+        "actionCount": 63,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/activity",
+      "id": "dashboard-activity",
+      "title": "/dashboard/activity",
+      "category": "admin",
+      "state": "vide",
+      "hash": "#/dashboard/activity",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-activity-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-activity-vide-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/activity",
+        "redirected": false,
+        "headings": [
+          "Activité"
+        ],
+        "bodyTextLength": 2846,
+        "actionCount": 65,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/activity",
+        "redirected": false,
+        "headings": [
+          "Activité",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ"
+        ],
+        "bodyTextLength": 3249,
+        "actionCount": 63,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/backups",
+      "id": "dashboard-backups",
+      "title": "/dashboard/backups",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard/backups",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-backups-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-backups-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/backups",
+        "redirected": false,
+        "headings": [
+          "Sauvegardes"
+        ],
+        "bodyTextLength": 408,
+        "actionCount": 21,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/backups",
+        "redirected": false,
+        "headings": [
+          "Sauvegardes",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ",
+          "Aucune sauvegarde disponible"
+        ],
+        "bodyTextLength": 727,
+        "actionCount": 30,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/branding",
+      "id": "dashboard-branding",
+      "title": "/dashboard/branding",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard/branding",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-branding-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-branding-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/branding",
+        "redirected": false,
+        "headings": [
+          "Slogan"
+        ],
+        "bodyTextLength": 626,
+        "actionCount": 23,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/branding",
+        "redirected": false,
+        "headings": [
+          "Slogan",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ",
+          "Avertissement sur la page d'accueil",
+          "Code CSS personnalisé"
+        ],
+        "bodyTextLength": 845,
+        "actionCount": 31,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/devices",
+      "id": "dashboard-devices",
+      "title": "/dashboard/devices",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard/devices",
+      "status": "divergence",
+      "reasons": [
+        "aucun titre commun : référence « Appareils » / sveltefin « Une erreur est survenue »"
+      ],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-devices-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-devices-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/devices",
+        "redirected": false,
+        "headings": [
+          "Appareils"
+        ],
+        "bodyTextLength": 885,
+        "actionCount": 66,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/devices",
+        "redirected": false,
+        "headings": [
+          "Une erreur est survenue"
+        ],
+        "bodyTextLength": 183,
+        "actionCount": 9,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/devices",
+      "id": "dashboard-devices",
+      "title": "/dashboard/devices",
+      "category": "admin",
+      "state": "vide",
+      "hash": "#/dashboard/devices",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-devices-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-devices-vide-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/devices",
+        "redirected": false,
+        "headings": [
+          "Appareils"
+        ],
+        "bodyTextLength": 885,
+        "actionCount": 66,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/devices",
+        "redirected": false,
+        "headings": [
+          "Une erreur est survenue"
+        ],
+        "bodyTextLength": 183,
+        "actionCount": 9,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/keys",
+      "id": "dashboard-keys",
+      "title": "/dashboard/keys",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard/keys",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-keys-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-keys-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/keys",
+        "redirected": false,
+        "headings": [
+          "Clés API"
+        ],
+        "bodyTextLength": 565,
+        "actionCount": 33,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/keys",
+        "redirected": false,
+        "headings": [
+          "Clés API",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ",
+          "Aucune clé API"
+        ],
+        "bodyTextLength": 817,
+        "actionCount": 30,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/libraries",
+      "id": "dashboard-libraries",
+      "title": "/dashboard/libraries",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard/libraries",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-libraries-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-libraries-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/libraries",
+        "redirected": false,
+        "headings": [],
+        "bodyTextLength": 452,
+        "actionCount": 36,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/libraries",
+        "redirected": false,
+        "headings": [
+          "Médiathèques",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ",
+          "Photos",
+          "Shows"
+        ],
+        "bodyTextLength": 1046,
+        "actionCount": 58,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/libraries",
+      "id": "dashboard-libraries",
+      "title": "/dashboard/libraries",
+      "category": "admin",
+      "state": "vide",
+      "hash": "#/dashboard/libraries",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-libraries-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-libraries-vide-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/libraries",
+        "redirected": false,
+        "headings": [],
+        "bodyTextLength": 452,
+        "actionCount": 36,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/libraries",
+        "redirected": false,
+        "headings": [
+          "Médiathèques",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ",
+          "Photos",
+          "Shows"
+        ],
+        "bodyTextLength": 1046,
+        "actionCount": 58,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/libraries/display",
+      "id": "dashboard-libraries-display",
+      "title": "/dashboard/libraries/display",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard/libraries/display",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-libraries-display-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-libraries-display-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/libraries/display",
+        "redirected": false,
+        "headings": [
+          "Affichage"
+        ],
+        "bodyTextLength": 1201,
+        "actionCount": 24,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/libraries/display",
+        "redirected": false,
+        "headings": [
+          "Affichage",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ"
+        ],
+        "bodyTextLength": 1496,
+        "actionCount": 39,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/libraries/metadata",
+      "id": "dashboard-libraries-metadata",
+      "title": "/dashboard/libraries/metadata",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard/libraries/metadata",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-libraries-metadata-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-libraries-metadata-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/libraries/metadata",
+        "redirected": false,
+        "headings": [
+          "Langue de métadonnées préférée",
+          "Images des chapitres"
+        ],
+        "bodyTextLength": 775,
+        "actionCount": 24,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/libraries/metadata",
+        "redirected": false,
+        "headings": [
+          "Métadonnées",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ",
+          "Langue de métadonnées préférée",
+          "Images des chapitres"
+        ],
+        "bodyTextLength": 4599,
+        "actionCount": 39,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/libraries/nfo",
+      "id": "dashboard-libraries-nfo",
+      "title": "/dashboard/libraries/nfo",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard/libraries/nfo",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-libraries-nfo-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-libraries-nfo-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/libraries/nfo",
+        "redirected": false,
+        "headings": [
+          "Paramètres NFO"
+        ],
+        "bodyTextLength": 1156,
+        "actionCount": 24,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/libraries/nfo",
+        "redirected": false,
+        "headings": [
+          "Paramètres NFO",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ"
+        ],
+        "bodyTextLength": 1428,
+        "actionCount": 39,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/livetv",
+      "id": "dashboard-livetv",
+      "title": "/dashboard/livetv",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard/livetv",
+      "status": "non-jouable",
+      "reasons": [
+        "aucun tuner Live TV sur le serveur jetable (TunerHosts=0, ListingProviders=0)"
+      ],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-livetv-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-livetv-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/livetv",
+        "redirected": false,
+        "headings": [
+          "Appareils tuner",
+          "Fournisseurs de données de guides TV"
+        ],
+        "bodyTextLength": 358,
+        "actionCount": 23,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/livetv",
+        "redirected": false,
+        "headings": [
+          "TV en direct",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ",
+          "Appareils tuner",
+          "Aucun tuner configuré"
+        ],
+        "bodyTextLength": 804,
+        "actionCount": 37,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/livetv/guide",
+      "id": "dashboard-livetv-guide",
+      "title": "/dashboard/livetv/guide",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard/livetv/guide",
+      "status": "non-jouable",
+      "reasons": [
+        "aucun tuner Live TV sur le serveur jetable (TunerHosts=0, ListingProviders=0)"
+      ],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-livetv-guide-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-livetv-guide-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/livetv/guide",
+        "redirected": false,
+        "headings": [],
+        "bodyTextLength": 233,
+        "actionCount": 20,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [
+          "Cannot find module './.template.html'"
+        ],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/livetv/guide",
+        "redirected": false,
+        "headings": [
+          "Guide",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ",
+          "Une erreur est survenue"
+        ],
+        "bodyTextLength": 529,
+        "actionCount": 34,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/livetv/recordings",
+      "id": "dashboard-livetv-recordings",
+      "title": "/dashboard/livetv/recordings",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard/livetv/recordings",
+      "status": "non-jouable",
+      "reasons": [
+        "aucun tuner Live TV sur le serveur jetable (TunerHosts=0, ListingProviders=0)"
+      ],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-livetv-recordings-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-livetv-recordings-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/livetv/recordings",
+        "redirected": false,
+        "headings": [
+          "DVR",
+          "Paramètres d'enregistrement par défaut",
+          "Traitement des enregistrements",
+          "Enregistrement des métadonnées"
+        ],
+        "bodyTextLength": 1324,
+        "actionCount": 24,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/livetv/recordings",
+        "redirected": false,
+        "headings": [
+          "DVR",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ",
+          "Emplacements d’enregistrement",
+          "Paramètres d'enregistrement par défaut"
+        ],
+        "bodyTextLength": 1689,
+        "actionCount": 36,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/livetv/tuner",
+      "id": "dashboard-livetv-tuner",
+      "title": "/dashboard/livetv/tuner",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard/livetv/tuner",
+      "status": "non-jouable",
+      "reasons": [
+        "aucun tuner Live TV sur le serveur jetable (TunerHosts=0, ListingProviders=0)"
+      ],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-livetv-tuner-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-livetv-tuner-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/livetv/tuner",
+        "redirected": false,
+        "headings": [
+          "Configuration du Tuner TV en direct"
+        ],
+        "bodyTextLength": 353,
+        "actionCount": 23,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/livetv/tuner",
+        "redirected": false,
+        "headings": [
+          "Tuner TV",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ",
+          "Configuration du Tuner TV en direct"
+        ],
+        "bodyTextLength": 623,
+        "actionCount": 37,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/logs",
+      "id": "dashboard-logs",
+      "title": "/dashboard/logs",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard/logs",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-logs-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-logs-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/logs",
+        "redirected": false,
+        "headings": [
+          "Journaux",
+          "log_20261205.log"
+        ],
+        "bodyTextLength": 428,
+        "actionCount": 21,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/logs",
+        "redirected": false,
+        "headings": [
+          "Journaux",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ"
+        ],
+        "bodyTextLength": 490,
+        "actionCount": 33,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/logs",
+      "id": "dashboard-logs",
+      "title": "/dashboard/logs",
+      "category": "admin",
+      "state": "vide",
+      "hash": "#/dashboard/logs",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-logs-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-logs-vide-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/logs",
+        "redirected": false,
+        "headings": [
+          "Journaux",
+          "log_20261205.log"
+        ],
+        "bodyTextLength": 428,
+        "actionCount": 21,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/logs",
+        "redirected": false,
+        "headings": [
+          "Journaux",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ"
+        ],
+        "bodyTextLength": 492,
+        "actionCount": 33,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/logs/:file",
+      "id": "dashboard-logs-file",
+      "title": "/dashboard/logs/:file",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard/logs/log_20261205.log?file=log_20261205.log",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-logs-file-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-logs-file-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/logs/log_20261205.log?file=log_20261205.log",
+        "redirected": false,
+        "headings": [
+          "log_20261205.log"
+        ],
+        "bodyTextLength": 74085,
+        "actionCount": 25,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/logs/log_20261205.log?file=log_20261205.log",
+        "redirected": false,
+        "headings": [
+          "Fichier de journal",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ",
+          "log_20261205.log"
+        ],
+        "bodyTextLength": 60345,
+        "actionCount": 32,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/networking",
+      "id": "dashboard-networking",
+      "title": "/dashboard/networking",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard/networking",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-networking-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-networking-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/networking",
+        "redirected": false,
+        "headings": [
+          "Réseau",
+          "Paramètres de l'adresse du serveur",
+          "Paramètres HTTPS",
+          "Paramètres d'accès distant",
+          "Protocoles IP",
+          "Découverte du réseau",
+          "Paramètres de pare-feu et de proxy"
+        ],
+        "bodyTextLength": 2888,
+        "actionCount": 22,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/networking",
+        "redirected": false,
+        "headings": [
+          "Réseau",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ",
+          "Paramètres de l'adresse du serveur",
+          "Paramètres HTTPS"
+        ],
+        "bodyTextLength": 3090,
+        "actionCount": 31,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/playback/resume",
+      "id": "dashboard-playback-resume",
+      "title": "/dashboard/playback/resume",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard/playback/resume",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-playback-resume-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-playback-resume-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/playback/resume",
+        "redirected": false,
+        "headings": [
+          "Reprendre"
+        ],
+        "bodyTextLength": 943,
+        "actionCount": 24,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/playback/resume",
+        "redirected": false,
+        "headings": [
+          "Reprendre",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ"
+        ],
+        "bodyTextLength": 1183,
+        "actionCount": 39,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/playback/streaming",
+      "id": "dashboard-playback-streaming",
+      "title": "/dashboard/playback/streaming",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard/playback/streaming",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-playback-streaming-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-playback-streaming-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/playback/streaming",
+        "redirected": false,
+        "headings": [
+          "Diffusion"
+        ],
+        "bodyTextLength": 660,
+        "actionCount": 24,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/playback/streaming",
+        "redirected": false,
+        "headings": [
+          "Diffusion",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ"
+        ],
+        "bodyTextLength": 900,
+        "actionCount": 39,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/playback/transcoding",
+      "id": "dashboard-playback-transcoding",
+      "title": "/dashboard/playback/transcoding",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard/playback/transcoding",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-playback-transcoding-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-playback-transcoding-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/playback/transcoding",
+        "redirected": false,
+        "headings": [
+          "Transcodage",
+          "Options de format d'encodage"
+        ],
+        "bodyTextLength": 5996,
+        "actionCount": 30,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/playback/transcoding",
+        "redirected": false,
+        "headings": [
+          "Transcodage",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ",
+          "Options de format d'encodage"
+        ],
+        "bodyTextLength": 6555,
+        "actionCount": 38,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/playback/trickplay",
+      "id": "dashboard-playback-trickplay",
+      "title": "/dashboard/playback/trickplay",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard/playback/trickplay",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-playback-trickplay-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-playback-trickplay-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/playback/trickplay",
+        "redirected": false,
+        "headings": [
+          "Aperçu vidéo"
+        ],
+        "bodyTextLength": 2410,
+        "actionCount": 24,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/playback/trickplay",
+        "redirected": false,
+        "headings": [
+          "Aperçu vidéo",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ",
+          "Génération planifiée"
+        ],
+        "bodyTextLength": 2984,
+        "actionCount": 40,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/plugins",
+      "id": "dashboard-plugins",
+      "title": "/dashboard/plugins",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard/plugins",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-plugins-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-plugins-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/plugins",
+        "redirected": false,
+        "headings": [],
+        "bodyTextLength": 556,
+        "actionCount": 40,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/plugins",
+        "redirected": false,
+        "headings": [
+          "Extensions",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ"
+        ],
+        "bodyTextLength": 1195,
+        "actionCount": 51,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/plugins",
+      "id": "dashboard-plugins",
+      "title": "/dashboard/plugins",
+      "category": "admin",
+      "state": "vide",
+      "hash": "#/dashboard/plugins",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-plugins-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-plugins-vide-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/plugins",
+        "redirected": false,
+        "headings": [],
+        "bodyTextLength": 556,
+        "actionCount": 40,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/plugins",
+        "redirected": false,
+        "headings": [
+          "Extensions",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ"
+        ],
+        "bodyTextLength": 1195,
+        "actionCount": 51,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/plugins/:pluginId",
+      "id": "dashboard-plugins-pluginId",
+      "title": "/dashboard/plugins/:pluginId",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard/plugins/a629c0dafac54c7e931a7174223f14c8?pluginId=a629c0dafac54c7e931a7174223f14c8",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-plugins-pluginid-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-plugins-pluginid-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/plugins/a629c0dafac54c7e931a7174223f14c8?pluginId=a629c0dafac54c7e931a7174223f14c8",
+        "redirected": false,
+        "headings": [
+          "AudioDB"
+        ],
+        "bodyTextLength": 342,
+        "actionCount": 19,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/plugins/a629c0dafac54c7e931a7174223f14c8?pluginId=a629c0dafac54c7e931a7174223f14c8",
+        "redirected": false,
+        "headings": [
+          "Plugin",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ",
+          "AudioDB"
+        ],
+        "bodyTextLength": 599,
+        "actionCount": 33,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/plugins/repositories",
+      "id": "dashboard-plugins-repositories",
+      "title": "/dashboard/plugins/repositories",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard/plugins/repositories",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-plugins-repositories-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-plugins-repositories-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/plugins/repositories",
+        "redirected": false,
+        "headings": [
+          "Dépôts",
+          "Jellyfin Stable"
+        ],
+        "bodyTextLength": 323,
+        "actionCount": 24,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/plugins/repositories",
+        "redirected": false,
+        "headings": [
+          "Dépôts de plugins",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ"
+        ],
+        "bodyTextLength": 579,
+        "actionCount": 35,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/settings",
+      "id": "dashboard-settings",
+      "title": "/dashboard/settings",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard/settings",
+      "status": "divergence",
+      "reasons": [
+        "aucun titre commun : référence « Paramètres » / sveltefin « Général »",
+        "Sveltefin rend le conteneur admin générique (écran non livré)"
+      ],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-settings-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-settings-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/settings",
+        "redirected": false,
+        "headings": [
+          "Paramètres",
+          "Chemins",
+          "Connexion rapide",
+          "Performance"
+        ],
+        "bodyTextLength": 1503,
+        "actionCount": 24,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/settings",
+        "redirected": false,
+        "headings": [
+          "Général",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ",
+          "Écran en préparation"
+        ],
+        "bodyTextLength": 547,
+        "actionCount": 29,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/tasks",
+      "id": "dashboard-tasks",
+      "title": "/dashboard/tasks",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard/tasks",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-tasks-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-tasks-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/tasks",
+        "redirected": false,
+        "headings": [
+          "Application",
+          "Mettre à jour les extensions",
+          "Library",
+          "Refresh upcoming and missing episodes (TheMovieDb)",
+          "Maintenance",
+          "Changer l'emplacement des images Trickplay",
+          "Nettoyer le dossier des transcodages",
+          "Nettoyer le journal d'activité"
+        ],
+        "bodyTextLength": 1060,
+        "actionCount": 56,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/tasks",
+        "redirected": false,
+        "headings": [
+          "Tâches planifiées",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ",
+          "Application",
+          "Library"
+        ],
+        "bodyTextLength": 1419,
+        "actionCount": 65,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/tasks",
+      "id": "dashboard-tasks",
+      "title": "/dashboard/tasks",
+      "category": "admin",
+      "state": "vide",
+      "hash": "#/dashboard/tasks",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-tasks-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-tasks-vide-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/tasks",
+        "redirected": false,
+        "headings": [
+          "Application",
+          "Mettre à jour les extensions",
+          "Library",
+          "Refresh upcoming and missing episodes (TheMovieDb)",
+          "Maintenance",
+          "Changer l'emplacement des images Trickplay",
+          "Nettoyer le dossier des transcodages",
+          "Nettoyer le journal d'activité"
+        ],
+        "bodyTextLength": 1060,
+        "actionCount": 56,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/tasks",
+        "redirected": false,
+        "headings": [
+          "Tâches planifiées",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ",
+          "Application",
+          "Library"
+        ],
+        "bodyTextLength": 1419,
+        "actionCount": 65,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/tasks/:id",
+      "id": "dashboard-tasks-id",
+      "title": "/dashboard/tasks/:id",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard/tasks/AudioNormalization?id=AudioNormalization",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-tasks-id-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-tasks-id-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/tasks/AudioNormalization?id=AudioNormalization",
+        "redirected": false,
+        "headings": [],
+        "bodyTextLength": 233,
+        "actionCount": 19,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/tasks/AudioNormalization?id=AudioNormalization",
+        "redirected": false,
+        "headings": [
+          "Tâche planifiée",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ",
+          "Une erreur est survenue"
+        ],
+        "bodyTextLength": 527,
+        "actionCount": 31,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/users",
+      "id": "dashboard-users",
+      "title": "/dashboard/users",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard/users",
+      "status": "divergence",
+      "reasons": [
+        "référence : 2 erreur(s) console — Unexpected null reference"
+      ],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-users-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-users-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/users",
+        "redirected": false,
+        "headings": [
+          "Utilisateurs"
+        ],
+        "bodyTextLength": 367,
+        "actionCount": 27,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [
+          "Unexpected null reference",
+          "Unexpected null reference"
+        ],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/users",
+        "redirected": false,
+        "headings": [
+          "Utilisateurs",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ"
+        ],
+        "bodyTextLength": 734,
+        "actionCount": 45,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/users",
+      "id": "dashboard-users",
+      "title": "/dashboard/users",
+      "category": "admin",
+      "state": "vide",
+      "hash": "#/dashboard/users",
+      "status": "divergence",
+      "reasons": [
+        "référence : 2 erreur(s) console — Unexpected null reference"
+      ],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-users-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-users-vide-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/users",
+        "redirected": false,
+        "headings": [
+          "Utilisateurs"
+        ],
+        "bodyTextLength": 367,
+        "actionCount": 27,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [
+          "Unexpected null reference",
+          "Unexpected null reference"
+        ],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/users",
+        "redirected": false,
+        "headings": [
+          "Utilisateurs",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ"
+        ],
+        "bodyTextLength": 734,
+        "actionCount": 45,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/users/:userId/:tab",
+      "id": "dashboard-users-userId-tab",
+      "title": "/dashboard/users/:userId/:tab",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard/users/7799d375589b479d8e18ac3386148b88/profile?userId=7799d375589b479d8e18ac3386148b88&tab=profile",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-users-userid-tab-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-users-userid-tab-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/users/7799d375589b479d8e18ac3386148b88/profile?userId=7799d375589b479d8e18ac3386148b88&tab=profile",
+        "redirected": false,
+        "headings": [
+          "admin",
+          "Accès aux fonctionnalités",
+          "Lecture du média",
+          "Autoriser la suppression de médias dans",
+          "Contrôle à distance",
+          "Autre"
+        ],
+        "bodyTextLength": 3608,
+        "actionCount": 27,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/users/7799d375589b479d8e18ac3386148b88/profile?userId=7799d375589b479d8e18ac3386148b88&tab=profile",
+        "redirected": false,
+        "headings": [
+          "admin",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ",
+          "Accès aux fonctionnalités",
+          "Lecture du média"
+        ],
+        "bodyTextLength": 3834,
+        "actionCount": 36,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/dashboard/users/add",
+      "id": "dashboard-users-add",
+      "title": "/dashboard/users/add",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/dashboard/users/add",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-users-add-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-users-add-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/dashboard/users/add",
+        "redirected": false,
+        "headings": [
+          "Ajouter un utilisateur",
+          "Accès à la médiathèque",
+          "Médiathèques"
+        ],
+        "bodyTextLength": 741,
+        "actionCount": 21,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/dashboard/users/add",
+        "redirected": false,
+        "headings": [
+          "Ajouter un utilisateur",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ",
+          "Accès à la médiathèque",
+          "Médiathèques"
+        ],
+        "bodyTextLength": 944,
+        "actionCount": 32,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/details",
+      "id": "details",
+      "title": "/details",
+      "category": "user",
+      "state": "chargé",
+      "hash": "#/details?id=62500be6dc4514d1ebdbf99ad4b47b8b&serverId=16f170f8c69848e49f49275742859d32",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/details-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/details-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/details?id=62500be6dc4514d1ebdbf99ad4b47b8b&serverId=16f170f8c69848e49f49275742859d32",
+        "redirected": false,
+        "headings": [
+          "The Harbor Lights",
+          "Distribution & équipe",
+          "Plus de ce genre"
+        ],
+        "bodyTextLength": 959,
+        "actionCount": 57,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/details?id=62500be6dc4514d1ebdbf99ad4b47b8b&serverId=16f170f8c69848e49f49275742859d32",
+        "redirected": false,
+        "headings": [
+          "The Harbor Lights",
+          "SYNOPSIS",
+          "ÉQUIPE",
+          "DISTRIBUTION",
+          "AUDIO",
+          "Plus de ce genre"
+        ],
+        "bodyTextLength": 716,
+        "actionCount": 18,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/forgotpassword",
+      "id": "forgotpassword",
+      "title": "/forgotpassword",
+      "category": "public",
+      "state": "chargé",
+      "hash": "#/forgotpassword",
+      "status": "non-jouable",
+      "reasons": [
+        "la référence sert cette route derrière sa garde de session (redirection #/login?serverid=cfaa14bc4b35491185e22a942d580521&url=%2Fforgotpassword) : le client est servi par la même origine que le serveur, qui est auto-découvert"
+      ],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010612Z-routes/screenshots/forgotpassword-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010612Z-routes/screenshots/forgotpassword-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/login?serverid=cfaa14bc4b35491185e22a942d580521&url=%2Fforgotpassword",
+        "redirected": true,
+        "headings": [
+          "Merci de vous identifier"
+        ],
+        "bodyTextLength": 109,
+        "actionCount": 7,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/forgotpassword",
+        "redirected": false,
+        "headings": [
+          "Mot de passe oublié"
+        ],
+        "bodyTextLength": 314,
+        "actionCount": 10,
+        "mainPresent": true,
+        "placeholder": true,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/forgotpasswordpin",
+      "id": "forgotpasswordpin",
+      "title": "/forgotpasswordpin",
+      "category": "public",
+      "state": "chargé",
+      "hash": "#/forgotpasswordpin",
+      "status": "non-jouable",
+      "reasons": [
+        "la référence sert cette route derrière sa garde de session (redirection #/login?serverid=cfaa14bc4b35491185e22a942d580521&url=%2Fforgotpasswordpin) : le client est servi par la même origine que le serveur, qui est auto-découvert"
+      ],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010612Z-routes/screenshots/forgotpasswordpin-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010612Z-routes/screenshots/forgotpasswordpin-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/login?serverid=cfaa14bc4b35491185e22a942d580521&url=%2Fforgotpasswordpin",
+        "redirected": true,
+        "headings": [
+          "Merci de vous identifier"
+        ],
+        "bodyTextLength": 109,
+        "actionCount": 7,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/forgotpasswordpin",
+        "redirected": false,
+        "headings": [
+          "Réinitialisation par code PIN"
+        ],
+        "bodyTextLength": 333,
+        "actionCount": 10,
+        "mainPresent": true,
+        "placeholder": true,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/home",
+      "id": "home",
+      "title": "/home",
+      "category": "user",
+      "state": "chargé",
+      "hash": "#/home",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/home-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/home-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/home",
+        "redirected": false,
+        "headings": [
+          "Mes médias",
+          "Continuer de regarder",
+          "Books, ajouts récents",
+          "Movies, ajouts récents",
+          "Music, ajouts récents",
+          "Photos, ajouts récents",
+          "Shows, ajouts récents"
+        ],
+        "bodyTextLength": 395,
+        "actionCount": 42,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/home",
+        "redirected": false,
+        "headings": [
+          "Accueil",
+          "Mes médias",
+          "Continuer de regarder",
+          "Books, ajouts récents",
+          "Movies, ajouts récents",
+          "Music, ajouts récents",
+          "Photos, ajouts récents",
+          "Shows, ajouts récents"
+        ],
+        "bodyTextLength": 468,
+        "actionCount": 29,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/home",
+      "id": "home",
+      "title": "/home",
+      "category": "user",
+      "state": "vide",
+      "hash": "#/home",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/home-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/home-vide-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/home",
+        "redirected": false,
+        "headings": [
+          "Il n'y a rien ici."
+        ],
+        "bodyTextLength": 94,
+        "actionCount": 6,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/home",
+        "redirected": false,
+        "headings": [
+          "Accueil",
+          "Il n'y a rien ici."
+        ],
+        "bodyTextLength": 194,
+        "actionCount": 8,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/homevideos",
+      "id": "homevideos",
+      "title": "/homevideos",
+      "category": "user",
+      "state": "chargé",
+      "hash": "#/homevideos",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/homevideos-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/homevideos-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/homevideos",
+        "redirected": false,
+        "headings": [],
+        "bodyTextLength": 218,
+        "actionCount": 58,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/homevideos",
+        "redirected": false,
+        "headings": [
+          "Vidéos",
+          "Aucun article n'est actuellement disponible."
+        ],
+        "bodyTextLength": 255,
+        "actionCount": 11,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/homevideos",
+      "id": "homevideos",
+      "title": "/homevideos",
+      "category": "user",
+      "state": "vide",
+      "hash": "#/homevideos",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/homevideos-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/homevideos-vide-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/homevideos",
+        "redirected": false,
+        "headings": [
+          "Il n'y a rien ici."
+        ],
+        "bodyTextLength": 159,
+        "actionCount": 41,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/homevideos",
+        "redirected": false,
+        "headings": [
+          "Vidéos",
+          "Aucun article n'est actuellement disponible."
+        ],
+        "bodyTextLength": 255,
+        "actionCount": 11,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/list",
+      "id": "list",
+      "title": "/list",
+      "category": "user",
+      "state": "chargé",
+      "hash": "#/list?id=f137a2dd21bbc1b99aa5c0f6bf02a805&type=Movies&parentId=f137a2dd21bbc1b99aa5c0f6bf02a805&serverId=16f170f8c69848e49f49275742859d32",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/list-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/list-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/list?id=f137a2dd21bbc1b99aa5c0f6bf02a805&type=Movies&parentId=f137a2dd21bbc1b99aa5c0f6bf02a805&serverId=16f170f8c69848e49f49275742859d32",
+        "redirected": false,
+        "headings": [],
+        "bodyTextLength": 203,
+        "actionCount": 51,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/list?id=f137a2dd21bbc1b99aa5c0f6bf02a805&type=Movies&parentId=f137a2dd21bbc1b99aa5c0f6bf02a805&serverId=16f170f8c69848e49f49275742859d32",
+        "redirected": false,
+        "headings": [
+          "Movies"
+        ],
+        "bodyTextLength": 300,
+        "actionCount": 24,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/list",
+      "id": "list",
+      "title": "/list",
+      "category": "user",
+      "state": "vide",
+      "hash": "#/list?id=f137a2dd21bbc1b99aa5c0f6bf02a805&type=Movies&parentId=f137a2dd21bbc1b99aa5c0f6bf02a805&serverId=16f170f8c69848e49f49275742859d32",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/list-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/list-vide-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/list?id=f137a2dd21bbc1b99aa5c0f6bf02a805&type=Movies&parentId=f137a2dd21bbc1b99aa5c0f6bf02a805&serverId=16f170f8c69848e49f49275742859d32",
+        "redirected": false,
+        "headings": [],
+        "bodyTextLength": 114,
+        "actionCount": 36,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/list?id=f137a2dd21bbc1b99aa5c0f6bf02a805&type=Movies&parentId=f137a2dd21bbc1b99aa5c0f6bf02a805&serverId=16f170f8c69848e49f49275742859d32",
+        "redirected": false,
+        "headings": [
+          "Movies",
+          "Aucun article n'est actuellement disponible."
+        ],
+        "bodyTextLength": 193,
+        "actionCount": 13,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/livetv",
+      "id": "livetv",
+      "title": "/livetv",
+      "category": "user",
+      "state": "chargé",
+      "hash": "#/livetv",
+      "status": "non-jouable",
+      "reasons": [
+        "aucun tuner Live TV sur le serveur jetable (TunerHosts=0, ListingProviders=0)"
+      ],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/livetv-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/livetv-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/livetv",
+        "redirected": false,
+        "headings": [],
+        "bodyTextLength": 63,
+        "actionCount": 12,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+        ],
+        "pageErrors": [
+          "Response"
+        ],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/livetv",
+        "redirected": false,
+        "headings": [
+          "TV en direct",
+          "TV en direct indisponible"
+        ],
+        "bodyTextLength": 201,
+        "actionCount": 9,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+        ],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/login",
+      "id": "login",
+      "title": "/login",
+      "category": "public",
+      "state": "chargé",
+      "hash": "#/login",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010612Z-routes/screenshots/login-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010612Z-routes/screenshots/login-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/login",
+        "redirected": false,
+        "headings": [
+          "Merci de vous identifier"
+        ],
+        "bodyTextLength": 109,
+        "actionCount": 7,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/login",
+        "redirected": false,
+        "headings": [
+          "Merci de vous identifier"
+        ],
+        "bodyTextLength": 270,
+        "actionCount": 5,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/lyrics",
+      "id": "lyrics",
+      "title": "/lyrics",
+      "category": "user",
+      "state": "chargé",
+      "hash": "#/lyrics?id=d18d05fdca8f166ebe1e18361b528e37",
+      "status": "non-jouable",
+      "reasons": [
+        "la référence exige une lecture en cours (elle redirige vers #/home sans session de lecture) ; le serveur jetable n’en a pas, Sveltefin rend l’écran avec l’élément fourni"
+      ],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/lyrics-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/lyrics-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/home",
+        "redirected": true,
+        "headings": [
+          "Mes médias",
+          "Continuer de regarder",
+          "Books, ajouts récents",
+          "Movies, ajouts récents",
+          "Music, ajouts récents",
+          "Photos, ajouts récents",
+          "Shows, ajouts récents"
+        ],
+        "bodyTextLength": 395,
+        "actionCount": 42,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": [
+          "http://127.0.0.1:57560/Items/d18d05fdca8f166ebe1e18361b528e37/Ancestors (net::ERR_ABORTED)"
+        ]
+      },
+      "sveltefin": {
+        "finalHash": "#/lyrics?id=d18d05fdca8f166ebe1e18361b528e37",
+        "redirected": false,
+        "headings": [
+          "Paroles",
+          "Aucune parole trouvée"
+        ],
+        "bodyTextLength": 142,
+        "actionCount": 8,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/metadata",
+      "id": "metadata",
+      "title": "/metadata",
+      "category": "admin",
+      "state": "chargé",
+      "hash": "#/metadata?id=62500be6dc4514d1ebdbf99ad4b47b8b",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/metadata-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/metadata-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/metadata?id=62500be6dc4514d1ebdbf99ad4b47b8b",
+        "redirected": false,
+        "headings": [
+          "Modifier",
+          "Identifiants externes",
+          "Genres",
+          "Personnes",
+          "Studios",
+          "Étiquettes",
+          "Paramètres des métadonnées",
+          "Activer les champs"
+        ],
+        "bodyTextLength": 16427,
+        "actionCount": 57,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/metadata?id=62500be6dc4514d1ebdbf99ad4b47b8b",
+        "redirected": false,
+        "headings": [
+          "The Harbor Lights",
+          "Modifier",
+          "Identifiants externes",
+          "Genres",
+          "Studios",
+          "Étiquettes",
+          "Personnes",
+          "Paramètres des métadonnées"
+        ],
+        "bodyTextLength": 8512,
+        "actionCount": 61,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/mixed",
+      "id": "mixed",
+      "title": "/mixed",
+      "category": "user",
+      "state": "chargé",
+      "hash": "#/mixed",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/mixed-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/mixed-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/mixed",
+        "redirected": false,
+        "headings": [],
+        "bodyTextLength": 271,
+        "actionCount": 62,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/mixed",
+        "redirected": false,
+        "headings": [
+          "Films et séries mélangés"
+        ],
+        "bodyTextLength": 298,
+        "actionCount": 23,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/mixed",
+      "id": "mixed",
+      "title": "/mixed",
+      "category": "user",
+      "state": "vide",
+      "hash": "#/mixed",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/mixed-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/mixed-vide-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/mixed",
+        "redirected": false,
+        "headings": [
+          "Il n'y a rien ici."
+        ],
+        "bodyTextLength": 159,
+        "actionCount": 41,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/mixed",
+        "redirected": false,
+        "headings": [
+          "Films et séries mélangés",
+          "Aucun article n'est actuellement disponible."
+        ],
+        "bodyTextLength": 273,
+        "actionCount": 11,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/movies",
+      "id": "movies",
+      "title": "/movies",
+      "category": "user",
+      "state": "chargé",
+      "hash": "#/movies",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/movies-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/movies-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/movies",
+        "redirected": false,
+        "headings": [],
+        "bodyTextLength": 172,
+        "actionCount": 50,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/movies",
+        "redirected": false,
+        "headings": [
+          "Films"
+        ],
+        "bodyTextLength": 262,
+        "actionCount": 19,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/movies",
+      "id": "movies",
+      "title": "/movies",
+      "category": "user",
+      "state": "vide",
+      "hash": "#/movies",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/movies-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/movies-vide-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/movies",
+        "redirected": false,
+        "headings": [
+          "Il n'y a rien ici."
+        ],
+        "bodyTextLength": 156,
+        "actionCount": 41,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/movies",
+        "redirected": false,
+        "headings": [
+          "Films",
+          "Aucun article n'est actuellement disponible."
+        ],
+        "bodyTextLength": 254,
+        "actionCount": 11,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/music",
+      "id": "music",
+      "title": "/music",
+      "category": "user",
+      "state": "chargé",
+      "hash": "#/music",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/music-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/music-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/music",
+        "redirected": false,
+        "headings": [],
+        "bodyTextLength": 161,
+        "actionCount": 49,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/music",
+        "redirected": false,
+        "headings": [
+          "Musiques"
+        ],
+        "bodyTextLength": 343,
+        "actionCount": 16,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/music",
+      "id": "music",
+      "title": "/music",
+      "category": "user",
+      "state": "vide",
+      "hash": "#/music",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/music-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/music-vide-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/music",
+        "redirected": false,
+        "headings": [
+          "Il n'y a rien ici."
+        ],
+        "bodyTextLength": 157,
+        "actionCount": 41,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/music",
+        "redirected": false,
+        "headings": [
+          "Musiques",
+          "Aucun article n'est actuellement disponible."
+        ],
+        "bodyTextLength": 324,
+        "actionCount": 13,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/musicvideos",
+      "id": "musicvideos",
+      "title": "/musicvideos",
+      "category": "user",
+      "state": "chargé",
+      "hash": "#/musicvideos",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/musicvideos-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/musicvideos-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/musicvideos",
+        "redirected": false,
+        "headings": [],
+        "bodyTextLength": 204,
+        "actionCount": 56,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/musicvideos",
+        "redirected": false,
+        "headings": [
+          "Clips musicaux",
+          "Aucun article n'est actuellement disponible."
+        ],
+        "bodyTextLength": 367,
+        "actionCount": 13,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/musicvideos",
+      "id": "musicvideos",
+      "title": "/musicvideos",
+      "category": "user",
+      "state": "vide",
+      "hash": "#/musicvideos",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/musicvideos-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/musicvideos-vide-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/musicvideos",
+        "redirected": false,
+        "headings": [
+          "Il n'y a rien ici."
+        ],
+        "bodyTextLength": 159,
+        "actionCount": 41,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/musicvideos",
+        "redirected": false,
+        "headings": [
+          "Clips musicaux",
+          "Aucun article n'est actuellement disponible."
+        ],
+        "bodyTextLength": 367,
+        "actionCount": 13,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/mypreferencescontrols",
+      "id": "mypreferencescontrols",
+      "title": "/mypreferencescontrols",
+      "category": "user",
+      "state": "chargé",
+      "hash": "#/mypreferencescontrols",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/mypreferencescontrols-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/mypreferencescontrols-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/mypreferencescontrols",
+        "redirected": false,
+        "headings": [
+          "Contrôles"
+        ],
+        "bodyTextLength": 270,
+        "actionCount": 12,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/mypreferencescontrols",
+        "redirected": false,
+        "headings": [
+          "Contrôles",
+          "Contrôles"
+        ],
+        "bodyTextLength": 340,
+        "actionCount": 9,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/mypreferencesdisplay",
+      "id": "mypreferencesdisplay",
+      "title": "/mypreferencesdisplay",
+      "category": "user",
+      "state": "chargé",
+      "hash": "#/mypreferencesdisplay",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/mypreferencesdisplay-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/mypreferencesdisplay-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/mypreferencesdisplay",
+        "redirected": false,
+        "headings": [],
+        "bodyTextLength": 52,
+        "actionCount": 11,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/mypreferencesdisplay",
+        "redirected": false,
+        "headings": [
+          "Affichage",
+          "Localisation",
+          "Affichage",
+          "Médiathèques",
+          "À suivre",
+          "Détails de l'élément"
+        ],
+        "bodyTextLength": 4209,
+        "actionCount": 9,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/mypreferenceshome",
+      "id": "mypreferenceshome",
+      "title": "/mypreferenceshome",
+      "category": "user",
+      "state": "chargé",
+      "hash": "#/mypreferenceshome",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/mypreferenceshome-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/mypreferenceshome-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/mypreferenceshome",
+        "redirected": false,
+        "headings": [
+          "Accueil",
+          "Ordre de la médiathèque",
+          "Books",
+          "Movies",
+          "Music",
+          "Photos",
+          "Shows",
+          "Dossiers de la médiathèque"
+        ],
+        "bodyTextLength": 3310,
+        "actionCount": 22,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/mypreferenceshome",
+        "redirected": false,
+        "headings": [
+          "Accueil",
+          "Accueil",
+          "Ordre de la médiathèque",
+          "Books",
+          "Movies",
+          "Music",
+          "Photos",
+          "Shows"
+        ],
+        "bodyTextLength": 3536,
+        "actionCount": 19,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/mypreferencesmenu",
+      "id": "mypreferencesmenu",
+      "title": "/mypreferencesmenu",
+      "category": "user",
+      "state": "chargé",
+      "hash": "#/mypreferencesmenu",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/mypreferencesmenu-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/mypreferencesmenu-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/mypreferencesmenu",
+        "redirected": false,
+        "headings": [
+          "user"
+        ],
+        "bodyTextLength": 112,
+        "actionCount": 17,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/mypreferencesmenu",
+        "redirected": false,
+        "headings": [
+          "Paramètres",
+          "user"
+        ],
+        "bodyTextLength": 200,
+        "actionCount": 15,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/mypreferencesplayback",
+      "id": "mypreferencesplayback",
+      "title": "/mypreferencesplayback",
+      "category": "user",
+      "state": "chargé",
+      "hash": "#/mypreferencesplayback",
+      "status": "divergence",
+      "reasons": [
+        "aucun titre commun : référence « Réglages audio » / sveltefin « Une erreur est survenue »"
+      ],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/mypreferencesplayback-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/mypreferencesplayback-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/mypreferencesplayback",
+        "redirected": false,
+        "headings": [
+          "Réglages audio",
+          "Qualité vidéo",
+          "Avancé",
+          "Actions sur les segments du média",
+          "Vidéo avancée",
+          "Audio Avancé"
+        ],
+        "bodyTextLength": 10322,
+        "actionCount": 12,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/mypreferencesplayback",
+        "redirected": false,
+        "headings": [
+          "Une erreur est survenue"
+        ],
+        "bodyTextLength": 181,
+        "actionCount": 9,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/mypreferencessubtitles",
+      "id": "mypreferencessubtitles",
+      "title": "/mypreferencessubtitles",
+      "category": "user",
+      "state": "chargé",
+      "hash": "#/mypreferencessubtitles",
+      "status": "divergence",
+      "reasons": [
+        "aucun titre commun : référence « Sous-titres » / sveltefin « Une erreur est survenue »"
+      ],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/mypreferencessubtitles-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/mypreferencessubtitles-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/mypreferencessubtitles",
+        "redirected": false,
+        "headings": [
+          "Sous-titres",
+          "Apparence des sous-titres"
+        ],
+        "bodyTextLength": 8587,
+        "actionCount": 12,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/mypreferencessubtitles",
+        "redirected": false,
+        "headings": [
+          "Une erreur est survenue"
+        ],
+        "bodyTextLength": 181,
+        "actionCount": 9,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/playlists",
+      "id": "playlists",
+      "title": "/playlists",
+      "category": "user",
+      "state": "chargé",
+      "hash": "#/playlists",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/playlists-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/playlists-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/playlists",
+        "redirected": false,
+        "headings": [],
+        "bodyTextLength": 677,
+        "actionCount": 91,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/playlists",
+        "redirected": false,
+        "headings": [
+          "Listes de lecture",
+          "Aucun article n'est actuellement disponible."
+        ],
+        "bodyTextLength": 271,
+        "actionCount": 11,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/playlists",
+      "id": "playlists",
+      "title": "/playlists",
+      "category": "user",
+      "state": "vide",
+      "hash": "#/playlists",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/playlists-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/playlists-vide-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/playlists",
+        "redirected": false,
+        "headings": [
+          "Il n'y a rien ici."
+        ],
+        "bodyTextLength": 176,
+        "actionCount": 40,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/playlists",
+        "redirected": false,
+        "headings": [
+          "Listes de lecture",
+          "Aucun article n'est actuellement disponible."
+        ],
+        "bodyTextLength": 271,
+        "actionCount": 11,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/queue",
+      "id": "queue",
+      "title": "/queue",
+      "category": "user",
+      "state": "chargé",
+      "hash": "#/queue",
+      "status": "divergence",
+      "reasons": [
+        "aucun titre commun : référence « Navigation » / sveltefin « File de lecture »"
+      ],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/queue-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/queue-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/queue",
+        "redirected": false,
+        "headings": [
+          "Navigation",
+          "Envoyer un message",
+          "Entrer le texte"
+        ],
+        "bodyTextLength": 98,
+        "actionCount": 28,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/queue",
+        "redirected": false,
+        "headings": [
+          "File de lecture",
+          "La file de lecture est vide"
+        ],
+        "bodyTextLength": 228,
+        "actionCount": 9,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/quickconnect",
+      "id": "quickconnect",
+      "title": "/quickconnect",
+      "category": "user",
+      "state": "chargé",
+      "hash": "#/quickconnect",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/quickconnect-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/quickconnect-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/quickconnect",
+        "redirected": false,
+        "headings": [
+          "Connexion rapide"
+        ],
+        "bodyTextLength": 244,
+        "actionCount": 12,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/quickconnect",
+        "redirected": false,
+        "headings": [
+          "Connexion rapide"
+        ],
+        "bodyTextLength": 304,
+        "actionCount": 9,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/search",
+      "id": "search",
+      "title": "/search",
+      "category": "user",
+      "state": "chargé",
+      "hash": "#/search?query=signal",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/search-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/search-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/search?query=signal",
+        "redirected": false,
+        "headings": [
+          "Séries",
+          "Épisodes"
+        ],
+        "bodyTextLength": 386,
+        "actionCount": 33,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/search?query=signal",
+        "redirected": false,
+        "headings": [
+          "Rechercher",
+          "Séries",
+          "Épisodes"
+        ],
+        "bodyTextLength": 422,
+        "actionCount": 16,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/search",
+      "id": "search",
+      "title": "/search",
+      "category": "user",
+      "state": "vide",
+      "hash": "#/search?query=signal",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/search-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/search-vide-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/search?query=signal",
+        "redirected": false,
+        "headings": [],
+        "bodyTextLength": 65,
+        "actionCount": 6,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/search?query=signal",
+        "redirected": false,
+        "headings": [
+          "Rechercher",
+          "Désolé ! Aucun résultat trouvé pour \"signal\""
+        ],
+        "bodyTextLength": 179,
+        "actionCount": 9,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/selectserver",
+      "id": "selectserver",
+      "title": "/selectserver",
+      "category": "public",
+      "state": "chargé",
+      "hash": "#/selectserver",
+      "status": "non-jouable",
+      "reasons": [
+        "la référence sert cette route derrière sa garde de session (redirection #/login?serverid=cfaa14bc4b35491185e22a942d580521&url=%2Fselectserver) : le client est servi par la même origine que le serveur, qui est auto-découvert"
+      ],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010612Z-routes/screenshots/selectserver-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010612Z-routes/screenshots/selectserver-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/login?serverid=cfaa14bc4b35491185e22a942d580521&url=%2Fselectserver",
+        "redirected": true,
+        "headings": [
+          "Merci de vous identifier"
+        ],
+        "bodyTextLength": 109,
+        "actionCount": 7,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/selectserver",
+        "redirected": false,
+        "headings": [
+          "Sélectionnez un serveur",
+          "Aucun serveur n'a été trouvé en utilisant la recherche automatique de serveur."
+        ],
+        "bodyTextLength": 214,
+        "actionCount": 10,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/tv",
+      "id": "tv",
+      "title": "/tv",
+      "category": "user",
+      "state": "chargé",
+      "hash": "#/tv",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/tv-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/tv-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/tv",
+        "redirected": false,
+        "headings": [],
+        "bodyTextLength": 144,
+        "actionCount": 48,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/tv",
+        "redirected": false,
+        "headings": [
+          "Séries"
+        ],
+        "bodyTextLength": 227,
+        "actionCount": 15,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/tv",
+      "id": "tv",
+      "title": "/tv",
+      "category": "user",
+      "state": "vide",
+      "hash": "#/tv",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/tv-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/tv-vide-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/tv",
+        "redirected": false,
+        "headings": [
+          "Il n'y a rien ici."
+        ],
+        "bodyTextLength": 157,
+        "actionCount": 41,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/tv",
+        "redirected": false,
+        "headings": [
+          "Séries",
+          "Aucun article n'est actuellement disponible."
+        ],
+        "bodyTextLength": 255,
+        "actionCount": 11,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/userprofile",
+      "id": "userprofile",
+      "title": "/userprofile",
+      "category": "user",
+      "state": "chargé",
+      "hash": "#/userprofile",
+      "status": "divergence",
+      "reasons": [
+        "référence : 2 erreur(s) console — [userprofile] Unexpected null page reference"
+      ],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/userprofile-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/userprofile-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/userprofile",
+        "redirected": false,
+        "headings": [
+          "user"
+        ],
+        "bodyTextLength": 208,
+        "actionCount": 14,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [
+          "[userprofile] Unexpected null page reference",
+          "[userprofile] Unexpected null page reference"
+        ],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/userprofile",
+        "redirected": false,
+        "headings": [
+          "Profil",
+          "user",
+          "Mot de passe"
+        ],
+        "bodyTextLength": 290,
+        "actionCount": 11,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/video",
+      "id": "video",
+      "title": "/video",
+      "category": "user",
+      "state": "chargé",
+      "hash": "#/video?id=62500be6dc4514d1ebdbf99ad4b47b8b&mediaSourceId=62500be6dc4514d1ebdbf99ad4b47b8b",
+      "status": "non-jouable",
+      "reasons": [
+        "la référence exige une lecture en cours (elle redirige vers #/home sans session de lecture) ; le serveur jetable n’en a pas, Sveltefin rend l’écran avec l’élément fourni"
+      ],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/video-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/video-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/home",
+        "redirected": true,
+        "headings": [
+          "Mes médias",
+          "Continuer de regarder",
+          "Books, ajouts récents",
+          "Movies, ajouts récents",
+          "Music, ajouts récents",
+          "Photos, ajouts récents",
+          "Shows, ajouts récents"
+        ],
+        "bodyTextLength": 395,
+        "actionCount": 42,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": [
+          "http://127.0.0.1:57560/SyncPlay/List (net::ERR_ABORTED)"
+        ]
+      },
+      "sveltefin": {
+        "finalHash": "#/video?id=62500be6dc4514d1ebdbf99ad4b47b8b&mediaSourceId=62500be6dc4514d1ebdbf99ad4b47b8b",
+        "redirected": false,
+        "headings": [
+          "The Harbor Lights"
+        ],
+        "bodyTextLength": 64,
+        "actionCount": 13,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/wizard/finish",
+      "id": "wizard-finish",
+      "title": "/wizard/finish",
+      "category": "wizard",
+      "state": "chargé",
+      "hash": "#/wizard/finish",
+      "status": "non-jouable",
+      "reasons": [
+        "Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome"
+      ],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-finish-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-finish-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/wizard/finish",
+        "redirected": false,
+        "headings": [
+          "Vous avez terminé !"
+        ],
+        "bodyTextLength": 280,
+        "actionCount": 2,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/wizard/start",
+        "redirected": true,
+        "headings": [
+          "Bienvenue dans Jellyfin !"
+        ],
+        "bodyTextLength": 1533,
+        "actionCount": 3,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/wizard/library",
+      "id": "wizard-library",
+      "title": "/wizard/library",
+      "category": "wizard",
+      "state": "chargé",
+      "hash": "#/wizard/library",
+      "status": "non-jouable",
+      "reasons": [
+        "Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome"
+      ],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-library-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-library-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/wizard/library",
+        "redirected": false,
+        "headings": [
+          "Configurer vos médiathèques"
+        ],
+        "bodyTextLength": 74,
+        "actionCount": 4,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/wizard/start",
+        "redirected": true,
+        "headings": [
+          "Bienvenue dans Jellyfin !"
+        ],
+        "bodyTextLength": 1533,
+        "actionCount": 3,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/wizard/remoteaccess",
+      "id": "wizard-remoteaccess",
+      "title": "/wizard/remoteaccess",
+      "category": "wizard",
+      "state": "chargé",
+      "hash": "#/wizard/remoteaccess",
+      "status": "non-jouable",
+      "reasons": [
+        "Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome"
+      ],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-remoteaccess-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-remoteaccess-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/wizard/remoteaccess",
+        "redirected": false,
+        "headings": [
+          "Configurer l'accès à distance"
+        ],
+        "bodyTextLength": 156,
+        "actionCount": 2,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/wizard/start",
+        "redirected": true,
+        "headings": [
+          "Bienvenue dans Jellyfin !"
+        ],
+        "bodyTextLength": 1533,
+        "actionCount": 3,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/wizard/settings",
+      "id": "wizard-settings",
+      "title": "/wizard/settings",
+      "category": "wizard",
+      "state": "chargé",
+      "hash": "#/wizard/settings",
+      "status": "non-jouable",
+      "reasons": [
+        "Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome"
+      ],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-settings-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-settings-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/wizard/settings",
+        "redirected": false,
+        "headings": [
+          "Langue de métadonnées préférée"
+        ],
+        "bodyTextLength": 7791,
+        "actionCount": 2,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/wizard/start",
+        "redirected": true,
+        "headings": [
+          "Bienvenue dans Jellyfin !"
+        ],
+        "bodyTextLength": 1533,
+        "actionCount": 3,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/wizard/start",
+      "id": "wizard-start",
+      "title": "/wizard/start",
+      "category": "wizard",
+      "state": "chargé",
+      "hash": "#/wizard/start",
+      "status": "pass",
+      "reasons": [],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-start-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-start-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/wizard/start",
+        "redirected": false,
+        "headings": [
+          "Bienvenue dans Jellyfin !"
+        ],
+        "bodyTextLength": 1407,
+        "actionCount": 2,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/wizard/start",
+        "redirected": false,
+        "headings": [
+          "Bienvenue dans Jellyfin !"
+        ],
+        "bodyTextLength": 1533,
+        "actionCount": 3,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    },
+    {
+      "route": "/wizard/user",
+      "id": "wizard-user",
+      "title": "/wizard/user",
+      "category": "wizard",
+      "state": "chargé",
+      "hash": "#/wizard/user",
+      "status": "non-jouable",
+      "reasons": [
+        "Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome"
+      ],
+      "artifacts": {
+        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-user-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-user-charge-sveltefin.png"
+      },
+      "reference": {
+        "finalHash": "#/wizard/user",
+        "redirected": false,
+        "headings": [
+          "Parlez-nous de vous"
+        ],
+        "bodyTextLength": 459,
+        "actionCount": 2,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      },
+      "sveltefin": {
+        "finalHash": "#/wizard/start",
+        "redirected": true,
+        "headings": [
+          "Bienvenue dans Jellyfin !"
+        ],
+        "bodyTextLength": 1533,
+        "actionCount": 3,
+        "mainPresent": true,
+        "placeholder": false,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": []
+      }
+    }
+  ]
+}

@@ -222,6 +222,47 @@ Les seules divergences par client sont confinées au `driver` : aujourd'hui la r
 affiche d'abord le sélecteur d'utilisateurs publics, Sveltefin démarre sur sa garde
 « connexion requise ». La saisie, la soumission et l'attente de l'accueil sont communes.
 
+## Gate routes (issue #77)
+
+Le runner de scénarios joue un parcours ; `qa/parity/routes.mjs` joue **la matrice**
+`parity/routes.json` (68 routes = 65 écrans + 3 auxiliaires) sur les deux clients,
+contre le même serveur jetable.
+
+```sh
+node qa/parity/routes.mjs --host thomo@10.50.20.12 --group public
+node qa/parity/routes.mjs --host thomo@10.50.20.12 --group user
+node qa/parity/routes.mjs --host thomo@10.50.20.12 --group admin
+```
+
+Les trois lots écrivent et fusionnent `parity/routes-results.json` (un lot à la fois
+pour rester sous 10 min par commande). `--results <chemin>` écrit ailleurs, ce que la
+CI utilise pour comparer sans toucher la baseline ; `--only`, `--state` et
+`--skip-build` restreignent un run.
+
+Chaque cas route × état (`chargé` partout, `vide` sur les écrans de contenu) est capturé
+aux deux clients (1440×900) et comparé sur :
+
+- la présence d'un titre et d'un titre commun (sous-chaîne tolérée) ;
+- la présence du contenu principal et d'actions (pas leur nombre) ;
+- l'absence d'écran blanc et d'erreur console/page/requête (hors bruit déclaré :
+  SDK Cast bloqué, favicon, `ERR_CONNECTION_REFUSED` du `PublishedServerUrl`) ;
+- l'absence de placeholder côté Sveltefin.
+
+Le texte exact, le pixel, la mise en page et le nombre d'éléments ne sont pas comparés :
+la porte visuelle et les scénarios `login`/`home` couvrent le rendu et la trace API.
+Les divergences et non-jouables sont listés dans `parity/routes-report.md` et justifiés
+dans `docs/adr/0015-routes-gate-divergences.md`.
+
+Le rapport est rendu par `node scripts/routes-report.mjs` ; `--check` échoue si une route
+manque ou si le rapport est périmé (job `parity` de `ci.yml`, gate de `release.yml`).
+`--compare-results <fichier>` échoue en plus si une route régresse par rapport aux
+résultats committés ; c'est l'étape finale du job `routes` de `parity.yml`.
+
+Le nginx du harnais proxifie explicitement `/web/ConfigurationPages` vers Jellyfin : ce
+n'est pas un fichier du client, et sans lui la référence plante tout son layout admin
+(`pagesInfo.map is not a function`). Le même fichier est monté pour la référence et
+pour Sveltefin, donc un changement de proxy ne demande pas de reconstruire l'image.
+
 ## Artefacts
 
 ```text

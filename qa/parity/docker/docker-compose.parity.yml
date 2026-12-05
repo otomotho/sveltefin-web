@@ -20,6 +20,12 @@ services:
     depends_on:
       jellyfin:
         condition: service_healthy
+    volumes:
+      # Même configuration nginx que Sveltefin, montée au-dessus de celle de
+      # l'image : `/web/ConfigurationPages` doit être proxifié, sinon la
+      # référence plante son layout admin. Évite aussi de reconstruire l'image
+      # (build de 200 s) pour un simple changement de proxy.
+      - ${PARITY_NGINX_CONF:?PARITY_NGINX_CONF requis}:/etc/nginx/conf.d/default.conf:ro
     ports:
       - '127.0.0.1::80'
     restart: 'no'

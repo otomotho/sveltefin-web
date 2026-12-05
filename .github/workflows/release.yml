@@ -80,6 +80,9 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-parity-
       - run: node scripts/parity-inventory.mjs --check
+      # Gate routes (#77) : mêmes données versionnées que le job `parity` de
+      # ci.yml. Une route manquante ou un rapport périmé bloque la release.
+      - run: node scripts/routes-report.mjs --check
       # Docker est disponible sur les runners : le drop-in rejoue l'archive de
       # ce build dans les deux images épinglées (Jellyfin + Ferrofin).
       - run: DROPIN_SKIP_BUILD=1 qa/dropin/run.sh

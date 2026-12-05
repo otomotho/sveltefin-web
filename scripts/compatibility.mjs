@@ -73,12 +73,16 @@ export function replaceBlock(document, block) {
 }
 
 /** Toutes les releases, de la plus récente à la plus ancienne. */
-function releaseEntries() {
-	const tags = execFileSync('git', ['tag', '--list', 'v*'], { cwd: REPO_ROOT, encoding: 'utf8' })
+export function releaseTags() {
+	return execFileSync('git', ['tag', '--list', 'v*'], { cwd: REPO_ROOT, encoding: 'utf8' })
 		.split('\n')
 		.map((tag) => tag.trim())
 		.filter(Boolean)
 		.sort(compareVersionsDesc);
+}
+
+function releaseEntries() {
+	const tags = releaseTags();
 
 	return tags.map((tag) => {
 		const raw = execFileSync('git', ['show', `${tag}:version.json`], {

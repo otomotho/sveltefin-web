@@ -8,6 +8,7 @@ import {
 	DOC_PATH,
 	END,
 	renderBlock,
+	releaseTags,
 	replaceBlock,
 	row,
 	shortCommit,
@@ -77,7 +78,14 @@ describe('tri des versions', () => {
 });
 
 describe('document réel', () => {
-	it('contient au moins une release et le bloc est à jour', () => {
+	it('contient au moins une release et le bloc est à jour', (t) => {
+		if (releaseTags().length === 0) {
+			// Checkout superficiel (CI par défaut) : aucun tag n'est présent, la
+			// matrice ne peut pas être régénérée. Le vrai contrôle tourne dans le
+			// job `parity`, dont le checkout récupère les tags.
+			t.skip('aucun tag dans ce clone');
+			return;
+		}
 		const document = readFileSync(DOC_PATH, 'utf8');
 		assert.match(document, /<!-- compatibility:start -->/);
 		assert.match(document, /\| `13\.0\.0` \|/);

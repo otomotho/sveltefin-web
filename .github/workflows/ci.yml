@@ -149,6 +149,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # La matrice de compatibilité est générée depuis `version.json` à chaque
+          # tag : sans les tags, elle ne peut pas être vérifiée.
+          fetch-tags: true
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -161,6 +165,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-parity-
       - run: node scripts/parity-inventory.mjs --check
+      - run: node scripts/compatibility.mjs --check
       # Gate contrat API (#76) : échoue si une des 108 entrées de
       # parity/api.json n'a pas de scénario, si une justification manque, ou
       # si parity/api-report.md n'a pas été régénéré. Aucun réseau, aucun Docker.

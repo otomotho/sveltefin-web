@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { MATRIX_ID, mockDetailsRoutes } from '../e2e/details';
+import { mockDetailsRoutes } from '../e2e/details';
 import { signInWithFixture } from '../e2e/session';
 import { DIRECT_ITEM_ID, mockVideoRoutes } from '../e2e/video';
 import { loadBudgets } from './lib';

@@ -179,14 +179,19 @@ export function createPlaybackDomain({ api, run }: ApiContext): PlaybackDomain {
 		},
 
 		stopActiveEncodings(playSessionId, requestOptions) {
+			// Le serveur exige `deviceId` (validation [FromQuery] obligatoire, 400
+			// sinon) : la référence envoie `{ deviceId, PlaySessionId }`
+			// (`jellyfin-apiclient@1.11.0`, apiclient.js). Sans lui l'endpoint
+			// répond toujours 400, même avec un encodage actif.
+			const deviceId = api.deviceInfo.id;
 			return run(
 				{
 					method: 'DELETE',
 					path: '/Videos/ActiveEncodings',
-					query: { playSessionId },
+					query: { deviceId, playSessionId },
 					send: (signal) =>
 						api.axiosInstance.delete(`${api.basePath}/Videos/ActiveEncodings`, {
-							params: { playSessionId },
+							params: { deviceId, playSessionId },
 							headers: { Authorization: api.authorizationHeader },
 							signal
 						}) as unknown as Promise<AxiosResponse<void>>

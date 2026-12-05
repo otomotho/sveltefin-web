@@ -148,11 +148,19 @@ export class HomeStore {
 
 		this.#views = views;
 
+		// L'exclusion des bibliothèques dans « derniers ajouts » vient de la
+		// configuration utilisateur du serveur (`LatestItemsExcludes`). Le prop
+		// explicite garde la priorité (tests, TV) ; sinon on relit la préférence
+		// hydratée depuis `/Users/{id}` avant le chargement.
+		const excludes =
+			this.#latestItemsExcludes.length > 0
+				? this.#latestItemsExcludes
+				: this.#prefs.get(prefs.latestItemsExcludes);
 		const specs = resolveHomeSections({
 			prefs: this.#prefs,
 			views,
 			layout: this.#layout,
-			latestItemsExcludes: this.#latestItemsExcludes
+			latestItemsExcludes: excludes
 		});
 
 		this.#sections = specs.map((spec, index) => ({

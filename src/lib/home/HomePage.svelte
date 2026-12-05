@@ -52,7 +52,7 @@
 
 	// Les props d'injection ne sont lues qu'au montage : une session ou un client
 	// changeant en cours de route ne doit pas reconstruire le store sous le rendu.
-	const { resolvedClient, store, skeletonBlocks } = untrack(() => {
+	const { resolvedClient, resolvedUserId, prefsStore, store, skeletonBlocks } = untrack(() => {
 		const storageLike = storage === undefined ? defaultStorage() : storage;
 
 		function resolveClient(): JellyfinApiClient | null {
@@ -106,7 +106,7 @@
 			};
 		});
 
-		return { resolvedClient, store, skeletonBlocks };
+		return { resolvedClient, resolvedUserId, prefsStore, store, skeletonBlocks };
 	});
 
 	const skeletonCards = [0, 1, 2, 3, 4, 5];
@@ -117,8 +117,30 @@
 		])
 	);
 
+	// La référence lit les préférences d'affichage du serveur avant de résoudre
+	// les sections (`homesection0..9`, `LatestItemsExcludes`, ordre). Sans cette
+	// hydratation, un utilisateur qui personnalise son accueil depuis le serveur
+	// retombe sur les défauts. En cas d'échec réseau, on garde les défauts et on
+	// affiche quand même l'accueil.
 	onMount(() => {
-		void store.load();
+		void (async () => {
+			if (resolvedClient && resolvedUserId) {
+				try {
+					const [user, display] = await Promise.all([
+						resolvedClient.getUser(resolvedUserId),
+						resolvedClient.getDisplayPreferences(resolvedUserId, {
+							displayPreferencesId: 'usersettings',
+							client: 'emby'
+						})
+					]);
+					prefsStore.hydrateUserConfiguration(user.Configuration ?? {});
+					prefsStore.hydrateCustomPrefs(display.CustomPrefs ?? {});
+				} catch {
+					// Défauts locaux : l'accueil reste utilisable hors ligne.
+				}
+			}
+			void store.load();
+		})();
 	});
 </script>
 

@@ -298,7 +298,6 @@
 			bind:this={mediaElement}
 			data-testid="hls-media"
 			class="media"
-			class:ratio-pending={kind === 'video' && status === 'loading'}
 			src={nativeSrc}
 			preload={autoplay ? 'auto' : 'metadata'}
 			tabindex="0"
@@ -343,12 +342,6 @@
 		border-radius: var(--radius-md);
 		background: var(--color-bg);
 		box-shadow: var(--shadow-card);
-	}
-
-	/* Même réservation 16:9 que DirectPlayer : sans elle le <video> HLS saute de
-	   150 px à son ratio réel au chargement de la playlist (CLS mesuré). */
-	.media.ratio-pending {
-		aspect-ratio: 16 / 9;
 	}
 
 	.media {

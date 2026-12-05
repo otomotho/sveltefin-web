@@ -188,6 +188,10 @@ test('parcours clavier login → accueil → détails → lecture → retour', a
 
 	await page.waitForURL(/#\/home$/, { timeout: 25_000 });
 	await page.getByTestId('home-page').waitFor();
+	// L'accueil hydrate les préférences du serveur avant de résoudre ses
+	// sections : le squelette n'est pas un écran de navigation stable. Le
+	// parcours clavier commence quand les cartes sont là.
+	await page.getByTestId('home-card').first().waitFor();
 	await expectSteadyFocus(page, 'accueil après connexion');
 
 	await tabUntil(page, 'accueil', (info) => info.href.includes(`#/details?id=${MATRIX_ID}`));

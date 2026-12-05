@@ -33,6 +33,12 @@ export default defineConfig({
 	use: {
 		baseURL: `http://127.0.0.1:${PORT}`,
 		colorScheme: 'dark',
+		// Les suites média naviguent directement vers un lecteur : un navigateur réel
+		// refuserait la lecture automatique sans geste utilisateur. Le drapeau modélise
+		// « l'utilisateur a déjà cliqué » et aligne les runs locaux sur la CI.
+		// Sans lui, 33 tests média échouent en local avec currentTime figé à 0,
+		// alors qu'ils passent dans l'image Playwright de la CI (mesuré le 2026-12-05).
+		launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] },
 		// Le shell est désormais traduit : la suite existante décrit l'interface française.
 		// Les tests RTL/multilingues surchargent `locale` localement.
 		locale: 'fr-FR',

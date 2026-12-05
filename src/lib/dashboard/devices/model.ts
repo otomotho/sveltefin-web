@@ -126,3 +126,14 @@ export function formatDeviceDate(value: string | undefined, locale: string): str
 export function isCurrentDevice(device: DeviceInfoDto, currentDeviceId: string | null): boolean {
 	return Boolean(currentDeviceId && device.Id && device.Id === currentDeviceId);
 }
+
+/**
+ * Clé d'`#each` d'une ligne. `GET /Devices` renvoie **une ligne par session** :
+ * un même `DeviceId` (`parity-sveltefin`) apparaît une fois par compte connecté,
+ * avec le même `Id`. Une clé sur `Id` seul lève donc `each_key_duplicate` sur un
+ * vrai serveur ; la paire (appareil, dernier utilisateur) est unique et l'index
+ * départage d'éventuelles sessions identiques.
+ */
+export function deviceRowKey(device: DeviceInfoDto, index: number): string {
+	return `${device.Id ?? ''}|${device.LastUserId ?? ''}|${index}`;
+}

@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { createJellyfinApiClient, type DeviceInfoDto } from '#lib/api/index.js';
 import DevicesPage from '../../src/lib/dashboard/devices/DevicesPage.svelte';
 import { resolveLocation, type MatchedResolution } from '../../src/lib/router/match.js';
+import { realDuplicateDevices } from '../fixtures/api/real-server';
 import { JELLYFIN_ORIGIN, server, setupJellyfinApi } from '../helpers/msw';
 import { renderWithProviders } from '../helpers/render';
 
@@ -254,6 +255,20 @@ describe('page des appareils', () => {
 		const view = await renderDevices();
 
 		expect(await view.findByText('Aucun appareil')).toBeInTheDocument();
+	});
+
+	it('affiche deux sessions du même appareil (Id dupliqué dans /Devices)', async () => {
+		// Réponse réelle du serveur jetable : le même DeviceId connecté en
+		// administrateur puis en utilisateur produit deux lignes de même `Id`.
+		// Une clé d'`#each` sur `Id` seul levait `each_key_duplicate`.
+		install({ devices: realDuplicateDevices('user-1', 'user-2') });
+		const view = await renderDevices();
+
+		const rows = await view.findAllByTestId('device-row');
+		expect(rows).toHaveLength(2);
+		expect(view.queryByText('Une erreur est survenue')).toBeNull();
+		expect(view.getByRole('row', { name: /admin/ })).toBeInTheDocument();
+		expect(view.getByRole('row', { name: /user/ })).toBeInTheDocument();
 	});
 
 	it('signale une erreur de suppression sans vider la table', async () => {

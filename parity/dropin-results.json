@@ -1,0 +1,425 @@
+{
+  "generatedAt": "2026-12-05T02:38:50.081Z",
+  "run": {
+    "id": "20261205T023849Z-28550",
+    "mode": "SSH thomo@10.50.20.12",
+    "startedAt": "2026-12-05T02:38:50.081Z",
+    "durationMs": 247596
+  },
+  "images": {
+    "jellyfin": {
+      "label": "Jellyfin",
+      "image": "jellyfin/jellyfin:12.4.20261026-211555@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
+      "digest": "jellyfin/jellyfin@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
+      "webDir": "/jellyfin/jellyfin-web",
+      "declaredWebDir": "/jellyfin/jellyfin-web",
+      "manifestInspect": "ok",
+      "available": true,
+      "serverVersion": "12.4.0"
+    },
+    "ferrofin": {
+      "label": "Ferrofin",
+      "image": "ghcr.io/mangoleaf/ferrofin:v1.5.3@sha256:aa5d208621c8fffefd131753334dd17528d4a4240adc4a34e62c478876766135",
+      "digest": "ghcr.io/mangoleaf/ferrofin@sha256:aa5d208621c8fffefd131753334dd17528d4a4240adc4a34e62c478876766135",
+      "webDir": "/usr/share/ferrofin/web",
+      "declaredWebDir": "/usr/share/ferrofin/web",
+      "manifestInspect": "ok",
+      "available": true,
+      "serverVersion": "12.4.0"
+    }
+  },
+  "artifactDir": "qa/dropin/artifacts/20261205T023849Z-28550",
+  "results": [
+    {
+      "image": "jellyfin",
+      "client": "reference",
+      "journey": "shell",
+      "status": "pass",
+      "detail": "52 assets référencés servis, 106 requêtes statiques, 0 échec",
+      "evidence": {
+        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-reference-shell.png",
+        "assets": 106,
+        "referenced": 52
+      },
+      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-reference-shell.png"
+    },
+    {
+      "image": "jellyfin",
+      "client": "reference",
+      "journey": "login",
+      "status": "pass",
+      "detail": "authentification API 200 puis accueil visible",
+      "evidence": {
+        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-reference-login.png",
+        "hash": "#/home"
+      },
+      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-reference-login.png"
+    },
+    {
+      "image": "jellyfin",
+      "client": "reference",
+      "journey": "session",
+      "status": "pass",
+      "detail": "session restaurée après rechargement complet",
+      "evidence": {
+        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-reference-session-restored.png"
+      },
+      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-reference-session-restored.png"
+    },
+    {
+      "image": "jellyfin",
+      "client": "reference",
+      "journey": "home",
+      "status": "pass",
+      "detail": "accueil peuplé : 33 cartes média",
+      "evidence": {
+        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-reference-home.png",
+        "cards": 33
+      },
+      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-reference-home.png"
+    },
+    {
+      "image": "jellyfin",
+      "client": "reference",
+      "journey": "video",
+      "status": "pass",
+      "detail": "lecture directe : t=1.7 s / 24 s (+1.2 s en 1,2 s), flux 206",
+      "evidence": {
+        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-reference-video-playing.png",
+        "detailsScreenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-reference-video-details.png",
+        "currentTime": 1.70944
+      },
+      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-reference-video-playing.png"
+    },
+    {
+      "image": "jellyfin",
+      "client": "reference",
+      "journey": "audio",
+      "status": "pass",
+      "detail": "lecture audio : <audio> t=1.7 s (+1.2 s en 1,2 s), flux 200",
+      "evidence": {
+        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-reference-audio-playing.png",
+        "detailsScreenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-reference-audio-details.png",
+        "currentTime": 1.713653,
+        "stream": "http://127.0.0.1:60557/Audio/d18d05fdca8f166ebe1e18361b528e37/universal?UserId=1de1f3c5c87545e2ae9773734135b1e5&DeviceId=sveltefin-dropin&MaxStreamingBitrate=140000000&Container=opus%2Cwebm%7Copus%2Cts%7Cmp3%2Cmp3%2Caac%2Cm4a%7Caac%2Cm4b%7Caac%2Cflac%2Cwebma%2Cwebm%7Cwebma%2Cwav%2Cogg&TranscodingContainer=mp4&TranscodingProtocol=hls&AudioCodec=aac&ApiKey=19b399f68cdc4eea93f4958750fe0c18&PlaySessionId=1796438420179&StartTimeTicks=0&EnableRedirection=true&EnableRemoteMedia=false&EnableAudioVbrEncoding=true"
+      },
+      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-reference-audio-playing.png"
+    },
+    {
+      "image": "jellyfin",
+      "client": "reference",
+      "journey": "routes",
+      "status": "pass",
+      "detail": "5/5 routes majeures chargées, aucune erreur console",
+      "evidence": {
+        "routes": [
+          "home",
+          "movies",
+          "details",
+          "search",
+          "dashboard"
+        ]
+      },
+      "screenshot": null
+    },
+    {
+      "image": "jellyfin",
+      "client": "sveltefin",
+      "journey": "shell",
+      "status": "pass",
+      "detail": "30 assets référencés servis, 40 requêtes statiques, 0 échec",
+      "evidence": {
+        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-sveltefin-shell.png",
+        "assets": 40,
+        "referenced": 30
+      },
+      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-sveltefin-shell.png"
+    },
+    {
+      "image": "jellyfin",
+      "client": "sveltefin",
+      "journey": "login",
+      "status": "pass",
+      "detail": "authentification API 200 puis accueil visible",
+      "evidence": {
+        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-sveltefin-login.png",
+        "hash": "#/home"
+      },
+      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-sveltefin-login.png"
+    },
+    {
+      "image": "jellyfin",
+      "client": "sveltefin",
+      "journey": "session",
+      "status": "pass",
+      "detail": "session restaurée après rechargement complet",
+      "evidence": {
+        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-sveltefin-session-restored.png"
+      },
+      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-sveltefin-session-restored.png"
+    },
+    {
+      "image": "jellyfin",
+      "client": "sveltefin",
+      "journey": "home",
+      "status": "pass",
+      "detail": "accueil peuplé : 10 cartes média",
+      "evidence": {
+        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-sveltefin-home.png",
+        "cards": 10
+      },
+      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-sveltefin-home.png"
+    },
+    {
+      "image": "jellyfin",
+      "client": "sveltefin",
+      "journey": "video",
+      "status": "pass",
+      "detail": "lecture directe : t=1.7 s / 24 s (+1.2 s en 1,2 s), flux 206",
+      "evidence": {
+        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-sveltefin-video-playing.png",
+        "detailsScreenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-sveltefin-video-details.png",
+        "currentTime": 1.716753
+      },
+      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-sveltefin-video-playing.png"
+    },
+    {
+      "image": "jellyfin",
+      "client": "sveltefin",
+      "journey": "audio",
+      "status": "pass",
+      "detail": "lecture audio : <audio> t=1.7 s (+1.2 s en 1,2 s), flux 206",
+      "evidence": {
+        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-sveltefin-audio-playing.png",
+        "detailsScreenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-sveltefin-audio-details.png",
+        "currentTime": 1.714021,
+        "stream": "http://127.0.0.1:60625/Audio/d18d05fdca8f166ebe1e18361b528e37/universal?UserId=1de1f3c5c87545e2ae9773734135b1e5&DeviceId=sveltefin-dropin&MaxStreamingBitrate=140000000&Container=opus%2Cwebm%7Copus%2Cts%7Cmp3%2Cmp3%2Caac%2Cm4a%7Caac%2Cm4b%7Caac%2Cflac%2Calac%2Cm4a%7Calac%2Cm4b%7Calac%2Cwebma%2Cwebm%7Cwebma%2Cwav%2Cogg&TranscodingContainer=mp4&TranscodingProtocol=hls&AudioCodec=aac&ApiKey=68971f9e73304d0bbefa453d0943149f&PlaySessionId=1796438468354&StartTimeTicks=0&EnableRedirection=true&EnableRemoteMedia=true&EnableAudioVbrEncoding=true"
+      },
+      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-sveltefin-audio-playing.png"
+    },
+    {
+      "image": "jellyfin",
+      "client": "sveltefin",
+      "journey": "routes",
+      "status": "pass",
+      "detail": "5/5 routes majeures chargées, aucune erreur console",
+      "evidence": {
+        "routes": [
+          "home",
+          "movies",
+          "details",
+          "search",
+          "dashboard"
+        ]
+      },
+      "screenshot": null
+    },
+    {
+      "image": "ferrofin",
+      "client": "reference",
+      "journey": "shell",
+      "status": "pass",
+      "detail": "52 assets référencés servis, 106 requêtes statiques, 0 échec",
+      "evidence": {
+        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-reference-shell.png",
+        "assets": 106,
+        "referenced": 52
+      },
+      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-reference-shell.png"
+    },
+    {
+      "image": "ferrofin",
+      "client": "reference",
+      "journey": "login",
+      "status": "pass",
+      "detail": "authentification API 200 puis accueil visible",
+      "evidence": {
+        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-reference-login.png",
+        "hash": "#/home"
+      },
+      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-reference-login.png"
+    },
+    {
+      "image": "ferrofin",
+      "client": "reference",
+      "journey": "session",
+      "status": "pass",
+      "detail": "session restaurée après rechargement complet",
+      "evidence": {
+        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-reference-session-restored.png"
+      },
+      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-reference-session-restored.png"
+    },
+    {
+      "image": "ferrofin",
+      "client": "reference",
+      "journey": "home",
+      "status": "pass",
+      "detail": "accueil peuplé : 33 cartes média",
+      "evidence": {
+        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-reference-home.png",
+        "cards": 33
+      },
+      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-reference-home.png"
+    },
+    {
+      "image": "ferrofin",
+      "client": "reference",
+      "journey": "video",
+      "status": "pass",
+      "detail": "lecture directe : t=1.7 s / 24 s (+1.2 s en 1,2 s), flux 206",
+      "evidence": {
+        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-reference-video-playing.png",
+        "detailsScreenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-reference-video-details.png",
+        "currentTime": 1.715738
+      },
+      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-reference-video-playing.png"
+    },
+    {
+      "image": "ferrofin",
+      "client": "reference",
+      "journey": "audio",
+      "status": "pass",
+      "detail": "lecture audio : <audio> t=1.7 s (+1.2 s en 1,2 s), flux 200",
+      "evidence": {
+        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-reference-audio-playing.png",
+        "detailsScreenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-reference-audio-details.png",
+        "currentTime": 1.714582,
+        "stream": "http://127.0.0.1:60669/Audio/d18d05fdca8f166ebe1e18361b528e37/universal?UserId=28abece47af74117b689a44b98f88934&DeviceId=sveltefin-dropin&MaxStreamingBitrate=140000000&Container=opus%2Cwebm%7Copus%2Cts%7Cmp3%2Cmp3%2Caac%2Cm4a%7Caac%2Cm4b%7Caac%2Cflac%2Cwebma%2Cwebm%7Cwebma%2Cwav%2Cogg&TranscodingContainer=mp4&TranscodingProtocol=hls&AudioCodec=aac&ApiKey=b291a005a15f4815a2c99c5164540c0a&PlaySessionId=1796438533415&StartTimeTicks=0&EnableRedirection=true&EnableRemoteMedia=false&EnableAudioVbrEncoding=true"
+      },
+      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-reference-audio-playing.png"
+    },
+    {
+      "image": "ferrofin",
+      "client": "reference",
+      "journey": "routes",
+      "status": "pass",
+      "detail": "5/5 routes majeures chargées, aucune erreur console",
+      "evidence": {
+        "routes": [
+          "home",
+          "movies",
+          "details",
+          "search",
+          "dashboard"
+        ]
+      },
+      "screenshot": null
+    },
+    {
+      "image": "ferrofin",
+      "client": "sveltefin",
+      "journey": "shell",
+      "status": "pass",
+      "detail": "30 assets référencés servis, 40 requêtes statiques, 0 échec",
+      "evidence": {
+        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-sveltefin-shell.png",
+        "assets": 40,
+        "referenced": 30
+      },
+      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-sveltefin-shell.png"
+    },
+    {
+      "image": "ferrofin",
+      "client": "sveltefin",
+      "journey": "login",
+      "status": "pass",
+      "detail": "authentification API 200 puis accueil visible",
+      "evidence": {
+        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-sveltefin-login.png",
+        "hash": "#/home"
+      },
+      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-sveltefin-login.png"
+    },
+    {
+      "image": "ferrofin",
+      "client": "sveltefin",
+      "journey": "session",
+      "status": "pass",
+      "detail": "session restaurée après rechargement complet",
+      "evidence": {
+        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-sveltefin-session-restored.png"
+      },
+      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-sveltefin-session-restored.png"
+    },
+    {
+      "image": "ferrofin",
+      "client": "sveltefin",
+      "journey": "home",
+      "status": "pass",
+      "detail": "accueil peuplé : 10 cartes média",
+      "evidence": {
+        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-sveltefin-home.png",
+        "cards": 10
+      },
+      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-sveltefin-home.png"
+    },
+    {
+      "image": "ferrofin",
+      "client": "sveltefin",
+      "journey": "video",
+      "status": "pass",
+      "detail": "lecture directe : t=1.7 s / 24 s (+1.2 s en 1,2 s), flux 206",
+      "evidence": {
+        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-sveltefin-video-playing.png",
+        "detailsScreenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-sveltefin-video-details.png",
+        "currentTime": 1.709123
+      },
+      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-sveltefin-video-playing.png"
+    },
+    {
+      "image": "ferrofin",
+      "client": "sveltefin",
+      "journey": "audio",
+      "status": "pass",
+      "detail": "lecture audio : <audio> t=1.7 s (+1.2 s en 1,2 s), flux 206",
+      "evidence": {
+        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-sveltefin-audio-playing.png",
+        "detailsScreenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-sveltefin-audio-details.png",
+        "currentTime": 1.714355,
+        "stream": "http://127.0.0.1:60709/Audio/d18d05fdca8f166ebe1e18361b528e37/universal?UserId=28abece47af74117b689a44b98f88934&DeviceId=sveltefin-dropin&MaxStreamingBitrate=140000000&Container=opus%2Cwebm%7Copus%2Cts%7Cmp3%2Cmp3%2Caac%2Cm4a%7Caac%2Cm4b%7Caac%2Cflac%2Calac%2Cm4a%7Calac%2Cm4b%7Calac%2Cwebma%2Cwebm%7Cwebma%2Cwav%2Cogg&TranscodingContainer=mp4&TranscodingProtocol=hls&AudioCodec=aac&ApiKey=11d38be7bbb547e1bea80c7e70c0f6ca&PlaySessionId=1796438565479&StartTimeTicks=0&EnableRedirection=true&EnableRemoteMedia=true&EnableAudioVbrEncoding=true"
+      },
+      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-sveltefin-audio-playing.png"
+    },
+    {
+      "image": "ferrofin",
+      "client": "sveltefin",
+      "journey": "routes",
+      "status": "pass",
+      "detail": "5/5 routes majeures chargées, aucune erreur console",
+      "evidence": {
+        "routes": [
+          "home",
+          "movies",
+          "details",
+          "search",
+          "dashboard"
+        ]
+      },
+      "screenshot": null
+    }
+  ],
+  "external": {
+    "jellyfin": {
+      "reference": [
+        "www.gstatic.com"
+      ],
+      "sveltefin": []
+    },
+    "ferrofin": {
+      "reference": [
+        "www.gstatic.com"
+      ],
+      "sveltefin": []
+    }
+  },
+  "cleanup": {
+    "clean": true,
+    "details": [],
+    "checked": [
+      "docker ps -a (label run)",
+      "répertoire de travail",
+      "tunnels SSH fermés"
+    ]
+  }
+}

@@ -14,7 +14,7 @@
 // ou distants.
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
@@ -235,7 +235,7 @@ function stopContainer(host, name) {
 	host.run(`docker rm -f ${q(name)} >/dev/null 2>&1 || true`, { allowFailure: true });
 }
 
-function provision({ host, origin, idsPath }) {
+function provision({ origin, idsPath }) {
 	log(`provisionnement via ${origin}`);
 	const result = spawnSync('node', [PROVISION, '--base-url', origin, '--out', idsPath], {
 		cwd: ROOT,
@@ -297,7 +297,7 @@ async function measureVariant({
 
 		let ids;
 		if (variant === 'reference') {
-			ids = provision({ host, origin, idsPath });
+			ids = provision({ origin, idsPath });
 		} else {
 			ids = JSON.parse(readFileSync(idsPath, 'utf8'));
 		}
@@ -473,14 +473,20 @@ async function main() {
 					{ name: 'sveltefin', data: sveltefin }
 				]) {
 					for (const journey of variant.data.results) {
+						const relative = (value) =>
+							typeof value === 'string' && value.startsWith(`${ROOT}/`)
+								? value.slice(ROOT.length + 1)
+								: value;
 						results.results.push({
 							image: imageKey,
 							client: variant.name,
 							journey: journey.journey,
 							status: journey.status,
 							detail: journey.detail,
-							evidence: journey.evidence,
-							screenshot: journey.evidence?.screenshot ?? null
+							evidence: Object.fromEntries(
+								Object.entries(journey.evidence).map(([key, value]) => [key, relative(value)])
+							),
+							screenshot: relative(journey.evidence?.screenshot ?? null)
 						});
 					}
 				}

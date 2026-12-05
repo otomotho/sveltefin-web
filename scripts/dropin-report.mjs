@@ -134,7 +134,7 @@ function render(results) {
 	);
 	const unavailable = images.filter(([, image]) => !image.available);
 	lines.push(
-		`- ${images.length - unavailable.length}/${images.length} images épinglées mesurées` +
+		`- ${images.length - unavailable.length}/${images.length} images épinglées sont mesurées` +
 			(unavailable.length > 0
 				? ` ; ${unavailable.map(([key]) => `\`${key}\``).join(', ')} indisponible(s) avec preuve \`docker manifest inspect\`.`
 				: ' ; aucune indisponibilité.')
@@ -167,8 +167,13 @@ function render(results) {
 			continue;
 		}
 		const tag = image.image.split('@')[0];
+		const declared = image.declaredWebDir ?? image.webDir;
+		const mount =
+			declared === image.webDir
+				? `\`${image.webDir}\``
+				: `\`${declared}\` → monté sur \`${image.webDir}\``;
 		lines.push(
-			`| ${IMAGE_LABELS[key]} | \`${tag}\` | \`${image.digest ?? '—'}\` | \`${image.declaredWebDir ?? image.webDir}\` → monté sur \`${image.webDir}\` | ${image.serverVersion ?? '—'} | **mesurée** |`
+			`| ${IMAGE_LABELS[key]} | \`${tag}\` | \`${image.digest ?? '—'}\` | ${mount} | ${image.serverVersion ?? '—'} | **mesurée** |`
 		);
 	}
 	lines.push('');

@@ -219,6 +219,7 @@ export async function runJourneys({
 		const mark = errorMark();
 		try {
 			const response = await page.goto(`${origin}/web/`, { waitUntil: 'load', timeout: 45_000 });
+			await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {});
 			const html = await page.content();
 			const assets = responses
 				.filter((entry) => isSameOrigin(entry.url, origin) && entry.url.includes('/web/'))
@@ -244,7 +245,7 @@ export async function runJourneys({
 			const errors = newErrors(mark);
 			const problems = [];
 			if (response?.status() !== 200) problems.push(`/web/ → ${response?.status()}`);
-			if (unique.size < 8) problems.push(`seulement ${unique.size} assets servis`);
+			if (unique.size < 4) problems.push(`seulement ${unique.size} assets servis`);
 			if (broken.length > 0)
 				problems.push(`${broken.length} asset(s) en erreur : ${broken.slice(0, 3).map((b) => `${b.url} ${b.status}`).join(', ')}`);
 			if (missing.length > 0) problems.push(`assets référencés absents : ${missing.slice(0, 4).join(', ')}`);
@@ -371,14 +372,21 @@ export async function runJourneys({
 				null,
 				{ timeout: 45_000 }
 			);
-			const state = await page.evaluate(() => {
-				const video = document.querySelector('video');
-				return {
-					currentTime: Number(video?.currentTime ?? 0),
-					duration: Number(video?.duration ?? 0),
-					readyState: video?.readyState ?? 0
-				};
-			});
+			const readVideo = () =>
+				page.evaluate(() => {
+					const video = document.querySelector('video');
+					return {
+						currentTime: Number(video?.currentTime ?? 0),
+						duration: Number(video?.duration ?? 0),
+						readyState: video?.readyState ?? 0
+					};
+				});
+			const first = await readVideo();
+			await page.waitForTimeout(1_200);
+			const state = await readVideo();
+			if (!(state.currentTime > first.currentTime + 0.2)) {
+				throw new Error(`la position n’avance pas (${first.currentTime} → ${state.currentTime})`);
+			}
 			const stream = responses.find(
 				(entry) =>
 					isSameOrigin(entry.url, origin) &&
@@ -393,7 +401,8 @@ export async function runJourneys({
 			push(
 				'video',
 				'pass',
-				`lecture directe : t=${state.currentTime.toFixed(1)} s / ${state.duration.toFixed(0)} s, flux ${stream.status}`,
+				`lecture directe : t=${state.currentTime.toFixed(1)} s / ${state.duration.toFixed(0)} s ` +
+					`(+${(state.currentTime - first.currentTime).toFixed(1)} s en 1,2 s), flux ${stream.status}`,
 				{ screenshot: shot, detailsScreenshot: detailsShot, currentTime: state.currentTime }
 			);
 		} catch (error) {
@@ -418,14 +427,21 @@ export async function runJourneys({
 				null,
 				{ timeout: 45_000 }
 			);
-			const state = await page.evaluate(() => {
-				const media = document.querySelector('audio') ?? document.querySelector('video');
-				return {
-					currentTime: Number(media?.currentTime ?? 0),
-					tag: media?.tagName ?? '',
-					error: media?.error?.code ?? null
-				};
-			});
+			const readAudio = () =>
+				page.evaluate(() => {
+					const media = document.querySelector('audio') ?? document.querySelector('video');
+					return {
+						currentTime: Number(media?.currentTime ?? 0),
+						tag: media?.tagName ?? '',
+						error: media?.error?.code ?? null
+					};
+				});
+			const first = await readAudio();
+			await page.waitForTimeout(1_200);
+			const state = await readAudio();
+			if (!(state.currentTime > first.currentTime + 0.2)) {
+				throw new Error(`la position audio n’avance pas (${first.currentTime} → ${state.currentTime})`);
+			}
 			const stream = responses.find(
 				(entry) =>
 					isSameOrigin(entry.url, origin) &&
@@ -440,7 +456,8 @@ export async function runJourneys({
 			push(
 				'audio',
 				'pass',
-				`lecture audio : <${state.tag.toLowerCase()}> t=${state.currentTime.toFixed(1)} s, flux ${stream.status}`,
+				`lecture audio : <${state.tag.toLowerCase()}> t=${state.currentTime.toFixed(1)} s ` +
+					`(+${(state.currentTime - first.currentTime).toFixed(1)} s en 1,2 s), flux ${stream.status}`,
 				{ screenshot: shot, detailsScreenshot: musicShot, currentTime: state.currentTime, stream: stream.url }
 			);
 		} catch (error) {

@@ -1,6 +1,6 @@
-# Preuve drop-in : le build statique est monté sous /web dans les images
-# épinglées Jellyfin et Ferrofin, puis le contrat HTTP est vérifié (shell,
-# assets, configurationpage, config.json, manifest.json).
+# Preuve drop-in : le build statique remplace le `/web` des images épinglées
+# Jellyfin et Ferrofin, puis le contrat HTTP et des parcours fonctionnels réels
+# sont vérifiés (login, session, accueil peuplé, lecture vidéo/audio, routes).
 #
 # Les runners GitHub ont Docker : `qa/dropin/run.sh` l'utilise en local quand
 # DROPIN_HOST est vide. Sur le Mac (sans Docker) on garde le mode SSH.
@@ -14,7 +14,11 @@ on:
       - 'vite.config.*'
       - 'package.json'
       - 'scripts/relativize-fallback.mjs'
+      - 'scripts/dropin-report.mjs'
       - 'qa/dropin/**'
+      - 'qa/provision.mjs'
+      - 'parity/dropin-results.json'
+      - 'parity/dropin-report.md'
   workflow_dispatch:
 
 concurrency:
@@ -48,6 +52,12 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-bun-
       - run: bun install --frozen-lockfile
+      # Les parcours fonctionnels (login, accueil, lecture vidéo/audio) sont
+      # joués dans Chromium par qa/dropin/prove.mjs.
+      - run: npx --yes playwright install --with-deps chromium
+      # Rapport versionné : périmé, parcours manquant/en échec ou nettoyage non
+      # prouvé bloquent la PR, sans relancer Docker.
+      - run: node scripts/dropin-report.mjs --check
       # DROPIN_HOST vide → Docker local du runner (pas de SSH).
       - run: qa/dropin/run.sh
       - name: Logs et résidus en cas d'échec

@@ -75,6 +75,7 @@ Variables utiles :
 | `DROPIN_HOST` | *(vide)* | vide → Docker local ; `user@hôte` → Docker via SSH |
 | `DROPIN_SKIP_BUILD` | `0` | `1` réutilise `build/` sans relancer `npm run build` (test négatif) |
 | `DROPIN_REMOTE_DIR` | `/tmp/sveltefin-<run-id>` | répertoire de travail sur l'hôte Docker |
+| `DROPIN_SKIP_JOURNEYS` | `0` | `1` ne joue que le contrat HTTP (debug) ; par défaut les parcours fonctionnels sont exécutés |
 
 Le script sort en **code ≠ 0** au premier contrôle qui échoue. Le nettoyage est
 systématique (trap `EXIT`) : conteneurs, volumes, réseaux et répertoire, puis vérification
@@ -107,6 +108,63 @@ qu'il ne reste rien (`docker ps/volume/network ls --filter label=sveltefin.dropi
 `AudioDb` est un plugin intégré aux deux images ; avec un nom inexistant les deux serveurs
 renvoient volontairement 404 (documenté côté Jellyfin). Le test positif utilise donc une
 page réellement présente, et le test négatif vérifie que ce 404 ne vient pas de notre SPA.
+
+## Parcours fonctionnels (preuve complète)
+
+Le contrat HTTP ne dit pas qu'un utilisateur peut se connecter, voir ses médias et lancer
+une lecture. `prove.mjs` (appelé par `run.sh` après les contrôles ci-dessus) démarre
+l'image épinglée avec la médiathèque de fixtures montée sur `/media`, la provisionne via
+`qa/provision.mjs` (admin, utilisateur, bibliothèques, scan), puis joue **sept parcours
+dans Chromium** avec `--autoplay-policy=no-user-gesture-required`.
+
+Pour chaque image, le run est fait **deux fois** :
+
+| Variante | Montage | Rôle |
+|---|---|---|
+| `référence` | aucun : le `/web` d'origine de l'image | prouve que le parcours passe aussi sans notre build (sinon le test mesure l'image) |
+| `Sveltefin` | `build/` monté en lecture seule sur le dossier web découvert | prouve la promesse drop-in |
+
+| Parcours | Preuve |
+|---|---|
+| `shell` | `/web/` 200, chaque `href`/`src`/`import()` de `index.html` en 2xx/3xx, aucun asset en 4xx/5xx |
+| `login` | `POST /Users/AuthenticateByName` (ou `/Users/{id}/Authenticate`) en 2xx, puis accueil visible |
+| `session` | rechargement complet → accueil visible sans ressaisir le mot de passe |
+| `home` | au moins une carte média visible |
+| `video` | flux `/Videos/<id>` 200/206 **et** `currentTime` qui avance dans `<video>` |
+| `audio` | flux `/Audio/<id>` 200/206 **et** `currentTime` qui avance dans l'élément média |
+| `routes` | `#/home`, `#/movies`, détail, `#/search`, `#/dashboard` chargées, zéro erreur console |
+
+Chaque variante exige zéro erreur console de même origine et zéro exception de page ; les
+requêtes vers un domaine externe sont bloquées et listées (la référence charge le SDK Cast
+depuis `www.gstatic.com`, notre build n'en émet aucune).
+
+Le dossier web est **découvert dans l'image** (`docker image inspect` puis `test -d`), pas
+supposé : `JELLYFIN_WEB_DIR=/jellyfin/jellyfin-web` pour l'image Jellyfin épinglée,
+`FERROFIN_WEB_DIR=/usr/share/ferrofin/web` pour Ferrofin. Le montage se fait à ce chemin.
+
+### Résultats et gate de release
+
+```sh
+# dernier run réel, rejoué dans les deux images
+node qa/dropin/prove.mjs --host thomo@10.50.20.12 --publish
+
+# rapport versionné, dérivé des résultats
+node scripts/dropin-report.mjs
+node scripts/dropin-report.mjs --check
+```
+
+`parity/dropin-results.json` est la source ; `parity/dropin-report.md` contient une ligne
+par image × client × parcours avec la preuve mesurée. `--check` échoue si le rapport est
+périmé, si un parcours manque, si un parcours mesuré échoue ou si le nettoyage n'est pas
+prouvé — sans réseau ni Docker. `release.yml` l'exécute avant de construire l'archive.
+
+Ferrofin amorce un compte `admin` sans mot de passe ; `prove.mjs` ensemence
+`FERROFIN_ADMIN_PASSWORD=sveltefin-qa-admin` (variable documentée par Ferrofin) pour que le
+provisionnement crée le compte QA. Sans elle, l'authentification sort en 401 et le run
+échoue explicitement plutôt que de simuler un succès.
+
+Captures, logs et identifiants locaux vont dans `qa/dropin/artifacts/<run>/`, ignoré par
+git ; seuls les résultats et le rapport sont versionnés.
 
 ## Sortie mesurée (2026-12-02)
 
@@ -220,9 +278,12 @@ d'environnement.
 
 ## Limites
 
-- **Contrat HTTP uniquement** : ce harnais prouve que le serveur sert le build et que les
-  références résolvent. L'hydratation, la navigation hash et le rendu sont couverts par
-  `tests/e2e/home.e2e.ts` et le harnais Playwright dual-run (issue #7).
+- **Contrat HTTP + parcours navigateur** : `run.sh` prouve que le serveur sert le build et
+  que les références résolvent ; `prove.mjs` prouve login, session, accueil peuplé, lecture
+  vidéo/audio et cinq routes. Un seul viewport (1440×900) ; les parcours mobiles sont
+  couverts par le harnais dual-run (`qa/parity`). La médiathèque est synthétique
+  (`qa/fixtures/make-media.sh`) : le chemin de lecture est prouvé, pas le décodage de
+  chaque codec réel.
 - **Pages de plugins** : aucune extension tierce n'est installée. On teste la page intégrée
   `AudioDb` ; un nom inconnu renvoie 404 côté serveur (comportement documenté de Jellyfin),
   ce que le script distingue explicitement d'un fallback SPA.

@@ -83,6 +83,11 @@ jobs:
       # Gate routes (#77) : mêmes données versionnées que le job `parity` de
       # ci.yml. Une route manquante ou un rapport périmé bloque la release.
       - run: node scripts/routes-report.mjs --check
+      # Gate drop-in (#78) : rapport image × parcours à jour, aucun parcours en
+      # échec et nettoyage prouvé. Relit les résultats versionnés, sans Docker.
+      - run: node scripts/dropin-report.mjs --check
+      # Les parcours fonctionnels du drop-in tournent dans Chromium.
+      - run: npx --yes playwright install --with-deps chromium
       # Docker est disponible sur les runners : le drop-in rejoue l'archive de
       # ce build dans les deux images épinglées (Jellyfin + Ferrofin).
       - run: DROPIN_SKIP_BUILD=1 qa/dropin/run.sh

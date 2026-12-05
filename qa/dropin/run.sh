@@ -395,3 +395,20 @@ log "== Résultat"
 log "   Jellyfin  : ${JELLYFIN_IMAGE}"
 log "   Ferrofin  : ${FERROFIN_IMAGE}"
 log "   Les deux images servent build/ sous /web sans requête cassée."
+
+# ------------------------------------------------ parcours fonctionnels -----
+# Le contrat HTTP ci-dessus ne dit pas qu'un utilisateur peut se connecter,
+# voir ses médias et lancer une lecture. `prove.mjs` rejoue ces parcours dans
+# un vrai navigateur, avec notre build et avec le /web d'origine de l'image.
+# Échappatoire de debug : DROPIN_SKIP_JOURNEYS=1.
+if [ "${DROPIN_SKIP_JOURNEYS:-0}" = "1" ]; then
+	log ""
+	log "== Parcours fonctionnels: ignorés (DROPIN_SKIP_JOURNEYS=1)"
+	exit 0
+fi
+
+log ""
+log "== Parcours fonctionnels (Playwright) dans les deux images"
+prove_args=(--skip-build)
+[ -n "$REMOTE_HOST" ] && prove_args+=(--host "$REMOTE_HOST")
+node "$HERE/prove.mjs" "${prove_args[@]}"

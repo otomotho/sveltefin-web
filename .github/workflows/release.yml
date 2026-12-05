@@ -145,12 +145,25 @@ jobs:
       - name: Archive /web + empreintes
         run: node scripts/release.mjs --sbom dist/sbom.cyclonedx.json --notice dist/NOTICE.dependencies.md
       - name: Inspecter l'archive avant publication
+        # Pas de `tar | grep -q` : sous `pipefail` (bash de GitHub Actions), grep
+        # sort au premier match, tar reçoit SIGPIPE et sort en 2, ce qui fait
+        # échouer l'étape alors que l'archive est correcte (vu sur le tag v13.0.0).
+        # On lit le listing et l'index une seule fois, puis on grep dessus.
         run: |
-          tar -tzf "dist/sveltefin-web-${VERSION}.tar.gz" | grep -qx 'index.html'
-          tar -tzf "dist/sveltefin-web-${VERSION}.tar.gz" | grep -qx 'version.json'
-          tar -tzf "dist/sveltefin-web-${VERSION}.tar.gz" | grep -qx 'sbom.cyclonedx.json'
-          tar -tzf "dist/sveltefin-web-${VERSION}.tar.gz" | grep -qx 'LICENSE'
-          grep -q "data-app-version=\\"${VERSION}\\"" <(tar -xzOf "dist/sveltefin-web-${VERSION}.tar.gz" index.html)
+          archive="dist/sveltefin-web-${VERSION}.tar.gz"
+          entries="$(tar -tzf "$archive")"
+          for required in index.html version.json sbom.cyclonedx.json LICENSE; do
+            if ! grep -qxF "$required" <<<"$entries"; then
+              echo "::error::$required est absent de $archive"
+              exit 1
+            fi
+          done
+          html="$(tar -xzOf "$archive" index.html)"
+          if ! grep -q "data-app-version=\"${VERSION}\"" <<<"$html"; then
+            echo "::error::index.html n'annonce pas data-app-version=${VERSION}"
+            exit 1
+          fi
+          echo "archive OK : fichiers requis presents, version ${VERSION} annoncee"
       - name: Artifact du workflow
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

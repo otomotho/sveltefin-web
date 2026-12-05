@@ -1,4 +1,5 @@
-// Mapping clavier du client, repris de `jellyfin-web@6d967b1`.
+// Mapping clavier du client, repris de `jellyfin-web@6d967b1` et aligné sur
+// `keyboardNavigation.js@4be956d` pour les `keyCode` des télécommandes TV.
 //
 // Deux portées :
 // - `global` : la navigation et les touches média du shell (flèches, Entrée,
@@ -37,8 +38,10 @@ export type InputAction =
 export type InputKeyScope = 'global' | 'player';
 
 /**
- * Touches globales. Les valeurs sont des codes de la référence
- * (`keyboardNavigation.js`) et les mêmes noms `event.code` que les navigateurs.
+ * Touches globales. Les valeurs sont des noms de la référence
+ * (`keyboardNavigation.js`) ; la plupart sont aussi des `event.code` de
+ * navigateur. `Back` et `GamepadA` n'existent que via la table `keyCode`
+ * ci-dessous.
  */
 export const GLOBAL_KEY_BINDINGS: Readonly<Record<string, InputAction>> = Object.freeze({
 	ArrowUp: 'up',
@@ -49,8 +52,14 @@ export const GLOBAL_KEY_BINDINGS: Readonly<Record<string, InputAction>> = Object
 	NumpadEnter: 'select',
 	Escape: 'back',
 	BrowserBack: 'back',
+	/** Nom produit par le `keyCode` 461 (webOS) et 10009 (Tizen). */
+	Back: 'back',
+	/** Nom produit par le `keyCode` 195 (GamepadA, UWP WebView). */
+	GamepadA: 'select',
 	MediaPlay: 'play',
 	MediaPause: 'pause',
+	/** Touche Pause physique (`event.code === 'Pause'`) et `keyCode` 19. */
+	Pause: 'pause',
 	MediaPlayPause: 'playpause',
 	MediaStop: 'stop',
 	MediaRewind: 'seekbackward',
@@ -62,6 +71,50 @@ export const GLOBAL_KEY_BINDINGS: Readonly<Record<string, InputAction>> = Object
 	AudioVolumeMute: 'togglemute',
 	BrowserHome: 'home',
 	Find: 'search'
+});
+
+/**
+ * `keyCode` legacy de la référence (`KeyNames` + `KeyAliases` de
+ * `keyboardNavigation.js@4be956d`), traduits en noms de touches.
+ *
+ * `keyCode` est déprécié mais reste la seule information de certaines
+ * télécommandes : LG webOS 6 envoie un `code` vide et Samsung Tizen 4/5 un
+ * `code` invalide — sans cette table, le bouton pause ne fait rien. La liste
+ * est reprise telle quelle de la référence (aucun code ajouté).
+ */
+export const LEGACY_KEYCODE_NAMES: Readonly<Record<number, string>> = Object.freeze({
+	13: 'Enter',
+	19: 'Pause',
+	27: 'Escape',
+	37: 'ArrowLeft',
+	38: 'ArrowUp',
+	39: 'ArrowRight',
+	40: 'ArrowDown',
+	// Section UWP WebView de la référence (navigation / gamepad Xbox).
+	138: 'ArrowUp', // NavigationUp
+	139: 'ArrowDown', // NavigationDown
+	140: 'ArrowLeft', // NavigationLeft
+	141: 'ArrowRight', // NavigationRight
+	195: 'GamepadA',
+	196: 'Escape', // GamepadB
+	203: 'ArrowUp', // GamepadDPadUp
+	204: 'ArrowDown', // GamepadDPadDown
+	205: 'ArrowLeft', // GamepadDPadLeft
+	206: 'ArrowRight', // GamepadDPadRight
+	211: 'ArrowUp', // GamepadLeftThumbUp
+	212: 'ArrowDown', // GamepadLeftThumbDown
+	213: 'ArrowRight', // GamepadLeftThumbRight
+	214: 'ArrowLeft', // GamepadLeftThumbLeft
+	// Touches média et retour des télécommandes Tizen/webOS.
+	412: 'MediaRewind',
+	413: 'MediaStop',
+	415: 'MediaPlay',
+	417: 'MediaFastForward',
+	461: 'Back', // webOS
+	10009: 'Back', // Tizen
+	10232: 'MediaTrackPrevious',
+	10233: 'MediaTrackNext',
+	10252: 'MediaPlayPause'
 });
 
 /** Surcharges du lecteur, appliquées devant le mapping global. */
@@ -81,7 +134,12 @@ export const PLAYER_KEY_BINDINGS: Readonly<Record<string, InputAction>> = Object
 function keyCandidates(event: KeyboardEvent): string[] {
 	const candidates: string[] = [];
 
-	if (event.code) candidates.push(event.code);
+	// La référence lit `KeyNames[event.keyCode]` **avant** `event.code` : c'est
+	// la seule source pour les télécommandes qui n'envoient qu'un `keyCode`.
+	const legacy = LEGACY_KEYCODE_NAMES[event.keyCode];
+	if (legacy) candidates.push(legacy);
+
+	if (event.code && !candidates.includes(event.code)) candidates.push(event.code);
 	// `event.key` est le seul renseigné par certains navigateurs TV pour les
 	// touches média ; l'espace vaut `' '` et doit se lire comme `Space`.
 	const key = event.key === ' ' ? 'Space' : event.key;

@@ -8,7 +8,7 @@ import {
 	type InputAction
 } from '#lib/input/index.js';
 
-function key(init: KeyboardEventInit): KeyboardEvent {
+function key(init: KeyboardEventInit & { keyCode?: number }): KeyboardEvent {
 	return new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
 }
 
@@ -90,6 +90,63 @@ describe('mapping clavier — portée lecteur', () => {
 	it('conserve les touches globales non surchargées', () => {
 		expect(resolveInputAction(key({ code: 'Escape' }), 'player')).toBe('back');
 		expect(resolveInputAction(key({ code: 'Enter' }), 'player')).toBe('select');
+	});
+});
+
+describe('télécommandes TV — keyCode legacy', () => {
+	it('mappe keyCode 19 sur pause, sans `code` ni `key`', () => {
+		// LG webOS 6 envoie un `code` vide ; Samsung Tizen 4/5 un `code` invalide.
+		// La référence (`keyboardNavigation.js@4be956d`) lit `keyCode` en premier.
+		expect(resolveInputAction(key({ keyCode: 19 }), 'global')).toBe('pause');
+	});
+
+	it('garde le keyCode prioritaire sur `code` et `key` (ordre de la référence)', () => {
+		expect(resolveInputAction(key({ keyCode: 19, code: 'MediaPlay', key: 'MediaPlay' }), 'global')).toBe(
+			'pause'
+		);
+	});
+
+	it('applique les surcharges du lecteur aux keyCode legacy', () => {
+		expect(resolveInputAction(key({ keyCode: 37 }), 'player')).toBe('seekbackward');
+		expect(resolveInputAction(key({ keyCode: 39 }), 'player')).toBe('seekforward');
+		expect(resolveInputAction(key({ keyCode: 38 }), 'player')).toBe('volumeup');
+		expect(resolveInputAction(key({ keyCode: 40 }), 'player')).toBe('volumedown');
+	});
+
+	it('couvre les keyCode des télécommandes Tizen/webOS de la référence', () => {
+		const expected: Array<[number, InputAction]> = [
+			[461, 'back'], // Back (webOS)
+			[10009, 'back'], // Back (Tizen)
+			[412, 'seekbackward'], // MediaRewind
+			[413, 'stop'], // MediaStop
+			[415, 'play'], // MediaPlay
+			[417, 'seekforward'], // MediaFastForward
+			[10232, 'previoustrack'], // MediaTrackPrevious
+			[10233, 'nexttrack'], // MediaTrackNext
+			[10252, 'playpause'] // MediaPlayPause
+		];
+
+		for (const [keyCode, action] of expected) {
+			expect(resolveInputAction(key({ keyCode }), 'global'), String(keyCode)).toBe(action);
+		}
+	});
+
+	it('couvre les keyCode gamepad de la référence', () => {
+		expect(resolveInputAction(key({ keyCode: 195 }), 'global')).toBe('select'); // GamepadA
+		expect(resolveInputAction(key({ keyCode: 196 }), 'global')).toBe('back'); // GamepadB → Escape
+		expect(resolveInputAction(key({ keyCode: 138 }), 'global')).toBe('up'); // NavigationUp
+		expect(resolveInputAction(key({ keyCode: 206 }), 'global')).toBe('right'); // GamepadDPadRight
+	});
+
+	it('conserve `code` et `key` quand le keyCode est inconnu', () => {
+		expect(resolveInputAction(key({ keyCode: 0, code: 'MediaPlay' }), 'global')).toBe('play');
+		expect(resolveInputAction(key({ keyCode: 0, code: '', key: 'MediaPlayPause' }), 'global')).toBe(
+			'playpause'
+		);
+	});
+
+	it('ne livre rien pour un keyCode absent de la référence', () => {
+		expect(resolveInputAction(key({ keyCode: 42 }), 'global')).toBeNull();
 	});
 });
 

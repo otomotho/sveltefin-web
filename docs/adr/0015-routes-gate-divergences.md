@@ -3,8 +3,9 @@
 - **Statut** : accepté
 - **Date** : 2026-12-05
 - **Contexte** : issue #77 (M8) — la matrice `parity/routes.json` compte 68 routes
-  (65 écrans + 3 auxiliaires). Le gate dual-run les joue sur `jellyfin-web@6d967b1`
-  et sur Sveltefin, contre le même serveur Jellyfin 12.4 jetable.
+  (65 écrans + 3 auxiliaires). Le gate dual-run les joue sur la référence épinglée
+  (`version.json`, aujourd'hui `4be956d`) et sur Sveltefin, contre le même serveur
+  Jellyfin 12.4 jetable.
 
 ## Décision
 
@@ -17,9 +18,15 @@ portes visuelle et API. Une route est :
 - **divergence** si la structure ou les erreurs diffèrent (liste ci-dessous) ;
 - **non-jouable** si le serveur jetable n'a pas l'état nécessaire (raison mesurée).
 
-Le chiffre réel du run du 2026-12-05 est **47 pass / 4 divergences / 17 non-jouables
-sur 68 routes** (87 cas route × état). Il est régénérable par
+Le dernier run mesuré (2026-12-05, référence `6d967b1`) est **47 pass / 4 divergences /
+17 non-jouables sur 68 routes** (87 cas route × état). Il est régénérable par
 `node qa/parity/routes.mjs` puis `node scripts/routes-report.mjs`.
+
+Ce chiffre est **volontairement laissé tel quel** : le harnais lit désormais le pin dans
+`version.json` (`4be956d`), et la campagne sera rejouée d'un bloc après le tuner Live TV
+(#215), qui rend cinq routes jouables. Le rapport versionné reste donc la mesure de
+l'ancienne référence jusqu'à cette régénération ; les correctifs de cette PR sont prouvés
+localement par leurs tests unitaires et e2e.
 
 Les trois écrans qui rendaient « Une erreur est survenue » contre un vrai serveur
 (`/mypreferencesplayback`, `/mypreferencessubtitles`, `/dashboard/devices`) sont
@@ -31,14 +38,14 @@ frontière de route masquait l'exception (`svelte:boundary onerror={() => {}}`),
 code et la table des appareils utilise une clé (appareil, utilisateur, index).
 Des tests rejouent les réponses exactes du serveur neuf.
 
-## Divergences assumées (4)
+## Divergences (4) — état après #213
 
-| Route                     | Constat mesuré                                                                                  | Décision                                                                                                                                                     |
-| ------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/dashboard/settings`     | Référence « Paramètres », Sveltefin « Général » (conteneur admin générique).                    | **Assumé provisoirement** : l'écran n'est pas livré ; le titre actif est l'onglet. À remplacer par l'écran réel.                                             |
-| `/queue`                  | La référence affiche un OSD de lecture + accordéons ; Sveltefin affiche l'état vide de la file. | **Assumé** : la référence rend son lecteur audio global sur cette route ; la file est vide dans les deux cas. Le rendu détaillé relève de la porte visuelle. |
-| `/dashboard/users`        | La référence émet `Unexpected null reference` (erreur console), Sveltefin est propre.           | **Assumé** : erreur de la référence sur ce serveur ; le gate la signale, elle n'est pas corrigeable côté Sveltefin.                                          |
-| `/userprofile`            | La référence émet `[userprofile] Unexpected null page reference`, Sveltefin est propre.         | **Assumé** : même cas, bug de la référence.                                                                                                                  |
+| Route                 | Constat mesuré                                                                                                                                                                                                                                                                                                                                                                  | Décision                                                                                                                                                                                                                                                                                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/dashboard/settings` | Référence : H1 « Paramètres » (`Settings`), entrée de navigation « Général » (`General`). Sveltefin rendait le conteneur générique avec le H1 « Général ».                                                                                                                                                                                                                     | **Fermée** : l'écran réel est livré (#213). Le H1 est « Paramètres » et l'entrée de navigation reste « Général », comme la référence ; `POST /System/Configuration` renvoie la configuration complète. Le gate le mesurera à la régénération après #215.                                                                                                      |
+| `/queue`              | La référence n'est **pas** un écran de file : `src/apps/modern/routes/legacyRoutes/user.ts:47` monte `playback/queue/index` avec `isFullscreen: true` et `isNowPlayingBarEnabled: false` ; `src/apps/legacy/controllers/playback/queue/index.js` initialise `RemoteControl` sur `.remoteControlContent`, et `index.html` est l'OSD now-playing (titre vide sans lecture, accordéons Navigation / Send Message / Type Text, section playlist). Sveltefin rend le gestionnaire de file livré en #179. | **Assumée avec preuve** : même route, fonction différente. Forcer l'OSD reviendrait à supprimer une fonction livrée ; les contrôles de lecture restent couverts par `NowPlayingBar` et `PlayerOsd`. Le gate ne peut pas trouver de titre commun : la référence n'en a pas hors lecture. C'est une divergence de produit, pas un écran manquant. |
+| `/dashboard/users`    | La référence émet `Unexpected null reference` (erreur console), Sveltefin est propre.                                                                                                                                                                                                                                                                                          | **Assumé** : erreur de la référence sur ce serveur ; le gate la signale, elle n'est pas corrigeable côté Sveltefin.                                                                                                                                                                                                                                          |
+| `/userprofile`        | La référence émet `[userprofile] Unexpected null page reference`, Sveltefin est propre.                                                                                                                                                                                                                                                                                        | **Assumé** : même cas, bug de la référence.                                                                                                                                                                                                                                                                                                                  |
 
 ## Non-jouables (17)
 

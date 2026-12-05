@@ -17,8 +17,8 @@
 	import Loading from '#lib/ui/states/Loading.svelte';
 
 	import {
+		guideFormTitle,
 		joinCategories,
-		providerTypeName,
 		sortScheduleCountries,
 		splitCategories,
 		tunerTypeName,
@@ -74,6 +74,10 @@
 
 	let saving = $state(false);
 	let formError = $state<string | null>(null);
+
+	// Titre de l'écran : libellé fixe du gabarit de la référence (« Xml TV »),
+	// connu une fois le type lu. Avant, le shell garde le libellé de la route.
+	const pageTitle = $derived(type ? guideFormTitle(type) : undefined);
 
 	onMount(() => {
 		void load();
@@ -300,7 +304,7 @@
 	}
 </script>
 
-<DashboardShell {resolution}>
+<DashboardShell {resolution} title={pageTitle}>
 	<div class="guide" data-testid="livetv-guide-form">
 		{#if status === 'loading'}
 			<Loading variant="text" rows={6} label={i18n.t('App.Loading')} />
@@ -315,8 +319,6 @@
 		{:else if status === 'missing-provider'}
 			<ErrorState headingLevel={2} message={i18n.t('App.LiveTvAdminProviderMissing')} />
 		{:else if type}
-			<h2>{providerTypeName(type)}</h2>
-
 			{#if formError}
 				<p class="alert" role="alert">{formError}</p>
 			{/if}
@@ -590,12 +592,6 @@
 		gap: var(--space-24);
 		width: 100%;
 		max-width: 72ch;
-	}
-
-	h2 {
-		margin: 0;
-		font-size: var(--font-size-20);
-		line-height: var(--line-height-tight);
 	}
 
 	h3 {

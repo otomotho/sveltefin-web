@@ -257,6 +257,23 @@ describe('configuration du fournisseur de guide TV', () => {
 		});
 	});
 
+	it('titre « Xml TV » : libellé fixe du gabarit XMLTV de la référence', async () => {
+		install({
+			providers: [{ Id: 'provider-1', Type: 'xmltv', Path: '/media/guide.xml' }]
+		});
+		const view = await renderWithProviders(GuidePage, {
+			props: {
+				client: makeClient(),
+				resolution: resolution('#/dashboard/livetv/guide?type=xmltv&id=provider-1')
+			}
+		});
+
+		// `src/components/tvproviders/xmltv.template.html` : `<h1>Xml TV</h1>`.
+		// Ce n'est pas le nom d'un fournisseur servi par Jellyfin : le libellé est
+		// fixe, donc on l'aligne tel quel (pas « XMLTV »).
+		expect(await view.findByRole('heading', { level: 1, name: 'Xml TV' })).toBeVisible();
+	});
+
 	it('refuse un type de fournisseur inconnu', async () => {
 		install();
 		const view = await renderWithProviders(GuidePage, {

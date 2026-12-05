@@ -69,7 +69,7 @@ function channel(id: string, name: string, number: string) {
 }
 
 /** Deux programmes par chaîne, calés sur le créneau de 30 minutes courant. */
-function programsBody() {
+function programItems() {
 	const now = new Date();
 	now.setMinutes(now.getMinutes() - (now.getMinutes() % 30), 0, 0);
 	const currentStart = now.getTime();
@@ -86,16 +86,16 @@ function programsBody() {
 		Overview: `Résumé de ${name}.`
 	});
 
-	return JSON.stringify({
-		Items: [
-			program('p-1', 'channel-1', 'Au cœur du cluster', currentStart, nextStart),
-			program('p-2', 'channel-1', 'Nuit de maintenance', nextStart, nextStart + 3_600_000),
-			program('p-3', 'channel-2', 'Le journal du homelab', currentStart, nextStart),
-			program('p-4', 'channel-2', 'Film du soir', nextStart, nextStart + 7_200_000)
-		],
-		TotalRecordCount: 4,
-		StartIndex: 0
-	});
+	return [
+		program('p-1', 'channel-1', 'Au cœur du cluster', currentStart, nextStart),
+		program('p-2', 'channel-1', 'Nuit de maintenance', nextStart, nextStart + 3_600_000),
+		program('p-3', 'channel-2', 'Le journal du homelab', currentStart, nextStart),
+		program('p-4', 'channel-2', 'Film du soir', nextStart, nextStart + 7_200_000)
+	];
+}
+
+function itemsBody(items: ReturnType<typeof programItems>): string {
+	return JSON.stringify({ Items: items, TotalRecordCount: items.length, StartIndex: 0 });
 }
 
 async function mockPopulatedLiveTv(page: import('@playwright/test').Page): Promise<void> {
@@ -116,8 +116,31 @@ async function mockPopulatedLiveTv(page: import('@playwright/test').Page): Promi
 			})
 		})
 	);
-	await page.route(`${ORIGIN}/LiveTv/Programs**`, (route) =>
-		route.fulfill({ status: 200, contentType: 'application/json', body: programsBody() })
+	// Sections à venir : la grille du guide garde tous les programmes ; les
+	// filtres de section ne renvoient que ce qu'un XMLTV « séries » fournirait.
+	await page.route(`${ORIGIN}/LiveTv/Programs**`, (route) => {
+		const query = new URL(route.request().url()).searchParams;
+		let items = programItems();
+		if (query.get('isSeries') === 'true') {
+			items = items.filter((item) => item.Id !== 'p-4');
+		} else if (query.get('hasAired') === 'false') {
+			items = [];
+		}
+		return route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: itemsBody(items)
+		});
+	});
+	// Enregistré en dernier : Playwright fait gagner la route la plus récente
+	// quand plusieurs motifs correspondent (`/LiveTv/Programs**` matche aussi
+	// `/LiveTv/Programs/Recommended`).
+	await page.route(`${ORIGIN}/LiveTv/Programs/Recommended**`, (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: itemsBody(programItems().filter((item) => item.Id === 'p-1' || item.Id === 'p-3'))
+		})
 	);
 }
 
@@ -157,12 +180,28 @@ test('serveur sans tuner : état vide explicite, aucune requête de programmes',
 	expect(externalRequests).toEqual([]);
 });
 
-test('chaînes et guide peuplés (stubs Live TV interceptés)', async ({ page }) => {
+test('programmes, chaînes et guide peuplés (stubs Live TV interceptés)', async ({ page }) => {
 	await mockPopulatedLiveTv(page);
 	const { consoleErrors, pageErrors, externalRequests } = watchConsole(page);
 
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.goto('/web/#/livetv');
+
+	// Onglet par défaut : les sections de la référence, pas la liste des chaînes.
+	await expect(page.getByRole('tab', { name: 'Programmes' })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
+	const onNow = page.getByTestId('livetv-section-onnow');
+	await expect(onNow.getByRole('heading', { name: 'En ce moment' })).toBeVisible();
+	await expect(onNow).toContainText('Au cœur du cluster');
+	await page.screenshot({ path: join(SCREENSHOTS, 'programmes-1440x900.png') });
+
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.screenshot({ path: join(SCREENSHOTS, 'programmes-390x844.png') });
+
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.getByRole('tab', { name: 'Chaînes' }).click();
 
 	const channels = page.getByTestId('livetv-channel');
 	await expect(channels).toHaveCount(2);

@@ -6,6 +6,7 @@ import {
 	EMPTY_TUNER_FORM,
 	applyDvrSettings,
 	findRefreshGuideTask,
+	guideFormTitle,
 	isM3uVariant,
 	joinCategories,
 	providerConfigurationHref,
@@ -161,6 +162,11 @@ describe('modèle TV en direct (administration) — fournisseurs de guide', () =
 		expect(providerTypeName('xmltv')).toBe('XMLTV');
 		expect(providerTypeName('schedulesdirect')).toBe('Schedules Direct');
 		expect(providerTypeName('autre')).toBe('Unknown');
+
+		// Titre de l'écran d'édition : gabarit de la référence, pas `getProviderName`.
+		expect(guideFormTitle('xmltv')).toBe('Xml TV');
+		expect(guideFormTitle('schedulesdirect')).toBe('Schedules Direct');
+		expect(guideFormTitle('autre')).toBe('Unknown');
 
 		expect(providerConfigurationHref('xmltv')).toBe('#/dashboard/livetv/guide?type=xmltv');
 		expect(providerConfigurationHref('schedulesdirect', 'provider-1')).toBe(

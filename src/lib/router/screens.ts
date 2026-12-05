@@ -50,6 +50,20 @@ export function renderScreen(module: ScreenModule): Component<Record<string, unk
 	return module.default as unknown as Component<Record<string, unknown>>;
 }
 
+/** Onglet de `#/livetv` : index de la référence ou nom interne. */
+function livetvTab(value: string | null): 'programs' | 'guide' | 'channels' {
+	switch (value) {
+		case '1':
+		case 'guide':
+			return 'guide';
+		case '2':
+		case 'channels':
+			return 'channels';
+		default:
+			return 'programs';
+	}
+}
+
 const dashboardHome: ScreenEntry = {
 	load: () => import('#lib/dashboard/home/HomePage.svelte'),
 	props: ({ resolution }) => ({ resolution })
@@ -107,9 +121,10 @@ export const SCREEN_REGISTRY = {
 	livetv: {
 		load: () => import('#lib/livetv/LiveTvPage.svelte'),
 		props: ({ resolution }) => ({
-			// `?tab=guide` ouvre directement la grille ; la query reste hors
-			// schéma pour ne pas modifier la table de routes de la référence.
-			initialTab: resolution.rawQuery.get('tab') === 'guide' ? 'guide' : 'channels'
+			// `?tab=` suit la référence (`livetvsuggested.js` : index numérique,
+			// 0 = Programmes, 1 = Guide, 2 = Chaînes) ; les noms restent acceptés
+			// pour les liens internes. Sans query, 0 (Programmes) comme en amont.
+			initialTab: livetvTab(resolution.rawQuery.get('tab'))
 		})
 	},
 	search: {

@@ -8,6 +8,8 @@ import { QUEUE_ITEMS, clearQueue, mockQueueRoutes, seedQueue } from './queue';
 import { signInWithFixture } from './session';
 
 const SCREENSHOTS = 'qa/visual/queue';
+// Même origine que `session.ts` : les worktrees parallèles peuvent changer de port.
+const ORIGIN = process.env.E2E_ORIGIN ?? 'http://127.0.0.1:4173';
 
 function watchConsole(page: Page): {
 	consoleErrors: string[];
@@ -24,7 +26,7 @@ function watchConsole(page: Page): {
 	page.on('pageerror', (error) => pageErrors.push(error.message));
 	page.on('request', (request) => {
 		const url = request.url();
-		if (!url.startsWith('http://127.0.0.1:4173/')) externalRequests.push(url);
+		if (!url.startsWith(`${ORIGIN}/`)) externalRequests.push(url);
 	});
 
 	return { consoleErrors, pageErrors, externalRequests };
@@ -52,6 +54,21 @@ test.beforeEach(async ({ page }) => {
 	// pour les identifiants inconnus, et le dernier gestionnaire enregistré gagne.
 	await mockQueueRoutes(page);
 	await seedQueue(page);
+});
+
+// Sans lecture en cours la page ne redirige pas : elle rend son état vide.
+// La référence (`src/apps/legacy/controllers/playback/queue/index.js`) monte
+// pour sa part un OSD de contrôle à distance : divergence de produit assumée
+// dans `docs/adr/0015-routes-gate-divergences.md`.
+test('sans lecture, ouvre #/queue sans redirection et affiche l’état vide', async ({ page }) => {
+	await clearQueue(page);
+	await page.goto('/web/#/queue');
+
+	await expect(page).toHaveURL(/#\/queue$/);
+	await expect(page.getByTestId('queue-page')).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'File de lecture' })).toBeVisible();
+	await expect(page.getByTestId('queue-empty')).toBeVisible();
+	await expect(page.getByTestId('queue-item')).toHaveCount(0);
 });
 
 test('affiche la file restaurée avec audio et vidéo et l’élément courant', async ({ page }) => {

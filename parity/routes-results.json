@@ -1,21 +1,21 @@
 {
-  "generatedAt": "2026-12-05T01:18:52.829Z",
+  "generatedAt": "2026-12-05T01:51:06.456Z",
   "reference": "6d967b1 (6d967b1e8b1662bcbe03d27c41f391dd3288fcae)",
   "referenceImage": "sveltefin-parity-reference:6d967b1",
   "run": {
-    "id": "20261205T011349Z-routes",
+    "id": "20261205T014839Z-routes",
     "mode": "SSH thomo@10.50.20.12",
-    "startedAt": "2026-12-05T01:13:49.033Z",
-    "durationMs": 303796,
+    "startedAt": "2026-12-05T01:48:39.816Z",
+    "durationMs": 146640,
     "timingsMs": {
-      "build": 264,
-      "préparation (images, fixtures)": 10635,
-      "démarrage serveur": 23995,
-      "provisionnement": 62963,
-      "connexion": 15713,
-      "matrice": 185184,
-      "arrêt serveur": 3450,
-      "nettoyage": 1578
+      "build": 7962,
+      "préparation (images, fixtures)": 10316,
+      "démarrage serveur": 25161,
+      "provisionnement": 62506,
+      "connexion": 15755,
+      "matrice": 20137,
+      "arrêt serveur": 3227,
+      "nettoyage": 1565
     },
     "viewports": [
       "desktop-1440x900"
@@ -45,13 +45,29 @@
         "admin"
       ],
       "cases": 45
+    },
+    {
+      "id": "20261205T013244Z-routes",
+      "mode": "SSH thomo@10.50.20.12",
+      "groups": [
+        "all"
+      ],
+      "cases": 10
+    },
+    {
+      "id": "20261205T014839Z-routes",
+      "mode": "SSH thomo@10.50.20.12",
+      "groups": [
+        "all"
+      ],
+      "cases": 10
     }
   ],
   "totals": {
     "routes": 68,
     "cases": 87,
-    "pass": 44,
-    "divergence": 7,
+    "pass": 47,
+    "divergence": 4,
     "nonJouable": 17
   },
   "residue": {
@@ -561,13 +577,11 @@
       "category": "admin",
       "state": "chargé",
       "hash": "#/dashboard/devices",
-      "status": "divergence",
-      "reasons": [
-        "aucun titre commun : référence « Appareils » / sveltefin « Une erreur est survenue »"
-      ],
+      "status": "pass",
+      "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-devices-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-devices-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261205T014839Z-routes/screenshots/dashboard-devices-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T014839Z-routes/screenshots/dashboard-devices-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/devices",
@@ -587,10 +601,15 @@
         "finalHash": "#/dashboard/devices",
         "redirected": false,
         "headings": [
-          "Une erreur est survenue"
+          "Appareils",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ"
         ],
-        "bodyTextLength": 183,
-        "actionCount": 9,
+        "bodyTextLength": 1102,
+        "actionCount": 61,
         "mainPresent": true,
         "placeholder": false,
         "consoleErrors": [],
@@ -608,8 +627,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-devices-vide-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-devices-vide-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261205T014839Z-routes/screenshots/dashboard-devices-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T014839Z-routes/screenshots/dashboard-devices-vide-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/devices",
@@ -629,10 +648,15 @@
         "finalHash": "#/dashboard/devices",
         "redirected": false,
         "headings": [
-          "Une erreur est survenue"
+          "Appareils",
+          "SERVEUR",
+          "APPAREILS",
+          "TV EN DIRECT",
+          "EXTENSIONS",
+          "AVANCÉ"
         ],
-        "bodyTextLength": 183,
-        "actionCount": 9,
+        "bodyTextLength": 1102,
+        "actionCount": 61,
         "mainPresent": true,
         "placeholder": false,
         "consoleErrors": [],
@@ -3258,13 +3282,11 @@
       "category": "user",
       "state": "chargé",
       "hash": "#/mypreferencesplayback",
-      "status": "divergence",
-      "reasons": [
-        "aucun titre commun : référence « Réglages audio » / sveltefin « Une erreur est survenue »"
-      ],
+      "status": "pass",
+      "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/mypreferencesplayback-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/mypreferencesplayback-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261205T014839Z-routes/screenshots/mypreferencesplayback-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T014839Z-routes/screenshots/mypreferencesplayback-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/mypreferencesplayback",
@@ -3289,9 +3311,15 @@
         "finalHash": "#/mypreferencesplayback",
         "redirected": false,
         "headings": [
-          "Une erreur est survenue"
+          "Lecture",
+          "Réglages audio",
+          "Qualité vidéo",
+          "Avancé",
+          "Actions sur les segments du média",
+          "Vidéo avancée",
+          "Audio Avancé"
         ],
-        "bodyTextLength": 181,
+        "bodyTextLength": 10242,
         "actionCount": 9,
         "mainPresent": true,
         "placeholder": false,
@@ -3307,13 +3335,11 @@
       "category": "user",
       "state": "chargé",
       "hash": "#/mypreferencessubtitles",
-      "status": "divergence",
-      "reasons": [
-        "aucun titre commun : référence « Sous-titres » / sveltefin « Une erreur est survenue »"
-      ],
+      "status": "pass",
+      "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/mypreferencessubtitles-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T010849Z-routes/screenshots/mypreferencessubtitles-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261205T014839Z-routes/screenshots/mypreferencessubtitles-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T014839Z-routes/screenshots/mypreferencessubtitles-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/mypreferencessubtitles",
@@ -3334,9 +3360,11 @@
         "finalHash": "#/mypreferencessubtitles",
         "redirected": false,
         "headings": [
-          "Une erreur est survenue"
+          "Sous-titres",
+          "Sous-titres",
+          "Apparence des sous-titres"
         ],
-        "bodyTextLength": 181,
+        "bodyTextLength": 8343,
         "actionCount": 9,
         "mainPresent": true,
         "placeholder": false,
@@ -3845,8 +3873,8 @@
         "Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome"
       ],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-finish-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-finish-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261205T014839Z-routes/screenshots/wizard-finish-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T014839Z-routes/screenshots/wizard-finish-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/wizard/finish",
@@ -3889,8 +3917,8 @@
         "Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome"
       ],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-library-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-library-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261205T014839Z-routes/screenshots/wizard-library-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T014839Z-routes/screenshots/wizard-library-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/wizard/library",
@@ -3933,8 +3961,8 @@
         "Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome"
       ],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-remoteaccess-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-remoteaccess-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261205T014839Z-routes/screenshots/wizard-remoteaccess-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T014839Z-routes/screenshots/wizard-remoteaccess-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/wizard/remoteaccess",
@@ -3977,8 +4005,8 @@
         "Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome"
       ],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-settings-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-settings-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261205T014839Z-routes/screenshots/wizard-settings-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T014839Z-routes/screenshots/wizard-settings-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/wizard/settings",
@@ -4019,8 +4047,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-start-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-start-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261205T014839Z-routes/screenshots/wizard-start-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T014839Z-routes/screenshots/wizard-start-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/wizard/start",
@@ -4063,8 +4091,8 @@
         "Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome"
       ],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-user-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-user-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261205T014839Z-routes/screenshots/wizard-user-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261205T014839Z-routes/screenshots/wizard-user-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/wizard/user",

@@ -21,6 +21,38 @@ import {
 	type SubtitleAppearance
 } from '../prefs/index.js';
 
+export interface CultureLike {
+	readonly DisplayName?: string | null;
+	readonly ThreeLetterISOLanguageName?: string | null;
+}
+
+/**
+ * Options du `<select>` de langue à partir de `GET /Localization/Cultures`.
+ *
+ * Un serveur 12.4 renvoie **plusieurs cultures pour un même code** (`zho` ×5,
+ * `por` ×3, `spa` ×2 : la variante générique puis ses locales). La valeur
+ * envoyée au serveur étant le code seul, ces entrées sont indiscernables : on
+ * garde la première occurrence. Un code vide est ignoré, sinon il ferait une
+ * seconde option `""` en plus de « Toute langue ». Sans cette déduplication,
+ * le `<select>` (clé d'`#each` = valeur) lève `each_key_duplicate` et l'écran
+ * entier tombe sur l'erreur de route.
+ */
+export function cultureOptions(
+	cultures: readonly CultureLike[]
+): readonly { value: string; label: string }[] {
+	const seen = new Set<string>();
+	const options: { value: string; label: string }[] = [];
+
+	for (const culture of cultures) {
+		const value = culture.ThreeLetterISOLanguageName ?? '';
+		if (!value || seen.has(value)) continue;
+		seen.add(value);
+		options.push({ value, label: culture.DisplayName ?? value });
+	}
+
+	return options;
+}
+
 export interface Option<V extends string = string> {
 	/** Valeur envoyée au serveur / au `localStorage`. */
 	readonly value: V;

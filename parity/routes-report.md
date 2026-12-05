@@ -2,18 +2,18 @@
 
 Généré par `node scripts/routes-report.mjs` depuis `parity/routes.json` (68 routes) et `parity/routes-results.json`. Ne pas éditer à la main.
 
-- Référence : `jellyfin-web@6d967b1 (6d967b1e8b1662bcbe03d27c41f391dd3288fcae)` ; run `20261205T011349Z-routes` (SSH thomo@10.50.20.12).
+- Référence : `jellyfin-web@6d967b1 (6d967b1e8b1662bcbe03d27c41f391dd3288fcae)` ; run `20261205T014839Z-routes` (SSH thomo@10.50.20.12).
 - Viewport des captures : desktop-1440x900.
-- Lots fusionnés : `20261205T010612Z-routes` (public), `20261205T010849Z-routes` (user), `20261205T011349Z-routes` (admin).
+- Lots fusionnés : `20261205T010612Z-routes` (public), `20261205T010849Z-routes` (user), `20261205T011349Z-routes` (admin), `20261205T013244Z-routes` (all), `20261205T014839Z-routes` (all).
 - Matrice : 62 routes après provisioning, 6 routes de wizard jouées sur serveur froid ; 87 cas route × état.
 
 ## Chiffre réel
 
-- **44/68 routes sans divergence mesurée** (éléments structurants présents et comparables, aucune erreur console, aucun écran blanc) ;
-- 7/68 divergences mesurées (détail ci-dessous, à assumer ou corriger) ;
+- **47/68 routes sans divergence mesurée** (éléments structurants présents et comparables, aucune erreur console, aucun écran blanc) ;
+- 4/68 divergences mesurées (détail ci-dessous, à assumer ou corriger) ;
 - 17/68 non-jouables sur le serveur jetable, avec la raison mesurée (Live TV sans tuner, lecture en cours absente, séquence du wizard, garde de session de la référence).
 
-Ce n'est pas un « 68/68 » : 68 routes sont inventoriées, 44 passent la comparaison, 7 divergent et 17 ne peuvent pas être jouées contre ce serveur sans état supplémentaire.
+Ce n'est pas un « 68/68 » : 68 routes sont inventoriées, 47 passent la comparaison, 4 divergent et 17 ne peuvent pas être jouées contre ce serveur sans état supplémentaire.
 
 Les 68 entrées sont 65 routes d’écran + 3 routes auxiliaires (`/dashboard`, `/metadata`, `/configurationpage`).
 
@@ -29,7 +29,7 @@ Les 68 entrées sont 65 routes d’écran + 3 routes auxiliaires (`/dashboard`, 
 | 6 | `/dashboard/activity` | admin | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-activity-charge-reference.png` |
 | 7 | `/dashboard/backups` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-backups-charge-reference.png` |
 | 8 | `/dashboard/branding` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-branding-charge-reference.png` |
-| 9 | `/dashboard/devices` | admin | chargé=divergence, vide=pass | **divergence** | routes:chargé + routes:vide | aucun titre commun : référence « Appareils » / sveltefin « Une erreur est survenue » | `qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-devices-charge-reference.png` |
+| 9 | `/dashboard/devices` | admin | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261205T014839Z-routes/screenshots/dashboard-devices-charge-reference.png` |
 | 10 | `/dashboard/keys` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-keys-charge-reference.png` |
 | 11 | `/dashboard/libraries` | admin | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-libraries-charge-reference.png` |
 | 12 | `/dashboard/libraries/display` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T011349Z-routes/screenshots/dashboard-libraries-display-charge-reference.png` |
@@ -73,8 +73,8 @@ Les 68 entrées sont 65 routes d’écran + 3 routes auxiliaires (`/dashboard`, 
 | 50 | `/mypreferencesdisplay` | user | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T010849Z-routes/screenshots/mypreferencesdisplay-charge-reference.png` |
 | 51 | `/mypreferenceshome` | user | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T010849Z-routes/screenshots/mypreferenceshome-charge-reference.png` |
 | 52 | `/mypreferencesmenu` | user | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T010849Z-routes/screenshots/mypreferencesmenu-charge-reference.png` |
-| 53 | `/mypreferencesplayback` | user | chargé=divergence | **divergence** | routes:chargé | aucun titre commun : référence « Réglages audio » / sveltefin « Une erreur est survenue » | `qa/parity/artifacts/20261205T010849Z-routes/screenshots/mypreferencesplayback-charge-reference.png` |
-| 54 | `/mypreferencessubtitles` | user | chargé=divergence | **divergence** | routes:chargé | aucun titre commun : référence « Sous-titres » / sveltefin « Une erreur est survenue » | `qa/parity/artifacts/20261205T010849Z-routes/screenshots/mypreferencessubtitles-charge-reference.png` |
+| 53 | `/mypreferencesplayback` | user | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T014839Z-routes/screenshots/mypreferencesplayback-charge-reference.png` |
+| 54 | `/mypreferencessubtitles` | user | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T014839Z-routes/screenshots/mypreferencessubtitles-charge-reference.png` |
 | 55 | `/playlists` | user | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261205T010849Z-routes/screenshots/playlists-charge-reference.png` |
 | 56 | `/queue` | user | chargé=divergence | **divergence** | routes:chargé | aucun titre commun : référence « Navigation » / sveltefin « File de lecture » | `qa/parity/artifacts/20261205T010849Z-routes/screenshots/queue-charge-reference.png` |
 | 57 | `/quickconnect` | user | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T010849Z-routes/screenshots/quickconnect-charge-reference.png` |
@@ -83,20 +83,17 @@ Les 68 entrées sont 65 routes d’écran + 3 routes auxiliaires (`/dashboard`, 
 | 60 | `/tv` | user | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261205T010849Z-routes/screenshots/tv-charge-reference.png` |
 | 61 | `/userprofile` | user | chargé=divergence | **divergence** | routes:chargé | référence : 2 erreur(s) console — [userprofile] Unexpected null page reference | `qa/parity/artifacts/20261205T010849Z-routes/screenshots/userprofile-charge-reference.png` |
 | 62 | `/video` | user | chargé=non-jouable | **non-jouable** | routes:chargé | la référence exige une lecture en cours (elle redirige vers #/home sans session de lecture) ; le serveur jetable n’en a pas, Sveltefin rend l’écran avec l’élément fourni | `qa/parity/artifacts/20261205T010849Z-routes/screenshots/video-charge-reference.png` |
-| 63 | `/wizard/finish` | wizard | chargé=non-jouable | **non-jouable** | routes:chargé | Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome | `qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-finish-charge-reference.png` |
-| 64 | `/wizard/library` | wizard | chargé=non-jouable | **non-jouable** | routes:chargé | Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome | `qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-library-charge-reference.png` |
-| 65 | `/wizard/remoteaccess` | wizard | chargé=non-jouable | **non-jouable** | routes:chargé | Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome | `qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-remoteaccess-charge-reference.png` |
-| 66 | `/wizard/settings` | wizard | chargé=non-jouable | **non-jouable** | routes:chargé | Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome | `qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-settings-charge-reference.png` |
-| 67 | `/wizard/start` | wizard | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-start-charge-reference.png` |
-| 68 | `/wizard/user` | wizard | chargé=non-jouable | **non-jouable** | routes:chargé | Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome | `qa/parity/artifacts/20261205T011349Z-routes/screenshots/wizard-user-charge-reference.png` |
+| 63 | `/wizard/finish` | wizard | chargé=non-jouable | **non-jouable** | routes:chargé | Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome | `qa/parity/artifacts/20261205T014839Z-routes/screenshots/wizard-finish-charge-reference.png` |
+| 64 | `/wizard/library` | wizard | chargé=non-jouable | **non-jouable** | routes:chargé | Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome | `qa/parity/artifacts/20261205T014839Z-routes/screenshots/wizard-library-charge-reference.png` |
+| 65 | `/wizard/remoteaccess` | wizard | chargé=non-jouable | **non-jouable** | routes:chargé | Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome | `qa/parity/artifacts/20261205T014839Z-routes/screenshots/wizard-remoteaccess-charge-reference.png` |
+| 66 | `/wizard/settings` | wizard | chargé=non-jouable | **non-jouable** | routes:chargé | Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome | `qa/parity/artifacts/20261205T014839Z-routes/screenshots/wizard-settings-charge-reference.png` |
+| 67 | `/wizard/start` | wizard | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T014839Z-routes/screenshots/wizard-start-charge-reference.png` |
+| 68 | `/wizard/user` | wizard | chargé=non-jouable | **non-jouable** | routes:chargé | Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome | `qa/parity/artifacts/20261205T014839Z-routes/screenshots/wizard-user-charge-reference.png` |
 
 ## Divergences mesurées
 
-- `/dashboard/devices` — [chargé] aucun titre commun : référence « Appareils » / sveltefin « Une erreur est survenue »
 - `/dashboard/settings` — [chargé] aucun titre commun : référence « Paramètres » / sveltefin « Général » ; [chargé] Sveltefin rend le conteneur admin générique (écran non livré)
 - `/dashboard/users` — [chargé] référence : 2 erreur(s) console — Unexpected null reference ; [vide] référence : 2 erreur(s) console — Unexpected null reference
-- `/mypreferencesplayback` — [chargé] aucun titre commun : référence « Réglages audio » / sveltefin « Une erreur est survenue »
-- `/mypreferencessubtitles` — [chargé] aucun titre commun : référence « Sous-titres » / sveltefin « Une erreur est survenue »
 - `/queue` — [chargé] aucun titre commun : référence « Navigation » / sveltefin « File de lecture »
 - `/userprofile` — [chargé] référence : 2 erreur(s) console — [userprofile] Unexpected null page reference
 

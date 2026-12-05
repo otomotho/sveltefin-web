@@ -19,6 +19,7 @@
 		EMPTY_DEVICE_FILTERS,
 		deviceApp,
 		deviceDisplayName,
+		deviceRowKey,
 		filterDevices,
 		formatDeviceDate,
 		isCurrentDevice,
@@ -299,7 +300,7 @@
 							</tr>
 						</thead>
 						<tbody>
-							{#each visible as device, index (device.Id ?? index)}
+							{#each visible as device, index (deviceRowKey(device, index))}
 								{@const name = deviceDisplayName(device)}
 								{@const user =
 									device.LastUserId ? store.usersById[device.LastUserId] : undefined}

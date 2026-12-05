@@ -17,17 +17,24 @@ portes visuelle et API. Une route est :
 - **divergence** si la structure ou les erreurs diffèrent (liste ci-dessous) ;
 - **non-jouable** si le serveur jetable n'a pas l'état nécessaire (raison mesurée).
 
-Le chiffre réel du run du 2026-12-05 est **44 pass / 7 divergences / 17 non-jouables
+Le chiffre réel du run du 2026-12-05 est **47 pass / 4 divergences / 17 non-jouables
 sur 68 routes** (87 cas route × état). Il est régénérable par
 `node qa/parity/routes.mjs` puis `node scripts/routes-report.mjs`.
 
-## Divergences assumées (7)
+Les trois écrans qui rendaient « Une erreur est survenue » contre un vrai serveur
+(`/mypreferencesplayback`, `/mypreferencessubtitles`, `/dashboard/devices`) sont
+corrigés par #191 : la cause était une clé d'`{#each}` dupliquée. Le serveur 12.4
+renvoie plusieurs cultures pour un même code (`zho` ×5, `por` ×3, `spa` ×2) et une
+ligne de `/Devices` par session, donc le même `DeviceId` plusieurs fois. La
+frontière de route masquait l'exception (`svelte:boundary onerror={() => {}}`), d'où
+« Une erreur est survenue ». Les options de langue sont désormais dédupliquées par
+code et la table des appareils utilise une clé (appareil, utilisateur, index).
+Des tests rejouent les réponses exactes du serveur neuf.
+
+## Divergences assumées (4)
 
 | Route                     | Constat mesuré                                                                                  | Décision                                                                                                                                                     |
 | ------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/mypreferencesplayback`  | Sveltefin affiche « Une erreur est survenue », la référence rend les réglages.                  | **À corriger** : bug de l'écran Sveltefin (même cause probable que `/mypreferencessubtitles`). Suivi dédié.                                                  |
-| `/mypreferencessubtitles` | Idem.                                                                                           | **À corriger** : même bug.                                                                                                                                   |
-| `/dashboard/devices`      | Sveltefin affiche « Une erreur est survenue », la référence rend la liste.                      | **À corriger** : erreur de l'écran Sveltefin.                                                                                                                |
 | `/dashboard/settings`     | Référence « Paramètres », Sveltefin « Général » (conteneur admin générique).                    | **Assumé provisoirement** : l'écran n'est pas livré ; le titre actif est l'onglet. À remplacer par l'écran réel.                                             |
 | `/queue`                  | La référence affiche un OSD de lecture + accordéons ; Sveltefin affiche l'état vide de la file. | **Assumé** : la référence rend son lecteur audio global sur cette route ; la file est vide dans les deux cas. Le rendu détaillé relève de la porte visuelle. |
 | `/dashboard/users`        | La référence émet `Unexpected null reference` (erreur console), Sveltefin est propre.           | **Assumé** : erreur de la référence sur ce serveur ; le gate la signale, elle n'est pas corrigeable côté Sveltefin.                                          |
@@ -50,8 +57,8 @@ sur 68 routes** (87 cas route × état). Il est régénérable par
   connue ne bloque pas.
 - `scripts/routes-report.mjs --check` bloque la release si une route de
   `parity/routes.json` manque ou si le rapport n'a pas été régénéré.
-- Les quatre points « à corriger » doivent être traités dans leurs écrans ; ils ne
-  sont pas masqués par une tolérance.
+- Les points « à corriger » ont été traités dans leurs écrans (#191) et les
+  divergences restantes sont assumées, sans tolérance qui masquerait une erreur.
 - Le proxy nginx `/web/ConfigurationPages` a été ajouté au harnais : sans lui, la
   référence plantait son layout admin (`pagesInfo.map is not a function`) et tous
   les écrans `/dashboard/*` étaient faussement en échec.

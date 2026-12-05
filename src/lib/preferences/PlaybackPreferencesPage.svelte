@@ -38,6 +38,7 @@
 		STILL_WATCHING_VALUES,
 		VIDEO_CODEC_OPTIONS,
 		audioQualityOptions,
+		cultureOptions,
 		mergeCustomPrefs,
 		mergeUserConfiguration,
 		videoQualityOptions
@@ -129,10 +130,7 @@
 	const languageOptions = $derived([
 		{ value: '', label: i18n.t('AnyLanguage') },
 		{ value: 'OriginalLanguage', label: i18n.t('OriginalLanguage') },
-		...cultures.map((culture) => ({
-			value: culture.ThreeLetterISOLanguageName ?? '',
-			label: culture.DisplayName ?? culture.ThreeLetterISOLanguageName ?? ''
-		}))
+		...cultureOptions(cultures)
 	]);
 	const qualityOptions = $derived(
 		videoQualityOptions().map((option) => ({

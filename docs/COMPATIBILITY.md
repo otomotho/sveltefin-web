@@ -1,0 +1,56 @@
+# Compatibilité et politique de bump
+
+Ce document répond à une seule question : **quelle version de `sveltefin-web` correspond à
+quelle `jellyfin-web`, et à quel serveur Jellyfin**. Le tableau plus bas est généré depuis
+`version.json` à chaque tag ; la politique qui suit est éditoriale.
+
+## Matrice
+
+<!-- compatibility:start -->
+
+| Version | Référence `jellyfin-web` | Version amont | Serveur Jellyfin | Sortie |
+|---|---|---|---|---|
+| `13.0.0` | `6d967b1` | `13.0.0` | `12.4.x` | 2026-12-05 |
+
+<!-- compatibility:end -->
+
+- **Version** : la nôtre, taguée `v<version>`.
+- **Référence `jellyfin-web`** : le commit épinglé dans `version.json` au moment de la sortie.
+  C'est contre lui que `PARITY.md`, le contrat API et les routes ont été mesurés.
+- **Version amont** : la version déclarée par la référence (`package.json`), pas une supposition.
+- **Serveur Jellyfin** : la version du serveur réellement utilisée par les portes
+  (drop-in, contrat API, dual-run), pas une plage théorique.
+
+Régénération : `node scripts/compatibility.mjs` (et `--check` en CI). Ne pas éditer le
+tableau à la main.
+
+## Politique de bump de la référence
+
+La référence bouge en permanence (22 commits et 47 fichiers en quatre jours, relevé le
+2026-12-05). La règle dépend de **ce qui** a changé, pas du nombre de commits.
+
+| Changement constaté | Décision | Pourquoi |
+|---|---|---|
+| Traductions, documentation, CI amont, dépendances internes | **Bump automatique** si les portes passent | aucun comportement observable n'est concerné |
+| Ajout de locales, changements de plugins client | **Bump automatique** après revue du rapport de dérive | la parité se mesure, elle ne se code pas |
+| **Route** ajoutée, retirée ou renommée | **Revue obligatoire**, jamais automatique | une route manquante casse la promesse drop-in |
+| **Membre API** ajouté, retiré ou dont la forme change | **Revue obligatoire** | le contrat API est le cœur de la parité |
+| Fichier d'un écran que nous implémentons (dashboard, home sections, lecture) | **Revue obligatoire** avec reproduction du changement | c'est là que la dérive coûte, et ça ne se voit pas dans un compte |
+| Nouvelle série majeure du **serveur** (13.x) | Nouvelle série de versions et plan de migration | la compatibilité serveur est une promesse séparée |
+
+Deux garde-fous :
+
+1. **Le pin ne bouge jamais sans les portes.** Un bump qui ne passe pas `parity`, `routes`,
+   `api` ou `drop-in` n'est pas un bump, c'est une régression.
+2. **Le rapport de dérive est joint à la décision.** `parity/drift-report.md` doit être
+   attaché à la PR ou à l'issue qui propose le bump — décider sans les chiffres est exclu.
+
+## Quand la référence casse quelque chose
+
+Si un changement amont contredit notre implémentation, l'ordre est :
+
+1. **Suivre** la référence (c'est la promesse du projet), avec le test qui le prouve.
+2. Si suivre est impossible ou coûteux, **documenter la divergence** dans un ADR et dans
+   `parity/routes-report.md` ou `parity/api-report.md`.
+3. Jamais rester dans un état où le rapport affirme une parité qui n'existe plus : un
+   `pass` mensonger est pire qu'une divergence listée.

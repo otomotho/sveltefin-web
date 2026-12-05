@@ -70,6 +70,7 @@ routes in dual-run, drop-in validation in both images, and the release itself.
 - [`backlog/`](backlog/) — machine-readable backlog; one YAML file per milestone, synced to GitHub issues.
 - [`docs/adr/`](docs/adr/) — architecture decisions (drop-in contract, toolchain, parity strategy, licensing).
 - [`docs/agents/WORKFLOW.md`](docs/agents/WORKFLOW.md) — the issue → PR → subagent → review → merge loop.
+- [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) — which version maps to which `jellyfin-web` reference and server, and the bump policy.
 
 ## Non-goals
 

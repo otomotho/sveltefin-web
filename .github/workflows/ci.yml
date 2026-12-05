@@ -73,6 +73,9 @@ jobs:
             ${{ runner.os }}-bun-
       - run: bun install --frozen-lockfile
       - run: bun test --conditions browser
+      # Tests des scripts de génération (node:test, hors bundle navigateur).
+      # Ils existaient déjà (parity-inventory) mais n'étaient lancés par personne.
+      - run: node --test scripts/*.test.mjs
 
   build:
     name: build (statique + budget gzip)

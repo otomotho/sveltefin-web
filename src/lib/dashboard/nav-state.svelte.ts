@@ -1,6 +1,6 @@
 // État des sous-sections repliables du tiroir admin.
 //
-// Le routeur remonte `DashboardPage` à chaque navigation (`{#key}` sur le hash) :
+// Le routeur remonte l'écran à chaque navigation (`{#key}` sur le hash) :
 // l'état vit donc hors du composant, sinon un clic sur un enfant refermerait la
 // section qu'on vient d'ouvrir. La règle de la référence (ServerDrawerSection :
 // `Collapse` + chevron) reste : replié par défaut, ouvert au clic, et ouvert

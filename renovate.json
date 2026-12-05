@@ -7,8 +7,7 @@
 		":timezone(Europe/Paris)"
 	],
 	"labels": ["dependencies"],
-	"schedule": ["before 6am on monday"],
-	"prHourlyLimit": 2,
+	"schedule": ["at any time"],
 	"prConcurrentLimit": 6,
 	"rangeStrategy": "pin",
 	"lockFileMaintenance": {
@@ -22,48 +21,42 @@
 	},
 	"packageRules": [
 		{
-			"description": "Une image Playwright et son paquet doivent bouger ensemble : la CI les utilise comme un couple (même navigateur, mêmes polices).",
+			"description": "Alertes de vulnérabilité : toujours automatiques, sans approbation. C'est le seul signal qu'on ne veut pas manquer.",
+			"matchDatasources": ["npm", "docker", "github-tags", "github-releases"],
+			"isVulnerabilityAlert": true,
+			"dependencyDashboardApproval": false,
+			"prPriority": 10
+		},
+		{
+			"description": "One-shot Playwright paquet + image : la CI les utilise comme un couple (même navigateur, mêmes polices).",
 			"groupName": "playwright",
 			"matchPackageNames": ["@playwright/test", "mcr.microsoft.com/playwright"]
 		},
 		{
-			"description": "Les actions GitHub sont épinglées par SHA : Renovate suit le commentaire de version et met le digest à jour avec.",
+			"description": "Actions GitHub épinglées par SHA : le digest suit le commentaire de version, une mise à jour de digest ne change pas le comportement.",
 			"matchManagers": ["github-actions"],
 			"groupName": "github actions",
 			"pinDigests": true,
-			"matchUpdateTypes": ["digest", "pin", "pinDigest", "patch", "minor"],
-			"automerge": true,
-			"platformAutomerge": true
+			"matchUpdateTypes": ["digest", "pin", "pinDigest"],
+			"dependencyDashboardApproval": false
 		},
 		{
-			"description": "Images Docker des workflows (nginx, Jellyfin, Ferrofin, ffmpeg) : digest épinglé, mineures groupées.",
+			"description": "Images Docker des workflows : même logique, un digest ne change pas la version.",
 			"matchDatasources": ["docker"],
-			"pinDigests": true
+			"pinDigests": true,
+			"matchUpdateTypes": ["digest", "pin", "pinDigest"],
+			"dependencyDashboardApproval": false
 		},
 		{
-			"description": "Dépendances de développement : mineures et correctifs en automatique dès que la CI passe (la porte visuelle et l'e2e servent exactement à ça).",
-			"matchDepTypes": ["devDependencies"],
-			"matchUpdateTypes": ["minor", "patch", "digest"],
-			"automerge": true,
-			"platformAutomerge": true
-		},
-		{
-			"description": "Dépendances de production : seuls les correctifs et digests passent seuls. Une mineure de SvelteKit ou de Vite change le build, elle se relit.",
-			"matchDepTypes": ["dependencies"],
-			"matchUpdateTypes": ["patch", "digest"],
-			"automerge": true,
-			"platformAutomerge": true
-		},
-		{
-			"description": "Toute majeure reste en revue manuelle, sans exception : un bump majeur avec PVC ou migration doit être décidé, pas subi.",
+			"description": "Toute majeure reste en revue manuelle, sans exception.",
 			"matchUpdateTypes": ["major"],
-			"automerge": false,
 			"dependencyDashboardApproval": true
 		},
 		{
-			"description": "Node et Bun pilotent le build : on les suit mais sans automatisme.",
+			"description": "Node et Bun pilotent le build : suivis, jamais automatiques.",
 			"matchPackageNames": ["node", "oven-sh/setup-bun"],
-			"automerge": false
+			"dependencyDashboardApproval": true
 		}
-	]
+	],
+	"dependencyDashboardApproval": true
 }

@@ -277,9 +277,9 @@
   },
   {
     "member": "getMusicGenre",
-    "status": "not-exercisable",
+    "status": "exercised",
     "title": "genre musical par nom",
-    "reason": "médiathèque de fixtures sans genre musical (mesuré par sonde)"
+    "endpoint": "GET /MusicGenres/{genreName}"
   },
   {
     "member": "getNewLiveTvTimerDefaults",
@@ -601,9 +601,9 @@
   },
   {
     "member": "stopActiveEncodings",
-    "status": "not-exercisable",
+    "status": "exercised",
     "title": "arrêt d’un encodage actif",
-    "reason": "aucun encodage actif sur le serveur jetable : DELETE renvoie 400 (mesuré par sonde)"
+    "endpoint": "DELETE /Videos/ActiveEncodings"
   },
   {
     "member": "subscribe",

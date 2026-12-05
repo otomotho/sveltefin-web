@@ -185,7 +185,7 @@ function render(manifest, results) {
 	);
 	lines.push(
 		`- ${totals['non-jouable']}/${routes.length} non-jouables sur le serveur jetable, avec la raison mesurée ` +
-			'(lecture en cours absente, séquence du wizard, garde de session de la référence, page de plugin vide).'
+			'(garde de session de la référence, séquence du wizard, page de plugin vide).'
 	);
 	lines.push('');
 	lines.push(
@@ -259,6 +259,12 @@ function render(manifest, results) {
 			'sont des artefacts de preuve, pas un diff pixel.'
 	);
 	lines.push('');
+	lines.push(
+		'Pour `/lyrics` et `/video`, la référence suit son `playbackManager` local et redirige vers `#/home` sans lecture : ' +
+			'la matrice démarre donc une lecture réelle (`POST /Sessions/{id}/Playing`, `PlayNow`) dans le navigateur de la ' +
+			'référence et attend que le serveur publie `NowPlayingItem` avant de capturer.'
+	);
+	lines.push('');
 	lines.push('Ce qui est comparé sur les deux clients :');
 	lines.push('');
 	lines.push(
@@ -294,12 +300,12 @@ function render(manifest, results) {
 	lines.push('## Limites');
 	lines.push('');
 	lines.push(
-		'- Live TV : aucun tuner ni fournisseur de guide sur le serveur de fixtures → les 5 routes Live TV sont **non-jouables**, ' +
-			'pas passées par omission.'
+		'- Live TV : le serveur est provisionné avec un tuner M3U et un guide XMLTV (`qa/lib/livetv.mjs`) ; ' +
+			'les 5 routes Live TV sont jouées et comparées comme les autres.'
 	);
 	lines.push(
-		'- Lecture : la référence exige une session de lecture pour `/lyrics` et `/video` et redirige vers `#/home` ; ' +
-			'ces deux routes sont non-jouables, Sveltefin rend pourtant l’écran avec l’élément fourni.'
+		'- Lecture : `/lyrics` et `/video` suivent le `playbackManager` local de la référence ; la matrice y démarre ' +
+			'une lecture réelle (`POST /Sessions/{id}/Playing`) avant la capture, donc elles sont jouées.'
 	);
 	lines.push(
 		'- Wizard : seules les étapes du wizard sont séquentielles. Sur serveur froid, `/wizard/start` est comparable ; ' +

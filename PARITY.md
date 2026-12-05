@@ -1,6 +1,6 @@
 # Parité avec la référence
 
-- Référence : `jellyfin/jellyfin-web@6d967b1e8b1662bcbe03d27c41f391dd3288fcae` (`6d967b1`, 2026-12-01)
+- Référence : `jellyfin/jellyfin-web@4be956da2fe0ae51e3f4192579ab5edc2611ca55` (`4be956d`, 2026-12-04)
 - Généré par `npm run parity:report` ; ne pas éditer à la main.
 - Contrôle : `node scripts/parity-inventory.mjs --check` (échoue si un compte baisse).
 
@@ -9,7 +9,7 @@
 | Catégorie | Compte | Attendu | Fichier |
 | --- | --- | --- | --- |
 | Routes | 68 | 68 | `parity/routes.json` |
-| Membres API | 108 | 108 | `parity/api.json` |
+| Membres API | 107 | 107 | `parity/api.json` |
 | Plugins | 15 | 15 | `parity/plugins.json` |
 | Locales | 109 | 109 | `parity/i18n.json` |
 | Thèmes | 10 | 10 | `parity/themes.json` |
@@ -126,8 +126,8 @@
 | Membre | Type | Appelants | Issue | Statut | Note |
 | --- | --- | --- | --- | --- | --- |
 | `_sdk` | property | 3 fichiers | #10 | non couvert | `src/lib/jellyfin-apiclient/ServerConnections.js` |
-| `accessToken` | method | 7 fichiers | #12 | couvert | `src/apps/legacy/controllers/session/addServer/index.js` |
-| `ajax` | method | 6 fichiers | #10 | non couvert | `src/apps/wizard/controllers/finish/index.js` |
+| `accessToken` | method | 6 fichiers | #12 | couvert | `src/apps/legacy/controllers/session/addServer/index.js` |
+| `ajax` | method | 4 fichiers | #10 | non couvert | `src/apps/wizard/controllers/finish/index.js` |
 | `appName` | method | 1 fichier | #10 | non couvert | `src/lib/jellyfin-apiclient/utils/compat.ts` |
 | `appVersion` | method | 1 fichier | #10 | non couvert | `src/lib/jellyfin-apiclient/utils/compat.ts` |
 | `cancelLiveTvSeriesTimer` | method | 2 fichiers | #39 | couvert | `src/components/recordingcreator/recordingfields.js` |
@@ -158,7 +158,7 @@
 | `getItem` | method | 20 fichiers | #10 | couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
 | `getItemImageInfos` | method | 1 fichier | #10 | couvert | `src/components/imageeditor/imageeditor.js` |
 | `getItems` | method | 17 fichiers | #10 | couvert | `src/apps/legacy/controllers/favorites.js` |
-| `getJSON` | method | 6 fichiers | #10 | non couvert | `src/apps/wizard/controllers/settings/index.js` |
+| `getJSON` | method | 3 fichiers | #10 | non couvert | `src/apps/wizard/controllers/settings/index.js` |
 | `getLiveTvChannel` | method | 1 fichier | #39 | couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
 | `getLiveTvChannels` | method | 2 fichiers | #39 | couvert | `src/apps/legacy/controllers/livetv/livetvchannels.js` |
 | `getLiveTvGuideInfo` | method | 1 fichier | #39 | couvert | `src/components/guide/guide.js` |
@@ -172,7 +172,6 @@
 | `getLocalTrailers` | method | 2 fichiers | #10 | couvert | `src/components/playback/playbackmanager.js` |
 | `getMaxBandwidth` | property | 1 fichier | #10 | non couvert | `src/lib/jellyfin-apiclient/ServerConnections.js` |
 | `getMusicGenre` | method | 1 fichier | #10 | couvert | `src/apps/legacy/controllers/itemDetails/index.js` |
-| `getNamedConfiguration` | method | 1 fichier | #10 | couvert | `src/plugins/htmlVideoPlayer/plugin.js` |
 | `getNewLiveTvTimerDefaults` | method | 2 fichiers | #39 | couvert | `src/components/recordingcreator/recordingcreator.js` |
 | `getNextUpEpisodes` | method | 2 fichiers | #10 | non couvert | `src/apps/legacy/controllers/list.js` |
 | `getPeople` | method | 4 fichiers | #10 | non couvert | `src/apps/legacy/controllers/favorites.js` |
@@ -189,7 +188,7 @@
 | `getStudios` | method | 1 fichier | #10 | couvert | `src/apps/legacy/controllers/shows/tvstudios.js` |
 | `getSyncPlayGroups` | method | 1 fichier | #41 | couvert | `src/plugins/syncPlay/ui/groupSelectionMenu.js` |
 | `getSystemInfo` | method | 1 fichier | #10 | couvert | `src/components/playbackSettings/playbackSettings.js` |
-| `getUrl` | method | 10 fichiers | #10 | non couvert | `src/apps/wizard/controllers/finish/index.js` |
+| `getUrl` | method | 5 fichiers | #10 | non couvert | `src/apps/wizard/controllers/finish/index.js` |
 | `getUser` | method | 5 fichiers | #10 | couvert | `src/components/displaySettings/displaySettings.js` |
 | `getUserImageUrl` | method | 1 fichier | #45 | couvert | `src/lib/jellyfin-apiclient/connectionManager.js` |
 | `handleMessageReceived` | method | 1 fichier | #10 | non couvert | `src/lib/jellyfin-apiclient/connectionManager.js` |
@@ -234,7 +233,7 @@
 | `updateLiveTvTimer` | method | 1 fichier | #39 | couvert | `src/components/recordingcreator/recordingeditor.js` |
 | `updateUserConfiguration` | method | 4 fichiers | #46 | couvert | `src/components/displaySettings/displaySettings.js` |
 
-Les 108 membres distincts comptent 102 méthodes appelées et 6 propriétés/accesseurs (`_sdk`, `enableAutomaticBitrateDetection`, `enableAutomaticNetworking`, `getMaxBandwidth`, `manualAddressOnly`, `normalizeImageOptions`).
+Les 107 membres distincts comptent 101 méthodes appelées et 6 propriétés/accesseurs (`_sdk`, `enableAutomaticBitrateDetection`, `enableAutomaticNetworking`, `getMaxBandwidth`, `manualAddressOnly`, `normalizeImageOptions`).
 
 ## Plugins client
 

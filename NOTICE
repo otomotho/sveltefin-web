@@ -5,7 +5,7 @@ Sveltefin-web est distribué sous **GPL-2.0-or-later** (voir `LICENSE`).
 ## Contenus repris de jellyfin/jellyfin-web
 
 - **Traductions** — `src/strings/*.json`, 109 fichiers repris **tels quels** de
-  `jellyfin/jellyfin-web@6d967b1` (dossier `src/strings/`), sous GPL-2.0. Les clés de
+  `jellyfin/jellyfin-web@4be956d` (dossier `src/strings/`), sous GPL-2.0. Les clés de
   chaîne sont identiques à la référence pour rester compatibles avec les contributions
   Weblate. Aucun fichier n'est modifié localement ; les corrections de traduction se font
   en amont.

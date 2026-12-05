@@ -11,7 +11,7 @@ Trois niveaux de preuve, du moins cher au plus cher :
 
 1. **Unités** — Vitest + Testing Library + MSW : composants, stores, formatage, décisions
    de lecture. Rapide, tourne à chaque commit.
-2. **Contrat API** — chaque méthode des 108 est exercée contre un serveur Jellyfin réel
+2. **Contrat API** — chaque méthode des 107 est exercée contre un serveur Jellyfin réel
    (conteneur jetable, bibliothèque de fixtures), avec assertions de forme de réponse
    (schéma OpenAPI) et de paramètres envoyés.
 3. **Double exécution Playwright** — le même scénario est joué sur le build de référence

@@ -5,8 +5,8 @@
 	"reference": {
 		"project": "jellyfin/jellyfin-web",
 		"version": "13.0.0",
-		"commit": "6d967b1e8b1662bcbe03d27c41f391dd3288fcae",
-		"date": "2026-12-01"
+		"commit": "4be956da2fe0ae51e3f4192579ab5edc2611ca55",
+		"date": "2026-12-04"
 	},
 	"compatibility": {
 		"jellyfinServer": "12.4.x"

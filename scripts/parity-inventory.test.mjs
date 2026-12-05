@@ -143,12 +143,12 @@ describe('inventaire', () => {
 		assert.ok(!/\d{4}-\d{2}-\d{2}T/.test(serialized), 'aucun horodatage dans les manifestes');
 	});
 
-	it('assert les comptes mesurés sur la référence 6d967b1', () => {
+	it('assert les comptes mesurés sur la référence 4be956d', () => {
 		const inventory = readInventory(join(REPO_ROOT, 'parity'));
 
 		assert.equal(inventory.routes.length, 68);
-		assert.equal(inventory.api.length, 108);
-		assert.equal(inventory.api.filter((member) => member.kind === 'method').length, 102);
+		assert.equal(inventory.api.length, 107);
+		assert.equal(inventory.api.filter((member) => member.kind === 'method').length, 101);
 		assert.deepEqual(
 			inventory.api
 				.filter((member) => member.kind === 'property')

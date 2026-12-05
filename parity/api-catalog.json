@@ -282,12 +282,6 @@
     "reason": "médiathèque de fixtures sans genre musical (mesuré par sonde)"
   },
   {
-    "member": "getNamedConfiguration",
-    "status": "exercised",
-    "title": "configuration nommée",
-    "endpoint": "GET /System/Configuration/{key}"
-  },
-  {
     "member": "getNewLiveTvTimerDefaults",
     "status": "exercised",
     "title": "valeurs par défaut d’un minuteur",

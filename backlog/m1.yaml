@@ -13,7 +13,7 @@ issues:
     depends_on: [m0-06]
     body: |
       ## Objectif
-      Un seul point d'entrée HTTP, typé, traçable, pour les 108 méthodes.
+      Un seul point d'entrée HTTP, typé, traçable, pour les 107 méthodes.
 
       ## Périmètre
       - `@jellyfin/sdk` + enveloppes typées ; jamais d'appel `fetch` brut dans les composants ;

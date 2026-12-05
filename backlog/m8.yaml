@@ -1,13 +1,13 @@
 milestone:
   title: "M8 — Gate 1:1"
   description: |
-    La preuve finale, chiffrée : 108/108 méthodes API exercées, 65/65 routes à parité,
+    La preuve finale, chiffrée : 107/107 méthodes API exercées, 65/65 routes à parité,
     drop-in dans les deux images, matrice d'appareils, release. Un gate qui échoue bloque
     la release, il ne se contourne pas.
 
 issues:
   - key: m8-01
-    title: "M8: gate contrat API — 108/108 méthodes exercées"
+    title: "M8: gate contrat API — 107/107 méthodes exercées"
     labels: [parity/api, area/testing, type/feature, risk/high]
     depends_on: [m6-16, m4-04]
     body: |
@@ -16,13 +16,13 @@ issues:
       même forme de requête et la même interprétation de réponse.
 
       ## Périmètre
-      - suite de contrat générée depuis `parity/api.json` (108 entrées) ;
+      - suite de contrat générée depuis `parity/api.json` (107 entrées) ;
       - pour chaque méthode : au moins un scénario réel, assertion sur paramètres envoyés
         et sur le schéma de réponse (OpenAPI serveur) ;
-      - rapport `parity/api-report.md` : 108/108, avec le test associé.
+      - rapport `parity/api-report.md` : 107/107, avec le test associé.
 
       ## Critères d'acceptation
-      - [ ] Le rapport affiche 108/108 et chaque ligne pointe un test vert
+      - [ ] Le rapport affiche 107/107 et chaque ligne pointe un test vert
       - [ ] Une méthode non couverte fait échouer la CI
       - [ ] Aucun appel à une méthode hors liste (détection par trace)
       - [ ] Le gate tourne contre le serveur jetable, pas contre un mock

@@ -6,7 +6,7 @@
 
 ## 0. Constat mesuré sur la référence
 
-Mesures faites le 2026-12-02 sur `jellyfin/jellyfin-web@6d967b1` (clone superficiel) :
+Mesures faites le 2026-12-05 sur `jellyfin/jellyfin-web@4be956d` (clone superficiel) :
 
 | Mesure | Valeur |
 |---|---|
@@ -18,7 +18,7 @@ Mesures faites le 2026-12-02 sur `jellyfin/jellyfin-web@6d967b1` (clone superfic
 | Plugins client | **15** (lecteurs HTML video/audio/photo/pdf/comics/book/youtube, chromecast, session, SyncPlay, screensavers, still-watching, play-access, experimentalWarnings) |
 | Localisations | 109 fichiers de chaînes (Weblate) |
 | Thèmes | 10 |
-| **Méthodes API appelées** | **108** distinctes (sur les 412 opérations du serveur) |
+| **Méthodes API appelées** | **107** distinctes (sur les 412 opérations du serveur) |
 | Tests existants | 19 fichiers — le filet est à écrire intégralement |
 
 Deux faits structurants :
@@ -26,7 +26,7 @@ Deux faits structurants :
 1. La référence est déjà une **SPA React** avec `createHashRouter`, montée sous `/web`, et
    `apps/modern` migre progressivement depuis `apps/legacy`. « 1:1 » = couvrir les deux,
    plus `dashboard` et `wizard`.
-2. Le **contrat fini et mesurable**, c'est les 108 membres d'API et les 68 routes — pas une
+2. Le **contrat fini et mesurable**, c'est les 107 membres d'API et les 68 routes — pas une
    impression de « ça ressemble ». C'est notre équivalent du `412/412` de Ferrofin.
 
 ## 1. Architecture cible
@@ -38,7 +38,7 @@ routes/            hash router (#/…, #!/…, *.html) — table de routes gén�
   screens/         68 écrans, un dossier par route, testés par comportement
   features/        domaines (bibliothèques, lecture, utilisateur, admin, syncplay)
   ui/              composants Svelte 5 (runes), design tokens, thèmes
-lib/api/           @jellyfin/sdk + enveloppes typées (108 méthodes, traces comparables)
+lib/api/           @jellyfin/sdk + enveloppes typées (107 méthodes, traces comparables)
 lib/playback/      négociation PlaybackInfo, hls.js, lecteurs, sous-titres, reporting
 lib/state/         stores (runes), cache, parité des clés localStorage
 ```
@@ -78,7 +78,7 @@ Portes automatiques (CI, dans Docker) :
 | `build` | `vite build` statique + budget de bundle (gzip) | oui |
 | `parity-smoke` | 3 scénarios dual-run (login, home, lecture) | oui sur PR UI |
 | `visual` | captures 390/1440/1920 + états, `html-validate` sur le DOM rendu, relecture à l'œil (`docs/DESIGN.md`) | oui sur PR d'écran |
-| `parity-full` | matrice complète 68 routes / 108 membres API | nocturne + avant release |
+| `parity-full` | matrice complète 68 routes / 107 membres API | nocturne + avant release |
 | `dropin` | build copié dans `jellyfin/jellyfin` et `mangoleaf/ferrofin`, `/web` répond, login OK | oui sur release |
 
 ## 3. Milestones
@@ -93,7 +93,7 @@ Portes automatiques (CI, dans Docker) :
 | M5 | Setup & onboarding | select/add server, login, mot de passe oublié, quick connect, wizard 6 étapes | serveur vierge → wizard complet → login |
 | M6 | Dashboard admin | 28 écrans + 2 legacy + éditeur de métadonnées + config plugins | CRUD admin à parité sur serveur jetable |
 | M7 | Legacy & TV | adaptateur legacy, layout TV/navigation spatiale, accessibilité, vieux navigateurs, budgets perf | audit a11y + TV + budget respectés |
-| M8 | Gate 1:1 | couverture 108/108 API, 68/68 routes, drop-in dans les 2 images, matrice devices, release | gate vert, image publiée, `PARITY.md` à 100 % |
+| M8 | Gate 1:1 | couverture 107/107 API, 68/68 routes, drop-in dans les 2 images, matrice devices, release | gate vert, image publiée, `PARITY.md` à 100 % |
 
 Ordre de dépendance : M0 → M1 → (M2 ∥ M5) → M3 → M4 → M6 → M7 → M8.
 M2 et M5 peuvent avancer en parallèle après M1 ; M6 après M1 (indépendant de M2/M3) ;
@@ -146,7 +146,7 @@ Les issues 2 à 8 sont parallélisables après la 1 (décision d'outillage).
 | Risque | Impact | Parade |
 |---|---|---|
 | Volume (68 écrans, 15 plugins) | dérive de plusieurs mois | jalons courts, gate par milestone, backlog exhaustif dès maintenant |
-| La référence bouge | cible mouvante | cible figée par commit (`6d967b1`), bump explicite + ADR |
+| La référence bouge | cible mouvante | cible figée par commit (`4be956d`), bump explicite + ADR |
 | `bun-plugin-svelte` dormant depuis 03/2025 | tests composants Svelte impossibles sous Bun | bench en issue 1 ; repli Vitest garanti |
 | Particularités Safari/iOS (HLS, ASS, PiP) | parité de lecture | matrice devices en M7, tests Playwright WebKit |
 | Plugins serveur en iframe | page blanche si CSP/route changent | test drop-in dédié, jamais de réécriture de `/configurationpage` |

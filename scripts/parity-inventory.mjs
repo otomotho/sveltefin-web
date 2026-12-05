@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Inventaire de parité : mesure la référence jellyfin-web@6d967b1.
+// Inventaire de parité : mesure la référence épinglée dans `version.json`.
 //
 // Produit parity/{routes,api,plugins,i18n,themes}.json et PARITY.md.
 // La sortie ne contient que des chemins relatifs à la référence et aucun horodatage :
@@ -19,16 +19,34 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { readVersion } from './version.mjs';
+
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = resolve(SCRIPT_DIR, '..');
 
-export const REFERENCE = {
-	repository: 'jellyfin/jellyfin-web',
-	url: 'https://github.com/jellyfin/jellyfin-web.git',
-	commit: '6d967b1e8b1662bcbe03d27c41f391dd3288fcae',
-	shortCommit: '6d967b1',
-	date: '2026-12-01'
-};
+/**
+ * Référence épinglée, dérivée de `version.json` (issue #198).
+ *
+ * `version.json.reference` est la **seule** source de vérité : la constante
+ * historique dupliquait le commit et la date, si bien qu'un bump qui n'en mettait
+ * qu'une à jour produisait un inventaire mesuré sur un commit et un rapport qui
+ * en annonçait un autre. Ici, les deux ne peuvent plus diverger.
+ *
+ * @param {import('./version.mjs').VersionInfo} [info]
+ * @returns {{ repository: string, url: string, commit: string, shortCommit: string, date: string }}
+ */
+export function referenceFromVersion(info = readVersion()) {
+	const reference = info.reference;
+	return {
+		repository: reference.project,
+		url: `https://github.com/${reference.project}.git`,
+		commit: reference.commit,
+		shortCommit: reference.commit.slice(0, 7),
+		date: reference.date
+	};
+}
+
+export const REFERENCE = referenceFromVersion();
 
 // Comptes attendus pour la référence épinglée, assertés par les tests et le
 // manifeste comparé par --check (pas de fourchette dans le rapport).
@@ -1100,8 +1118,11 @@ function parseArgs(argv) {
  * Clone superficiel épinglé dans `.cache/jellyfin-web`.
  *
  * @param {string} cacheDir
+ * @param {{ url: string, commit: string }} [reference] référence à placer dans le
+ *   cache ; par défaut le pin de `version.json`. Un bump l'appelle avec le commit
+ *   cible avant d'avoir réécrit `version.json` (le module ne relit pas le fichier).
  */
-export function ensureReference(cacheDir) {
+export function ensureReference(cacheDir, reference = REFERENCE) {
 	if (!existsSync(join(cacheDir, '.git'))) {
 		mkdirSync(cacheDir, { recursive: true });
 		execFileSync('git', ['init', '-q', cacheDir], { stdio: 'inherit' });
@@ -1116,7 +1137,7 @@ export function ensureReference(cacheDir) {
 		// pas de remote : on l'ajoute
 	}
 	if (!remote) {
-		execFileSync('git', ['-C', cacheDir, 'remote', 'add', 'origin', REFERENCE.url], {
+		execFileSync('git', ['-C', cacheDir, 'remote', 'add', 'origin', reference.url], {
 			stdio: 'inherit'
 		});
 	}
@@ -1129,10 +1150,10 @@ export function ensureReference(cacheDir) {
 	} catch {
 		// dépôt vide : fetch ci-dessous
 	}
-	if (head !== REFERENCE.commit) {
+	if (head !== reference.commit) {
 		execFileSync(
 			'git',
-			['-C', cacheDir, 'fetch', '-q', '--depth', '1', 'origin', REFERENCE.commit],
+			['-C', cacheDir, 'fetch', '-q', '--depth', '1', 'origin', reference.commit],
 			{ stdio: 'inherit' }
 		);
 		execFileSync('git', ['-C', cacheDir, 'checkout', '-q', '--detach', 'FETCH_HEAD'], {
@@ -1142,8 +1163,8 @@ export function ensureReference(cacheDir) {
 	const actual = execFileSync('git', ['-C', cacheDir, 'rev-parse', 'HEAD'], {
 		encoding: 'utf8'
 	}).trim();
-	if (actual !== REFERENCE.commit) {
-		throw new Error(`référence ${actual} inattendue, attendu ${REFERENCE.commit}`);
+	if (actual !== reference.commit) {
+		throw new Error(`référence ${actual} inattendue, attendu ${reference.commit}`);
 	}
 }
 

@@ -16,7 +16,7 @@ Playwright scenario against a real server.
 
 | | |
 |---|---|
-| Phase | **M7 — Legacy, TV, accessibilité, performance terminé** (6/6) ; reste le **gate M8** (1:1, drop-in, release) |
+| Phase | **M8 — gate 1:1 terminé** (5/5) : les dix milestones sont clos |
 | Reference | [`jellyfin/jellyfin-web`](https://github.com/jellyfin/jellyfin-web) `master` @ `6d967b1` (2026-12-01) |
 | Reference size | 1 232 files, ~147k LOC in `src/`, 4 apps, 15 client plugins |
 | Parity target | **108 API members** (102 methods + 6 properties), **68 routes** (65 screens + 3 auxiliaries), **15 client plugins**, 109 locales, 10 themes |
@@ -37,7 +37,7 @@ Playwright scenario against a real server.
 | M5 — Setup | **4/4** | server select/add, login, quick connect (authorizer), six-step wizard |
 | M6 — Admin dashboard | **17/17** | shell, home widgets, activity, users, libraries + editor, metadata, plugins, tasks, logs, networking, devices, keys, backups, branding, playback, Live TV |
 | M7 — Legacy, TV, a11y, perf | **6/6** | legacy URLs (134 mappings, ADR), TV layout + spatial nav, client plugins (ADR), es2019 + es-check, axe 0 violation, perf/Lighthouse gates |
-| M8 — 1:1 gate | 0/5 | 108/108 API, 68/68 routes, drop-in both images, device matrix, release |
+| M8 — 1:1 gate | **5/5** | API contract (96 scenarios), 68 routes dual-run report, drop-in proven in both images, 99 browser/layout combos, tagged release with SBOM |
 | M9 — Pipeline velocity | **4/4** | Playwright container, mechanical visual rules, data-driven router, flake fix |
 
 **Works today**: server discovery and login against a real Jellyfin, full browsing (libraries,

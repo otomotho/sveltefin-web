@@ -68,7 +68,17 @@ function label(status, limitations) {
 
 function main() {
 	const args = parseArgs(process.argv.slice(2));
-	const report = JSON.parse(readFileSync(args.file, 'utf8'));
+	let report;
+	try {
+		report = JSON.parse(readFileSync(args.file, 'utf8'));
+	} catch (error) {
+		// Un lancement de navigateur qui échoue avant les tests ne produit pas
+		// toujours de rapport : le résumé ne doit pas masquer l'échec du job.
+		const message = `Rapport de matrice introuvable (${args.file}) : ${error.message}\n`;
+		process.stdout.write(message);
+		if (args.summary) appendFileSync(args.summary, `\n${message}`);
+		return;
+	}
 	const rows = [];
 	for (const suite of report.suites ?? []) walk(suite, [], rows);
 

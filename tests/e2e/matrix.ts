@@ -40,8 +40,7 @@ export type MatrixLayout = 'desktop' | 'mobile' | 'tv';
  * avant le hash, comme le fait déjà `tests/e2e/tv-navigation.e2e.ts`.
  */
 export function matrixUrl(layout: MatrixLayout, hash: string, origin = ORIGIN): string {
-	const base = origin === DEV_ORIGIN ? `${origin}/web/` : `${origin}/web/`;
-	return `${base}?layout=${layout}#${hash}`;
+	return `${origin}/web/?layout=${layout}#${hash}`;
 }
 
 function json(route: import('@playwright/test').Route, body: unknown, status = 200): Promise<void> {

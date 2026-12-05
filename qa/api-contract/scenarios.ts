@@ -78,27 +78,108 @@ async function ourSessionId(ctx: ScenarioContext): Promise<string> {
 	return ours.Id;
 }
 
+// ---------------------------------------------------------------------------
+// Live TV — the server is provisioned with a tuner and a rolling 24-hour guide
+// (qa/lib/livetv.mjs) before the contract runs.
+// ---------------------------------------------------------------------------
+
+interface GuideProgram {
+	readonly id: string;
+	readonly channelId: string;
+	readonly name: string;
+	readonly startDate: string;
+	readonly isSeries: boolean;
+}
+
+// Timers are server state shared by several scenarios: cancel comes first in
+// the catalogue, create later, then the getters and the updates reuse them.
+let liveTvTimerId: string | null = null;
+let liveTvSeriesTimerId: string | null = null;
+
+/** Programmes in the guide, optionally restricted to non-series or series. */
+async function guidePrograms(
+	ctx: ScenarioContext,
+	kind: 'any' | 'movie' | 'series' = 'any'
+): Promise<GuideProgram[]> {
+	const result = await ctx.client.getLiveTvPrograms({
+		userId: adminId(ctx),
+		minEndDate: new Date().toISOString()
+	});
+	return (result.Items ?? [])
+		.filter((item) => item.Id && item.ChannelId && item.StartDate)
+		.filter((item) => {
+			if (kind === 'series') return item.IsSeries === true;
+			if (kind === 'movie') return item.IsSeries !== true;
+			return true;
+		})
+		.map((item) => ({
+			id: item.Id!,
+			channelId: item.ChannelId!,
+			name: item.Name ?? '',
+			startDate: item.StartDate!,
+			isSeries: item.IsSeries === true
+		}));
+}
+
+async function pickProgram(
+	ctx: ScenarioContext,
+	kind: 'any' | 'movie' | 'series'
+): Promise<GuideProgram> {
+	const programs = await guidePrograms(ctx, kind);
+	const now = Date.now();
+	const chosen =
+		programs.find((program) => new Date(program.startDate).getTime() > now) ?? programs[0];
+	if (!chosen) {
+		throw new Error(
+			`Live TV : aucun programme ${kind === 'series' ? 'de série ' : ''}dans le guide — ` +
+				'le provisionnement (qa/lib/livetv.mjs) a échoué sur ce serveur'
+		);
+	}
+	return chosen;
+}
+
+function isLive(timer: { Status?: string | null; Id?: string | null }): boolean {
+	return timer.Status !== 'Cancelled' && timer.Status !== 'Completed' && Boolean(timer.Id);
+}
+
+async function ensureLiveTvTimer(ctx: ScenarioContext): Promise<string> {
+	if (liveTvTimerId) return liveTvTimerId;
+	const program = await pickProgram(ctx, 'movie');
+	const defaults = await ctx.client.getNewLiveTvTimerDefaults({ programId: program.id });
+	await ctx.client.createLiveTvTimer(defaults);
+	const timers = await ctx.client.getLiveTvTimers({});
+	const created = (timers.Items ?? []).find(
+		(timer) => timer.ProgramId === program.id && isLive(timer)
+	);
+	if (!created?.Id) {
+		throw new Error('Live TV : minuteur créé introuvable dans GET /LiveTv/Timers');
+	}
+	liveTvTimerId = created.Id;
+	return created.Id;
+}
+
+async function ensureLiveTvSeriesTimer(ctx: ScenarioContext): Promise<string> {
+	if (liveTvSeriesTimerId) return liveTvSeriesTimerId;
+	const program = await pickProgram(ctx, 'series');
+	const defaults = await ctx.client.getNewLiveTvTimerDefaults({ programId: program.id });
+	await ctx.client.createLiveTvSeriesTimer(defaults);
+	const timers = await ctx.client.getLiveTvSeriesTimers({});
+	const created = (timers.Items ?? []).find(
+		(timer) => timer.ProgramId === program.id && isLive(timer)
+	);
+	if (!created?.Id) {
+		throw new Error('Live TV : minuteur de série créé introuvable dans GET /LiveTv/SeriesTimers');
+	}
+	liveTvSeriesTimerId = created.Id;
+	return created.Id;
+}
+
 /**
  * Probes that re-measure the justification of `not-exercisable` entries at each
- * run. If the disposable server ever gains a tuner (or remote providers), the
- * probe fails and the report must be re-triaged instead of silently skipping.
+ * run. If the disposable server ever gains the missing capability, the probe
+ * fails and the report must be re-triaged instead of silently skipping.
  */
 export const probes: Record<string, (ctx: ScenarioContext) => Promise<void>> = {
-	async liveTvWithoutTuner(ctx) {
-		const [channels, programs, timers, seriesTimers, recordings] = await Promise.all([
-			ctx.client.getLiveTvChannels({}),
-			ctx.client.getLiveTvPrograms({}),
-			ctx.client.getLiveTvTimers({}),
-			ctx.client.getLiveTvSeriesTimers({}),
-			ctx.client.getLiveTvRecordings({})
-		]);
-		assert.equal(channels.Items?.length ?? 0, 0, 'tuner inattendu : des chaînes existent');
-		assert.equal(programs.Items?.length ?? 0, 0, 'guide inattendu : des programmes existent');
-		assert.equal(timers.Items?.length ?? 0, 0, 'minuteur inattendu');
-		assert.equal(seriesTimers.Items?.length ?? 0, 0, 'minuteur de série inattendu');
-		assert.equal(recordings.Items?.length ?? 0, 0, 'enregistrement inattendu');
-	},
-
 	async musicGenreUnavailable(ctx) {
 		const result = await ctx.client.getGenres({ includeItemTypes: ['MusicAlbum'], limit: 1 });
 		assert.equal(result.Items?.length ?? 0, 0, 'genre musical inattendu dans les fixtures');
@@ -113,20 +194,28 @@ export const probes: Record<string, (ctx: ScenarioContext) => Promise<void>> = {
 			(error: unknown) => (error as { status?: number })?.status === 400,
 			'le serveur sans encodage doit refuser la requête (400)'
 		);
+	},
+
+	async liveTvGuideHasPrograms(ctx) {
+		// Le provisionnement Live TV (qa/lib/livetv.mjs) dépose un tuner et un
+		// guide sur le serveur. Si la découverte n'a pas abouti, les scénarios
+		// Live TV n'ont plus de données : le run doit dire pourquoi, jamais
+		// passer par omission.
+		const channels = await ctx.client.getLiveTvChannels({ userId: adminId(ctx) });
+		const programs = await ctx.client.getLiveTvPrograms({
+			userId: adminId(ctx),
+			minEndDate: new Date().toISOString()
+		});
+		assert.ok((channels.Items?.length ?? 0) >= 2, 'Live TV : moins de deux chaînes découvertes');
+		assert.ok((programs.Items?.length ?? 0) > 0, 'Live TV : aucun programme dans le guide');
+		assert.ok(
+			(programs.Items ?? []).some((program) => program.IsSeries === true),
+			'Live TV : aucun programme de série (minuteur de série impossible)'
+		);
 	}
 };
 
 export const runnerProbes: Record<string, string> = {
-	cancelLiveTvSeriesTimer: 'liveTvWithoutTuner',
-	cancelLiveTvTimer: 'liveTvWithoutTuner',
-	createLiveTvSeriesTimer: 'liveTvWithoutTuner',
-	createLiveTvTimer: 'liveTvWithoutTuner',
-	getLiveTvChannel: 'liveTvWithoutTuner',
-	getLiveTvProgram: 'liveTvWithoutTuner',
-	getLiveTvSeriesTimer: 'liveTvWithoutTuner',
-	getLiveTvTimer: 'liveTvWithoutTuner',
-	updateLiveTvSeriesTimer: 'liveTvWithoutTuner',
-	updateLiveTvTimer: 'liveTvWithoutTuner',
 	getMusicGenre: 'musicGenreUnavailable',
 	stopActiveEncodings: 'noActiveEncoding'
 };
@@ -420,57 +509,204 @@ export const runners: Record<string, (ctx: ScenarioContext) => Promise<void>> = 
 	},
 
 	async getLiveTvChannels(ctx) {
-		const { result } = await ctx.call(
-			(client) => client.getLiveTvChannels({}),
-			{ method: 'GET', path: '/LiveTv/Channels' }
-		);
+		const { result } = await ctx.call((client) => client.getLiveTvChannels({}), {
+			method: 'GET',
+			path: '/LiveTv/Channels'
+		});
 		assertQueryResult(result);
-		assert.equal(result.Items.length, 0, 'le serveur jetable ne doit avoir aucune chaîne');
+		assert.ok(result.Items.length >= 2, 'le tuner provisionné n’a pas découvert de chaînes');
+		assert.equal(typeof result.Items[0].Id, 'string');
+	},
+
+	async getLiveTvChannel(ctx) {
+		const programs = await guidePrograms(ctx, 'any');
+		const channelId = programs[0]?.channelId;
+		assert.ok(channelId, 'Live TV : aucune chaîne dans le guide');
+		const { result } = await ctx.call((client) => client.getLiveTvChannel(channelId), {
+			method: 'GET',
+			path: `/LiveTv/Channels/${channelId}`
+		});
+		assert.equal(result.Id, channelId);
+		assert.equal(typeof result.Name, 'string');
 	},
 
 	async getLiveTvGuideInfo(ctx) {
-		const { result } = await ctx.call(
-			(client) => client.getLiveTvGuideInfo(),
-			{ method: 'GET', path: '/LiveTv/GuideInfo' }
-		);
+		const { result } = await ctx.call((client) => client.getLiveTvGuideInfo(), {
+			method: 'GET',
+			path: '/LiveTv/GuideInfo'
+		});
 		assert.ok('StartDate' in result, 'StartDate absent');
 		assert.ok('EndDate' in result, 'EndDate absent');
 	},
 
 	async getLiveTvPrograms(ctx) {
-		const { result } = await ctx.call(
-			(client) => client.getLiveTvPrograms({}),
-			{ method: 'GET', path: '/LiveTv/Programs' }
-		);
+		const { result } = await ctx.call((client) => client.getLiveTvPrograms({}), {
+			method: 'GET',
+			path: '/LiveTv/Programs'
+		});
 		assertQueryResult(result);
-		assert.equal(result.Items.length, 0);
+		assert.ok(result.Items.length > 0, 'le guide provisionné est vide');
+	},
+
+	async getLiveTvProgram(ctx) {
+		const program = await pickProgram(ctx, 'any');
+		const { result } = await ctx.call((client) => client.getLiveTvProgram(program.id), {
+			method: 'GET',
+			path: `/LiveTv/Programs/${program.id}`
+		});
+		assert.equal(result.Id, program.id);
+		assert.equal(typeof result.Name, 'string');
 	},
 
 	async getLiveTvRecommendedPrograms(ctx) {
-		const { result } = await ctx.call(
-			(client) => client.getLiveTvRecommendedPrograms({}),
-			{ method: 'GET', path: '/LiveTv/Programs/Recommended' }
-		);
+		const { result } = await ctx.call((client) => client.getLiveTvRecommendedPrograms({}), {
+			method: 'GET',
+			path: '/LiveTv/Programs/Recommended'
+		});
 		assertQueryResult(result);
-		assert.equal(result.Items.length, 0);
 	},
 
 	async getLiveTvRecordings(ctx) {
-		const { result } = await ctx.call(
-			(client) => client.getLiveTvRecordings({}),
-			{ method: 'GET', path: '/LiveTv/Recordings' }
-		);
+		const { result } = await ctx.call((client) => client.getLiveTvRecordings({}), {
+			method: 'GET',
+			path: '/LiveTv/Recordings'
+		});
+		// Un minuteur planifié peut avoir démarré un enregistrement : la forme
+		// de la réponse est assertée, pas un compte qui dépendrait du timing.
 		assertQueryResult(result);
-		assert.equal(result.Items.length, 0);
 	},
 
 	async getLiveTvTimers(ctx) {
-		const { result } = await ctx.call(
-			(client) => client.getLiveTvTimers({}),
-			{ method: 'GET', path: '/LiveTv/Timers' }
-		);
+		const timerId = await ensureLiveTvTimer(ctx);
+		const { result } = await ctx.call((client) => client.getLiveTvTimers({}), {
+			method: 'GET',
+			path: '/LiveTv/Timers'
+		});
 		assertQueryResult(result);
-		assert.equal(result.Items.length, 0);
+		assert.ok(
+			result.Items.some((timer) => timer.Id === timerId),
+			'le minuteur créé n’apparaît pas dans GET /LiveTv/Timers'
+		);
+	},
+
+	async createLiveTvTimer(ctx) {
+		const program = await pickProgram(ctx, 'movie');
+		const defaults = await ctx.client.getNewLiveTvTimerDefaults({ programId: program.id });
+		await ctx.call((client) => client.createLiveTvTimer(defaults), {
+			method: 'POST',
+			path: '/LiveTv/Timers',
+			body: { ProgramId: program.id }
+		});
+		const timers = await ctx.client.getLiveTvTimers({});
+		const created = (timers.Items ?? []).find(
+			(timer) => timer.ProgramId === program.id && isLive(timer)
+		);
+		assert.ok(created?.Id, 'le minuteur n’apparaît pas après POST /LiveTv/Timers');
+		liveTvTimerId = created!.Id!;
+	},
+
+	async createLiveTvSeriesTimer(ctx) {
+		const program = await pickProgram(ctx, 'series');
+		const defaults = await ctx.client.getNewLiveTvTimerDefaults({ programId: program.id });
+		await ctx.call((client) => client.createLiveTvSeriesTimer(defaults), {
+			method: 'POST',
+			path: '/LiveTv/SeriesTimers',
+			body: { ProgramId: program.id }
+		});
+		const timers = await ctx.client.getLiveTvSeriesTimers({});
+		const created = (timers.Items ?? []).find(
+			(timer) => timer.ProgramId === program.id && isLive(timer)
+		);
+		assert.ok(created?.Id, 'le minuteur de série n’apparaît pas après POST /LiveTv/SeriesTimers');
+		liveTvSeriesTimerId = created!.Id!;
+	},
+
+	async getLiveTvTimer(ctx) {
+		const timerId = await ensureLiveTvTimer(ctx);
+		const { result } = await ctx.call((client) => client.getLiveTvTimer(timerId), {
+			method: 'GET',
+			path: `/LiveTv/Timers/${timerId}`
+		});
+		assert.equal(result.Id, timerId);
+		assert.equal(typeof result.Name, 'string');
+	},
+
+	async getLiveTvSeriesTimer(ctx) {
+		const timerId = await ensureLiveTvSeriesTimer(ctx);
+		const { result } = await ctx.call((client) => client.getLiveTvSeriesTimer(timerId), {
+			method: 'GET',
+			path: `/LiveTv/SeriesTimers/${timerId}`
+		});
+		assert.equal(result.Id, timerId);
+		assert.equal(typeof result.Name, 'string');
+	},
+
+	async updateLiveTvTimer(ctx) {
+		const timerId = await ensureLiveTvTimer(ctx);
+		const timer = await ctx.client.getLiveTvTimer(timerId);
+		const prePaddingSeconds = (timer.PrePaddingSeconds ?? 0) + 30;
+		await ctx.call(
+			(client) =>
+				client.updateLiveTvTimer({ ...timer, Id: timerId, PrePaddingSeconds: prePaddingSeconds }),
+			{
+				method: 'POST',
+				path: `/LiveTv/Timers/${timerId}`,
+				body: { PrePaddingSeconds: prePaddingSeconds }
+			}
+		);
+		const updated = await ctx.client.getLiveTvTimer(timerId);
+		assert.equal(updated.PrePaddingSeconds, prePaddingSeconds);
+	},
+
+	async updateLiveTvSeriesTimer(ctx) {
+		const timerId = await ensureLiveTvSeriesTimer(ctx);
+		const timer = await ctx.client.getLiveTvSeriesTimer(timerId);
+		const prePaddingSeconds = (timer.PrePaddingSeconds ?? 0) + 30;
+		await ctx.call(
+			(client) =>
+				client.updateLiveTvSeriesTimer({
+					...timer,
+					Id: timerId,
+					PrePaddingSeconds: prePaddingSeconds
+				}),
+			{
+				method: 'POST',
+				path: `/LiveTv/SeriesTimers/${timerId}`,
+				body: { PrePaddingSeconds: prePaddingSeconds }
+			}
+		);
+		const updated = await ctx.client.getLiveTvSeriesTimer(timerId);
+		assert.equal(updated.PrePaddingSeconds, prePaddingSeconds);
+	},
+
+	async cancelLiveTvTimer(ctx) {
+		const timerId = await ensureLiveTvTimer(ctx);
+		await ctx.call((client) => client.cancelLiveTvTimer(timerId), {
+			method: 'DELETE',
+			path: `/LiveTv/Timers/${timerId}`
+		});
+		const timers = await ctx.client.getLiveTvTimers({});
+		assert.equal(
+			(timers.Items ?? []).some((timer) => timer.Id === timerId && isLive(timer)),
+			false,
+			'le minuteur annulé est encore actif'
+		);
+		liveTvTimerId = null;
+	},
+
+	async cancelLiveTvSeriesTimer(ctx) {
+		const timerId = await ensureLiveTvSeriesTimer(ctx);
+		await ctx.call((client) => client.cancelLiveTvSeriesTimer(timerId), {
+			method: 'DELETE',
+			path: `/LiveTv/SeriesTimers/${timerId}`
+		});
+		const timers = await ctx.client.getLiveTvSeriesTimers({});
+		assert.equal(
+			(timers.Items ?? []).some((timer) => timer.Id === timerId && isLive(timer)),
+			false,
+			'le minuteur de série annulé est encore actif'
+		);
+		liveTvSeriesTimerId = null;
 	},
 
 	async getLocalTrailers(ctx) {

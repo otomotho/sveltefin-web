@@ -24,8 +24,11 @@ node scripts/api-report.mjs --check
    port loopback éphémère ;
 3. provisionne à froid (`qa/provision.mjs` : wizard, 5 bibliothèques, 17 items,
    3 comptes, états) et récupère `ids.json` ;
-4. ouvre un tunnel SSH, puis lance `bun qa/api-contract/contract.ts` ;
-5. `docker compose down -v`, supprime le répertoire de travail et vérifie qu'il
+4. provisionne **Live TV** (`qa/lib/livetv.mjs` : tuner M3U + guide XMLTV montés
+   sur `/livetv`, découverte attendue sur `GET /LiveTv/Channels` et
+   `GET /LiveTv/Programs`, timeout borné) ;
+5. ouvre un tunnel SSH, puis lance `bun qa/api-contract/contract.ts` ;
+6. `docker compose down -v`, supprime le répertoire de travail et vérifie qu'il
    ne reste **aucun** conteneur, volume, réseau ni répertoire.
 
 Le client parle à un proxy local (`observe.mjs`) qui **forwarde tout** vers le
@@ -43,12 +46,14 @@ DTO.
 - **locale** — pas d'appel HTTP par conception (accesseur, helper d'URL,
   réglage local) ; l'équivalent réel de notre client est asserté ;
 - **non-exerçable** — le serveur jetable ne peut pas fournir la capacité
-  (Live TV sans tuner, genre musical absent des fixtures). La raison est
-  re-mesurée à chaque run par une **sonde** ; si la capacité apparaît, le run
+  (genre musical absent des fixtures, aucun encodage actif à arrêter). La raison
+  est re-mesurée à chaque run par une **sonde** ; si la capacité apparaît, le run
   échoue et le rapport doit être re-trié.
 
 Le rapport donne le chiffre réel (exercées / locales / justifiées), pas un
-« 107/107 » déclaratif.
+« 107/107 » déclaratif. Les membres Live TV, longtemps « non-exerçables faute de
+tuner », sont désormais exercés : le run provisionne un vrai tuner M3U et un guide
+XMLTV (3 chaînes, ~140 programmes sur 24 h) avant de lancer les scénarios.
 
 ## Extensions additives
 
@@ -67,5 +72,7 @@ entrée de `parity/api.json` n'est pas couverte ; c'est l'étape ajoutée au job
 | `scenarios.ts` | un scénario par membre, sondes de justification |
 | `observe.mjs` | proxy observant (HTTP + upgrade WebSocket) |
 | `lib.ts` | assertions de requête et contexte de scénario |
+| `../lib/livetv.mjs` | fixtures et provisionnement Live TV partagés avec le harnais dual-run |
+| `../fixtures/livetv/` | playlist M3U et catalogue de programmes versionnés |
 | `../../parity/api-catalog.json` | mapping membre → statut, endpoint, raison |
 | `../../parity/api-report.md` | rapport généré (107 lignes) |

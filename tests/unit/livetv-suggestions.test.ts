@@ -66,9 +66,10 @@ interface Installed {
 	readonly programs: URLSearchParams[];
 	readonly onNow: BaseItemDto[];
 	readonly shows: BaseItemDto[];
+	readonly movies: BaseItemDto[];
 }
 
-function install(): Installed {
+function install(options: { movies?: BaseItemDto[] } = {}): Installed {
 	const state: Installed = {
 		recommended: [],
 		programs: [],
@@ -82,7 +83,8 @@ function install(): Installed {
 		shows: [
 			program({ Id: 'show-1', Name: 'Signal Lost', IsSeries: true }),
 			program({ Id: 'show-2', Name: 'Night Watch', IsSeries: true })
-		]
+		],
+		movies: options.movies ?? []
 	};
 
 	server.use(
@@ -107,6 +109,7 @@ function install(): Installed {
 			// d'accueil demandent `hasAired=false` sans bornes.
 			let items: BaseItemDto[] = [];
 			if (query.get('isSeries') === 'true') items = state.shows;
+			else if (query.get('isMovie') === 'true') items = state.movies;
 			else if (query.get('minEndDate') !== null) items = state.onNow;
 			return HttpResponse.json({ Items: items, TotalRecordCount: items.length });
 		})
@@ -122,20 +125,12 @@ async function renderPage() {
 }
 
 describe('accueil Live TV — sections de la référence', () => {
-	it('affiche les six sections de l’onglet Programmes par défaut', async () => {
+	it('ne rend que les sections qui ont des items, sans titre nu', async () => {
 		install();
 		const view = await renderPage();
 
-		for (const title of [
-			'En ce moment',
-			'Séries',
-			'Films',
-			'Sports',
-			'Jeunesse',
-			'Actualités'
-		]) {
-			expect(await view.findByRole('heading', { level: 2, name: title })).toBeTruthy();
-		}
+		expect(await view.findByRole('heading', { level: 2, name: 'En ce moment' })).toBeTruthy();
+		expect(await view.findByRole('heading', { level: 2, name: 'Séries' })).toBeTruthy();
 
 		await view.findByText('Le journal du homelab');
 		await view.findByText('Signal Lost');
@@ -146,6 +141,30 @@ describe('accueil Live TV — sections de la référence', () => {
 		const shows = view.getByTestId('livetv-section-shows');
 		expect(shows.textContent).toContain('Signal Lost');
 		expect(shows.textContent).toContain('Night Watch');
+
+		// La référence ne construit une section que si `programs.Items.length`
+		// (`homesections/sections/liveTv.ts:199-203`) : pas de titre nu pour les
+		// quatre sections vides (le serveur de test n'a ni film ni sport, etc.).
+		for (const empty of ['Films', 'Sports', 'Jeunesse', 'Actualités']) {
+			expect(view.queryByRole('heading', { level: 2, name: empty })).toBeNull();
+		}
+		for (const key of ['movies', 'sports', 'kids', 'news']) {
+			expect(view.queryByTestId(`livetv-section-${key}`)).toBeNull();
+		}
+	});
+
+	it('fait apparaître une section qui revient non vide', async () => {
+		install({
+			movies: [program({ Id: 'movie-1', Name: 'Le film du soir', IsMovie: true })]
+		});
+		const view = await renderPage();
+
+		expect(await view.findByRole('heading', { level: 2, name: 'Films' })).toBeTruthy();
+		await view.findByText('Le film du soir');
+		const movies = view.getByTestId('livetv-section-movies');
+		expect(movies.textContent).toContain('Le film du soir');
+		// Les sections restées vides ne réapparaissent pas pour autant.
+		expect(view.queryByRole('heading', { level: 2, name: 'Sports' })).toBeNull();
 	});
 
 	it('envoie les requêtes de la référence : recommandés « en direct », puis filtres `hasAired=false`', async () => {

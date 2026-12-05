@@ -67,50 +67,64 @@
 <div class="suggestions" data-testid="livetv-suggestions">
 	{#each sections as section (section.key)}
 		{@const def = definition(section.key)}
-		<section class="suggestion-section" data-testid={`livetv-section-${section.key}`}>
-			<div class="section-heading">
-				<a class="section-link" href={def.href}>
-					<h2>{i18n.t(def.titleKey)}</h2>
-					<span class="chevron" aria-hidden="true">›</span>
-				</a>
-			</div>
+		<!--
+			Comme `homesections/sections/liveTv.ts:199-203`, une section n'existe
+			que si elle a des programmes : pas de titre nu. Pendant le chargement
+			et en erreur, le titre reste porté par un squelette / un message.
+		-->
+		{#if section.status !== 'ready' || section.items.length > 0}
+			<section class="suggestion-section" data-testid={`livetv-section-${section.key}`}>
+				<div class="section-heading">
+					<a class="section-link" href={def.href}>
+						<h2>{i18n.t(def.titleKey)}</h2>
+						<span class="chevron" aria-hidden="true">›</span>
+					</a>
+				</div>
 
-			{#if section.status === 'loading' || section.status === 'idle'}
-				<Loading variant="cards" />
-			{:else if section.status === 'error'}
-				<p class="section-message" role="status">{i18n.t('App.LiveTvErrorHelp')}</p>
-			{:else}
-				<ul class="card-row">
-					{#each section.items as program (program.Id ?? `${section.key}-${program.Name}`)}
-						{@const image = cardImageUrl(program)}
-						{@const meta = channelLine(program)}
-						<li class="card-item">
-							<a class="card" href={cardHref(section.key, program)}>
-								<span class="card-image">
-									{#if image}
-										<img src={image} alt="" width="320" height="180" loading="lazy" decoding="async" />
-									{:else}
-										<span class="card-image-fallback" aria-hidden="true">
-											{cardFallback(program)}
-										</span>
-									{/if}
-									{#if section.key === 'onnow'}
-										<span class="live-badge">{i18n.t('Live')}</span>
-									{/if}
-								</span>
-								<span class="card-body">
-									<span class="card-title" title={program.Name ?? undefined}>{program.Name}</span>
-									{#if meta}
-										<span class="card-meta">{meta}</span>
-									{/if}
-									<span class="card-meta">{formatProgramRange(program, i18n.locale)}</span>
-								</span>
-							</a>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</section>
+				{#if section.status === 'loading' || section.status === 'idle'}
+					<Loading variant="cards" />
+				{:else if section.status === 'error'}
+					<p class="section-message" role="status">{i18n.t('App.LiveTvErrorHelp')}</p>
+				{:else}
+					<ul class="card-row">
+						{#each section.items as program (program.Id ?? `${section.key}-${program.Name}`)}
+							{@const image = cardImageUrl(program)}
+							{@const meta = channelLine(program)}
+							<li class="card-item">
+								<a class="card" href={cardHref(section.key, program)}>
+									<span class="card-image">
+										{#if image}
+											<img
+												src={image}
+												alt=""
+												width="320"
+												height="180"
+												loading="lazy"
+												decoding="async"
+											/>
+										{:else}
+											<span class="card-image-fallback" aria-hidden="true">
+												{cardFallback(program)}
+											</span>
+										{/if}
+										{#if section.key === 'onnow'}
+											<span class="live-badge">{i18n.t('Live')}</span>
+										{/if}
+									</span>
+									<span class="card-body">
+										<span class="card-title" title={program.Name ?? undefined}>{program.Name}</span>
+										{#if meta}
+											<span class="card-meta">{meta}</span>
+										{/if}
+										<span class="card-meta">{formatProgramRange(program, i18n.locale)}</span>
+									</span>
+								</a>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</section>
+		{/if}
 	{/each}
 </div>
 

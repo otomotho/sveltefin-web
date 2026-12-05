@@ -123,12 +123,16 @@ function render(api, catalog, clientMethods) {
 	lines.push('');
 	lines.push(`- **${stats.exercised}/${api.length} exercées contre le serveur jetable** (méthode, chemin, query, corps et DTO assertés) ;`);
 	lines.push(`- ${stats.local}/${api.length} locales : pas d'appel HTTP par conception, assertion sur notre équivalent réel ;`);
-	lines.push(`- ${stats.notExercisable}/${api.length} non-exerçables : raison mesurée sur le serveur jetable.`);
+	lines.push(
+		stats.notExercisable === 0
+			? `- aucune non-exerçable : chaque méthode absente d'une requête réelle a un équivalent local asserté.`
+			: `- ${stats.notExercisable}/${api.length} non-exerçables : raison mesurée sur le serveur jetable.`
+	);
 	lines.push('');
 	lines.push(
 		`Ce n'est donc pas un « ${api.length}/${api.length} » : ` +
-			`${stats.exercised} méthodes sont prouvées par une requête réelle, ${stats.local} par une assertion locale et ` +
-			`${stats.notExercisable} sont justifiées.`
+			`${stats.exercised} méthodes sont prouvées par une requête réelle, ${stats.local} par une assertion locale` +
+			(stats.notExercisable === 0 ? ' et aucune ne reste justifiée.' : ` et ${stats.notExercisable} sont justifiées.`)
 	);
 	lines.push('');
 	lines.push('## Méthodes');

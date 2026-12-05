@@ -4,11 +4,11 @@ Généré par `node scripts/api-report.mjs` depuis `parity/api.json` (107 entré
 
 ## Chiffre réel
 
-- **88/107 exercées contre le serveur jetable** (méthode, chemin, query, corps et DTO assertés) ;
+- **90/107 exercées contre le serveur jetable** (méthode, chemin, query, corps et DTO assertés) ;
 - 17/107 locales : pas d'appel HTTP par conception, assertion sur notre équivalent réel ;
-- 2/107 non-exerçables : raison mesurée sur le serveur jetable.
+- aucune non-exerçable : chaque méthode absente d'une requête réelle a un équivalent local asserté.
 
-Ce n'est donc pas un « 107/107 » : 88 méthodes sont prouvées par une requête réelle, 17 par une assertion locale et 2 sont justifiées.
+Ce n'est donc pas un « 107/107 » : 90 méthodes sont prouvées par une requête réelle, 17 par une assertion locale et aucune ne reste justifiée.
 
 ## Méthodes
 
@@ -60,7 +60,7 @@ Ce n'est donc pas un « 107/107 » : 88 méthodes sont prouvées par une requêt
 | 44 | `getLiveTvTimers` | method | **exercée** | `GET /LiveTv/Timers` | `contract.ts#getLiveTvTimers` |
 | 45 | `getLocalTrailers` | method | **exercée** | `GET /Items/{id}/LocalTrailers` | `contract.ts#getLocalTrailers` |
 | 46 | `getMaxBandwidth` | property | **locale** | calcul local depuis la Network Information API (src/lib/playback/bitrate.ts) | `contract.ts#getMaxBandwidth` |
-| 47 | `getMusicGenre` | method | **non-exerçable** | médiathèque de fixtures sans genre musical (mesuré par sonde) | — (justifié) |
+| 47 | `getMusicGenre` | method | **exercée** | `GET /MusicGenres/{genreName}` | `contract.ts#getMusicGenre` |
 | 48 | `getNewLiveTvTimerDefaults` | method | **exercée** | `GET /LiveTv/Timers/Defaults` | `contract.ts#getNewLiveTvTimerDefaults` |
 | 49 | `getNextUpEpisodes` | method | **exercée** | `GET /Shows/NextUp` | `contract.ts#getNextUpEpisodes` |
 | 50 | `getPeople` | method | **exercée** | `GET /Persons` | `contract.ts#getPeople` |
@@ -114,7 +114,7 @@ Ce n'est donc pas un « 107/107 » : 88 méthodes sont prouvées par une requêt
 | 98 | `serverInfo` | method | **exercée** | `GET /System/Info` | `contract.ts#serverInfo` |
 | 99 | `serverVersion` | method | **exercée** | `GET /System/Info/Public` | `contract.ts#serverVersion` |
 | 100 | `setAuthenticationInfo` | method | **locale** | client.setAccessToken(), vérifié par un appel authentifié réel | `contract.ts#setAuthenticationInfo` |
-| 101 | `stopActiveEncodings` | method | **non-exerçable** | aucun encodage actif sur le serveur jetable : DELETE renvoie 400 (mesuré par sonde) | — (justifié) |
+| 101 | `stopActiveEncodings` | method | **exercée** | `DELETE /Videos/ActiveEncodings` | `contract.ts#stopActiveEncodings` |
 | 102 | `subscribe` | method | **locale** | subscribeSyncPlay ouvre le WebSocket /socket réel et se désabonne | `contract.ts#subscribe` |
 | 103 | `updateFavoriteStatus` | method | **exercée** | `POST|DELETE /UserFavoriteItems/{id}` | `contract.ts#updateFavoriteStatus` |
 | 104 | `updateItemImageIndex` | method | **exercée** | `POST /Items/{id}/Images/{type}/{index}/Index` | `contract.ts#updateItemImageIndex` |
@@ -124,8 +124,7 @@ Ce n'est donc pas un « 107/107 » : 88 méthodes sont prouvées par une requêt
 
 ## Non-exerçables (justifiées)
 
-- `getMusicGenre` — médiathèque de fixtures sans genre musical (mesuré par sonde)
-- `stopActiveEncodings` — aucun encodage actif sur le serveur jetable : DELETE renvoie 400 (mesuré par sonde)
+Aucune.
 
 ## Extensions additives (hors parité)
 

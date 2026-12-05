@@ -79,6 +79,139 @@ async function ourSessionId(ctx: ScenarioContext): Promise<string> {
 }
 
 // ---------------------------------------------------------------------------
+// Encodage actif — le serveur ne crée un job ffmpeg qu'en servant réellement un
+// flux HLS (master → variante → segment). `DELETE /Videos/ActiveEncodings` agit
+// sur le couple (deviceId, playSessionId) : le scénario démarre donc le
+// transcodage avec l'identité du client de contrat, mesure le job via
+// `GET /Sessions` (TranscodingInfo), appelle la façade, puis mesure sa
+// disparition. Aucun mock, aucun `docker exec` : tout est serveur + HTTP.
+// ---------------------------------------------------------------------------
+
+const CONTRACT_DEVICE_ID = 'sveltefin-api-contract';
+
+async function waitFor(
+	condition: () => Promise<boolean>,
+	timeoutMs: number,
+	message: string,
+	intervalMs = 250
+): Promise<void> {
+	const deadline = Date.now() + timeoutMs;
+	while (Date.now() < deadline) {
+		if (await condition()) return;
+		await sleep(intervalMs);
+	}
+	throw new Error(message);
+}
+
+/**
+ * Demande un flux HLS transcodé du 4K (HEVC → H.264 : le transcodage est
+ * certain, pas un simple remux) et va jusqu'au premier segment, ce qui démarre
+ * le job ffmpeg. Retourne le `playSessionId` du job.
+ */
+async function startTranscode(ctx: ScenarioContext, itemId: string): Promise<string> {
+	const info = await ctx.client.getPlaybackInfo(itemId, { userId: adminId(ctx) });
+	const playSessionId = info.PlaySessionId;
+	assert.ok(playSessionId, 'PlaybackInfo sans PlaySessionId');
+	const mediaSourceId = info.MediaSources?.[0]?.Id ?? itemId;
+	// `api_key` seul est refusé par le serveur 12.4 (401) : la référence
+	// authentifie aussi l'en-tête MediaBrowser, on fait pareil.
+	const headers = {
+		Authorization: `MediaBrowser Token="${ctx.client.accessToken}", Client="sveltefin-web", Device="sveltefin-api-contract", DeviceId="${CONTRACT_DEVICE_ID}", Version="0.0.0"`
+	};
+
+	const query = new URLSearchParams({
+		MediaSourceId: mediaSourceId,
+		AudioCodec: 'aac',
+		VideoCodec: 'h264',
+		AudioBitrate: '128000',
+		VideoBitrate: '1000000',
+		MaxAudioChannels: '2',
+		TranscodingMaxAudioChannels: '2',
+		SegmentContainer: 'ts',
+		MinSegments: '1',
+		BreakOnNonKeyFrames: 'True',
+		PlaySessionId: playSessionId,
+		DeviceId: CONTRACT_DEVICE_ID,
+		api_key: ctx.client.accessToken
+	});
+
+	const master = await fetch(
+		`${ctx.proxyOrigin}/Videos/${encodeURIComponent(itemId)}/master.m3u8?${query}`,
+		{ headers }
+	);
+	assert.equal(master.status, 200, `master.m3u8 -> HTTP ${master.status}`);
+	const variant = (await master.text())
+		.split('\n')
+		.map((line) => line.trim())
+		.find((line) => line.startsWith('main.m3u8'));
+	assert.ok(variant, 'master.m3u8 sans variante main.m3u8');
+
+	const playlist = await fetch(
+		`${ctx.proxyOrigin}/Videos/${encodeURIComponent(itemId)}/${variant}`,
+		{ headers }
+	);
+	assert.equal(playlist.status, 200, `variante HLS -> HTTP ${playlist.status}`);
+	const segment = (await playlist.text())
+		.split('\n')
+		.map((line) => line.trim())
+		.find((line) => line && !line.startsWith('#'));
+	assert.ok(segment, 'playlist HLS sans segment');
+
+	const firstSegment = await fetch(
+		`${ctx.proxyOrigin}/Videos/${encodeURIComponent(itemId)}/${segment}`,
+		{ headers }
+	);
+	assert.equal(firstSegment.status, 200, `premier segment -> HTTP ${firstSegment.status}`);
+	return playSessionId;
+}
+
+/** Session du client de contrat qui porte un encodage actif, ou `null`. */
+async function contractTranscode(ctx: ScenarioContext): Promise<{ id: string } | null> {
+	const sessions = await ctx.client.getSessions();
+	const session = sessions.find(
+		(entry) => entry.DeviceId === CONTRACT_DEVICE_ID && entry.TranscodingInfo
+	);
+	return session?.Id ? { id: session.Id } : null;
+}
+
+/**
+ * `DELETE /Videos/ActiveEncodings` tue le processus puis supprime les fichiers
+ * partiels du job : le serveur journalise « Deleting partial stream file(s) ».
+ * C'est la trace serveur qui prouve la disparition (l'état `TranscodingInfo` de
+ * `/Sessions` n'est pas remis à zéro sans rapport `PlaybackStopped` du client,
+ * donc il ne prouve rien après coup).
+ */
+const TRANSCODE_KILL_MARKER = 'Deleting partial stream file(s)';
+
+async function transcodeKillCount(ctx: ScenarioContext): Promise<number> {
+	const files = await ctx.client.getServerLogs();
+	const latest = [...files].sort(
+		(a, b) => Date.parse(b.DateModified ?? '') - Date.parse(a.DateModified ?? '')
+	)[0];
+	if (!latest?.Name) return 0;
+	const text = await ctx.client.getLogFile(latest.Name);
+	return text.split(TRANSCODE_KILL_MARKER).length - 1;
+}
+
+/** Supprime un job resté actif (nettoyage de fin de scénario). */
+async function killTranscode(
+	ctx: ScenarioContext,
+	deviceId: string,
+	playSessionId: string
+): Promise<void> {
+	await fetch(
+		`${ctx.proxyOrigin}/Videos/ActiveEncodings?` +
+			new URLSearchParams({ deviceId, playSessionId }),
+		{
+			method: 'DELETE',
+			headers: {
+				Authorization: `MediaBrowser Token="${ctx.client.accessToken}", Client="sveltefin-web", Device="sveltefin-api-contract", DeviceId="${deviceId}", Version="0.0.0"`
+			}
+		}
+	).catch(() => undefined);
+}
+
+// ---------------------------------------------------------------------------
 // Live TV — the server is provisioned with a tuner and a rolling 24-hour guide
 // (qa/lib/livetv.mjs) before the contract runs.
 // ---------------------------------------------------------------------------
@@ -127,8 +260,14 @@ async function pickProgram(
 ): Promise<GuideProgram> {
 	const programs = await guidePrograms(ctx, kind);
 	const now = Date.now();
+	// Éviter le créneau qui commence dans quelques secondes : une fois le
+	// minuteur actif/en enregistrement, le serveur ignore la mise à jour de
+	// `PrePaddingSeconds` (flaky observé pile à une frontière de créneau).
+	const startsSoon = now + 10 * 60_000;
 	const chosen =
-		programs.find((program) => new Date(program.startDate).getTime() > now) ?? programs[0];
+		programs.find((program) => new Date(program.startDate).getTime() > startsSoon) ??
+		programs.find((program) => new Date(program.startDate).getTime() > now) ??
+		programs[0];
 	if (!chosen) {
 		throw new Error(
 			`Live TV : aucun programme ${kind === 'series' ? 'de série ' : ''}dans le guide — ` +
@@ -178,24 +317,15 @@ async function ensureLiveTvSeriesTimer(ctx: ScenarioContext): Promise<string> {
  * Probes that re-measure the justification of `not-exercisable` entries at each
  * run. If the disposable server ever gains the missing capability, the probe
  * fails and the report must be re-triaged instead of silently skipping.
+ *
+ * Il ne reste aucune entrée `not-exercisable` : les deux anciennes
+ * justifications étaient fausses (`/Genres?IncludeItemTypes=MusicAlbum` est vide
+ * alors que `GET /MusicGenres` expose « Ambient » ; `DELETE
+ * /Videos/ActiveEncodings` répondait 400 faute de `deviceId`, pas faute
+ * d'encodage). Le contrat n'a donc plus de sonde de justification. Garder le
+ * mapping vide documente l'état : une nouvelle justification exigera une sonde.
  */
 export const probes: Record<string, (ctx: ScenarioContext) => Promise<void>> = {
-	async musicGenreUnavailable(ctx) {
-		const result = await ctx.client.getGenres({ includeItemTypes: ['MusicAlbum'], limit: 1 });
-		assert.equal(result.Items?.length ?? 0, 0, 'genre musical inattendu dans les fixtures');
-	},
-
-	async noActiveEncoding(ctx) {
-		const info = await ctx.client.getPlaybackInfo(movie(ctx).id, { userId: adminId(ctx) });
-		const playSessionId = info.PlaySessionId;
-		assert.ok(playSessionId, 'PlaySessionId absent');
-		await assert.rejects(
-			() => ctx.client.stopActiveEncodings(playSessionId!),
-			(error: unknown) => (error as { status?: number })?.status === 400,
-			'le serveur sans encodage doit refuser la requête (400)'
-		);
-	},
-
 	async liveTvGuideHasPrograms(ctx) {
 		// Le provisionnement Live TV (qa/lib/livetv.mjs) dépose un tuner et un
 		// guide sur le serveur. Si la découverte n'a pas abouti, les scénarios
@@ -215,10 +345,7 @@ export const probes: Record<string, (ctx: ScenarioContext) => Promise<void>> = {
 	}
 };
 
-export const runnerProbes: Record<string, string> = {
-	getMusicGenre: 'musicGenreUnavailable',
-	stopActiveEncodings: 'noActiveEncoding'
-};
+export const runnerProbes: Record<string, string> = {};
 
 export const runners: Record<string, (ctx: ScenarioContext) => Promise<void>> = {
 	async accessToken(ctx) {
@@ -731,17 +858,19 @@ export const runners: Record<string, (ctx: ScenarioContext) => Promise<void>> = 
 	},
 
 	async getMusicGenre(ctx) {
-		// Les fixtures n'exposent aucun genre musical (l'album n'en porte pas et
-		// un updateItem + rescane ne crée pas l'item Genre). La sonde le vérifie
-		// à chaque run ; le rapport marque donc ce membre non-exerçable.
-		const genres = await ctx.client.getGenres({ includeItemTypes: ['MusicAlbum'], limit: 1 });
-		const name = genres.Items?.[0]?.Name;
-		assert.ok(name, 'not-exercisable : aucun genre musical dans les fixtures');
+		// `GET /Genres?IncludeItemTypes=MusicAlbum` est vide (les genres musicaux
+		// sont un type d'item distinct), mais l'album porte bien son genre et
+		// `GET /MusicGenres` l'expose. On découvre donc le nom côté serveur, puis
+		// on le requête : aucune valeur n'est codée en dur.
+		const albumDto = await ctx.client.getItem(album(ctx).id, { fields: ['Genres'] });
+		const name = albumDto.Genres?.[0];
+		assert.ok(name, 'aucun genre musical sur l’album des fixtures');
 		const { result } = await ctx.call(
-			(client) => client.getMusicGenre(name!),
-			{ method: 'GET', path: `/MusicGenres/${encodeURIComponent(name!)}` }
+			(client) => client.getMusicGenre(name),
+			{ method: 'GET', path: `/MusicGenres/${encodeURIComponent(name)}` }
 		);
 		assertItem(result, 'MusicGenre');
+		assert.equal(result.Name, name);
 	},
 
 	async getNamedConfiguration(ctx) {
@@ -1328,19 +1457,37 @@ export const runners: Record<string, (ctx: ScenarioContext) => Promise<void>> = 
 	},
 
 	async stopActiveEncodings(ctx) {
-		// Le serveur exige un `playSessionId` syntaxiquement valide (GUID) ; une
-		// négociation de lecture réelle en fournit un, même sans transcodage actif.
-		const info = await ctx.client.getPlaybackInfo(movie(ctx).id, { userId: adminId(ctx) });
-		const playSessionId = info.PlaySessionId;
-		assert.ok(playSessionId, 'PlaySessionId absent de la négociation');
-		await ctx.call(
-			(client) => client.stopActiveEncodings(playSessionId!),
-			{
-				method: 'DELETE',
-				path: '/Videos/ActiveEncodings',
-				query: { playSessionId }
-			}
+		// Un encodage actif n'existe que si un client consomme vraiment le flux :
+		// on ouvre le HLS (qui démarre ffmpeg), on constate le job côté serveur via
+		// `GET /Sessions` (TranscodingInfo), on appelle la façade, puis on constate
+		// que le serveur a supprimé les fichiers du job (trace « Deleting partial
+		// stream file(s) »). La suppression est aussi tentée en `finally` pour ne
+		// jamais laisser de job orphelin si une assertion échoue.
+		const playSessionId = await startTranscode(ctx, movie4k(ctx).id);
+		await waitFor(
+			async () => (await contractTranscode(ctx)) !== null,
+			30_000,
+			'aucun encodage actif (TranscodingInfo) après le premier segment HLS'
 		);
+		const killsBefore = await transcodeKillCount(ctx);
+		try {
+			await ctx.call(
+				(client) => client.stopActiveEncodings(playSessionId),
+				{
+					method: 'DELETE',
+					path: '/Videos/ActiveEncodings',
+					query: { deviceId: CONTRACT_DEVICE_ID, playSessionId }
+				}
+			);
+			await waitFor(
+				async () => (await transcodeKillCount(ctx)) > killsBefore,
+				20_000,
+				'le job de transcodage n’a pas été supprimé (aucune entrée serveur « Deleting partial stream file(s) » après DELETE)',
+				1_000
+			);
+		} finally {
+			await killTranscode(ctx, CONTRACT_DEVICE_ID, playSessionId);
+		}
 	},
 
 	async subscribe(ctx) {

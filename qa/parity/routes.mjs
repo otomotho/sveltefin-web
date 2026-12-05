@@ -300,6 +300,15 @@ async function fetchRuntimeIds(origin, ids) {
 
 	return {
 		token,
+		userId: ids.users?.user?.id ?? null,
+		// La référence (`controllers/lyrics.js`, `playback/video/index.js`) exige
+		// une lecture en cours : sans elle elle redirige vers #/home. La matrice
+		// démarre donc une vraie lecture distante (POST /Sessions/{id}/Playing)
+		// sur l'élément que la route doit montrer (voir « Routes jouables »).
+		playbackItems: {
+			'/lyrics': ids.items?.album?.tracks?.find((track) => track?.id)?.id ?? null,
+			'/video': ids.items?.movies?.h264_1080p?.id ?? null
+		},
 		taskId: firstTask?.Key ?? firstTask?.Id ?? null,
 		logName: firstLog?.Name ?? firstLog?.name ?? null,
 		pluginId: firstPlugin?.Id ?? null,
@@ -315,6 +324,121 @@ async function fetchRuntimeIds(origin, ids) {
 			status: liveConfig.status
 		}
 	};
+}
+
+// ---------------------------------------------------------------------------
+// Routes de lecture (#43 /lyrics, #62 /video) — état serveur provisionné
+//
+// Ces deux écrans de la référence ne lisent pas `?id=…` : ils suivent le
+// `playbackManager` local et redirigent vers #/home quand rien ne joue. Une
+// session côté serveur ne suffit pas, il faut que le navigateur de la référence
+// démarre réellement le média. La matrice envoie donc une commande de lecture
+// distante à la session de ce navigateur (`POST /Sessions/{id}/Playing`), attend
+// que le serveur la voie (`NowPlayingItem`, mesure bornée), puis navigue dans le
+// même document : le lecteur survit à un changement de hash, pas à un reload.
+// ---------------------------------------------------------------------------
+
+const PLAYBACK_ROUTES = new Set(['/lyrics', '/video']);
+const REFERENCE_DEVICE_ID = 'parity-reference';
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function parseSessionDate(value) {
+	const time = Date.parse(value ?? '');
+	return Number.isFinite(time) ? time : 0;
+}
+
+/** `GET /Sessions` filtré : session active du client de référence pour cet utilisateur. */
+async function referenceSession(origin, token, userId) {
+	const sessions = await apiRequest(origin, { path: '/Sessions', token });
+	const candidates = (Array.isArray(sessions.data) ? sessions.data : [])
+		.filter(
+			(entry) =>
+				entry?.Id &&
+				entry.DeviceId === REFERENCE_DEVICE_ID &&
+				entry.UserId === userId &&
+				entry.SupportsRemoteControl !== false
+		)
+		.sort((a, b) => parseSessionDate(b.LastActivityDate) - parseSessionDate(a.LastActivityDate));
+	return candidates[0] ?? null;
+}
+
+/**
+ * Démarre la lecture dans le navigateur de référence déjà ouvert sur `page`,
+ * puis attend que le serveur publie `NowPlayingItem` (preuve que le client a
+ * démarré et rapporté la lecture). Lève une erreur mesurée sinon.
+ */
+async function startReferencePlayback(page, { origin, jellyfinOrigin, token, userId, itemId }) {
+	await page.goto(`${origin}/web/#/home`, { waitUntil: 'domcontentloaded' });
+	await page
+		.waitForFunction(() => document.body && document.body.innerText.trim().length > 0, {
+			timeout: 20_000
+		})
+		.catch(() => {});
+
+	const deadline = Date.now() + 30_000;
+	let session = null;
+	while (Date.now() < deadline) {
+		session = await referenceSession(jellyfinOrigin, token, userId);
+		if (session) break;
+		await sleep(500);
+	}
+	if (!session) {
+		throw new Error(
+			`session de référence introuvable (DeviceId=${REFERENCE_DEVICE_ID}, userId=${userId})`
+		);
+	}
+
+	const command = await apiRequest(jellyfinOrigin, {
+		method: 'POST',
+		path:
+			`/Sessions/${encodeURIComponent(session.Id)}/Playing?playCommand=PlayNow` +
+			`&itemIds=${encodeURIComponent(itemId)}`,
+		token
+	});
+	if (command.status < 200 || command.status >= 300) {
+		throw new Error(`POST /Sessions/${session.Id}/Playing -> HTTP ${command.status}`);
+	}
+
+	const playbackDeadline = Date.now() + 30_000;
+	let last = 'NowPlayingItem absent';
+	let lastCommand = Date.now();
+	while (Date.now() < playbackDeadline) {
+		// `GET /Sessions/{id}` n'existe pas (seul `GET /Sessions` liste les
+		// sessions) : on relit la liste et on cherche la nôtre.
+		const sessions = await apiRequest(jellyfinOrigin, { path: '/Sessions', token });
+		const current = (Array.isArray(sessions.data) ? sessions.data : []).find(
+			(entry) => entry?.Id === session.Id
+		);
+		if (current?.NowPlayingItem?.Id === itemId) {
+			// La piste de fixtures dure 8 s : on met en pause pour que la capture
+			// (navigation + attente réseau) ne coure pas après la fin de lecture.
+			await apiRequest(jellyfinOrigin, {
+				method: 'POST',
+				path: `/Sessions/${encodeURIComponent(session.Id)}/Playing/Pause`,
+				token
+			});
+			await sleep(300);
+			return;
+		}
+		const candidate = await referenceSession(jellyfinOrigin, token, userId);
+		if (candidate && candidate.Id !== session.Id) session = candidate;
+		// Le WebSocket du client peut s'ouvrir après l'enregistrement de la
+		// session : renvoyer la commande tant que la lecture n'est pas rapportée.
+		if (Date.now() - lastCommand > 5_000) {
+			await apiRequest(jellyfinOrigin, {
+				method: 'POST',
+				path:
+					`/Sessions/${encodeURIComponent(session.Id)}/Playing?playCommand=PlayNow` +
+					`&itemIds=${encodeURIComponent(itemId)}`,
+				token
+			});
+			lastCommand = Date.now();
+		}
+		last = `session ${session.Id} sans NowPlayingItem`;
+		await sleep(500);
+	}
+	throw new Error(`la lecture de référence n'a pas démarré (${last})`);
 }
 
 // ---------------------------------------------------------------------------
@@ -450,7 +574,16 @@ async function installEmptyRoutes(page) {
 	});
 }
 
-async function captureRoute({ context, client, origin, testCase, screenshotPath, state }) {
+async function captureRoute({
+	context,
+	client,
+	origin,
+	testCase,
+	screenshotPath,
+	state,
+	runtime,
+	jellyfinOrigin
+}) {
 	const page = await context.newPage();
 	const consoleErrors = [];
 	const pageErrors = [];
@@ -480,6 +613,33 @@ async function captureRoute({ context, client, origin, testCase, screenshotPath,
 	}
 
 	if (state === 'vide') await installEmptyRoutes(page);
+
+	// `/lyrics` et `/video` : la référence suit sa lecture locale. On démarre
+	// une lecture réelle dans *cette page* avant de naviguer (le hash seul ne
+	// recharge pas le document, donc le lecteur survit). Sveltefin lit `?id=…`
+	// et n'a pas besoin de cet état.
+	const playbackItem = runtime?.playbackItems?.[testCase.route];
+	if (
+		client === 'reference' &&
+		PLAYBACK_ROUTES.has(testCase.route) &&
+		playbackItem &&
+		runtime?.userId &&
+		runtime?.token &&
+		jellyfinOrigin
+	) {
+		try {
+			await startReferencePlayback(page, {
+				origin,
+				jellyfinOrigin,
+				token: runtime.token,
+				userId: runtime.userId,
+				itemId: playbackItem
+			});
+		} catch (error) {
+			// Toujours capturer l'écran : la raison mesurée ira dans le rapport.
+			pageErrors.push(`lecture de référence non démarrée : ${error.message || error}`);
+		}
+	}
 
 	const requestedHash = testCase.hash;
 	let finalHash = requestedHash;
@@ -682,8 +842,8 @@ function compare({ reference, sveltefin, testCase, runtime }) {
 		return {
 			status: 'non-jouable',
 			reasons: [
-				'la référence exige une lecture en cours (elle redirige vers #/home sans session de lecture) ; ' +
-					'le serveur jetable n’en a pas, Sveltefin rend l’écran avec l’élément fourni'
+				'la référence redirige encore vers #/home malgré la session de lecture provisionnée ' +
+					'(POST /Sessions/{id}/Playing) ; Sveltefin rend l’écran avec l’élément fourni'
 			]
 		};
 	}
@@ -1111,7 +1271,9 @@ async function main() {
 					origin: origins[client],
 					testCase,
 					screenshotPath,
-					state: testCase.state
+					state: testCase.state,
+					runtime,
+					jellyfinOrigin
 				});
 				caseResults.push(result);
 			}

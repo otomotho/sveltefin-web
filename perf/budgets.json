@@ -88,6 +88,10 @@
 		"videoPage": {
 			"base": 0.0,
 			"budget": 0.05
+		},
+		"hlsPage": {
+			"base": 0.0,
+			"budget": 0.05
 		}
 	}
 }

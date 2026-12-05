@@ -94,15 +94,20 @@
 			? i18n.t('App.PlaybackTranscodeReasons', [plan.reasons.join(', ')])
 			: i18n.t('App.PlaybackNoSource')
 	);
-	const nativeSrc = $derived(
-		plan.status === 'ready' && plan.source.strategy === 'native' ? plan.source.src : undefined
-	);
 
 	type Status = 'loading' | 'playing' | 'buffering' | 'error';
 
 	let status = $state<Status>('loading');
 	let attempt = $state(0);
 	let mediaElement = $state<HTMLMediaElement | null>(null);
+	/**
+	 * Le média n'expose pas encore ses dimensions : la réservation 16:9 (même
+	 * défaut que la lecture directe) tient la place du cadre pour éviter le saut
+	 * de 150 px à son ratio réel. Libérée seulement quand `videoWidth` est
+	 * connu, jamais à `MANIFEST_PARSED` (aucune dimension à ce moment) ni au
+	 * seul `loadedmetadata` (certains moteurs l'émettent avant).
+	 */
+	let ratioPending = $state(true);
 	const recovery = new HlsRecoveryController();
 
 	// L'OSD (#37) pilote cet élément : il le reçoit dès le montage.
@@ -142,20 +147,35 @@
 			media.currentTime = plan.source.resumedAt;
 		}
 
+		releaseReservation(media);
+
 		if (autoplay) {
 			void media.play().catch(() => undefined);
 		}
 	}
 
-	function onWaiting(): void {
+	/**
+	 * Rend la main au ratio intrinsèque dès que les dimensions sont réelles.
+	 * Appelé depuis chaque événement de disponibilité du média : les moteurs ne
+	 * les annoncent pas au même moment (`loadedmetadata` peut précéder les
+	 * dimensions en MSE).
+	 */
+	function releaseReservation(media: HTMLMediaElement): void {
+		if ((media as HTMLVideoElement).videoWidth > 0) ratioPending = false;
+	}
+
+	function onWaiting(event: Event): void {
+		releaseReservation(event.currentTarget as HTMLMediaElement);
 		if (status !== 'error') status = 'buffering';
 	}
 
-	function onCanPlay(): void {
+	function onCanPlay(event: Event): void {
+		releaseReservation(event.currentTarget as HTMLMediaElement);
 		if (status !== 'error') status = 'playing';
 	}
 
-	function onPlaying(): void {
+	function onPlaying(event: Event): void {
+		releaseReservation(event.currentTarget as HTMLMediaElement);
 		status = 'playing';
 		onPlaybackStart?.();
 	}
@@ -167,6 +187,7 @@
 	function retry(): void {
 		recovery.reset();
 		status = 'loading';
+		ratioPending = true;
 		attempt += 1;
 	}
 
@@ -205,6 +226,7 @@
 		if (!element || current.status !== 'ready') return;
 
 		status = 'loading';
+		ratioPending = true;
 		recovery.reset();
 
 		if (current.source.strategy === 'native') {
@@ -298,7 +320,7 @@
 			bind:this={mediaElement}
 			data-testid="hls-media"
 			class="media"
-			src={nativeSrc}
+			class:ratio-pending={kind === 'video' && ratioPending}
 			preload={autoplay ? 'auto' : 'metadata'}
 			tabindex="0"
 			aria-label={label}
@@ -342,6 +364,16 @@
 		border-radius: var(--radius-md);
 		background: var(--color-bg);
 		box-shadow: var(--shadow-card);
+	}
+
+	.media.ratio-pending {
+		/* Même réservation que la lecture directe : avant ses dimensions, un
+		   <video> occupe 150 px puis saute à son ratio réel (CLS 0,2280 mesuré sur
+		   le chemin HLS). La classe est portée par le média et non par le
+		   conteneur : le média est borné par `max-height`, pas le conteneur, et
+		   réserver sur ce dernier décalait la page en 1920×1080 (1918×1032 réel
+		   contre 1080 réservés). Libération dès que `videoWidth` est connu. */
+		aspect-ratio: 16 / 9;
 	}
 
 	.media {

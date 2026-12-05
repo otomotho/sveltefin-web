@@ -146,24 +146,36 @@ seuil du runner, et les mesures QA sont committées pour comparaison.
 
 Deux écarts assumés :
 
-- **la lecture desktop** perd 11 points à cause d'un CLS de **0,211** : voir
-  « défaut connu » ci-dessous. Le seuil à 0,85 tient compte de cette perte
-  structurelle ;
+- **la lecture desktop** perdait 11 points à cause d'un CLS de **0,211**, corrigé
+  depuis (voir « Réservation du cadre du lecteur »). Le seuil à 0,85 n'a pas été
+  relevé : il correspond toujours au score Lighthouse mesuré, et le relevé
+  gratuit de la marge se fera au prochain passage `perf:lighthouse` ;
 - **le mobile** reste à 77–80 sur le runner pour 321 Ko gzip de JS évalués sous
   ×4 de CPU. Une réduction du socle initial ferait monter les six scores d'un
   coup : c'est la vraie piste, hors périmètre de cette issue.
 
-### Défaut connu à corriger (après M7)
+### Réservation du cadre du lecteur (corrigé)
 
-**CLS de la page lecture : 0,211 en desktop** (contre 0,008 sur l'accueil et
-0,003 sur le détail). Le lecteur vidéo remplace son cadre de chargement par un
-cadre 16:9 après le montage : la page saute de ~200 px. C'est un vrai décalage
-de mise en page, pas un détail cosmétique, et `docs/DESIGN.md` §6 exige
-« aucun layout shift à l'arrivée des données ». Il coûte 11 points de
-Performance à cette seule page et sera corrigé par une issue d'écran dédiée
-(réserver le ratio du lecteur dans l'état de chargement, puis régénérer la
-baseline visuelle). Il n'est **pas** corrigé ici pour ne pas mêler un
-changement de rendu à cette PR de budgets.
+**CLS de la page lecture : 0,211 en desktop** mesuré par Lighthouse sur le
+chemin de lecture directe (contre 0,008 sur l'accueil et 0,003 sur le détail).
+Le lecteur vidéo remplaçait son cadre de chargement par un cadre 16:9 après le
+montage : la page sautait de ~200 px, et `docs/DESIGN.md` §6 exige « aucun
+layout shift à l'arrivée des données ».
+
+Le défaut est corrigé sur les **deux** chemins et gardé par un test mesuré
+(`tests/perf/cls.perf.ts`, `tests/perf/cls-hls.perf.ts`) : le cadre réserve le
+16:9 pendant le chargement (`ratio-pending`), puis rend la main au ratio
+intrinsèque. Mesures Chromium Playwright 1.65.2 sur le runner, avant/après :
+
+| Chemin | Avant | Après |
+|---|---|---|
+| lecture directe | 0,2280 | **0,0000** |
+| transcode HLS | 0,2280 | **0,0000** |
+
+Les budgets (`cls.videoPage`, `cls.hlsPage`) sont à 0,05 dans
+`perf/budgets.json`. Les scores Lighthouse du §4 n'ont pas été re-mesurés : le
+CLS ne contribue qu'à une partie de l'écart, et la baseline visuelle devra être
+régénérée si le cadre réservé change un pixel avant les métadonnées.
 
 ## 5. Comparaison mesurée avec `jellyfin-web@6d967b1`
 
@@ -238,5 +250,6 @@ TBT tombe à 0 et le CLS aussi.
 - **L'hôte QA est partagé** : ses scores Lighthouse (59–67 en mobile) varient
   avec la charge des autres conteneurs et ne sont pas comparables d'un jour à
   l'autre. Ils figurent au §4 comme contexte, pas comme budget.
-- **CLS de la page lecture (0,211 desktop)** : défaut réel, connu et à corriger
-  après M7 (voir §4) ; ce n'est pas un choix de budget.
+- **CLS de la page lecture** : corrigé sur les deux chemins (direct et HLS) et
+  gardé par `cls.videoPage` / `cls.hlsPage` à 0,05 ; les scores Lighthouse du §4
+  n'ont pas été re-mesurés.

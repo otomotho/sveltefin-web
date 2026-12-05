@@ -28,18 +28,18 @@ function createHarness(): Harness {
 }
 
 describe('client API — avatar du profil', () => {
-	it('uploadUserImage envoie le fichier sur POST /UserImage?userId=…', async () => {
+	it('uploadUserImage envoie le fichier en base64 sur POST /UserImage?userId=…', async () => {
 		let method = '';
 		let requestedUrl = '';
 		let contentType = '';
-		let received: ArrayBuffer | null = null;
+		let received = '';
 
 		server.use(
 			http.post(`${JELLYFIN_ORIGIN}/UserImage`, async ({ request }) => {
 				method = request.method;
 				requestedUrl = request.url;
 				contentType = request.headers.get('content-type') ?? '';
-				received = await request.arrayBuffer();
+				received = await request.text();
 				return new HttpResponse(null, { status: 204 });
 			})
 		);
@@ -51,14 +51,36 @@ describe('client API — avatar du profil', () => {
 		expect(method).toBe('POST');
 		expect(new URL(requestedUrl).pathname).toBe('/UserImage');
 		expect(new URL(requestedUrl).searchParams.get('userId')).toBe(USER_ID);
-		expect(contentType).toStartWith('image/');
-		expect(new TextDecoder().decode(received ?? new ArrayBuffer(0))).toBe('avatar-bytes');
+		// Le serveur attend le type MIME réel, pas le fourre-tout `image/*` du SDK.
+		expect(contentType).toBe('image/png');
+		// Corps = octets du fichier encodés en base64, sans préfixe `data:…;base64,`.
+		expect(received).toBe('YXZhdGFyLWJ5dGVz');
 		expect(traces.at(-1)).toMatchObject({
 			method: 'POST',
 			path: '/UserImage',
 			query: { userId: USER_ID },
 			status: 204
 		});
+	});
+
+	it('uploadUserImage n’invente pas de type quand le fichier n’en a pas', async () => {
+		let contentType: string | null = null;
+		let received = '';
+
+		server.use(
+			http.post(`${JELLYFIN_ORIGIN}/UserImage`, async ({ request }) => {
+				contentType = request.headers.get('content-type');
+				received = await request.text();
+				return new HttpResponse(null, { status: 204 });
+			})
+		);
+
+		const { client } = createHarness();
+		await client.uploadUserImage(USER_ID, new File(['avatar-bytes'], 'avatar.bin'));
+
+		// La référence transmet `file.type` tel quel : vide reste vide, jamais `image/*`.
+		expect(contentType === null || contentType === '').toBe(true);
+		expect(received).toBe('YXZhdGFyLWJ5dGVz');
 	});
 
 	it('deleteUserImage envoie DELETE /UserImage?userId=…', async () => {

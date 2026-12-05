@@ -59,9 +59,10 @@ export interface UsersDomain {
 		options?: ApiRequestOptions
 	): Promise<void>;
 	/**
-	 * `POST /UserImage?userId=…` — remplace l'avatar d'un compte. Le fichier part
-	 * en corps brut (`Content-Type: image/*`), comme `postUserImage` de la
-	 * référence (`apps/legacy/routes/user/userprofile.tsx`).
+	 * `POST /UserImage?userId=…` — remplace l'avatar d'un compte. Le serveur attend
+	 * le fichier **encodé en base64** en corps et le **type MIME réel** dans
+	 * `Content-Type` (correctif amont `jellyfin-web`, PR 8861) : les octets bruts et
+	 * le `image/*` du SDK génèrent un HTTP 400.
 	 */
 	uploadUserImage(userId: string, file: File, options?: ApiRequestOptions): Promise<void>;
 	/** `DELETE /UserImage?userId=…` — supprime l'avatar d'un compte. */
@@ -115,6 +116,28 @@ export interface DisplayPreferencesRequest {
 
 const DISPLAY_PREFERENCES_ID = 'usersettings';
 const DISPLAY_PREFERENCES_CLIENT = 'emby';
+
+/**
+ * Lit un `File` et renvoie ses octets en base64, **sans** préfixe `data:…;base64,` :
+ * c'est la forme que le serveur attend pour `POST /UserImage`. Même contrat que
+ * `readFileAsBase64` de la référence (`src/utils/file.ts`, commit 8924b4c).
+ */
+function readFileAsBase64(file: File): Promise<string> {
+	return new Promise((resolve, reject) => {
+		const reader = new FileReader();
+		reader.onerror = () => reject(reader.error);
+		reader.onabort = () => reject(reader.error ?? new Error('abort'));
+		reader.onload = () => {
+			if (typeof reader.result !== 'string') {
+				reject(new Error('read'));
+				return;
+			}
+			const comma = reader.result.indexOf(',');
+			resolve(comma === -1 ? reader.result : reader.result.slice(comma + 1));
+		};
+		reader.readAsDataURL(file);
+	});
+}
 
 export function createUsersDomain({ api, run }: ApiContext): UsersDomain {
 	return {
@@ -225,10 +248,14 @@ export function createUsersDomain({ api, run }: ApiContext): UsersDomain {
 					path: '/UserImage',
 					query,
 					send: async (signal) => {
-						// Corps binaire explicite : le SDK annonce `Content-Type: image/*`,
-						// et un `File` passé tel quel est sérialisé en JSON hors navigateur.
-						const body = (await file.arrayBuffer()) as unknown as File;
-						return getImageApi(api).postUserImage({ userId, body }, { signal });
+						// Le serveur décode lui-même le corps en base64 (sans préfixe data URL)
+						// et exige le type MIME réel : envoyer les octets bruts avec `image/*`
+						// renvoie 400 (issue amont jellyfin-web 8854, corrigée par la PR 8861).
+						const body = (await readFileAsBase64(file)) as never as File;
+						return getImageApi(api).postUserImage(
+							{ userId, body },
+							{ headers: { 'Content-Type': file.type }, signal }
+						);
 					}
 				},
 				requestOptions

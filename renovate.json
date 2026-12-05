@@ -1,0 +1,69 @@
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"extends": [
+		"config:recommended",
+		":dependencyDashboard",
+		":semanticCommits",
+		":timezone(Europe/Paris)"
+	],
+	"labels": ["dependencies"],
+	"schedule": ["before 6am on monday"],
+	"prHourlyLimit": 2,
+	"prConcurrentLimit": 6,
+	"rangeStrategy": "pin",
+	"lockFileMaintenance": {
+		"enabled": true,
+		"schedule": ["before 6am on the first day of the month"]
+	},
+	"osvVulnerabilityAlerts": true,
+	"vulnerabilityAlerts": {
+		"labels": ["security"],
+		"schedule": ["at any time"]
+	},
+	"packageRules": [
+		{
+			"description": "Une image Playwright et son paquet doivent bouger ensemble : la CI les utilise comme un couple (même navigateur, mêmes polices).",
+			"groupName": "playwright",
+			"matchPackageNames": ["@playwright/test", "mcr.microsoft.com/playwright"]
+		},
+		{
+			"description": "Les actions GitHub sont épinglées par SHA : Renovate suit le commentaire de version et met le digest à jour avec.",
+			"matchManagers": ["github-actions"],
+			"groupName": "github actions",
+			"pinDigests": true,
+			"matchUpdateTypes": ["digest", "pin", "pinDigest", "patch", "minor"],
+			"automerge": true,
+			"platformAutomerge": true
+		},
+		{
+			"description": "Images Docker des workflows (nginx, Jellyfin, Ferrofin, ffmpeg) : digest épinglé, mineures groupées.",
+			"matchDatasources": ["docker"],
+			"pinDigests": true
+		},
+		{
+			"description": "Dépendances de développement : mineures et correctifs en automatique dès que la CI passe (la porte visuelle et l'e2e servent exactement à ça).",
+			"matchDepTypes": ["devDependencies"],
+			"matchUpdateTypes": ["minor", "patch", "digest"],
+			"automerge": true,
+			"platformAutomerge": true
+		},
+		{
+			"description": "Dépendances de production : seuls les correctifs et digests passent seuls. Une mineure de SvelteKit ou de Vite change le build, elle se relit.",
+			"matchDepTypes": ["dependencies"],
+			"matchUpdateTypes": ["patch", "digest"],
+			"automerge": true,
+			"platformAutomerge": true
+		},
+		{
+			"description": "Toute majeure reste en revue manuelle, sans exception : un bump majeur avec PVC ou migration doit être décidé, pas subi.",
+			"matchUpdateTypes": ["major"],
+			"automerge": false,
+			"dependencyDashboardApproval": true
+		},
+		{
+			"description": "Node et Bun pilotent le build : on les suit mais sans automatisme.",
+			"matchPackageNames": ["node", "oven-sh/setup-bun"],
+			"automerge": false
+		}
+	]
+}

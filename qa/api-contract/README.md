@@ -1,6 +1,6 @@
 # Gate contrat API — 107 membres de `parity/api.json`
 
-Preuve que chaque membre `apiClient.*` utilisé par `jellyfin-web@6d967b1` est
+Preuve que chaque membre `apiClient.*` utilisé par `jellyfin-web` au commit épinglé de `version.json` est
 exercé par notre client (`src/lib/api`) contre un **vrai serveur Jellyfin
 jetable**. Aucun mock : une requête réelle, une assertion sur ce qui est envoyé
 et sur ce qui revient.

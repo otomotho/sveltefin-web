@@ -76,7 +76,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/jellyfin-web
-          key: ${{ runner.os }}-parity-6d967b1
+          key: ${{ runner.os }}-parity-${{ hashFiles('version.json') }}
           restore-keys: |
             ${{ runner.os }}-parity-
       - run: node scripts/parity-inventory.mjs --check

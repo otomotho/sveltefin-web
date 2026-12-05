@@ -50,11 +50,6 @@ export function renderScreen(module: ScreenModule): Component<Record<string, unk
 	return module.default as unknown as Component<Record<string, unknown>>;
 }
 
-const dashboardPage: ScreenEntry = {
-	load: () => import('#lib/dashboard/DashboardPage.svelte'),
-	props: ({ resolution }) => ({ resolution })
-};
-
 const dashboardHome: ScreenEntry = {
 	load: () => import('#lib/dashboard/home/HomePage.svelte'),
 	props: ({ resolution }) => ({ resolution })
@@ -197,7 +192,10 @@ export const SCREEN_REGISTRY = {
 		load: () => import('#lib/dashboard/devices/DevicesPage.svelte'),
 		props: ({ resolution }) => ({ resolution })
 	},
-	'dashboard-settings': dashboardPage,
+	'dashboard-settings': {
+		load: () => import('#lib/dashboard/settings/SettingsPage.svelte'),
+		props: ({ resolution }) => ({ resolution })
+	},
 	'dashboard-keys': {
 		load: () => import('#lib/dashboard/keys/KeysPage.svelte'),
 		props: ({ resolution }) => ({ resolution })

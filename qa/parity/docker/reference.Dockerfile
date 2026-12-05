@@ -7,18 +7,24 @@
 #
 # Build context: qa/parity
 #   docker build -f qa/parity/docker/reference.Dockerfile \
-#     --build-arg REF_COMMIT=6d967b1e8b1662bcbe03d27c41f391dd3288fcae \
-#     -t sveltefin-parity-reference:6d967b1 qa/parity
+#     --build-arg REF_COMMIT=$(node -p "require('./version.json').reference.commit") \
+#     -t sveltefin-parity-reference:$(node -p "require('./version.json').reference.commit.slice(0,7)") qa/parity
+#
+# REF_COMMIT has no default on purpose: the pinned commit lives in `version.json`
+# only, so it cannot silently drift from the harness (qa/parity/lib/config.mjs).
 
 ARG NODE_IMAGE=node:24-bookworm@sha256:cc20f01f0ea153efb1ec65804424f45637920784bba93874171d228c386fcb5f
 FROM ${NODE_IMAGE} AS build
 
 ARG REF_REPOSITORY=https://github.com/jellyfin/jellyfin-web.git
-ARG REF_COMMIT=6d967b1e8b1662bcbe03d27c41f391dd3288fcae
+ARG REF_COMMIT
 
 RUN apt-get update \
 	&& apt-get install -y --no-install-recommends git ca-certificates \
 	&& rm -rf /var/lib/apt/lists/*
+
+RUN test -n "${REF_COMMIT}" \
+	|| (echo "REF_COMMIT build-arg is required; read it from version.json" >&2 && exit 1)
 
 WORKDIR /src
 RUN git init -q \

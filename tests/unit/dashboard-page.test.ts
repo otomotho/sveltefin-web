@@ -2,9 +2,10 @@ import { fireEvent, render, within } from '@testing-library/svelte';
 import { afterEach, describe, expect, it } from 'bun:test';
 import { tick } from 'svelte';
 
-import DashboardPage from '#lib/dashboard/DashboardPage.svelte';
 import { resetDashboardNavState } from '#lib/dashboard/nav-state.svelte.js';
 import { resolveLocation, type MatchedResolution } from '#lib/router/match.js';
+
+import DashboardFrame from '../helpers/DashboardFrame.svelte';
 
 function dashboardOf(hash: string): MatchedResolution {
 	const resolution = resolveLocation(hash);
@@ -14,7 +15,7 @@ function dashboardOf(hash: string): MatchedResolution {
 }
 
 function renderDashboard(hash: string) {
-	return render(DashboardPage, { props: { resolution: dashboardOf(hash) } });
+	return render(DashboardFrame, { props: { resolution: dashboardOf(hash) } });
 }
 
 async function settle(): Promise<void> {
@@ -43,7 +44,7 @@ describe('page conteneur du dashboard — cadre', () => {
 			'href',
 			'#/home'
 		);
-		expect(view.getByRole('heading', { level: 2, name: /écran en préparation/i })).toBeInTheDocument();
+		expect(view.getByTestId('dashboard-frame-content')).toBeInTheDocument();
 	});
 
 	it('suit l’URL sur une page enfant et marque la section active', () => {

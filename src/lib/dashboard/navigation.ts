@@ -5,9 +5,9 @@
 // TV en direct, Extensions, Avancé. Les libellés sont des clés des catalogues
 // Jellyfin ; tout ce qui n'existe pas dans la référence est préfixé `App.Admin`.
 //
-// Les routes filles du dashboard sont toutes enregistrées sur la même page
-// conteneur (`DashboardPage`) tant qu'elles ne sont pas livrées : la navigation,
-// le titre et le fil d'Ariane viennent de cette table, jamais des pages.
+// Le titre, le fil d'Ariane et les libellés de navigation des routes du
+// dashboard viennent de cette table, jamais des pages : une page peut remplacer
+// son H1 (`title`) sans changer le libellé de son entrée de menu.
 
 import type { Resolution } from '#lib/router/match.js';
 

@@ -19,15 +19,17 @@
 	import ChannelList from './ChannelList.svelte';
 	import GuideGrid from './GuideGrid.svelte';
 	import ProgramPanel from './ProgramPanel.svelte';
+	import { suggestionLimit } from './suggestions.js';
+	import SuggestedSections from './SuggestedSections.svelte';
 	import { createLiveTvStore } from './store.svelte.js';
 
-	type Tab = 'channels' | 'guide';
+	type Tab = 'programs' | 'channels' | 'guide';
 
 	let {
 		client: clientProp = undefined,
 		userId: userIdProp = undefined,
 		storage = undefined,
-		initialTab = 'channels',
+		initialTab = 'programs',
 		now = undefined
 	}: {
 		client?: JellyfinApiClient | null;
@@ -63,10 +65,20 @@
 
 		const resolvedClient = clientProp !== undefined ? clientProp : resolveClient();
 		const resolvedUserId = userIdProp ?? session.currentUser?.id ?? null;
+		// `getLimit()` de la référence : 9 en desktop, 24 en grille défilante.
+		const desktop =
+			typeof window === 'undefined' || typeof window.matchMedia !== 'function'
+				? true
+				: window.matchMedia('(min-width: 768px)').matches;
 
 		return {
 			resolvedClient,
-			store: createLiveTvStore({ client: resolvedClient, userId: resolvedUserId, now })
+			store: createLiveTvStore({
+				client: resolvedClient,
+				userId: resolvedUserId,
+				now,
+				suggestionsLimit: suggestionLimit(desktop)
+			})
 		};
 	});
 
@@ -124,11 +136,11 @@
 					type="button"
 					role="tab"
 					class="tab"
-					class:active={tab === 'channels'}
-					aria-selected={tab === 'channels'}
-					onclick={() => (tab = 'channels')}
+					class:active={tab === 'programs'}
+					aria-selected={tab === 'programs'}
+					onclick={() => (tab = 'programs')}
 				>
-					{i18n.t('Channels')}
+					{i18n.t('Programs')}
 				</button>
 				<button
 					type="button"
@@ -139,6 +151,16 @@
 					onclick={() => (tab = 'guide')}
 				>
 					{i18n.t('Guide')}
+				</button>
+				<button
+					type="button"
+					role="tab"
+					class="tab"
+					class:active={tab === 'channels'}
+					aria-selected={tab === 'channels'}
+					onclick={() => (tab = 'channels')}
+				>
+					{i18n.t('Channels')}
 				</button>
 			</div>
 		{/if}
@@ -176,6 +198,12 @@
 				headingLevel={2}
 			/>
 		</div>
+	{:else if tab === 'programs'}
+		<SuggestedSections
+			sections={store.suggestions}
+			baseUrl={resolvedClient?.baseUrl ?? ''}
+			accessToken={resolvedClient?.accessToken}
+		/>
 	{:else if tab === 'channels'}
 		<ChannelList
 			entries={store.entries}

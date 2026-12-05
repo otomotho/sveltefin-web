@@ -78,6 +78,9 @@ function installHandlers(items: BaseItemDto[] = [channel()]) {
 				StartIndex: 0
 			})
 		),
+		http.get(`${JELLYFIN_ORIGIN}/LiveTv/Programs/Recommended`, () =>
+			HttpResponse.json({ Items: [], TotalRecordCount: 0, StartIndex: 0 })
+		),
 		http.get(`${JELLYFIN_ORIGIN}/LiveTv/Programs`, () =>
 			HttpResponse.json({
 				Items: programs(),
@@ -108,9 +111,11 @@ describe('page Live TV', () => {
 
 	it('liste les chaînes avec le programme en cours et le suivant', async () => {
 		installHandlers();
-		const view = await renderPage();
+		const view = await renderPage('channels');
 
 		const card = await view.findByTestId('livetv-channel');
+		// Les programmes arrivent après les chaînes (requêtes parallèles).
+		await view.findByText('Le journal');
 		expect(card.textContent).toContain('Beer Lover TV');
 		expect(card.textContent).toContain('101');
 		expect(card.textContent).toContain('Le journal');
@@ -127,7 +132,7 @@ describe('page Live TV', () => {
 				HttpResponse.json({ Items: [], TotalRecordCount: 0, StartIndex: 0 })
 			)
 		);
-		const view = await renderPage();
+		const view = await renderPage('channels');
 
 		const card = await view.findByTestId('livetv-channel');
 		expect(card.textContent).toContain('Beer Lover TV');
@@ -167,7 +172,7 @@ describe('page Live TV', () => {
 
 	it('bascule entre la liste des chaînes et le guide', async () => {
 		installHandlers();
-		const view = await renderPage();
+		const view = await renderPage('channels');
 
 		await view.findByTestId('livetv-channel');
 		await fireEvent.click(view.getByRole('tab', { name: 'Guide' }));

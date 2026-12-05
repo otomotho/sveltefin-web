@@ -84,6 +84,11 @@ function createHarness(): Harness {
 				StartIndex: 0
 			});
 		}),
+		http.get(`${JELLYFIN_ORIGIN}/LiveTv/Programs/Recommended`, ({ request }) => {
+			requests.push('recommended');
+			programQueries.push(new URL(request.url));
+			return HttpResponse.json({ Items: [], TotalRecordCount: 0, StartIndex: 0 });
+		}),
 		http.get(`${JELLYFIN_ORIGIN}/LiveTv/Programs`, ({ request }) => {
 			requests.push('programs');
 			programQueries.push(new URL(request.url));
@@ -129,7 +134,13 @@ describe('store Live TV', () => {
 		expect(store.entries[0]?.channel.Name).toBe('Beer Lover TV');
 		expect(store.entries[0]?.current?.Name).toBe('Le journal');
 		expect(store.entries[0]?.next?.Name).toBe('Film du soir');
-		expect(harness.requests).toEqual(['guide', 'channels', 'programs']);
+		// Sections d'accueil et guide sont demandés en parallèle : on compte les
+		// appels, l'ordre n'est pas un contrat.
+		expect(harness.requests.filter((request) => request === 'guide')).toHaveLength(1);
+		expect(harness.requests.filter((request) => request === 'channels')).toHaveLength(1);
+		expect(harness.requests.filter((request) => request === 'recommended')).toHaveLength(1);
+		// Guide + cinq sections (`hasAired=false`).
+		expect(harness.requests.filter((request) => request === 'programs')).toHaveLength(6);
 	});
 
 	it('garde une chaîne sans programme, sans erreur', async () => {
@@ -164,7 +175,11 @@ describe('store Live TV', () => {
 
 		await store.load();
 
-		const query = harness.programQueries[0];
+		// Le guide est la seule requête `/LiveTv/Programs` bornée dans le temps ;
+		// les sections d'accueil n'ont pas de `minEndDate`.
+		const query = harness.programQueries.find(
+			(candidate) => candidate.searchParams.get('minEndDate') !== null
+		);
 		const slot = localDate(20, 0);
 		expect(query?.searchParams.get('minEndDate')).toBe(
 			new Date(slot.getTime() + 1_000).toISOString()

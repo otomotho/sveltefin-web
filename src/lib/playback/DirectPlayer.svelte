@@ -174,6 +174,7 @@
 				bind:this={mediaElement}
 				data-testid="direct-media"
 				class="media"
+				class:ratio-pending={kind === 'video' && status === 'loading'}
 				src={source.src}
 				preload={autoplay ? 'auto' : 'metadata'}
 				tabindex="0"
@@ -231,6 +232,15 @@
 		max-height: calc(100vh - var(--app-header-offset, var(--header-height)) - var(--space-48));
 		border-radius: var(--radius-md);
 		background: var(--color-bg);
+	}
+
+	/* Avant les métadonnées, un <video> n'a pas de taille intrinsèque : il occupe
+	   150 px puis saute à son ratio réel, ce qui produisait le CLS de 0,211 mesuré
+	   sur la page de lecture (docs/perf.md). On réserve le 16:9 pendant le
+	   chargement, puis on rend la main au ratio intrinsèque : les films en 2.35:1
+	   ne sont pas letterboxés une fois la vidéo connue. */
+	.media.ratio-pending {
+		aspect-ratio: 16 / 9;
 	}
 
 	.media:focus-visible {

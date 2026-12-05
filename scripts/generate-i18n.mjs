@@ -8,6 +8,7 @@
  * Usage : node scripts/generate-i18n.mjs [--check]
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { pinnedReference } from './reference.mjs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -38,7 +39,7 @@ export function buildManifest(files) {
 
 	const lines = [
 		'// AUTO-GENERATED — ne pas éditer à la main.',
-		'// Source : src/strings/*.json (jellyfin/jellyfin-web@6d967b1, GPL-2.0 — voir NOTICE).',
+		`// Source : src/strings/*.json (jellyfin/jellyfin-web@${pinnedReference().shortCommit}, GPL-2.0 — voir NOTICE).`,
 		'// Régénérer : node scripts/generate-i18n.mjs',
 		"import type { Catalog } from './types.js';",
 		'',

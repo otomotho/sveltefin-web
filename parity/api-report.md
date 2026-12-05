@@ -1,14 +1,14 @@
 # Contrat API — gate M8
 
-Généré par `node scripts/api-report.mjs` depuis `parity/api.json` (108 entrées) et `parity/api-catalog.json`. Ne pas éditer à la main.
+Généré par `node scripts/api-report.mjs` depuis `parity/api.json` (107 entrées) et `parity/api-catalog.json`. Ne pas éditer à la main.
 
 ## Chiffre réel
 
-- **79/108 exercées contre le serveur jetable** (méthode, chemin, query, corps et DTO assertés) ;
-- 17/108 locales : pas d'appel HTTP par conception, assertion sur notre équivalent réel ;
-- 12/108 non-exerçables : raison mesurée sur le serveur jetable.
+- **78/107 exercées contre le serveur jetable** (méthode, chemin, query, corps et DTO assertés) ;
+- 17/107 locales : pas d'appel HTTP par conception, assertion sur notre équivalent réel ;
+- 12/107 non-exerçables : raison mesurée sur le serveur jetable.
 
-Ce n'est donc pas un « 108/108 » : 79 méthodes sont prouvées par une requête réelle, 17 par une assertion locale et 12 sont justifiées.
+Ce n'est donc pas un « 107/107 » : 78 méthodes sont prouvées par une requête réelle, 17 par une assertion locale et 12 sont justifiées.
 
 ## Méthodes
 
@@ -61,67 +61,66 @@ Ce n'est donc pas un « 108/108 » : 79 méthodes sont prouvées par une requêt
 | 45 | `getLocalTrailers` | method | **exercée** | `GET /Items/{id}/LocalTrailers` | `contract.ts#getLocalTrailers` |
 | 46 | `getMaxBandwidth` | property | **locale** | calcul local depuis la Network Information API (src/lib/playback/bitrate.ts) | `contract.ts#getMaxBandwidth` |
 | 47 | `getMusicGenre` | method | **non-exerçable** | médiathèque de fixtures sans genre musical (mesuré par sonde) | — (justifié) |
-| 48 | `getNamedConfiguration` | method | **exercée** | `GET /System/Configuration/{key}` | `contract.ts#getNamedConfiguration` |
-| 49 | `getNewLiveTvTimerDefaults` | method | **exercée** | `GET /LiveTv/Timers/Defaults` | `contract.ts#getNewLiveTvTimerDefaults` |
-| 50 | `getNextUpEpisodes` | method | **exercée** | `GET /Shows/NextUp` | `contract.ts#getNextUpEpisodes` |
-| 51 | `getPeople` | method | **exercée** | `GET /Persons` | `contract.ts#getPeople` |
-| 52 | `getPerson` | method | **exercée** | `GET /Persons/{name}` | `contract.ts#getPerson` |
-| 53 | `getPublicSystemInfo` | method | **exercée** | `GET /System/Info/Public` | `contract.ts#getPublicSystemInfo` |
-| 54 | `getRecordingFolders` | method | **exercée** | `GET /LiveTv/Recordings/Folders` | `contract.ts#getRecordingFolders` |
-| 55 | `getRemoteImageProviders` | method | **exercée** | `GET /Items/{id}/RemoteImages/Providers` | `contract.ts#getRemoteImageProviders` |
-| 56 | `getSavedEndpointInfo` | method | **locale** | notre couche conserve l’URL de base, pas un EndPointInfo cacheté (divergence assumée) | `contract.ts#getSavedEndpointInfo` |
-| 57 | `getScaledImageUrl` | method | **locale** | helper local src/lib/ui/media-card/image.ts (vérifié par un GET réel) | `contract.ts#getScaledImageUrl` |
-| 58 | `getSeasons` | method | **exercée** | `GET /Shows/{id}/Seasons` | `contract.ts#getSeasons` |
-| 59 | `getServerTime` | method | **exercée** | `GET /GetUtcTime` | `contract.ts#getServerTime` |
-| 60 | `getSessions` | method | **exercée** | `GET /Sessions` | `contract.ts#getSessions` |
-| 61 | `getSimilarItems` | method | **exercée** | `GET /Items/{id}/Similar` | `contract.ts#getSimilarItems` |
-| 62 | `getStudios` | method | **exercée** | `GET /Studios` | `contract.ts#getStudios` |
-| 63 | `getSyncPlayGroups` | method | **exercée** | `GET /SyncPlay/List` | `contract.ts#getSyncPlayGroups` |
-| 64 | `getSystemInfo` | method | **exercée** | `GET /System/Info` | `contract.ts#getSystemInfo` |
-| 65 | `getUrl` | method | **locale** | remplacé par baseUrl + helpers typés | `contract.ts#getUrl` |
-| 66 | `getUser` | method | **exercée** | `GET /Users/{id}` | `contract.ts#getUser` |
-| 67 | `getUserImageUrl` | method | **locale** | helper local src/lib/api/domains/users.ts (vérifié par un GET réel) | `contract.ts#getUserImageUrl` |
-| 68 | `handleMessageReceived` | method | **locale** | traité par subscribeSyncPlay (SDK) ; pas de handler public séparé | `contract.ts#handleMessageReceived` |
-| 69 | `joinSyncPlayGroup` | method | **exercée** | `POST /SyncPlay/Join` | `contract.ts#joinSyncPlayGroup` |
-| 70 | `leaveSyncPlayGroup` | method | **exercée** | `POST /SyncPlay/Leave` | `contract.ts#leaveSyncPlayGroup` |
-| 71 | `logout` | method | **exercée** | `POST /Sessions/Logout` | `contract.ts#logout` |
-| 72 | `manualAddressOnly` | property | **locale** | réglage local de la couche connexion (src/lib/connection/web-config.ts) | `contract.ts#manualAddressOnly` |
-| 73 | `markPlayed` | method | **exercée** | `POST /UserPlayedItems/{id}` | `contract.ts#markPlayed` |
-| 74 | `markUnplayed` | method | **exercée** | `DELETE /UserPlayedItems/{id}` | `contract.ts#markUnplayed` |
-| 75 | `normalizeImageOptions` | property | **locale** | helper local imageUrlFor (fillWidth/fillHeight/quality/tag/api_key) | `contract.ts#normalizeImageOptions` |
-| 76 | `onAuthenticated` | method | **locale** | remplacé par le résultat d’authenticate() consommé par les stores | `contract.ts#onAuthenticated` |
-| 77 | `refreshItem` | method | **exercée** | `POST /Items/{id}/Refresh` | `contract.ts#refreshItem` |
-| 78 | `reportCapabilities` | method | **exercée** | `POST /Sessions/Capabilities/Full` | `contract.ts#reportCapabilities` |
-| 79 | `requestSyncPlayBuffering` | method | **exercée** | `POST /SyncPlay/Buffering` | `contract.ts#requestSyncPlayBuffering` |
-| 80 | `requestSyncPlayMovePlaylistItem` | method | **exercée** | `POST /SyncPlay/MovePlaylistItem` | `contract.ts#requestSyncPlayMovePlaylistItem` |
-| 81 | `requestSyncPlayNextItem` | method | **exercée** | `POST /SyncPlay/NextItem` | `contract.ts#requestSyncPlayNextItem` |
-| 82 | `requestSyncPlayPause` | method | **exercée** | `POST /SyncPlay/Pause` | `contract.ts#requestSyncPlayPause` |
-| 83 | `requestSyncPlayPreviousItem` | method | **exercée** | `POST /SyncPlay/PreviousItem` | `contract.ts#requestSyncPlayPreviousItem` |
-| 84 | `requestSyncPlayQueue` | method | **exercée** | `POST /SyncPlay/Queue` | `contract.ts#requestSyncPlayQueue` |
-| 85 | `requestSyncPlayReady` | method | **exercée** | `POST /SyncPlay/Ready` | `contract.ts#requestSyncPlayReady` |
-| 86 | `requestSyncPlayRemoveFromPlaylist` | method | **exercée** | `POST /SyncPlay/RemoveFromPlaylist` | `contract.ts#requestSyncPlayRemoveFromPlaylist` |
-| 87 | `requestSyncPlaySeek` | method | **exercée** | `POST /SyncPlay/Seek` | `contract.ts#requestSyncPlaySeek` |
-| 88 | `requestSyncPlaySetIgnoreWait` | method | **exercée** | `POST /SyncPlay/SetIgnoreWait` | `contract.ts#requestSyncPlaySetIgnoreWait` |
-| 89 | `requestSyncPlaySetNewQueue` | method | **exercée** | `POST /SyncPlay/SetNewQueue` | `contract.ts#requestSyncPlaySetNewQueue` |
-| 90 | `requestSyncPlaySetPlaylistItem` | method | **exercée** | `POST /SyncPlay/SetPlaylistItem` | `contract.ts#requestSyncPlaySetPlaylistItem` |
-| 91 | `requestSyncPlaySetRepeatMode` | method | **exercée** | `POST /SyncPlay/SetRepeatMode` | `contract.ts#requestSyncPlaySetRepeatMode` |
-| 92 | `requestSyncPlaySetShuffleMode` | method | **exercée** | `POST /SyncPlay/SetShuffleMode` | `contract.ts#requestSyncPlaySetShuffleMode` |
-| 93 | `requestSyncPlayUnpause` | method | **exercée** | `POST /SyncPlay/Unpause` | `contract.ts#requestSyncPlayUnpause` |
-| 94 | `sendCommand` | method | **exercée** | `POST /Sessions/{id}/Command` | `contract.ts#sendCommand` |
-| 95 | `sendPlayCommand` | method | **exercée** | `POST /Sessions/{id}/Playing` | `contract.ts#sendPlayCommand` |
-| 96 | `sendPlayStateCommand` | method | **exercée** | `POST /Sessions/{id}/Playing/{command}` | `contract.ts#sendPlayStateCommand` |
-| 97 | `serverAddress` | method | **locale** | exposée par client.baseUrl (pas d’accesseur séparé) | `contract.ts#serverAddress` |
-| 98 | `serverId` | method | **exercée** | `GET /System/Info/Public` | `contract.ts#serverId` |
-| 99 | `serverInfo` | method | **exercée** | `GET /System/Info` | `contract.ts#serverInfo` |
-| 100 | `serverVersion` | method | **exercée** | `GET /System/Info/Public` | `contract.ts#serverVersion` |
-| 101 | `setAuthenticationInfo` | method | **locale** | client.setAccessToken(), vérifié par un appel authentifié réel | `contract.ts#setAuthenticationInfo` |
-| 102 | `stopActiveEncodings` | method | **non-exerçable** | aucun encodage actif sur le serveur jetable : DELETE renvoie 400 (mesuré par sonde) | — (justifié) |
-| 103 | `subscribe` | method | **locale** | subscribeSyncPlay ouvre le WebSocket /socket réel et se désabonne | `contract.ts#subscribe` |
-| 104 | `updateFavoriteStatus` | method | **exercée** | `POST|DELETE /UserFavoriteItems/{id}` | `contract.ts#updateFavoriteStatus` |
-| 105 | `updateItemImageIndex` | method | **exercée** | `POST /Items/{id}/Images/{type}/{index}/Index` | `contract.ts#updateItemImageIndex` |
-| 106 | `updateLiveTvSeriesTimer` | method | **non-exerçable** | serveur sans tuner : aucun minuteur de série (mesuré par sonde) | — (justifié) |
-| 107 | `updateLiveTvTimer` | method | **non-exerçable** | serveur sans tuner : aucun minuteur (mesuré par sonde) | — (justifié) |
-| 108 | `updateUserConfiguration` | method | **exercée** | `POST /Users/Configuration` | `contract.ts#updateUserConfiguration` |
+| 48 | `getNewLiveTvTimerDefaults` | method | **exercée** | `GET /LiveTv/Timers/Defaults` | `contract.ts#getNewLiveTvTimerDefaults` |
+| 49 | `getNextUpEpisodes` | method | **exercée** | `GET /Shows/NextUp` | `contract.ts#getNextUpEpisodes` |
+| 50 | `getPeople` | method | **exercée** | `GET /Persons` | `contract.ts#getPeople` |
+| 51 | `getPerson` | method | **exercée** | `GET /Persons/{name}` | `contract.ts#getPerson` |
+| 52 | `getPublicSystemInfo` | method | **exercée** | `GET /System/Info/Public` | `contract.ts#getPublicSystemInfo` |
+| 53 | `getRecordingFolders` | method | **exercée** | `GET /LiveTv/Recordings/Folders` | `contract.ts#getRecordingFolders` |
+| 54 | `getRemoteImageProviders` | method | **exercée** | `GET /Items/{id}/RemoteImages/Providers` | `contract.ts#getRemoteImageProviders` |
+| 55 | `getSavedEndpointInfo` | method | **locale** | notre couche conserve l’URL de base, pas un EndPointInfo cacheté (divergence assumée) | `contract.ts#getSavedEndpointInfo` |
+| 56 | `getScaledImageUrl` | method | **locale** | helper local src/lib/ui/media-card/image.ts (vérifié par un GET réel) | `contract.ts#getScaledImageUrl` |
+| 57 | `getSeasons` | method | **exercée** | `GET /Shows/{id}/Seasons` | `contract.ts#getSeasons` |
+| 58 | `getServerTime` | method | **exercée** | `GET /GetUtcTime` | `contract.ts#getServerTime` |
+| 59 | `getSessions` | method | **exercée** | `GET /Sessions` | `contract.ts#getSessions` |
+| 60 | `getSimilarItems` | method | **exercée** | `GET /Items/{id}/Similar` | `contract.ts#getSimilarItems` |
+| 61 | `getStudios` | method | **exercée** | `GET /Studios` | `contract.ts#getStudios` |
+| 62 | `getSyncPlayGroups` | method | **exercée** | `GET /SyncPlay/List` | `contract.ts#getSyncPlayGroups` |
+| 63 | `getSystemInfo` | method | **exercée** | `GET /System/Info` | `contract.ts#getSystemInfo` |
+| 64 | `getUrl` | method | **locale** | remplacé par baseUrl + helpers typés | `contract.ts#getUrl` |
+| 65 | `getUser` | method | **exercée** | `GET /Users/{id}` | `contract.ts#getUser` |
+| 66 | `getUserImageUrl` | method | **locale** | helper local src/lib/api/domains/users.ts (vérifié par un GET réel) | `contract.ts#getUserImageUrl` |
+| 67 | `handleMessageReceived` | method | **locale** | traité par subscribeSyncPlay (SDK) ; pas de handler public séparé | `contract.ts#handleMessageReceived` |
+| 68 | `joinSyncPlayGroup` | method | **exercée** | `POST /SyncPlay/Join` | `contract.ts#joinSyncPlayGroup` |
+| 69 | `leaveSyncPlayGroup` | method | **exercée** | `POST /SyncPlay/Leave` | `contract.ts#leaveSyncPlayGroup` |
+| 70 | `logout` | method | **exercée** | `POST /Sessions/Logout` | `contract.ts#logout` |
+| 71 | `manualAddressOnly` | property | **locale** | réglage local de la couche connexion (src/lib/connection/web-config.ts) | `contract.ts#manualAddressOnly` |
+| 72 | `markPlayed` | method | **exercée** | `POST /UserPlayedItems/{id}` | `contract.ts#markPlayed` |
+| 73 | `markUnplayed` | method | **exercée** | `DELETE /UserPlayedItems/{id}` | `contract.ts#markUnplayed` |
+| 74 | `normalizeImageOptions` | property | **locale** | helper local imageUrlFor (fillWidth/fillHeight/quality/tag/api_key) | `contract.ts#normalizeImageOptions` |
+| 75 | `onAuthenticated` | method | **locale** | remplacé par le résultat d’authenticate() consommé par les stores | `contract.ts#onAuthenticated` |
+| 76 | `refreshItem` | method | **exercée** | `POST /Items/{id}/Refresh` | `contract.ts#refreshItem` |
+| 77 | `reportCapabilities` | method | **exercée** | `POST /Sessions/Capabilities/Full` | `contract.ts#reportCapabilities` |
+| 78 | `requestSyncPlayBuffering` | method | **exercée** | `POST /SyncPlay/Buffering` | `contract.ts#requestSyncPlayBuffering` |
+| 79 | `requestSyncPlayMovePlaylistItem` | method | **exercée** | `POST /SyncPlay/MovePlaylistItem` | `contract.ts#requestSyncPlayMovePlaylistItem` |
+| 80 | `requestSyncPlayNextItem` | method | **exercée** | `POST /SyncPlay/NextItem` | `contract.ts#requestSyncPlayNextItem` |
+| 81 | `requestSyncPlayPause` | method | **exercée** | `POST /SyncPlay/Pause` | `contract.ts#requestSyncPlayPause` |
+| 82 | `requestSyncPlayPreviousItem` | method | **exercée** | `POST /SyncPlay/PreviousItem` | `contract.ts#requestSyncPlayPreviousItem` |
+| 83 | `requestSyncPlayQueue` | method | **exercée** | `POST /SyncPlay/Queue` | `contract.ts#requestSyncPlayQueue` |
+| 84 | `requestSyncPlayReady` | method | **exercée** | `POST /SyncPlay/Ready` | `contract.ts#requestSyncPlayReady` |
+| 85 | `requestSyncPlayRemoveFromPlaylist` | method | **exercée** | `POST /SyncPlay/RemoveFromPlaylist` | `contract.ts#requestSyncPlayRemoveFromPlaylist` |
+| 86 | `requestSyncPlaySeek` | method | **exercée** | `POST /SyncPlay/Seek` | `contract.ts#requestSyncPlaySeek` |
+| 87 | `requestSyncPlaySetIgnoreWait` | method | **exercée** | `POST /SyncPlay/SetIgnoreWait` | `contract.ts#requestSyncPlaySetIgnoreWait` |
+| 88 | `requestSyncPlaySetNewQueue` | method | **exercée** | `POST /SyncPlay/SetNewQueue` | `contract.ts#requestSyncPlaySetNewQueue` |
+| 89 | `requestSyncPlaySetPlaylistItem` | method | **exercée** | `POST /SyncPlay/SetPlaylistItem` | `contract.ts#requestSyncPlaySetPlaylistItem` |
+| 90 | `requestSyncPlaySetRepeatMode` | method | **exercée** | `POST /SyncPlay/SetRepeatMode` | `contract.ts#requestSyncPlaySetRepeatMode` |
+| 91 | `requestSyncPlaySetShuffleMode` | method | **exercée** | `POST /SyncPlay/SetShuffleMode` | `contract.ts#requestSyncPlaySetShuffleMode` |
+| 92 | `requestSyncPlayUnpause` | method | **exercée** | `POST /SyncPlay/Unpause` | `contract.ts#requestSyncPlayUnpause` |
+| 93 | `sendCommand` | method | **exercée** | `POST /Sessions/{id}/Command` | `contract.ts#sendCommand` |
+| 94 | `sendPlayCommand` | method | **exercée** | `POST /Sessions/{id}/Playing` | `contract.ts#sendPlayCommand` |
+| 95 | `sendPlayStateCommand` | method | **exercée** | `POST /Sessions/{id}/Playing/{command}` | `contract.ts#sendPlayStateCommand` |
+| 96 | `serverAddress` | method | **locale** | exposée par client.baseUrl (pas d’accesseur séparé) | `contract.ts#serverAddress` |
+| 97 | `serverId` | method | **exercée** | `GET /System/Info/Public` | `contract.ts#serverId` |
+| 98 | `serverInfo` | method | **exercée** | `GET /System/Info` | `contract.ts#serverInfo` |
+| 99 | `serverVersion` | method | **exercée** | `GET /System/Info/Public` | `contract.ts#serverVersion` |
+| 100 | `setAuthenticationInfo` | method | **locale** | client.setAccessToken(), vérifié par un appel authentifié réel | `contract.ts#setAuthenticationInfo` |
+| 101 | `stopActiveEncodings` | method | **non-exerçable** | aucun encodage actif sur le serveur jetable : DELETE renvoie 400 (mesuré par sonde) | — (justifié) |
+| 102 | `subscribe` | method | **locale** | subscribeSyncPlay ouvre le WebSocket /socket réel et se désabonne | `contract.ts#subscribe` |
+| 103 | `updateFavoriteStatus` | method | **exercée** | `POST|DELETE /UserFavoriteItems/{id}` | `contract.ts#updateFavoriteStatus` |
+| 104 | `updateItemImageIndex` | method | **exercée** | `POST /Items/{id}/Images/{type}/{index}/Index` | `contract.ts#updateItemImageIndex` |
+| 105 | `updateLiveTvSeriesTimer` | method | **non-exerçable** | serveur sans tuner : aucun minuteur de série (mesuré par sonde) | — (justifié) |
+| 106 | `updateLiveTvTimer` | method | **non-exerçable** | serveur sans tuner : aucun minuteur (mesuré par sonde) | — (justifié) |
+| 107 | `updateUserConfiguration` | method | **exercée** | `POST /Users/Configuration` | `contract.ts#updateUserConfiguration` |
 
 ## Non-exerçables (justifiées)
 
@@ -140,7 +139,7 @@ Ce n'est donc pas un « 108/108 » : 79 méthodes sont prouvées par une requêt
 
 ## Extensions additives (hors parité)
 
-154 méthodes de notre client n'ont pas d'équivalent dans les 108 de la référence. Elles sont assumées (M4/M6/M7) et ne comptent pas dans le gate.
+154 méthodes de notre client n'ont pas d'équivalent dans les 107 de la référence. Elles sont assumées (M4/M6/M7) et ne comptent pas dans le gate.
 
 | Méthode | Domaine |
 | --- | --- |

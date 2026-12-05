@@ -52,14 +52,14 @@ export const REFERENCE = referenceFromVersion();
 // manifeste comparé par --check (pas de fourchette dans le rapport).
 export const EXPECTED_COUNTS = {
 	routes: 68,
-	api: 108,
+	api: 107,
 	plugins: 15,
 	locales: 109,
 	themes: 10
 };
 
 // Tous les plugins déclarés dans config.json sont livrés et chargés par la
-// référence (15 à 6d967b1), y compris `experimentalWarnings`.
+// référence (15 à 4be956d), y compris `experimentalWarnings`.
 
 const ROUTE_ARRAY = /export const \w+_ROUTES[^=]*=\s*/;
 const WIZARD_ARRAY = /const ROUTES:\s*LegacyRoute\[\]\s*=\s*/;
@@ -413,7 +413,7 @@ const API_MEMBER = /(?<![\w$.])apiClient\.([A-Za-z0-9_]+)([ \t]*\()?/g;
 
 /**
  * Membres `apiClient.*` distincts avec leurs fichiers appelants.
- * Le décompte de la référence (108) inclut les accesseurs (`serverId`, `_sdk`, …)
+ * Le décompte de la référence (107) inclut les accesseurs (`serverId`, `_sdk`, …)
  * en plus des méthodes : c'est la mesure documentée dans PLAN.md §0. `kind`
  * distingue les méthodes réellement appelées des propriétés lues ou affectées.
  *

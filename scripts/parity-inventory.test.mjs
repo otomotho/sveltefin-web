@@ -18,6 +18,7 @@ import {
 	REPO_ROOT,
 	writeInventory
 } from './parity-inventory.mjs';
+import { pinnedReference } from './reference.mjs';
 
 const FIXTURE = join(REPO_ROOT, 'scripts/parity-fixtures');
 const SCRIPT = join(REPO_ROOT, 'scripts/parity-inventory.mjs');
@@ -143,12 +144,12 @@ describe('inventaire', () => {
 		assert.ok(!/\d{4}-\d{2}-\d{2}T/.test(serialized), 'aucun horodatage dans les manifestes');
 	});
 
-	it('assert les comptes mesurés sur la référence 6d967b1', () => {
+	it('assert les comptes mesurés sur la référence 4be956d', () => {
 		const inventory = readInventory(join(REPO_ROOT, 'parity'));
 
 		assert.equal(inventory.routes.length, 68);
-		assert.equal(inventory.api.length, 108);
-		assert.equal(inventory.api.filter((member) => member.kind === 'method').length, 102);
+		assert.equal(inventory.api.length, 107);
+		assert.equal(inventory.api.filter((member) => member.kind === 'method').length, 101);
 		assert.deepEqual(
 			inventory.api
 				.filter((member) => member.kind === 'property')
@@ -191,7 +192,8 @@ describe('PARITY.md', () => {
 			expected: { routes: 19, api: 2, plugins: 4, locales: 2, themes: 3 }
 		});
 
-		assert.match(doc, /jellyfin\/jellyfin-web@6d967b1e8b1662bcbe03d27c41f391dd3288fcae/);
+		// Le pin vient de version.json : le test ne doit pas figer un commit.
+		assert.ok(doc.includes(`jellyfin/jellyfin-web@${pinnedReference().commit}`));
 		assert.match(doc, /\*\*Total : 19\*\*/);
 		assert.match(doc, /\| Routes \| 19 \| 19 \|/);
 		assert.match(doc, /non couvert/);

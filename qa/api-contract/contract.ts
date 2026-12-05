@@ -1,4 +1,4 @@
-// API contract runner — 108 entries from parity/api.json, one real server.
+// API contract runner — 107 entries from parity/api.json, one real server.
 //
 //   API_CONTRACT_BASE_URL=http://127.0.0.1:PORT \
 //   API_CONTRACT_IDS=qa/ids.json \

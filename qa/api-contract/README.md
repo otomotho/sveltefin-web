@@ -1,4 +1,4 @@
-# Gate contrat API — 108 membres de `parity/api.json`
+# Gate contrat API — 107 membres de `parity/api.json`
 
 Preuve que chaque membre `apiClient.*` utilisé par `jellyfin-web@6d967b1` est
 exercé par notre client (`src/lib/api`) contre un **vrai serveur Jellyfin
@@ -48,11 +48,11 @@ DTO.
   échoue et le rapport doit être re-trié.
 
 Le rapport donne le chiffre réel (exercées / locales / justifiées), pas un
-« 108/108 » déclaratif.
+« 107/107 » déclaratif.
 
 ## Extensions additives
 
-Les méthodes de notre client absentes des 108 (`M4`, `M6`, `M7`) sont listées
+Les méthodes de notre client absentes des 107 (`M4`, `M6`, `M7`) sont listées
 séparément dans le rapport : elles distinguent la parité d'un ajout assumé.
 `scripts/api-report.mjs --check` échoue si le rapport est périmé ou si une
 entrée de `parity/api.json` n'est pas couverte ; c'est l'étape ajoutée au job
@@ -63,9 +63,9 @@ entrée de `parity/api.json` n'est pas couverte ; c'est l'étape ajoutée au job
 | Fichier | Rôle |
 | --- | --- |
 | `run.mjs` | orchestration Docker/SSH, provisionnement, tunnel, nettoyage |
-| `contract.ts` | exécuteur des 108 scénarios, sortie `ok/not ok/skip` |
+| `contract.ts` | exécuteur des 107 scénarios, sortie `ok/not ok/skip` |
 | `scenarios.ts` | un scénario par membre, sondes de justification |
 | `observe.mjs` | proxy observant (HTTP + upgrade WebSocket) |
 | `lib.ts` | assertions de requête et contexte de scénario |
 | `../../parity/api-catalog.json` | mapping membre → statut, endpoint, raison |
-| `../../parity/api-report.md` | rapport généré (108 lignes) |
+| `../../parity/api-report.md` | rapport généré (107 lignes) |

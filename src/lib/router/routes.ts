@@ -1,5 +1,5 @@
 // AUTO-GENERATED — ne pas éditer à la main.
-// Source : src/lib/router/routes.manifest.json (jellyfin/jellyfin-web@6d967b1).
+// Source : src/lib/router/routes.manifest.json (jellyfin/jellyfin-web@4be956d).
 // Régénérer : node scripts/generate-routes.mjs
 //
 // 65 routes d'écran + 3 routes auxiliaires.

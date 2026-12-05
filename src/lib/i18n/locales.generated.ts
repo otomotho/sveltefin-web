@@ -1,5 +1,5 @@
 // AUTO-GENERATED — ne pas éditer à la main.
-// Source : src/strings/*.json (jellyfin/jellyfin-web@6d967b1, GPL-2.0 — voir NOTICE).
+// Source : src/strings/*.json (jellyfin/jellyfin-web@4be956d, GPL-2.0 — voir NOTICE).
 // Régénérer : node scripts/generate-i18n.mjs
 import type { Catalog } from './types.js';
 

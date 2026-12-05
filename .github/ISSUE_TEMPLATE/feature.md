@@ -16,7 +16,7 @@ assignees: ''
 
 ## Contrat API
 
-<!-- Méthodes des 108 utilisées, avec paramètres attendus. -->
+<!-- Méthodes des 107 utilisées, avec paramètres attendus. -->
 
 ## Critères d'acceptation (TDD)
 

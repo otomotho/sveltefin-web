@@ -17,8 +17,7 @@
       "src/lib/jellyfin-apiclient/ServerConnections.js",
       "src/lib/jellyfin-apiclient/connectionManager.js",
       "src/lib/jellyfin-apiclient/utils/compat.ts",
-      "src/plugins/chromecastPlayer/plugin.js",
-      "src/plugins/htmlVideoPlayer/plugin.js"
+      "src/plugins/chromecastPlayer/plugin.js"
     ]
   },
   {
@@ -28,9 +27,7 @@
       "src/apps/wizard/controllers/finish/index.js",
       "src/apps/wizard/controllers/remote/index.js",
       "src/apps/wizard/controllers/settings/index.js",
-      "src/apps/wizard/controllers/start/index.js",
-      "src/elements/emby-itemscontainer/emby-itemscontainer.js",
-      "src/scripts/deleteHelper.js"
+      "src/apps/wizard/controllers/start/index.js"
     ]
   },
   {
@@ -364,10 +361,7 @@
     "files": [
       "src/apps/wizard/controllers/settings/index.js",
       "src/apps/wizard/controllers/start/index.js",
-      "src/apps/wizard/controllers/user/index.js",
-      "src/plugins/htmlVideoPlayer/plugin.js",
-      "src/scripts/editorsidebar.js",
-      "src/scripts/playlistViewer.js"
+      "src/apps/wizard/controllers/user/index.js"
     ]
   },
   {
@@ -471,13 +465,6 @@
     "kind": "method",
     "files": [
       "src/apps/legacy/controllers/itemDetails/index.js"
-    ]
-  },
-  {
-    "name": "getNamedConfiguration",
-    "kind": "method",
-    "files": [
-      "src/plugins/htmlVideoPlayer/plugin.js"
     ]
   },
   {
@@ -622,12 +609,7 @@
       "src/apps/wizard/controllers/remote/index.js",
       "src/apps/wizard/controllers/settings/index.js",
       "src/apps/wizard/controllers/start/index.js",
-      "src/apps/wizard/controllers/user/index.js",
-      "src/elements/emby-itemscontainer/emby-itemscontainer.js",
-      "src/plugins/htmlVideoPlayer/plugin.js",
-      "src/scripts/deleteHelper.js",
-      "src/scripts/editorsidebar.js",
-      "src/scripts/playlistViewer.js"
+      "src/apps/wizard/controllers/user/index.js"
     ]
   },
   {

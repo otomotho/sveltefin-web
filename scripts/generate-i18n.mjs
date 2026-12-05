@@ -8,15 +8,27 @@
  * Usage : node scripts/generate-i18n.mjs [--check]
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const STRINGS = join(ROOT, 'src/strings');
 const TARGET = join(ROOT, 'src/lib/i18n/locales.generated.ts');
 
+/**
+ * @param {string} name
+ * @returns {string}
+ */
 const normalize = (name) => name.replaceAll('_', '-').toLowerCase();
 
+/**
+ * Rend `locales.generated.ts` depuis la liste des catalogues (sans extension).
+ * Pur : n'écrit rien, ce qui permet la comparaison en mémoire de
+ * `scripts/parity-freshness.mjs`.
+ *
+ * @param {string[]} files
+ * @returns {string}
+ */
 export function buildManifest(files) {
 	const entries = files.map((file) => ({ file, code: normalize(file) }));
 	const codeToFile = new Map();
@@ -80,20 +92,42 @@ export function buildManifest(files) {
 	return lines.join('\n');
 }
 
-const files = readdirSync(STRINGS)
-	.filter((name) => name.endsWith('.json'))
-	.map((name) => name.slice(0, -'.json'.length))
-	.sort();
+/**
+ * Noms de fichiers de `src/strings/` (sans extension), triés : c'est l'entrée du
+ * manifeste généré. Exporté pour `scripts/parity-freshness.mjs` (comparaison en
+ * mémoire) et pour les tests.
+ *
+ * @param {string} [dir]
+ * @returns {string[]}
+ */
+export function readLocaleFiles(dir = STRINGS) {
+	return readdirSync(dir)
+		.filter((name) => name.endsWith('.json'))
+		.map((name) => name.slice(0, -'.json'.length))
+		.sort();
+}
 
-const output = buildManifest(files);
+const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
-if (process.argv.includes('--check')) {
-	const current = readFileSync(TARGET, 'utf8');
-	if (current !== output) {
-		console.error('locales.generated.ts est périmé : lancer node scripts/generate-i18n.mjs');
-		process.exitCode = 1;
+// Garde `main` : importer ce module (freshness, tests) ne doit jamais réécrire le
+// fichier généré.
+if (isMain) {
+	const files = readLocaleFiles();
+	const output = buildManifest(files);
+
+	if (process.argv.includes('--check')) {
+		let current = '';
+		try {
+			current = readFileSync(TARGET, 'utf8');
+		} catch {
+			// Fichier absent : c'est une dérive.
+		}
+		if (current !== output) {
+			console.error('locales.generated.ts est périmé : lancer node scripts/generate-i18n.mjs');
+			process.exitCode = 1;
+		}
+	} else {
+		writeFileSync(TARGET, output);
+		console.log(`${files.length} locales → src/lib/i18n/locales.generated.ts`);
 	}
-} else {
-	writeFileSync(TARGET, output);
-	console.log(`${files.length} locales → src/lib/i18n/locales.generated.ts`);
 }

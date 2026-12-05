@@ -168,6 +168,12 @@ jobs:
       # est le job `routes` de parity.yml ; ici on vérifie la cohérence
       # versionnée, sans réseau ni Docker.
       - run: node scripts/routes-report.mjs --check
+      # Fraîcheur (#200) : régénère en mémoire PARITY.md, parity/*.json,
+      # api-catalog, routes.manifest.json, locales.generated.ts et les catalogues
+      # src/strings/*.json, puis compare le contenu au dépôt. Aucun build, aucun
+      # réseau : la référence vient du cache et du clone épinglé de l'étape
+      # parity-inventory ci-dessus.
+      - run: node scripts/parity-freshness.mjs
 
   perf:
     name: perf (budgets + Lighthouse)

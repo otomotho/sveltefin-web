@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 import { Host, Tunnel, findFreePort } from '../parity/lib/host.mjs';
 import { loadIds } from '../parity/lib/ids.mjs';
+import { provisionLiveTv } from '../lib/livetv.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../..');
@@ -65,6 +66,7 @@ async function main() {
 	const remoteRoot = local ? join(ROOT, '.cache/api-contract', runId) : `/tmp/${project}`;
 	const qaDir = local ? join(ROOT, 'qa') : join(remoteRoot, 'qa');
 	const workDir = join(remoteRoot, 'work');
+	const liveTvDir = join(workDir, 'livetv');
 	const mediaCache = args['media-cache']
 		? String(args['media-cache'])
 		: `${host.run('printf %s "$HOME"').stdout.trim()}/.cache/sveltefin-parity/media`;
@@ -107,11 +109,12 @@ async function main() {
 	let failure = null;
 
 	try {
-		host.run(`mkdir -p ${q(mediaCache)} ${q(workDir)}`);
+		host.run(`mkdir -p ${q(mediaCache)} ${q(workDir)} ${q(liveTvDir)}`);
 		const uid = host.run('id -u').stdout.trim();
 		const gid = host.run('id -g').stdout.trim();
 		const envContent = [
 			`QA_MEDIA_DIR=${mediaCache}`,
+			`QA_LIVETV_DIR=${liveTvDir}`,
 			`QA_UID=${uid}`,
 			`QA_GID=${gid}`,
 			'QA_BIND=127.0.0.1',
@@ -178,6 +181,20 @@ async function main() {
 			baseUrl = `http://127.0.0.1:${localPort}`;
 			log(`tunnel SSH 127.0.0.1:${localPort} → ${ssh}:${remotePort}`);
 		}
+
+		// Le contrat couvre les lectures et les minuteurs Live TV : il faut un
+		// tuner et un guide avant de lancer les scénarios, sinon dix membres
+		// restent « non-exerçables ». Les fixtures vivent dans le répertoire
+		// monté sur /livetv ; le XMLTV est rendu à l'instant du run.
+		log('provisionnement Live TV (tuner M3U + guide XMLTV)');
+		const liveTv = await provisionLiveTv({
+			host,
+			hostDir: liveTvDir,
+			baseUrl,
+			credentials: ids.credentials.admin,
+			log
+		});
+		writeFileSync(join(artifactDir, 'livetv.json'), `${JSON.stringify(liveTv, null, 2)}\n`, 'utf8');
 
 		log('exécution du contrat (bun)');
 		const run = spawnSync('bun', ['qa/api-contract/contract.ts'], {

@@ -68,13 +68,14 @@ export class ParityStack {
 		const gid = this.host.run('id -g').stdout.trim();
 		if (mediaCacheDir) this.mediaCache = mediaCacheDir;
 
-		this.host.run(`mkdir -p ${q(this.mediaCache)} ${q(this.workDir)}`);
+		this.host.run(`mkdir -p ${q(this.mediaCache)} ${q(this.workDir)} ${q(`${this.workDir}/livetv`)}`);
 		const envContent = [
 			`PARITY_REFERENCE_IMAGE=${referenceImage}`,
 			`PARITY_NGINX_IMAGE=${IMAGES.nginx}`,
 			`PARITY_NGINX_CONF=${this.parityDir}/docker/nginx.conf`,
 			`PARITY_BUILD_DIR=${this.buildDir}`,
 			`QA_MEDIA_DIR=${this.mediaCache}`,
+			`QA_LIVETV_DIR=${this.workDir}/livetv`,
 			`QA_UID=${uid}`,
 			`QA_GID=${gid}`,
 			''

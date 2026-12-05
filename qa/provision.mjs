@@ -489,7 +489,12 @@ async function ensureUsers(adminToken, libraries) {
 		policy.EnableVideoPlaybackTranscoding = true;
 		policy.EnablePlaybackRemuxing = true;
 		policy.EnableRemoteAccess = true;
-		policy.EnableLiveTvAccess = false;
+		// Le compte `user` doit pouvoir *regarder* la TV en direct : la route
+		// `/livetv` est jouée avec ce compte par la matrice dual-run. L'admin
+		// garde l'accès désactivé pour ne pas ajouter une section Live TV à
+		// l'accueil admin comparé par le scénario `home` (Sveltefin ne rend pas
+		// encore cette section). Le child reste restreint.
+		policy.EnableLiveTvAccess = definition.role === 'user';
 		policy.EnableLiveTvManagement = false;
 		policy.EnableContentDownloading = definition.role === 'admin';
 		policy.EnableContentDeletion = false;

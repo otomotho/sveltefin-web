@@ -13,6 +13,9 @@ Tout tourne sur l'hôte Docker `thomo@10.50.20.12` (le Mac n'a pas Docker). Seul
 | `docker-compose.qa.yml` | Jellyfin `12.4.20261026-211555` (build 12.4 du 2026-10-26, épinglé par digest), port loopback, config/cache jetables, médias en lecture seule, healthcheck, générateur de fixtures en one-shot |
 | `fixtures/make-media.sh` | génère toute la médiathèque avec ffmpeg (aucun contenu sous copyright), exécuté avec l'UID de l'hôte (`QA_UID`) pour que le nettoyage ne demande pas de sudo |
 | `provision.mjs` | wizard, bibliothèques, scan, 3 utilisateurs, états, écrit `ids.json` (Node ≥ 18, zéro dépendance) |
+| `fixtures/livetv/channels.m3u` | playlist M3U versionnée : 3 chaînes, URL de flux fictives (`127.0.0.1:9`) |
+| `fixtures/livetv/programmes.json` | catalogue de programmes versionné (titres, descriptions, épisodes) ; le XMLTV de 24 h est rendu depuis ce fichier |
+| `lib/livetv.mjs` | helper partagé par les deux harnais : dépose les fixtures, ajoute tuner M3U + guide XMLTV, attend la découverte mesurée |
 | `ids.json` | **généré, non versionné** : IDs réels des bibliothèques/items/utilisateurs + identifiants de test |
 
 Images épinglées (tag **et** digest, pour une cible de parité immuable) :
@@ -38,7 +41,7 @@ Comptes créés par `provision.mjs` :
 | Utilisateur | Mot de passe | Particularité |
 |---|---|---|
 | `admin` | `sveltefin-qa-admin` | administrateur |
-| `user` | `sveltefin-qa-user` | utilisateur standard, porte les états de test |
+| `user` | `sveltefin-qa-user` | utilisateur standard, porte les états de test ; accès Live TV activé pour la route `/livetv` (l'admin l'a désactivé pour ne pas changer l'accueil du scénario `home`) |
 | `child` | `sveltefin-qa-child` | non admin, `MaxParentalRating=13`, accès limité aux bibliothèques Movies + Shows, Live TV et téléchargements désactivés |
 
 États posés sur `user` (vérifiés par relecture API avant d'écrire `ids.json`) :
@@ -135,14 +138,41 @@ test. Structure :
 }
 ```
 
+## Live TV — tuner et guide factices
+
+Les deux harnais provisionnent un tuner réel sur le serveur jetable, sans flux vidéo :
+
+- `fixtures/livetv/channels.m3u` décrit 3 chaînes (`qa-harbor`, `qa-signal`,
+  `qa-night`) avec des URLs de flux **fictives** (`http://127.0.0.1:9/...`). La
+  découverte des chaînes ne lit que la playlist ; aucun flux n'est ouvert.
+- `fixtures/livetv/programmes.json` porte le catalogue des programmes. Le XMLTV est
+  rendu à l'instant du run sur une fenêtre glissante de 24 h (un créneau déjà à
+  l'antenne, puis 48 créneaux de 30 min) : un guide committé avec des dates fixes
+  serait vide dès le lendemain, et `GET /LiveTv/Programs` retomberait à zéro.
+- `lib/livetv.mjs` écrit ces fichiers dans un répertoire de travail monté en lecture
+  seule sur `/livetv` dans le conteneur (`QA_LIVETV_DIR`), crée le tuner
+  (`POST /LiveTv/TunerHosts`, `Type: m3u`) et le fournisseur de guide
+  (`POST /LiveTv/ListingProviders`, `Type: xmltv`), puis attend la tâche
+  `RefreshGuide` **et** des `GET /LiveTv/Channels` / `GET /LiveTv/Programs` non vides,
+  avec un timeout borné (180 s). Aucun `sleep` arbitraire : l'état mesuré est relu à
+  chaque tour, et un échec cite les compteurs et l'état de la tâche.
+
+Le volume monté est préféré à `docker cp` : il fonctionne à l'identique en Docker
+local et via `--host thomo@10.50.20.12`, et Jellyfin lit les fichiers **depuis le
+conteneur** (`/livetv/channels.m3u`, `/livetv/guide.xml`). M3U et XMLTV sont acceptés
+en chemin local par Jellyfin (`M3uParser` : tout `Url` non-`http` est ouvert comme
+fichier ; `XmlTvListingsProvider` : `Info.Path` non-`http` est ouvert avec
+`AsyncFile.OpenRead`).
+
+Les programmes série portent un `episode-num` XMLTV : Jellyfin en dérive `IsSeries`
+et un `SeriesId`, condition pour créer un minuteur de série.
+
 ## Limites connues
 
-- **Live TV non couverte.** Jellyfin ne fournit pas de tuner factice : une chaîne Live TV
-  exige une source HTTP (M3U) qui sert un flux. L'option propre, non implémentée ici,
-  est un `.m3u` statique pointant vers un HLS généré par ffmpeg
-  (`ffmpeg -re -i fixture.mkv -f hls ...`) servi par un petit conteneur HTTP, plus un
-  XMLTV optionnel. À faire dans une issue dédiée si un scénario Live TV devient
-  nécessaire — rien n'est inventé ici.
+- **Live TV : API et écrans d'administration seulement.** Le tuner et le guide sont
+  factices ; aucun flux n'est servi, donc la lecture d'une chaîne n'est pas couverte.
+  C'est suffisant pour exercer les 10 membres `LiveTv*` et les 5 routes Live TV, pas
+  pour valider le lecteur vidéo en direct.
 - Les médias sont synthétiques (gradients/testsrc/sine) : valides pour les codecs, le
   scan et la lecture, pas pour juger la qualité visuelle.
 - Le titre 4K est en MP4 (et non MKV) car ffprobe ne relit pas `color_primaries` /

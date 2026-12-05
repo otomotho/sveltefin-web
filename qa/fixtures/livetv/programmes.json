@@ -1,0 +1,43 @@
+{
+	"comment": "Catalogue versionné des chaînes Live TV du serveur de fixtures. Le XMLTV est rendu depuis ces données à chaque run, sur une fenêtre glissante de 24 h : un guide committé avec des dates fixes serait mort en 24 h.",
+	"slotMinutes": 30,
+	"slotCount": 48,
+	"channels": [
+		{
+			"id": "qa-harbor",
+			"name": "Harbor Live",
+			"number": "101",
+			"series": false,
+			"rotation": [
+				{
+					"title": "Harbor Live",
+					"description": "Bulletin du port : marées, météo et trafic, en direct."
+				}
+			]
+		},
+		{
+			"id": "qa-signal",
+			"name": "Signal Lost",
+			"number": "102",
+			"series": true,
+			"rotation": [
+				{
+					"title": "Signal Lost",
+					"description": "Une station de radio isolée capte un signal qu'elle n'aurait pas dû entendre."
+				}
+			]
+		},
+		{
+			"id": "qa-night",
+			"name": "Night Watch",
+			"number": "103",
+			"series": true,
+			"rotation": [
+				{
+					"title": "Night Watch",
+					"description": "Veille de nuit sur la côte : entretien du phare et récits d'équipage."
+				}
+			]
+		}
+	]
+}

@@ -254,6 +254,14 @@ la porte visuelle et les scénarios `login`/`home` couvrent le rendu et la trace
 Les divergences et non-jouables sont listés dans `parity/routes-report.md` et justifiés
 dans `docs/adr/0015-routes-gate-divergences.md`.
 
+Avant de jouer la matrice, le run provisionne **Live TV** avec le helper partagé
+`qa/lib/livetv.mjs` : tuner M3U et guide XMLTV montés sur `/livetv` dans le conteneur,
+puis attente bornée de `GET /LiveTv/Channels` et `GET /LiveTv/Programs` non vides. Les
+cinq routes Live TV sont ainsi jouées pour de vrai (trois passent ; `guide` et `livetv`
+divergent sur le titre, voir l'ADR). L'état serveur est mesuré sur
+`GET /System/Configuration/livetv` — pas sur `/LiveTv/Info`, qui n'expose ni tuners ni
+fournisseurs de guide.
+
 Le rapport est rendu par `node scripts/routes-report.mjs` ; `--check` échoue si une route
 manque ou si le rapport est périmé (job `parity` de `ci.yml`, gate de `release.yml`).
 `--compare-results <fichier>` échoue en plus si une route régresse par rapport aux
@@ -342,5 +350,6 @@ de section correspondant.
   est ensuite réutilisée telle quelle (tag = commit). Pour forcer une reconstruction :
   `docker image rm sveltefin-parity-reference:<commit court>` (valeur de
   `version.json`).
-- **Live TV non couverte** (pas de tuner factice) et médias synthétiques : voir
-  `qa/README.md`.
+- **Live TV : API et écrans d'administration seulement** (tuner M3U + guide XMLTV
+  factices, aucun flux vidéo) et médias synthétiques : voir `qa/README.md`. La
+  lecture d'une chaîne et le lecteur vidéo en direct ne sont pas couverts.

@@ -1,0 +1,7 @@
+#EXTM3U
+#EXTINF:-1 tvg-id="qa-harbor" tvg-name="Harbor Live" tvg-chno="101" group-title="Sveltefin QA",Harbor Live
+http://127.0.0.1:9/livetv/qa-harbor/index.m3u8
+#EXTINF:-1 tvg-id="qa-signal" tvg-name="Signal Lost" tvg-chno="102" group-title="Sveltefin QA",Signal Lost
+http://127.0.0.1:9/livetv/qa-signal/index.m3u8
+#EXTINF:-1 tvg-id="qa-night" tvg-name="Night Watch" tvg-chno="103" group-title="Sveltefin QA",Night Watch
+http://127.0.0.1:9/livetv/qa-night/index.m3u8

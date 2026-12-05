@@ -29,6 +29,12 @@ services:
       - jellyfin-config:/config
       - jellyfin-cache:/cache
       - ${QA_MEDIA_DIR:-${HOME}/sveltefin-qa/media}:/media:ro
+      # Fixtures Live TV (M3U + XMLTV). Jellyfin doit les lire *depuis le
+      # conteneur* : le harnais les écrit dans un répertoire de travail monté en
+      # lecture seule, ce qui fonctionne comme `docker cp` mais sans dépendre de
+      # Docker sur le Mac (voir `qa/lib/livetv.mjs`). Le XMLTV est rendu à chaque
+      # run sur une fenêtre de 24 h pour que le guide reste dans le présent.
+      - ${QA_LIVETV_DIR:-./fixtures/livetv}:/livetv:ro
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8096/health | grep -qx Healthy"]
       interval: 5s

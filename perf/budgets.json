@@ -83,5 +83,11 @@
 			"details": 0.72,
 			"video": 0.75
 		}
+	},
+	"cls": {
+		"videoPage": {
+			"base": 0.0,
+			"budget": 0.05
+		}
 	}
 }

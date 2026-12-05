@@ -144,6 +144,9 @@ jobs:
           NODE
 
   parity:
+    # Libellé volontairement figé : c'est le nom d'un required status check de
+    # `main`. Le renommer sans mettre à jour la protection bloquerait la fusion.
+    # Les comptes réels sont dans PARITY.md (107 membres API depuis 4be956d).
     name: parity (inventaire 68/108/15/109/10)
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -161,12 +164,12 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/jellyfin-web
-          key: ${{ runner.os }}-parity-6d967b1
+          key: ${{ runner.os }}-parity-4be956d
           restore-keys: |
             ${{ runner.os }}-parity-
       - run: node scripts/parity-inventory.mjs --check
       - run: node scripts/compatibility.mjs --check
-      # Gate contrat API (#76) : échoue si une des 108 entrées de
+      # Gate contrat API (#76) : échoue si une des 107 entrées de
       # parity/api.json n'a pas de scénario, si une justification manque, ou
       # si parity/api-report.md n'a pas été régénéré. Aucun réseau, aucun Docker.
       - run: node scripts/api-report.mjs --check

@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-05T02:38:50.081Z",
+  "generatedAt": "2026-12-05T04:42:39.052Z",
   "run": {
-    "id": "20261205T023849Z-28550",
+    "id": "20261205T044238Z-40969",
     "mode": "SSH thomo@10.50.20.12",
-    "startedAt": "2026-12-05T02:38:50.081Z",
-    "durationMs": 247596
+    "startedAt": "2026-12-05T04:42:39.052Z",
+    "durationMs": 322264
   },
   "images": {
     "jellyfin": {
@@ -28,20 +28,84 @@
       "serverVersion": "12.4.0"
     }
   },
-  "artifactDir": "qa/dropin/artifacts/20261205T023849Z-28550",
+  "artifactDir": "qa/dropin/artifacts/20261205T044238Z-40969",
   "results": [
     {
       "image": "jellyfin",
+      "client": "parity",
+      "journey": "home-parity",
+      "status": "pass",
+      "detail": "6 sections, 11 cartes, identiques à la référence (Mes médias=5, Books, ajouts récents=1, Movies, ajouts récents=2, Music, ajouts récents=1, Photos, ajouts récents=1, Shows, ajouts récents=1)",
+      "evidence": {
+        "reference": [
+          {
+            "title": "Mes médias",
+            "count": 5
+          },
+          {
+            "title": "Books, ajouts récents",
+            "count": 1
+          },
+          {
+            "title": "Movies, ajouts récents",
+            "count": 2
+          },
+          {
+            "title": "Music, ajouts récents",
+            "count": 1
+          },
+          {
+            "title": "Photos, ajouts récents",
+            "count": 1
+          },
+          {
+            "title": "Shows, ajouts récents",
+            "count": 1
+          }
+        ],
+        "sveltefin": [
+          {
+            "title": "Mes médias",
+            "count": 5
+          },
+          {
+            "title": "Books, ajouts récents",
+            "count": 1
+          },
+          {
+            "title": "Movies, ajouts récents",
+            "count": 2
+          },
+          {
+            "title": "Music, ajouts récents",
+            "count": 1
+          },
+          {
+            "title": "Photos, ajouts récents",
+            "count": 1
+          },
+          {
+            "title": "Shows, ajouts récents",
+            "count": 1
+          }
+        ],
+        "totalReference": 11,
+        "totalSveltefin": 11
+      },
+      "screenshot": null
+    },
+    {
+      "image": "jellyfin",
       "client": "reference",
       "journey": "shell",
       "status": "pass",
       "detail": "52 assets référencés servis, 106 requêtes statiques, 0 échec",
       "evidence": {
-        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-reference-shell.png",
+        "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/jellyfin/screenshots/jellyfin-reference-shell.png",
         "assets": 106,
         "referenced": 52
       },
-      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-reference-shell.png"
+      "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/jellyfin/screenshots/jellyfin-reference-shell.png"
     },
     {
       "image": "jellyfin",
@@ -50,10 +114,10 @@
       "status": "pass",
       "detail": "authentification API 200 puis accueil visible",
       "evidence": {
-        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-reference-login.png",
+        "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/jellyfin/screenshots/jellyfin-reference-login.png",
         "hash": "#/home"
       },
-      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-reference-login.png"
+      "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/jellyfin/screenshots/jellyfin-reference-login.png"
     },
     {
       "image": "jellyfin",
@@ -62,21 +126,181 @@
       "status": "pass",
       "detail": "session restaurée après rechargement complet",
       "evidence": {
-        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-reference-session-restored.png"
+        "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/jellyfin/screenshots/jellyfin-reference-session-restored.png"
       },
-      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-reference-session-restored.png"
+      "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/jellyfin/screenshots/jellyfin-reference-session-restored.png"
     },
     {
       "image": "jellyfin",
       "client": "reference",
       "journey": "home",
       "status": "pass",
-      "detail": "accueil peuplé : 33 cartes média",
+      "detail": "accueil : 6 sections, 11 cartes (Mes médias=5, Books, ajouts récents=1, Movies, ajouts récents=2, Music, ajouts récents=1, Photos, ajouts récents=1, Shows, ajouts récents=1)",
       "evidence": {
-        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-reference-home.png",
-        "cards": 33
+        "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/jellyfin/screenshots/jellyfin-reference-home.png",
+        "sections": [
+          {
+            "id": "section0",
+            "title": "Mes médias",
+            "count": 5,
+            "items": [
+              "#/books?topParentId=4e985111ed7f570b595204d82adb02f3&collectionType=books",
+              "#/movies?topParentId=f137a2dd21bbc1b99aa5c0f6bf02a805&collectionType=movies",
+              "#/music?topParentId=7e64e319657a9516ec78490da03edccb&collectionType=music",
+              "#/homevideos?topParentId=52f1cc5cfe5ba8c9452cebe7bca9e026",
+              "#/tv?topParentId=a656b907eb3a73532e40e44b968d0225&collectionType=tvshows"
+            ]
+          },
+          {
+            "id": "s6",
+            "title": "Books, ajouts récents",
+            "count": 1,
+            "items": [
+              "#/details?id=7ed24bebd6293896e7c7168f98ef4f37&serverId=ae84a8cbec124b65b68c6e18a0b2900c"
+            ]
+          },
+          {
+            "id": "s7",
+            "title": "Movies, ajouts récents",
+            "count": 2,
+            "items": [
+              "#/details?id=62500be6dc4514d1ebdbf99ad4b47b8b&serverId=ae84a8cbec124b65b68c6e18a0b2900c",
+              "#/details?id=bf54a500d7af91159df6ab12ebed7af6&serverId=ae84a8cbec124b65b68c6e18a0b2900c"
+            ]
+          },
+          {
+            "id": "s8",
+            "title": "Music, ajouts récents",
+            "count": 1,
+            "items": [
+              "#/details?id=8c39b6252dff2417997b56e762b0ebbf&serverId=ae84a8cbec124b65b68c6e18a0b2900c"
+            ]
+          },
+          {
+            "id": "s9",
+            "title": "Photos, ajouts récents",
+            "count": 1,
+            "items": [
+              "#/details?id=8ba6d951c8ac178e315ba8b464f5b1a7&serverId=ae84a8cbec124b65b68c6e18a0b2900c"
+            ]
+          },
+          {
+            "id": "s10",
+            "title": "Shows, ajouts récents",
+            "count": 1,
+            "items": [
+              "#/details?id=980cc447e42f1ac236d53d8f0394c9c5&serverId=ae84a8cbec124b65b68c6e18a0b2900c"
+            ]
+          }
+        ],
+        "totalCards": 11,
+        "sectionCount": 6,
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/users/public",
+            "query": ""
+          },
+          {
+            "method": "POST",
+            "path": "/Users/authenticatebyname",
+            "query": ""
+          },
+          {
+            "method": "GET",
+            "path": "/DisplayPreferences/usersettings",
+            "query": "userId=a1b0921973ff41599d592ff77399aa93&client=emby"
+          },
+          {
+            "method": "GET",
+            "path": "/Users/a1b0921973ff41599d592ff77399aa93",
+            "query": ""
+          },
+          {
+            "method": "GET",
+            "path": "/UserViews",
+            "query": "userId=a1b0921973ff41599d592ff77399aa93"
+          },
+          {
+            "method": "GET",
+            "path": "/Shows/NextUp",
+            "query": "userId=a1b0921973ff41599d592ff77399aa93&limit=24&fields=PrimaryImageAspectRatio&fields=DateCreated&fields=Path&fields=MediaSourceCount&imageTypeLimit=1&enableImageTypes=Primary&enableImageTypes=Backdrop&enableImageTypes=Thumb&nextUpDateCutoff=2025-12-05&enableTotalRecordCount=false&enableResumable=false&enableRewatching=false"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/Latest",
+            "query": "userId=a1b0921973ff41599d592ff77399aa93&parentId=4e985111ed7f570b595204d82adb02f3&fields=PrimaryImageAspectRatio&fields=Path&imageTypeLimit=1&enableImageTypes=Primary&enableImageTypes=Backdrop&enableImageTypes=Thumb&limit=16"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/Latest",
+            "query": "userId=a1b0921973ff41599d592ff77399aa93&parentId=7e64e319657a9516ec78490da03edccb&fields=PrimaryImageAspectRatio&fields=Path&imageTypeLimit=1&enableImageTypes=Primary&enableImageTypes=Backdrop&enableImageTypes=Thumb&limit=30"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/Latest",
+            "query": "userId=a1b0921973ff41599d592ff77399aa93&parentId=f137a2dd21bbc1b99aa5c0f6bf02a805&fields=PrimaryImageAspectRatio&fields=Path&imageTypeLimit=1&enableImageTypes=Primary&enableImageTypes=Backdrop&enableImageTypes=Thumb&limit=16"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/Latest",
+            "query": "userId=a1b0921973ff41599d592ff77399aa93&parentId=52f1cc5cfe5ba8c9452cebe7bca9e026&fields=PrimaryImageAspectRatio&fields=Path&imageTypeLimit=1&enableImageTypes=Primary&enableImageTypes=Backdrop&enableImageTypes=Thumb&limit=16"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/52f1cc5cfe5ba8c9452cebe7bca9e026/Images/Primary",
+            "query": "fillHeight=189&fillWidth=336&quality=96&tag=ba20388242787741add2c326ecc628f9"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/8c39b6252dff2417997b56e762b0ebbf/Images/Primary",
+            "query": "fillHeight=223&fillWidth=223&quality=96&tag=16b0da0eebaf8f0580de9c747933716c"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/f137a2dd21bbc1b99aa5c0f6bf02a805/Images/Primary",
+            "query": "fillHeight=189&fillWidth=336&quality=96&tag=c8c5848b0f5027d4a0a55b45c44508f8"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/7ed24bebd6293896e7c7168f98ef4f37/Images/Primary",
+            "query": "fillHeight=335&fillWidth=223&quality=96&tag=51b31b16df789217bd4c964b64d73ff7"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/62500be6dc4514d1ebdbf99ad4b47b8b/Images/Primary",
+            "query": "fillHeight=335&fillWidth=223&quality=96&tag=bb49a6e6260ebdbf49bfeae641bc7ca4"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/bf54a500d7af91159df6ab12ebed7af6/Images/Primary",
+            "query": "fillHeight=335&fillWidth=223&quality=96&tag=0dc3030f19b29575a7d27e7a39df3364"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/Latest",
+            "query": "userId=a1b0921973ff41599d592ff77399aa93&parentId=a656b907eb3a73532e40e44b968d0225&fields=PrimaryImageAspectRatio&fields=Path&imageTypeLimit=1&enableImageTypes=Primary&enableImageTypes=Backdrop&enableImageTypes=Thumb&limit=16"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/8ba6d951c8ac178e315ba8b464f5b1a7/Images/Primary",
+            "query": "fillHeight=140&fillWidth=223&quality=96&tag=dc6ce0ae774db556246750ceb3db952e"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/980cc447e42f1ac236d53d8f0394c9c5/Images/Primary",
+            "query": "fillHeight=335&fillWidth=223&quality=96&tag=91f716adf2490a80127669cf5ff1135b"
+          }
+        ],
+        "apiLatest": {
+          "4e985111ed7f570b595204d82adb02f3": 1,
+          "7e64e319657a9516ec78490da03edccb": 1,
+          "f137a2dd21bbc1b99aa5c0f6bf02a805": 2,
+          "52f1cc5cfe5ba8c9452cebe7bca9e026": 1,
+          "a656b907eb3a73532e40e44b968d0225": 1
+        }
       },
-      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-reference-home.png"
+      "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/jellyfin/screenshots/jellyfin-reference-home.png"
     },
     {
       "image": "jellyfin",
@@ -85,11 +309,11 @@
       "status": "pass",
       "detail": "lecture directe : t=1.7 s / 24 s (+1.2 s en 1,2 s), flux 206",
       "evidence": {
-        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-reference-video-playing.png",
-        "detailsScreenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-reference-video-details.png",
-        "currentTime": 1.70944
+        "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/jellyfin/screenshots/jellyfin-reference-video-playing.png",
+        "detailsScreenshot": "qa/dropin/artifacts/20261205T044238Z-40969/jellyfin/screenshots/jellyfin-reference-video-details.png",
+        "currentTime": 1.718485
       },
-      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-reference-video-playing.png"
+      "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/jellyfin/screenshots/jellyfin-reference-video-playing.png"
     },
     {
       "image": "jellyfin",
@@ -98,12 +322,12 @@
       "status": "pass",
       "detail": "lecture audio : <audio> t=1.7 s (+1.2 s en 1,2 s), flux 200",
       "evidence": {
-        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-reference-audio-playing.png",
-        "detailsScreenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-reference-audio-details.png",
-        "currentTime": 1.713653,
-        "stream": "http://127.0.0.1:60557/Audio/d18d05fdca8f166ebe1e18361b528e37/universal?UserId=1de1f3c5c87545e2ae9773734135b1e5&DeviceId=sveltefin-dropin&MaxStreamingBitrate=140000000&Container=opus%2Cwebm%7Copus%2Cts%7Cmp3%2Cmp3%2Caac%2Cm4a%7Caac%2Cm4b%7Caac%2Cflac%2Cwebma%2Cwebm%7Cwebma%2Cwav%2Cogg&TranscodingContainer=mp4&TranscodingProtocol=hls&AudioCodec=aac&ApiKey=19b399f68cdc4eea93f4958750fe0c18&PlaySessionId=1796438420179&StartTimeTicks=0&EnableRedirection=true&EnableRemoteMedia=false&EnableAudioVbrEncoding=true"
+        "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/jellyfin/screenshots/jellyfin-reference-audio-playing.png",
+        "detailsScreenshot": "qa/dropin/artifacts/20261205T044238Z-40969/jellyfin/screenshots/jellyfin-reference-audio-details.png",
+        "currentTime": 1.709587,
+        "stream": "http://127.0.0.1:64376/Audio/d18d05fdca8f166ebe1e18361b528e37/universal?UserId=a1b0921973ff41599d592ff77399aa93&DeviceId=sveltefin-dropin&MaxStreamingBitrate=140000000&Container=opus%2Cwebm%7Copus%2Cts%7Cmp3%2Cmp3%2Caac%2Cm4a%7Caac%2Cm4b%7Caac%2Cflac%2Cwebma%2Cwebm%7Cwebma%2Cwav%2Cogg&TranscodingContainer=mp4&TranscodingProtocol=hls&AudioCodec=aac&ApiKey=7ae54aec486544acafd9790ea5e13df5&PlaySessionId=1796445849638&StartTimeTicks=0&EnableRedirection=true&EnableRemoteMedia=false&EnableAudioVbrEncoding=true"
       },
-      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-reference-audio-playing.png"
+      "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/jellyfin/screenshots/jellyfin-reference-audio-playing.png"
     },
     {
       "image": "jellyfin",
@@ -129,11 +353,11 @@
       "status": "pass",
       "detail": "30 assets référencés servis, 40 requêtes statiques, 0 échec",
       "evidence": {
-        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-sveltefin-shell.png",
+        "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/jellyfin/screenshots/jellyfin-sveltefin-shell.png",
         "assets": 40,
         "referenced": 30
       },
-      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-sveltefin-shell.png"
+      "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/jellyfin/screenshots/jellyfin-sveltefin-shell.png"
     },
     {
       "image": "jellyfin",
@@ -142,10 +366,10 @@
       "status": "pass",
       "detail": "authentification API 200 puis accueil visible",
       "evidence": {
-        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-sveltefin-login.png",
+        "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/jellyfin/screenshots/jellyfin-sveltefin-login.png",
         "hash": "#/home"
       },
-      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-sveltefin-login.png"
+      "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/jellyfin/screenshots/jellyfin-sveltefin-login.png"
     },
     {
       "image": "jellyfin",
@@ -154,21 +378,181 @@
       "status": "pass",
       "detail": "session restaurée après rechargement complet",
       "evidence": {
-        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-sveltefin-session-restored.png"
+        "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/jellyfin/screenshots/jellyfin-sveltefin-session-restored.png"
       },
-      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-sveltefin-session-restored.png"
+      "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/jellyfin/screenshots/jellyfin-sveltefin-session-restored.png"
     },
     {
       "image": "jellyfin",
       "client": "sveltefin",
       "journey": "home",
       "status": "pass",
-      "detail": "accueil peuplé : 10 cartes média",
+      "detail": "accueil : 6 sections, 11 cartes (Mes médias=5, Books, ajouts récents=1, Movies, ajouts récents=2, Music, ajouts récents=1, Photos, ajouts récents=1, Shows, ajouts récents=1)",
       "evidence": {
-        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-sveltefin-home.png",
-        "cards": 10
+        "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/jellyfin/screenshots/jellyfin-sveltefin-home.png",
+        "sections": [
+          {
+            "id": "smalllibrarytiles",
+            "title": "Mes médias",
+            "count": 5,
+            "items": [
+              "4e985111ed7f570b595204d82adb02f3",
+              "f137a2dd21bbc1b99aa5c0f6bf02a805",
+              "7e64e319657a9516ec78490da03edccb",
+              "52f1cc5cfe5ba8c9452cebe7bca9e026",
+              "a656b907eb3a73532e40e44b968d0225"
+            ]
+          },
+          {
+            "id": "latest:4e985111ed7f570b595204d82adb02f3",
+            "title": "Books, ajouts récents",
+            "count": 1,
+            "items": [
+              "7ed24bebd6293896e7c7168f98ef4f37"
+            ]
+          },
+          {
+            "id": "latest:f137a2dd21bbc1b99aa5c0f6bf02a805",
+            "title": "Movies, ajouts récents",
+            "count": 2,
+            "items": [
+              "62500be6dc4514d1ebdbf99ad4b47b8b",
+              "bf54a500d7af91159df6ab12ebed7af6"
+            ]
+          },
+          {
+            "id": "latest:7e64e319657a9516ec78490da03edccb",
+            "title": "Music, ajouts récents",
+            "count": 1,
+            "items": [
+              "8c39b6252dff2417997b56e762b0ebbf"
+            ]
+          },
+          {
+            "id": "latest:52f1cc5cfe5ba8c9452cebe7bca9e026",
+            "title": "Photos, ajouts récents",
+            "count": 1,
+            "items": [
+              "8ba6d951c8ac178e315ba8b464f5b1a7"
+            ]
+          },
+          {
+            "id": "latest:a656b907eb3a73532e40e44b968d0225",
+            "title": "Shows, ajouts récents",
+            "count": 1,
+            "items": [
+              "980cc447e42f1ac236d53d8f0394c9c5"
+            ]
+          }
+        ],
+        "totalCards": 11,
+        "sectionCount": 6,
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/Users/AuthenticateByName",
+            "query": ""
+          },
+          {
+            "method": "GET",
+            "path": "/Users/2ded833b209c40fd81fa45459d614833",
+            "query": ""
+          },
+          {
+            "method": "GET",
+            "path": "/DisplayPreferences/usersettings",
+            "query": "userId=2ded833b209c40fd81fa45459d614833&client=emby"
+          },
+          {
+            "method": "GET",
+            "path": "/UserViews",
+            "query": "userId=2ded833b209c40fd81fa45459d614833"
+          },
+          {
+            "method": "GET",
+            "path": "/Users/Me",
+            "query": ""
+          },
+          {
+            "method": "GET",
+            "path": "/Shows/NextUp",
+            "query": "userId=2ded833b209c40fd81fa45459d614833&limit=24&fields=PrimaryImageAspectRatio&fields=DateCreated&fields=Path&fields=MediaSourceCount&imageTypeLimit=1&enableImageTypes=Primary&enableImageTypes=Backdrop&enableImageTypes=Thumb&nextUpDateCutoff=2025-12-05&enableTotalRecordCount=false&enableResumable=false&enableRewatching=false"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/Latest",
+            "query": "userId=2ded833b209c40fd81fa45459d614833&parentId=f137a2dd21bbc1b99aa5c0f6bf02a805&fields=PrimaryImageAspectRatio&fields=Path&imageTypeLimit=1&enableImageTypes=Primary&enableImageTypes=Backdrop&enableImageTypes=Thumb&limit=16"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/Latest",
+            "query": "userId=2ded833b209c40fd81fa45459d614833&parentId=4e985111ed7f570b595204d82adb02f3&fields=PrimaryImageAspectRatio&fields=Path&imageTypeLimit=1&enableImageTypes=Primary&enableImageTypes=Backdrop&enableImageTypes=Thumb&limit=16"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/Latest",
+            "query": "userId=2ded833b209c40fd81fa45459d614833&parentId=7e64e319657a9516ec78490da03edccb&fields=PrimaryImageAspectRatio&fields=Path&imageTypeLimit=1&enableImageTypes=Primary&enableImageTypes=Backdrop&enableImageTypes=Thumb&limit=30"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/Latest",
+            "query": "userId=2ded833b209c40fd81fa45459d614833&parentId=52f1cc5cfe5ba8c9452cebe7bca9e026&fields=PrimaryImageAspectRatio&fields=Path&imageTypeLimit=1&enableImageTypes=Primary&enableImageTypes=Backdrop&enableImageTypes=Thumb&limit=16"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/Latest",
+            "query": "userId=2ded833b209c40fd81fa45459d614833&parentId=a656b907eb3a73532e40e44b968d0225&fields=PrimaryImageAspectRatio&fields=Path&imageTypeLimit=1&enableImageTypes=Primary&enableImageTypes=Backdrop&enableImageTypes=Thumb&limit=16"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/f137a2dd21bbc1b99aa5c0f6bf02a805/Images/Primary",
+            "query": "fillWidth=320&fillHeight=180&quality=90&tag=30f82beda046db7fb3d9e82e8bb73606"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/8c39b6252dff2417997b56e762b0ebbf/Images/Primary",
+            "query": "fillWidth=240&fillHeight=240&quality=90&tag=fc776d124401a333e89449e3470ef20d"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/52f1cc5cfe5ba8c9452cebe7bca9e026/Images/Primary",
+            "query": "fillWidth=320&fillHeight=180&quality=90&tag=574ed5f3aa4bd1ae4aa366ac067c7cc7"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/bf54a500d7af91159df6ab12ebed7af6/Images/Primary",
+            "query": "fillWidth=240&fillHeight=360&quality=90&tag=41139d53626a49301415f90c9aadbd83"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/62500be6dc4514d1ebdbf99ad4b47b8b/Images/Primary",
+            "query": "fillWidth=240&fillHeight=360&quality=90&tag=808bd9e19fc41588b8d866e127cc2274"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/7ed24bebd6293896e7c7168f98ef4f37/Images/Primary",
+            "query": "fillWidth=240&fillHeight=360&quality=90&tag=fc0ccde8059f1ecf8f0f141a03a86dec"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/8ba6d951c8ac178e315ba8b464f5b1a7/Images/Primary",
+            "query": "fillWidth=240&fillHeight=240&quality=90&tag=cc847b22ff27a312abb7b57b0ee892c9"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/980cc447e42f1ac236d53d8f0394c9c5/Images/Primary",
+            "query": "fillWidth=240&fillHeight=360&quality=90&tag=03c8e6d66911ecf1308e513fba36c1d6"
+          }
+        ],
+        "apiLatest": {
+          "f137a2dd21bbc1b99aa5c0f6bf02a805": 1,
+          "4e985111ed7f570b595204d82adb02f3": 1,
+          "7e64e319657a9516ec78490da03edccb": 1,
+          "52f1cc5cfe5ba8c9452cebe7bca9e026": 1,
+          "a656b907eb3a73532e40e44b968d0225": 1
+        }
       },
-      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-sveltefin-home.png"
+      "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/jellyfin/screenshots/jellyfin-sveltefin-home.png"
     },
     {
       "image": "jellyfin",
@@ -177,11 +561,11 @@
       "status": "pass",
       "detail": "lecture directe : t=1.7 s / 24 s (+1.2 s en 1,2 s), flux 206",
       "evidence": {
-        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-sveltefin-video-playing.png",
-        "detailsScreenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-sveltefin-video-details.png",
-        "currentTime": 1.716753
+        "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/jellyfin/screenshots/jellyfin-sveltefin-video-playing.png",
+        "detailsScreenshot": "qa/dropin/artifacts/20261205T044238Z-40969/jellyfin/screenshots/jellyfin-sveltefin-video-details.png",
+        "currentTime": 1.709883
       },
-      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-sveltefin-video-playing.png"
+      "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/jellyfin/screenshots/jellyfin-sveltefin-video-playing.png"
     },
     {
       "image": "jellyfin",
@@ -190,12 +574,12 @@
       "status": "pass",
       "detail": "lecture audio : <audio> t=1.7 s (+1.2 s en 1,2 s), flux 206",
       "evidence": {
-        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-sveltefin-audio-playing.png",
-        "detailsScreenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-sveltefin-audio-details.png",
-        "currentTime": 1.714021,
-        "stream": "http://127.0.0.1:60625/Audio/d18d05fdca8f166ebe1e18361b528e37/universal?UserId=1de1f3c5c87545e2ae9773734135b1e5&DeviceId=sveltefin-dropin&MaxStreamingBitrate=140000000&Container=opus%2Cwebm%7Copus%2Cts%7Cmp3%2Cmp3%2Caac%2Cm4a%7Caac%2Cm4b%7Caac%2Cflac%2Calac%2Cm4a%7Calac%2Cm4b%7Calac%2Cwebma%2Cwebm%7Cwebma%2Cwav%2Cogg&TranscodingContainer=mp4&TranscodingProtocol=hls&AudioCodec=aac&ApiKey=68971f9e73304d0bbefa453d0943149f&PlaySessionId=1796438468354&StartTimeTicks=0&EnableRedirection=true&EnableRemoteMedia=true&EnableAudioVbrEncoding=true"
+        "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/jellyfin/screenshots/jellyfin-sveltefin-audio-playing.png",
+        "detailsScreenshot": "qa/dropin/artifacts/20261205T044238Z-40969/jellyfin/screenshots/jellyfin-sveltefin-audio-details.png",
+        "currentTime": 1.71468,
+        "stream": "http://127.0.0.1:64440/Audio/d18d05fdca8f166ebe1e18361b528e37/universal?UserId=2ded833b209c40fd81fa45459d614833&DeviceId=sveltefin-dropin&MaxStreamingBitrate=140000000&Container=opus%2Cwebm%7Copus%2Cts%7Cmp3%2Cmp3%2Caac%2Cm4a%7Caac%2Cm4b%7Caac%2Cflac%2Calac%2Cm4a%7Calac%2Cm4b%7Calac%2Cwebma%2Cwebm%7Cwebma%2Cwav%2Cogg&TranscodingContainer=mp4&TranscodingProtocol=hls&AudioCodec=aac&ApiKey=4503a469e9f24074a74856b9e4360466&PlaySessionId=1796445940637&StartTimeTicks=0&EnableRedirection=true&EnableRemoteMedia=true&EnableAudioVbrEncoding=true"
       },
-      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/jellyfin/screenshots/jellyfin-sveltefin-audio-playing.png"
+      "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/jellyfin/screenshots/jellyfin-sveltefin-audio-playing.png"
     },
     {
       "image": "jellyfin",
@@ -216,16 +600,80 @@
     },
     {
       "image": "ferrofin",
+      "client": "parity",
+      "journey": "home-parity",
+      "status": "pass",
+      "detail": "6 sections, 11 cartes, identiques à la référence (Mes médias=5, Books, ajouts récents=1, Movies, ajouts récents=2, Music, ajouts récents=1, Photos, ajouts récents=1, Shows, ajouts récents=1)",
+      "evidence": {
+        "reference": [
+          {
+            "title": "Mes médias",
+            "count": 5
+          },
+          {
+            "title": "Books, ajouts récents",
+            "count": 1
+          },
+          {
+            "title": "Movies, ajouts récents",
+            "count": 2
+          },
+          {
+            "title": "Music, ajouts récents",
+            "count": 1
+          },
+          {
+            "title": "Photos, ajouts récents",
+            "count": 1
+          },
+          {
+            "title": "Shows, ajouts récents",
+            "count": 1
+          }
+        ],
+        "sveltefin": [
+          {
+            "title": "Mes médias",
+            "count": 5
+          },
+          {
+            "title": "Books, ajouts récents",
+            "count": 1
+          },
+          {
+            "title": "Movies, ajouts récents",
+            "count": 2
+          },
+          {
+            "title": "Music, ajouts récents",
+            "count": 1
+          },
+          {
+            "title": "Photos, ajouts récents",
+            "count": 1
+          },
+          {
+            "title": "Shows, ajouts récents",
+            "count": 1
+          }
+        ],
+        "totalReference": 11,
+        "totalSveltefin": 11
+      },
+      "screenshot": null
+    },
+    {
+      "image": "ferrofin",
       "client": "reference",
       "journey": "shell",
       "status": "pass",
       "detail": "52 assets référencés servis, 106 requêtes statiques, 0 échec",
       "evidence": {
-        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-reference-shell.png",
+        "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/ferrofin/screenshots/ferrofin-reference-shell.png",
         "assets": 106,
         "referenced": 52
       },
-      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-reference-shell.png"
+      "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/ferrofin/screenshots/ferrofin-reference-shell.png"
     },
     {
       "image": "ferrofin",
@@ -234,10 +682,10 @@
       "status": "pass",
       "detail": "authentification API 200 puis accueil visible",
       "evidence": {
-        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-reference-login.png",
+        "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/ferrofin/screenshots/ferrofin-reference-login.png",
         "hash": "#/home"
       },
-      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-reference-login.png"
+      "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/ferrofin/screenshots/ferrofin-reference-login.png"
     },
     {
       "image": "ferrofin",
@@ -246,21 +694,181 @@
       "status": "pass",
       "detail": "session restaurée après rechargement complet",
       "evidence": {
-        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-reference-session-restored.png"
+        "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/ferrofin/screenshots/ferrofin-reference-session-restored.png"
       },
-      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-reference-session-restored.png"
+      "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/ferrofin/screenshots/ferrofin-reference-session-restored.png"
     },
     {
       "image": "ferrofin",
       "client": "reference",
       "journey": "home",
       "status": "pass",
-      "detail": "accueil peuplé : 33 cartes média",
+      "detail": "accueil : 6 sections, 11 cartes (Mes médias=5, Books, ajouts récents=1, Movies, ajouts récents=2, Music, ajouts récents=1, Photos, ajouts récents=1, Shows, ajouts récents=1)",
       "evidence": {
-        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-reference-home.png",
-        "cards": 33
+        "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/ferrofin/screenshots/ferrofin-reference-home.png",
+        "sections": [
+          {
+            "id": "section0",
+            "title": "Mes médias",
+            "count": 5,
+            "items": [
+              "#/books?topParentId=4e985111ed7f570b595204d82adb02f3&collectionType=books",
+              "#/movies?topParentId=f137a2dd21bbc1b99aa5c0f6bf02a805&collectionType=movies",
+              "#/music?topParentId=7e64e319657a9516ec78490da03edccb&collectionType=music",
+              "#/homevideos?topParentId=52f1cc5cfe5ba8c9452cebe7bca9e026",
+              "#/tv?topParentId=a656b907eb3a73532e40e44b968d0225&collectionType=tvshows"
+            ]
+          },
+          {
+            "id": "s6",
+            "title": "Books, ajouts récents",
+            "count": 1,
+            "items": [
+              "#/details?id=7ed24bebd6293896e7c7168f98ef4f37&serverId=4112121e48354a94bebf4586c4ce4f87"
+            ]
+          },
+          {
+            "id": "s7",
+            "title": "Movies, ajouts récents",
+            "count": 2,
+            "items": [
+              "#/details?id=62500be6dc4514d1ebdbf99ad4b47b8b&serverId=4112121e48354a94bebf4586c4ce4f87",
+              "#/details?id=bf54a500d7af91159df6ab12ebed7af6&serverId=4112121e48354a94bebf4586c4ce4f87"
+            ]
+          },
+          {
+            "id": "s8",
+            "title": "Music, ajouts récents",
+            "count": 1,
+            "items": [
+              "#/details?id=8c39b6252dff2417997b56e762b0ebbf&serverId=4112121e48354a94bebf4586c4ce4f87"
+            ]
+          },
+          {
+            "id": "s9",
+            "title": "Photos, ajouts récents",
+            "count": 1,
+            "items": [
+              "#/details?id=8ba6d951c8ac178e315ba8b464f5b1a7&serverId=4112121e48354a94bebf4586c4ce4f87"
+            ]
+          },
+          {
+            "id": "s10",
+            "title": "Shows, ajouts récents",
+            "count": 1,
+            "items": [
+              "#/details?id=980cc447e42f1ac236d53d8f0394c9c5&serverId=4112121e48354a94bebf4586c4ce4f87"
+            ]
+          }
+        ],
+        "totalCards": 11,
+        "sectionCount": 6,
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/users/public",
+            "query": ""
+          },
+          {
+            "method": "POST",
+            "path": "/Users/authenticatebyname",
+            "query": ""
+          },
+          {
+            "method": "GET",
+            "path": "/DisplayPreferences/usersettings",
+            "query": "userId=56207144e6b04f39ade42f0ee8ab0c08&client=emby"
+          },
+          {
+            "method": "GET",
+            "path": "/Users/56207144e6b04f39ade42f0ee8ab0c08",
+            "query": ""
+          },
+          {
+            "method": "GET",
+            "path": "/UserViews",
+            "query": "userId=56207144e6b04f39ade42f0ee8ab0c08"
+          },
+          {
+            "method": "GET",
+            "path": "/Shows/NextUp",
+            "query": "userId=56207144e6b04f39ade42f0ee8ab0c08&limit=24&fields=PrimaryImageAspectRatio&fields=DateCreated&fields=Path&fields=MediaSourceCount&imageTypeLimit=1&enableImageTypes=Primary&enableImageTypes=Backdrop&enableImageTypes=Thumb&nextUpDateCutoff=2025-12-05&enableTotalRecordCount=false&enableResumable=false&enableRewatching=false"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/Latest",
+            "query": "userId=56207144e6b04f39ade42f0ee8ab0c08&parentId=4e985111ed7f570b595204d82adb02f3&fields=PrimaryImageAspectRatio&fields=Path&imageTypeLimit=1&enableImageTypes=Primary&enableImageTypes=Backdrop&enableImageTypes=Thumb&limit=16"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/Latest",
+            "query": "userId=56207144e6b04f39ade42f0ee8ab0c08&parentId=f137a2dd21bbc1b99aa5c0f6bf02a805&fields=PrimaryImageAspectRatio&fields=Path&imageTypeLimit=1&enableImageTypes=Primary&enableImageTypes=Backdrop&enableImageTypes=Thumb&limit=16"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/Latest",
+            "query": "userId=56207144e6b04f39ade42f0ee8ab0c08&parentId=7e64e319657a9516ec78490da03edccb&fields=PrimaryImageAspectRatio&fields=Path&imageTypeLimit=1&enableImageTypes=Primary&enableImageTypes=Backdrop&enableImageTypes=Thumb&limit=30"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/Latest",
+            "query": "userId=56207144e6b04f39ade42f0ee8ab0c08&parentId=52f1cc5cfe5ba8c9452cebe7bca9e026&fields=PrimaryImageAspectRatio&fields=Path&imageTypeLimit=1&enableImageTypes=Primary&enableImageTypes=Backdrop&enableImageTypes=Thumb&limit=16"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/Latest",
+            "query": "userId=56207144e6b04f39ade42f0ee8ab0c08&parentId=a656b907eb3a73532e40e44b968d0225&fields=PrimaryImageAspectRatio&fields=Path&imageTypeLimit=1&enableImageTypes=Primary&enableImageTypes=Backdrop&enableImageTypes=Thumb&limit=16"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/62500be6dc4514d1ebdbf99ad4b47b8b/Images/Primary",
+            "query": "fillHeight=335&fillWidth=223&quality=96&tag=010291bbbab3585b7f3b177891879792"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/bf54a500d7af91159df6ab12ebed7af6/Images/Primary",
+            "query": "fillHeight=335&fillWidth=223&quality=96&tag=ffe001854260e1d2166bbff425d8709b"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/8c39b6252dff2417997b56e762b0ebbf/Images/Primary",
+            "query": "fillHeight=223&fillWidth=223&quality=96&tag=9bcf2fc62eb9153b4787653c13424250"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/52f1cc5cfe5ba8c9452cebe7bca9e026/Images/Primary",
+            "query": "fillHeight=189&fillWidth=336&quality=96&tag=363a2855b7aa84bdfe21ba13ddb09367"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/f137a2dd21bbc1b99aa5c0f6bf02a805/Images/Primary",
+            "query": "fillHeight=189&fillWidth=336&quality=96&tag=542c7ef8f0952ea84f382f93cb294a65"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/7ed24bebd6293896e7c7168f98ef4f37/Images/Primary",
+            "query": "fillHeight=335&fillWidth=223&quality=96&tag=53f76790df50a4494dc67bf02a3f3364"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/8ba6d951c8ac178e315ba8b464f5b1a7/Images/Primary",
+            "query": "fillHeight=140&fillWidth=223&quality=96&tag=a4a36566266d2b27104447c50288593c"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/980cc447e42f1ac236d53d8f0394c9c5/Images/Primary",
+            "query": "fillHeight=335&fillWidth=223&quality=96&tag=a57e013551eb6cbc35b990bbb171ec16"
+          }
+        ],
+        "apiLatest": {
+          "4e985111ed7f570b595204d82adb02f3": 1,
+          "f137a2dd21bbc1b99aa5c0f6bf02a805": 2,
+          "7e64e319657a9516ec78490da03edccb": 1,
+          "52f1cc5cfe5ba8c9452cebe7bca9e026": 1,
+          "a656b907eb3a73532e40e44b968d0225": 1
+        }
       },
-      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-reference-home.png"
+      "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/ferrofin/screenshots/ferrofin-reference-home.png"
     },
     {
       "image": "ferrofin",
@@ -269,11 +877,11 @@
       "status": "pass",
       "detail": "lecture directe : t=1.7 s / 24 s (+1.2 s en 1,2 s), flux 206",
       "evidence": {
-        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-reference-video-playing.png",
-        "detailsScreenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-reference-video-details.png",
-        "currentTime": 1.715738
+        "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/ferrofin/screenshots/ferrofin-reference-video-playing.png",
+        "detailsScreenshot": "qa/dropin/artifacts/20261205T044238Z-40969/ferrofin/screenshots/ferrofin-reference-video-details.png",
+        "currentTime": 1.707925
       },
-      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-reference-video-playing.png"
+      "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/ferrofin/screenshots/ferrofin-reference-video-playing.png"
     },
     {
       "image": "ferrofin",
@@ -282,12 +890,12 @@
       "status": "pass",
       "detail": "lecture audio : <audio> t=1.7 s (+1.2 s en 1,2 s), flux 200",
       "evidence": {
-        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-reference-audio-playing.png",
-        "detailsScreenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-reference-audio-details.png",
-        "currentTime": 1.714582,
-        "stream": "http://127.0.0.1:60669/Audio/d18d05fdca8f166ebe1e18361b528e37/universal?UserId=28abece47af74117b689a44b98f88934&DeviceId=sveltefin-dropin&MaxStreamingBitrate=140000000&Container=opus%2Cwebm%7Copus%2Cts%7Cmp3%2Cmp3%2Caac%2Cm4a%7Caac%2Cm4b%7Caac%2Cflac%2Cwebma%2Cwebm%7Cwebma%2Cwav%2Cogg&TranscodingContainer=mp4&TranscodingProtocol=hls&AudioCodec=aac&ApiKey=b291a005a15f4815a2c99c5164540c0a&PlaySessionId=1796438533415&StartTimeTicks=0&EnableRedirection=true&EnableRemoteMedia=false&EnableAudioVbrEncoding=true"
+        "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/ferrofin/screenshots/ferrofin-reference-audio-playing.png",
+        "detailsScreenshot": "qa/dropin/artifacts/20261205T044238Z-40969/ferrofin/screenshots/ferrofin-reference-audio-details.png",
+        "currentTime": 1.707199,
+        "stream": "http://127.0.0.1:64566/Audio/d18d05fdca8f166ebe1e18361b528e37/universal?UserId=56207144e6b04f39ade42f0ee8ab0c08&DeviceId=sveltefin-dropin&MaxStreamingBitrate=140000000&Container=opus%2Cwebm%7Copus%2Cts%7Cmp3%2Cmp3%2Caac%2Cm4a%7Caac%2Cm4b%7Caac%2Cflac%2Cwebma%2Cwebm%7Cwebma%2Cwav%2Cogg&TranscodingContainer=mp4&TranscodingProtocol=hls&AudioCodec=aac&ApiKey=166d4035895d4d1e93846a651dc06b75&PlaySessionId=1796446007362&StartTimeTicks=0&EnableRedirection=true&EnableRemoteMedia=false&EnableAudioVbrEncoding=true"
       },
-      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-reference-audio-playing.png"
+      "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/ferrofin/screenshots/ferrofin-reference-audio-playing.png"
     },
     {
       "image": "ferrofin",
@@ -313,11 +921,11 @@
       "status": "pass",
       "detail": "30 assets référencés servis, 40 requêtes statiques, 0 échec",
       "evidence": {
-        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-sveltefin-shell.png",
+        "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/ferrofin/screenshots/ferrofin-sveltefin-shell.png",
         "assets": 40,
         "referenced": 30
       },
-      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-sveltefin-shell.png"
+      "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/ferrofin/screenshots/ferrofin-sveltefin-shell.png"
     },
     {
       "image": "ferrofin",
@@ -326,10 +934,10 @@
       "status": "pass",
       "detail": "authentification API 200 puis accueil visible",
       "evidence": {
-        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-sveltefin-login.png",
+        "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/ferrofin/screenshots/ferrofin-sveltefin-login.png",
         "hash": "#/home"
       },
-      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-sveltefin-login.png"
+      "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/ferrofin/screenshots/ferrofin-sveltefin-login.png"
     },
     {
       "image": "ferrofin",
@@ -338,21 +946,181 @@
       "status": "pass",
       "detail": "session restaurée après rechargement complet",
       "evidence": {
-        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-sveltefin-session-restored.png"
+        "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/ferrofin/screenshots/ferrofin-sveltefin-session-restored.png"
       },
-      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-sveltefin-session-restored.png"
+      "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/ferrofin/screenshots/ferrofin-sveltefin-session-restored.png"
     },
     {
       "image": "ferrofin",
       "client": "sveltefin",
       "journey": "home",
       "status": "pass",
-      "detail": "accueil peuplé : 10 cartes média",
+      "detail": "accueil : 6 sections, 11 cartes (Mes médias=5, Books, ajouts récents=1, Movies, ajouts récents=2, Music, ajouts récents=1, Photos, ajouts récents=1, Shows, ajouts récents=1)",
       "evidence": {
-        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-sveltefin-home.png",
-        "cards": 10
+        "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/ferrofin/screenshots/ferrofin-sveltefin-home.png",
+        "sections": [
+          {
+            "id": "smalllibrarytiles",
+            "title": "Mes médias",
+            "count": 5,
+            "items": [
+              "4e985111ed7f570b595204d82adb02f3",
+              "f137a2dd21bbc1b99aa5c0f6bf02a805",
+              "7e64e319657a9516ec78490da03edccb",
+              "52f1cc5cfe5ba8c9452cebe7bca9e026",
+              "a656b907eb3a73532e40e44b968d0225"
+            ]
+          },
+          {
+            "id": "latest:4e985111ed7f570b595204d82adb02f3",
+            "title": "Books, ajouts récents",
+            "count": 1,
+            "items": [
+              "7ed24bebd6293896e7c7168f98ef4f37"
+            ]
+          },
+          {
+            "id": "latest:f137a2dd21bbc1b99aa5c0f6bf02a805",
+            "title": "Movies, ajouts récents",
+            "count": 2,
+            "items": [
+              "62500be6dc4514d1ebdbf99ad4b47b8b",
+              "bf54a500d7af91159df6ab12ebed7af6"
+            ]
+          },
+          {
+            "id": "latest:7e64e319657a9516ec78490da03edccb",
+            "title": "Music, ajouts récents",
+            "count": 1,
+            "items": [
+              "8c39b6252dff2417997b56e762b0ebbf"
+            ]
+          },
+          {
+            "id": "latest:52f1cc5cfe5ba8c9452cebe7bca9e026",
+            "title": "Photos, ajouts récents",
+            "count": 1,
+            "items": [
+              "8ba6d951c8ac178e315ba8b464f5b1a7"
+            ]
+          },
+          {
+            "id": "latest:a656b907eb3a73532e40e44b968d0225",
+            "title": "Shows, ajouts récents",
+            "count": 1,
+            "items": [
+              "980cc447e42f1ac236d53d8f0394c9c5"
+            ]
+          }
+        ],
+        "totalCards": 11,
+        "sectionCount": 6,
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/Users/AuthenticateByName",
+            "query": ""
+          },
+          {
+            "method": "GET",
+            "path": "/Users/02e7bdc0910348a6a27c1e16b5432afb",
+            "query": ""
+          },
+          {
+            "method": "GET",
+            "path": "/DisplayPreferences/usersettings",
+            "query": "userId=02e7bdc0910348a6a27c1e16b5432afb&client=emby"
+          },
+          {
+            "method": "GET",
+            "path": "/UserViews",
+            "query": "userId=02e7bdc0910348a6a27c1e16b5432afb"
+          },
+          {
+            "method": "GET",
+            "path": "/Shows/NextUp",
+            "query": "userId=02e7bdc0910348a6a27c1e16b5432afb&limit=24&fields=PrimaryImageAspectRatio&fields=DateCreated&fields=Path&fields=MediaSourceCount&imageTypeLimit=1&enableImageTypes=Primary&enableImageTypes=Backdrop&enableImageTypes=Thumb&nextUpDateCutoff=2025-12-05&enableTotalRecordCount=false&enableResumable=false&enableRewatching=false"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/Latest",
+            "query": "userId=02e7bdc0910348a6a27c1e16b5432afb&parentId=f137a2dd21bbc1b99aa5c0f6bf02a805&fields=PrimaryImageAspectRatio&fields=Path&imageTypeLimit=1&enableImageTypes=Primary&enableImageTypes=Backdrop&enableImageTypes=Thumb&limit=16"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/Latest",
+            "query": "userId=02e7bdc0910348a6a27c1e16b5432afb&parentId=4e985111ed7f570b595204d82adb02f3&fields=PrimaryImageAspectRatio&fields=Path&imageTypeLimit=1&enableImageTypes=Primary&enableImageTypes=Backdrop&enableImageTypes=Thumb&limit=16"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/Latest",
+            "query": "userId=02e7bdc0910348a6a27c1e16b5432afb&parentId=7e64e319657a9516ec78490da03edccb&fields=PrimaryImageAspectRatio&fields=Path&imageTypeLimit=1&enableImageTypes=Primary&enableImageTypes=Backdrop&enableImageTypes=Thumb&limit=30"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/Latest",
+            "query": "userId=02e7bdc0910348a6a27c1e16b5432afb&parentId=52f1cc5cfe5ba8c9452cebe7bca9e026&fields=PrimaryImageAspectRatio&fields=Path&imageTypeLimit=1&enableImageTypes=Primary&enableImageTypes=Backdrop&enableImageTypes=Thumb&limit=16"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/Latest",
+            "query": "userId=02e7bdc0910348a6a27c1e16b5432afb&parentId=a656b907eb3a73532e40e44b968d0225&fields=PrimaryImageAspectRatio&fields=Path&imageTypeLimit=1&enableImageTypes=Primary&enableImageTypes=Backdrop&enableImageTypes=Thumb&limit=16"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/bf54a500d7af91159df6ab12ebed7af6/Images/Primary",
+            "query": "fillWidth=240&fillHeight=360&quality=90&tag=57a45bf9e71f3fee6cfc64aef5398fc5"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/62500be6dc4514d1ebdbf99ad4b47b8b/Images/Primary",
+            "query": "fillWidth=240&fillHeight=360&quality=90&tag=8bd8d4a0a04b555efc91cd60365a9c97"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/52f1cc5cfe5ba8c9452cebe7bca9e026/Images/Primary",
+            "query": "fillWidth=320&fillHeight=180&quality=90&tag=fae520545a2065ed237d5bd665b2da52"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/7ed24bebd6293896e7c7168f98ef4f37/Images/Primary",
+            "query": "fillWidth=240&fillHeight=360&quality=90&tag=056aa4ab80349ab34897e42f962041e8"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/f137a2dd21bbc1b99aa5c0f6bf02a805/Images/Primary",
+            "query": "fillWidth=320&fillHeight=180&quality=90&tag=4c2e01c1c990cb21e9c805b9c1a3bdb8"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/8c39b6252dff2417997b56e762b0ebbf/Images/Primary",
+            "query": "fillWidth=240&fillHeight=240&quality=90&tag=581bf49a0e5cfa664600e6d0d3401e0d"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/980cc447e42f1ac236d53d8f0394c9c5/Images/Primary",
+            "query": "fillWidth=240&fillHeight=360&quality=90&tag=5625666d94745ffbcffda611533c2cb4"
+          },
+          {
+            "method": "GET",
+            "path": "/Items/8ba6d951c8ac178e315ba8b464f5b1a7/Images/Primary",
+            "query": "fillWidth=240&fillHeight=240&quality=90&tag=5575cb5db4d683bbdea2f9e3185abecd"
+          },
+          {
+            "method": "GET",
+            "path": "/Users/Me",
+            "query": ""
+          }
+        ],
+        "apiLatest": {
+          "f137a2dd21bbc1b99aa5c0f6bf02a805": 1,
+          "4e985111ed7f570b595204d82adb02f3": 1,
+          "7e64e319657a9516ec78490da03edccb": 1,
+          "52f1cc5cfe5ba8c9452cebe7bca9e026": 1,
+          "a656b907eb3a73532e40e44b968d0225": 1
+        }
       },
-      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-sveltefin-home.png"
+      "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/ferrofin/screenshots/ferrofin-sveltefin-home.png"
     },
     {
       "image": "ferrofin",
@@ -361,11 +1129,11 @@
       "status": "pass",
       "detail": "lecture directe : t=1.7 s / 24 s (+1.2 s en 1,2 s), flux 206",
       "evidence": {
-        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-sveltefin-video-playing.png",
-        "detailsScreenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-sveltefin-video-details.png",
-        "currentTime": 1.709123
+        "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/ferrofin/screenshots/ferrofin-sveltefin-video-playing.png",
+        "detailsScreenshot": "qa/dropin/artifacts/20261205T044238Z-40969/ferrofin/screenshots/ferrofin-sveltefin-video-details.png",
+        "currentTime": 1.711138
       },
-      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-sveltefin-video-playing.png"
+      "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/ferrofin/screenshots/ferrofin-sveltefin-video-playing.png"
     },
     {
       "image": "ferrofin",
@@ -374,12 +1142,12 @@
       "status": "pass",
       "detail": "lecture audio : <audio> t=1.7 s (+1.2 s en 1,2 s), flux 206",
       "evidence": {
-        "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-sveltefin-audio-playing.png",
-        "detailsScreenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-sveltefin-audio-details.png",
-        "currentTime": 1.714355,
-        "stream": "http://127.0.0.1:60709/Audio/d18d05fdca8f166ebe1e18361b528e37/universal?UserId=28abece47af74117b689a44b98f88934&DeviceId=sveltefin-dropin&MaxStreamingBitrate=140000000&Container=opus%2Cwebm%7Copus%2Cts%7Cmp3%2Cmp3%2Caac%2Cm4a%7Caac%2Cm4b%7Caac%2Cflac%2Calac%2Cm4a%7Calac%2Cm4b%7Calac%2Cwebma%2Cwebm%7Cwebma%2Cwav%2Cogg&TranscodingContainer=mp4&TranscodingProtocol=hls&AudioCodec=aac&ApiKey=11d38be7bbb547e1bea80c7e70c0f6ca&PlaySessionId=1796438565479&StartTimeTicks=0&EnableRedirection=true&EnableRemoteMedia=true&EnableAudioVbrEncoding=true"
+        "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/ferrofin/screenshots/ferrofin-sveltefin-audio-playing.png",
+        "detailsScreenshot": "qa/dropin/artifacts/20261205T044238Z-40969/ferrofin/screenshots/ferrofin-sveltefin-audio-details.png",
+        "currentTime": 1.715346,
+        "stream": "http://127.0.0.1:64639/Audio/d18d05fdca8f166ebe1e18361b528e37/universal?UserId=02e7bdc0910348a6a27c1e16b5432afb&DeviceId=sveltefin-dropin&MaxStreamingBitrate=140000000&Container=opus%2Cwebm%7Copus%2Cts%7Cmp3%2Cmp3%2Caac%2Cm4a%7Caac%2Cm4b%7Caac%2Cflac%2Calac%2Cm4a%7Calac%2Cm4b%7Calac%2Cwebma%2Cwebm%7Cwebma%2Cwav%2Cogg&TranscodingContainer=mp4&TranscodingProtocol=hls&AudioCodec=aac&ApiKey=08b3ae2eecc6445784a1ff9ea58b9a06&PlaySessionId=1796446068781&StartTimeTicks=0&EnableRedirection=true&EnableRemoteMedia=true&EnableAudioVbrEncoding=true"
       },
-      "screenshot": "qa/dropin/artifacts/20261205T023849Z-28550/ferrofin/screenshots/ferrofin-sveltefin-audio-playing.png"
+      "screenshot": "qa/dropin/artifacts/20261205T044238Z-40969/ferrofin/screenshots/ferrofin-sveltefin-audio-playing.png"
     },
     {
       "image": "ferrofin",

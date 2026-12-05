@@ -126,6 +126,61 @@ function formatError(error) {
 }
 
 /**
+ * Sections de l'accueil, une entrée par section avec le nombre de cartes.
+ * Chaque carte est comptée une seule fois (le DOM de la référence imbrique
+ * `.card`, `.cardBox` et `.cardScalable` : compter ces classes surmultiplie).
+ */
+async function extractHomeSections(page, client) {
+	return page.evaluate((target) => {
+		if (target === 'sveltefin') {
+			return [...document.querySelectorAll('[data-testid="home-section"]')].map((section) => {
+				const cards = [...section.querySelectorAll('[data-testid="home-card"]')];
+				return {
+					id: section.getAttribute('data-section-id') ?? '',
+					title: (section.querySelector('h2')?.textContent ?? '').trim(),
+					count: cards.length,
+					items: cards.map((card) => card.getAttribute('data-item-id') ?? card.getAttribute('href'))
+				};
+			});
+		}
+		const container = document.querySelector('#indexPage .homeSectionsContainer');
+		if (!container) return [];
+		// `loadRecentlyAdded` met plusieurs `.verticalSection` DANS la section
+		// `latestmedia` (une par bibliothèque) : compter la section agrégée ET
+		// ses enfants doublerait les cartes. On ne garde que les blocs feuilles.
+		// `loadRecentlyAdded` retire la classe `verticalSection` du conteneur
+		// agrégé puis y ajoute un `.verticalSection` par bibliothèque : on prend
+		// donc tous les enfants directs, et leurs enfants `.verticalSection` quand
+		// il y en a (derniers ajouts), sinon l'enfant lui-même.
+		const blocks = [];
+		for (const child of [...container.children]) {
+			const nested = [...child.querySelectorAll('.verticalSection')];
+			if (nested.length > 0) blocks.push(...nested);
+			else blocks.push(child);
+		}
+		return blocks
+			.map((section, index) => {
+				const cards = new Set();
+				for (const element of section.querySelectorAll(
+					'.itemsContainer .card, .itemsContainer .cardBox'
+				)) {
+					cards.add(element.closest('.card') ?? element);
+				}
+				const title = (section.querySelector('.sectionTitle, h2')?.textContent ?? '').trim();
+				return {
+					id: /section\d+/.exec(section.className)?.[0] ?? `s${index}`,
+					title,
+					count: cards.size,
+					items: [...cards].map(
+						(card) => card.getAttribute('data-item-id') ?? card.querySelector('a')?.getAttribute('href') ?? ''
+					)
+				};
+			})
+			.filter((section) => section.title || section.count > 0);
+	}, client);
+}
+
+/**
  * @param {{
  *   browser: import('playwright').Browser,
  *   origin: string,
@@ -143,7 +198,8 @@ export async function runJourneys({
 	client,
 	image,
 	artifactsDir,
-	items
+	items,
+	only = null
 }) {
 	const driver = CLIENTS[client];
 	if (!driver) throw new Error(`client inconnu : ${client}`);
@@ -166,17 +222,32 @@ export async function runJourneys({
 	});
 
 	const responses = [];
+	const latestResponses = {};
 	const consoleErrors = [];
 	const pageErrors = [];
 
 	const page = await context.newPage();
 	page.on('response', (response) => {
 		const request = response.request();
+		const url = new URL(response.url());
 		responses.push({
 			url: response.url(),
 			status: response.status(),
+			method: request.method(),
 			type: request.resourceType()
 		});
+		// Nombre d'items réellement renvoyés par le serveur pour chaque rangée
+		// « derniers ajouts » : distingue une donnée serveur d'un rendu client.
+		if (url.pathname === '/Items/Latest' && response.status() === 200) {
+			response
+				.json()
+				.then((body) => {
+					if (Array.isArray(body)) {
+						latestResponses[url.searchParams.get('parentId') ?? '?'] = body.length;
+					}
+				})
+				.catch(() => {});
+		}
 	});
 	page.on('console', (message) => {
 		if (message.type() !== 'error') return;
@@ -200,6 +271,32 @@ export async function runJourneys({
 		address: origin
 	});
 
+	const want = (name) => !only || only.includes(name);
+
+	// Chromium headless n'a pas de sortie audio : une lecture NON muette gèle
+	// l'horloge média (currentTime reste à 0) alors que le flux est complet.
+	// On coupe le son pour le parcours ; le décodage, les requêtes 200/206 et
+	// la progression de currentTime restent la preuve de lecture.
+	const muteAndPlay = async (selector) => {
+		await page.locator(selector).first().waitFor({ state: 'attached', timeout: 30_000 });
+		// L'élément qui joue peut être monté après le premier (moteur audio
+		// global vs lecteur de page) : on réapplique le mute jusqu'à ce qu'un
+		// média ait réellement démarré.
+		const deadline = Date.now() + 15_000;
+		while (Date.now() < deadline) {
+			const started = await page.evaluate(() => {
+				let started = false;
+				for (const media of document.querySelectorAll('video, audio')) {
+					media.muted = true;
+					void media.play().catch(() => {});
+					if (media.currentTime > 0.2) started = true;
+				}
+				return started;
+			});
+			if (started) return;
+			await page.waitForTimeout(300);
+		}
+	};
 	const results = [];
 	const screenshot = async (name) => {
 		if (!name) return null;
@@ -219,7 +316,7 @@ export async function runJourneys({
 	};
 
 	// ---------------------------------------------------------------- shell --
-	{
+	if (want('shell')) {
 		const mark = errorMark();
 		try {
 			const response = await page.goto(`${origin}/web/`, { waitUntil: 'load', timeout: 45_000 });
@@ -274,7 +371,7 @@ export async function runJourneys({
 	}
 
 	// ---------------------------------------------------------------- login --
-	{
+	if (want('login')) {
 		const mark = errorMark();
 		try {
 			await page.goto(`${origin}/web/`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
@@ -341,21 +438,95 @@ export async function runJourneys({
 			await page.goto(`${origin}/web/#/home`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
 			await page.locator(driver.homeReady).first().waitFor({ state: 'visible', timeout: 30_000 });
 			await page.locator(driver.homeCards).first().waitFor({ state: 'visible', timeout: 30_000 });
-			await page.waitForTimeout(1_000);
-			const cards = await page.locator(driver.homeCards).count();
+			if (client === 'sveltefin') {
+				// Toutes les sections doivent être sorties de l'état squelette.
+				await page
+					.waitForFunction(
+						() =>
+							[...document.querySelectorAll('[data-testid="home-section"]')].every(
+								(section) => section.getAttribute('data-section-status') !== 'loading'
+							),
+						null,
+						{ timeout: 30_000 }
+					)
+					.catch(() => {});
+			}
+			// Les rangées paresseuses ne dévoilent leurs cartes qu'en bas de page.
+			await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+			await page.waitForTimeout(800);
+			await page.evaluate(() => window.scrollTo(0, 0));
+
+			// Le nombre de sections chargées doit être stable : la référence
+			// remplit ses sections en parallèle après les tuiles. Sans cette
+			// attente, un accueil à moitié chargé se compare à un accueil complet.
+			let lastCards = -1;
+			let stableSince = Date.now();
+			const deadline = Date.now() + 30_000;
+			while (Date.now() < deadline) {
+				// La stabilité porte sur le nombre total de cartes : une section
+				// peut être « ready » alors que sa rangée finit de se peindre, et
+				// compter les sections seules masquerait une carte manquante.
+				const current = (await extractHomeSections(page, client))
+					.filter((section) => section.count > 0)
+					.reduce((sum, section) => sum + section.count, 0);
+				if (current !== lastCards) {
+					lastCards = current;
+					stableSince = Date.now();
+				} else if (current > 0 && Date.now() - stableSince > 3_000) {
+					break;
+				}
+				await page.waitForTimeout(500);
+			}
+
+			const sections = (await extractHomeSections(page, client)).filter(
+				(section) => section.count > 0
+			);
+			const totalCards = sections.reduce((sum, section) => sum + section.count, 0);
+			const summary = sections.map((section) => `${section.title || section.id}=${section.count}`).join(', ');
+
+			// Les appels d'accueil peuvent précéder ce parcours (montage initial de
+			// l'app) : on relit toutes les réponses, puis on déduplique.
+			const seenRequests = new Set();
+			const homeRequests = [];
+			for (const entry of responses) {
+				if (!isSameOrigin(entry.url, origin)) continue;
+				const url = new URL(entry.url);
+				if (
+					!/\/(?:Users(?:\/|$)|UserViews|DisplayPreferences|Items(?:\/|$)|Shows\/NextUp)/i.test(
+						url.pathname
+					)
+				)
+					continue;
+				const query = [...url.searchParams.entries()]
+					.filter(([key]) => !/token|api_?key|password|secret/i.test(key))
+					.map(([key, value]) => `${key}=${value}`)
+					.join('&');
+				const key = `${entry.method} ${url.pathname}?${query}`;
+				if (seenRequests.has(key)) continue;
+				seenRequests.add(key);
+				homeRequests.push({ method: entry.method, path: url.pathname, query });
+			}
+
 			const errors = newErrors(mark);
-			if (cards === 0) throw new Error('aucune carte média sur l’accueil');
+			if (sections.length === 0) throw new Error('aucune section avec des cartes');
 			if (errors.console.length > 0) throw new Error(`erreur console : ${errors.console[0]}`);
 			if (errors.page.length > 0) throw new Error(`exception : ${errors.page[0]}`);
 			const shot = await screenshot('home');
-			push('home', 'pass', `accueil peuplé : ${cards} cartes média`, { screenshot: shot, cards });
+			push('home', 'pass', `accueil : ${sections.length} sections, ${totalCards} cartes (${summary})`, {
+				screenshot: shot,
+				sections,
+				totalCards,
+				sectionCount: sections.length,
+				requests: homeRequests,
+				apiLatest: latestResponses
+			});
 		} catch (error) {
 			push('home', 'fail', formatError(error), { screenshot: await screenshot('home-fail') });
 		}
 	}
 
 	// ---------------------------------------------------------------- video --
-	{
+	if (want('video')) {
 		const mark = errorMark();
 		try {
 			await page.goto(`${origin}/web/#/details?id=${encodeURIComponent(items.movieId)}`, {
@@ -368,6 +539,7 @@ export async function runJourneys({
 			await play.waitFor({ state: 'visible', timeout: 20_000 });
 			await play.click();
 			await page.locator(driver.videoReady).first().waitFor({ state: 'visible', timeout: 30_000 });
+			await muteAndPlay('video');
 			await page.waitForFunction(
 				() => {
 					const video = document.querySelector('video');
@@ -415,11 +587,12 @@ export async function runJourneys({
 	}
 
 	// ---------------------------------------------------------------- audio --
-	{
+	if (want('audio')) {
 		const mark = errorMark();
 		try {
 			await driver.playAudio(page, items);
 			const musicShot = await screenshot('audio-details');
+			await muteAndPlay('audio, video');
 
 			await page.waitForFunction(
 				() => {

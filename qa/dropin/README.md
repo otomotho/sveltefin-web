@@ -141,6 +141,16 @@ pour la référence** : sous Linux headless son renderer libass journalise
 `libass: Failed to load fonctconfig fonts` ; la même erreur côté Sveltefin ferait échouer le
 parcours.
 
+L'accueil est comparé **section par section** : nombre de sections, ordre, titres et nombre
+de cartes par section, avec une carte comptée une seule fois (le DOM jellyfin-web imbrique
+`.card`/`.cardBox`/`.cardScalable`, et sa section `latestmedia` contient un `.verticalSection`
+par bibliothèque). Les préférences d'accueil du serveur (`homesection0..9`,
+`LatestItemsExcludes`) sont hydratées avant la résolution, comme la référence.
+
+Les médias sont lus **muets** : Chromium headless n'a pas de sortie audio et une lecture non
+muette gèle `currentTime` à 0 alors que le flux est complet. Le débit 200/206, le décodage et
+la progression de `currentTime` restent la preuve de lecture.
+
 Le dossier web est **découvert dans l'image** (`docker image inspect` puis `test -d`), pas
 supposé : `JELLYFIN_WEB_DIR=/jellyfin/jellyfin-web` pour l'image Jellyfin épinglée,
 `FERROFIN_WEB_DIR=/usr/share/ferrofin/web` pour Ferrofin. Le montage se fait à ce chemin.

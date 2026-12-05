@@ -20,7 +20,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const RESULTS_PATH = join(ROOT, 'parity/dropin-results.json');
 const REPORT_PATH = join(ROOT, 'parity/dropin-report.md');
 
-const CLIENTS = { reference: 'référence', sveltefin: 'Sveltefin' };
+const CLIENTS = { reference: 'référence', sveltefin: 'Sveltefin', parity: 'parité' };
 const JOURNEYS = {
 	shell: 'shell + tous les assets référencés',
 	login: 'login contre le serveur de l’image',
@@ -28,8 +28,10 @@ const JOURNEYS = {
 	home: 'accueil peuplé',
 	video: 'lecture vidéo directe',
 	audio: 'lecture audio',
-	routes: '5 routes majeures'
+	routes: '5 routes majeures',
+	'home-parity': 'parité de l’accueil (sections × cartes)'
 };
+const CORE_JOURNEYS = Object.keys(JOURNEYS).filter((journey) => journey !== 'home-parity');
 const IMAGE_LABELS = { jellyfin: 'Jellyfin', ferrofin: 'Ferrofin' };
 const STATUS_LABELS = { pass: '**pass**', fail: '**fail**' };
 
@@ -90,12 +92,15 @@ function validate(results) {
 
 	for (const [key, image] of Object.entries(results.images)) {
 		if (!image.available) continue;
-		for (const client of Object.keys(CLIENTS)) {
-			for (const journey of Object.keys(JOURNEYS)) {
+		for (const client of ['reference', 'sveltefin']) {
+			for (const journey of CORE_JOURNEYS) {
 				if (!seen.has(`${key}\u0000${client}\u0000${journey}`)) {
 					fail(`${key}/${client}/${journey} absent des résultats`);
 				}
 			}
+		}
+		if (!seen.has(`${key}\u0000parity\u0000home-parity`)) {
+			fail(`${key}/parity/home-parity absent des résultats (comparaison d’accueil non jouée)`);
 		}
 	}
 
@@ -183,7 +188,7 @@ function render(results) {
 	lines.push('| Image | Client | Parcours | Statut | Preuve |');
 	lines.push('| --- | --- | --- | --- | --- |');
 	for (const [key] of images) {
-		for (const client of Object.keys(CLIENTS)) {
+		for (const client of ['reference', 'sveltefin']) {
 			const entries = byImage.get(`${key}\u0000${client}`) ?? [];
 			const ordered = Object.keys(JOURNEYS)
 				.map((journey) => entries.find((entry) => entry.journey === journey))
@@ -194,6 +199,40 @@ function render(results) {
 				);
 			}
 		}
+	}
+	lines.push('');
+
+	lines.push('## Parité de l’accueil — sections × cartes');
+	lines.push('');
+	lines.push(
+		'Chaque accueil est mesuré section par section (titre et nombre de cartes uniques). ' +
+			'La comparaison est stricte : mêmes sections, mêmes nombres, même ordre. Un écart fait échouer ' +
+			'le parcours `home-parity`, il n’est pas absorbé par un « au moins une carte ».'
+	);
+	lines.push('');
+	lines.push('| Image | Section | Référence | Sveltefin | Écart |');
+	lines.push('| --- | --- | ---: | ---: | --- |');
+	for (const [key] of images) {
+		const parity = results.results.find(
+			(entry) => entry.image === key && entry.client === 'parity' && entry.journey === 'home-parity'
+		);
+		if (!parity) continue;
+		const left = parity.evidence?.reference ?? [];
+		const right = parity.evidence?.sveltefin ?? [];
+		const rightByTitle = new Map(right.map((section) => [section.title, section.count]));
+		const titles = [...new Set([...left.map((section) => section.title), ...right.map((section) => section.title)])];
+		for (const title of titles) {
+			const expected = left.find((section) => section.title === title)?.count ?? 0;
+			const actual = rightByTitle.get(title) ?? 0;
+			lines.push(
+				`| ${IMAGE_LABELS[key]} | ${escapeCell(title)} | ${expected} | ${actual} | ${expected === actual ? '—' : `**${actual - expected}**`} |`
+			);
+		}
+		const totalLeft = left.reduce((sum, section) => sum + section.count, 0);
+		const totalRight = right.reduce((sum, section) => sum + section.count, 0);
+		lines.push(
+			`| ${IMAGE_LABELS[key]} | **total** | **${totalLeft}** | **${totalRight}** | ${totalLeft === totalRight ? '—' : `**${totalRight - totalLeft}**`} |`
+		);
 	}
 	lines.push('');
 
@@ -233,7 +272,25 @@ function render(results) {
 	);
 	lines.push(
 		'- **Média** : la lecture est prouvée par un flux `/Videos/<id>` ou `/Audio/<id>` en 200/206 **et** un ' +
-			'élément média dont `currentTime` avance, pas par un simple HTTP 200.'
+			'élément média dont `currentTime` avance de 1,2 s, pas par un simple HTTP 200. Le son est coupé ' +
+			'(média muet) : Chromium headless n’a pas de sortie audio et une lecture non muette gèle l’horloge ' +
+			'média ; le décodage, le débit et la progression restent mesurés.'
+	);
+	lines.push(
+		'- **Accueil** : une carte par élément et une section par bloc feuille. Le DOM de jellyfin-web imbrique ' +
+			'`.card`, `.cardBox` et `.cardScalable` (compter les classes triple le total) et sa section ' +
+			'`latestmedia` contient un `.verticalSection` par bibliothèque. Les sections, l’ordre, les titres et ' +
+			'les cartes sont comparés strictement entre les deux clients, pas seulement « au moins une carte ».'
+	);
+	lines.push(
+		'- **Préférences d’accueil** : `GET /DisplayPreferences/usersettings` et `GET /Users/{id}` sont hydratés ' +
+			'avant la résolution des sections (`homesection0..9`, `LatestItemsExcludes`, ordre), comme la référence. ' +
+			'Les deux clients interrogent le même serveur avec les mêmes paramètres (`limit` 12/24/16/30).'
+	);
+	lines.push(
+		'- **Bases séparées** : chaque variante est provisionnée sur sa propre base (mêmes fixtures, mêmes ' +
+			'comptes). La lecture faite par la référence ne modifie donc pas l’accueil mesuré ensuite chez nous ' +
+			'(`/Items/Latest` retire un média en cours de lecture).'
 	);
 	lines.push(
 		'- **Erreurs** : zéro erreur console de même origine et zéro exception de page sur chaque parcours ; les ' +

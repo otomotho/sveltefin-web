@@ -259,6 +259,52 @@ function validateIds(ids) {
 	return { movieId: movie, trackId: track };
 }
 
+function compareHome(reference, sveltefin) {
+	const normalize = (entry) =>
+		(entry?.evidence?.sections ?? [])
+			.map((section) => ({ title: (section.title ?? '').trim() || section.id, count: section.count }))
+			.filter((section) => section.count > 0);
+	const left = normalize(reference);
+	const right = normalize(sveltefin);
+	const problems = [];
+
+	if (!reference || reference.status !== 'pass') problems.push('accueil de référence non mesuré');
+	if (!sveltefin || sveltefin.status !== 'pass') problems.push('accueil Sveltefin non mesuré');
+
+	if (left.length !== right.length) {
+		problems.push(`sections ${left.length} (référence) vs ${right.length} (Sveltefin)`);
+	}
+	const byTitle = (list) => new Map(list.map((section) => [section.title, section.count]));
+	const leftByTitle = byTitle(left);
+	const rightByTitle = byTitle(right);
+	for (const title of new Set([...leftByTitle.keys(), ...rightByTitle.keys()])) {
+		const expected = leftByTitle.get(title) ?? 0;
+		const actual = rightByTitle.get(title) ?? 0;
+		if (expected !== actual) problems.push(`${title}: ${expected} vs ${actual} cartes`);
+	}
+	const leftOrder = left.map((section) => section.title).join(' > ');
+	const rightOrder = right.map((section) => section.title).join(' > ');
+	if (leftOrder !== rightOrder) problems.push(`ordre/sections différents (${leftOrder} | ${rightOrder})`);
+
+	const totalLeft = left.reduce((sum, section) => sum + section.count, 0);
+	const totalRight = right.reduce((sum, section) => sum + section.count, 0);
+	const summary = (list) =>
+		list.map((section) => `${section.title}=${section.count}`).join(', ');
+	return {
+		status: problems.length === 0 ? 'pass' : 'fail',
+		detail:
+			problems.length === 0
+				? `${right.length} sections, ${totalRight} cartes, identiques à la référence (${summary(right)})`
+				: `écart avec la référence : ${problems.join(' ; ')}`,
+		evidence: {
+			reference: left,
+			sveltefin: right,
+			totalReference: totalLeft,
+			totalSveltefin: totalRight
+		}
+	};
+}
+
 async function measureVariant({
 	host,
 	imageKey,
@@ -271,13 +317,20 @@ async function measureVariant({
 	browser,
 	artifactsDir,
 	runId,
-	buildDir
+	buildDir,
+	journeyFilter
 }) {
+	// Chaque variante a sa propre base : la lecture faite par la référence ne
+	// doit pas modifier l'accueil mesuré ensuite chez nous (Latest exclut un
+	// média en cours de lecture). Deux provisionnements identiques, deux états
+	// initiaux identiques.
+	const variantDir = `${configDir}-${variant}`;
+	host.run(`rm -rf ${q(variantDir)} && mkdir -p ${q(`${variantDir}/cache`)} ${q(`${variantDir}/data`)}`);
 	const name = startContainer({
 		host,
 		image,
 		imageKey,
-		configDir,
+		configDir: variantDir,
 		webDir,
 		variant,
 		mediaCache,
@@ -295,12 +348,7 @@ async function measureVariant({
 		const origin = `http://127.0.0.1:${localPort}`;
 		await waitReady(origin, { container: name, host, image });
 
-		let ids;
-		if (variant === 'reference') {
-			ids = provision({ origin, idsPath });
-		} else {
-			ids = JSON.parse(readFileSync(idsPath, 'utf8'));
-		}
+		const ids = provision({ origin, idsPath });
 		const items = validateIds(ids);
 		const credentials = {
 			username: ids.credentials.admin.username,
@@ -315,7 +363,8 @@ async function measureVariant({
 			client: variant,
 			image: imageKey,
 			artifactsDir,
-			items
+			items,
+			only: journeyFilter
 		});
 		return {
 			results: journey.results,
@@ -340,11 +389,18 @@ async function main() {
 	if (args.help) {
 		console.log(
 			'usage: node qa/dropin/prove.mjs [--host user@host] [--skip-build] [--skip-fixtures] ' +
-				'[--media-cache dir] [--publish] [--only jellyfin|ferrofin]'
+				'[--media-cache dir] [--publish] [--only jellyfin|ferrofin] ' +
+				'[--journeys home,video]'
 		);
 		return 0;
 	}
 
+	const journeyFilter = args.journeys
+		? String(args.journeys)
+				.split(',')
+				.map((entry) => entry.trim())
+				.filter(Boolean)
+		: null;
 	const host = new Host({ ssh: args.host || process.env.DROPIN_HOST || '' });
 	const runId = `${nowStamp()}-${process.pid}`;
 	const artifactDir = join(ROOT, 'qa/dropin/artifacts', runId);
@@ -418,9 +474,6 @@ async function main() {
 
 				const configDir = `${workDir}/${imageKey}`;
 				host.run(`mkdir -p ${q(`${configDir}/cache`)} ${q(`${configDir}/data`)}`);
-				// Les identifiants sont consommés par Playwright, qui tourne ici :
-				// le fichier reste local même quand Docker est distant.
-				const idsPath = join(artifactDir, `${imageKey}-ids.json`);
 
 				const imageResult = {
 					label: definition.label,
@@ -441,11 +494,12 @@ async function main() {
 					webDir,
 					configDir,
 					mediaCache,
-					idsPath,
+					idsPath: join(artifactDir, `${imageKey}-reference-ids.json`),
 					browser,
 					artifactsDir: join(artifactDir, imageKey),
 					runId,
-					buildDir
+					buildDir,
+					journeyFilter
 				});
 				const sveltefin = await measureVariant({
 					host,
@@ -455,11 +509,12 @@ async function main() {
 					webDir,
 					configDir,
 					mediaCache,
-					idsPath,
+					idsPath: join(artifactDir, `${imageKey}-sveltefin-ids.json`),
 					browser,
 					artifactsDir: join(artifactDir, imageKey),
 					runId,
-					buildDir
+					buildDir,
+					journeyFilter
 				});
 
 				imageResult.serverVersion = reference.serverVersion;
@@ -468,6 +523,19 @@ async function main() {
 					reference: reference.external,
 					sveltefin: sveltefin.external
 				};
+				const parity = compareHome(
+					reference.results.find((entry) => entry.journey === 'home'),
+					sveltefin.results.find((entry) => entry.journey === 'home')
+				);
+				results.results.push({
+					image: imageKey,
+					client: 'parity',
+					journey: 'home-parity',
+					status: parity.status,
+					detail: parity.detail,
+					evidence: parity.evidence,
+					screenshot: null
+				});
 				for (const variant of [
 					{ name: 'reference', data: reference },
 					{ name: 'sveltefin', data: sveltefin }

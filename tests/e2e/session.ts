@@ -52,6 +52,23 @@ const ARTWORK_BY_ITEM: ReadonlyMap<string, string> = new Map([
  * un identifiant inconnu (ce qui exerce le repli des cartes).
  */
 export async function mockHomeRoutes(page: Page, origin: string = ORIGIN): Promise<void> {
+	// L'accueil hydrate les préférences du serveur avant de résoudre les
+	// sections (comme la référence) : ces deux routes doivent exister ici,
+	// sinon l'écran logge des 404 que les tests « zéro erreur console » voient.
+	await page.route(/\/Users\/(?!Me$)[^/]+$/, (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify(userResponse)
+		})
+	);
+	await page.route(`${origin}/DisplayPreferences/**`, (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify({ Id: 'usersettings', CustomPrefs: {}, SortBy: [] })
+		})
+	);
 	await page.route(`${origin}/UserViews**`, (route) =>
 		route.fulfill({
 			status: 200,

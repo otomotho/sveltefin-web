@@ -177,7 +177,8 @@ const AUDIO_ONLY_TRANSCODE_SOURCE = {
 	DefaultAudioStreamIndex: AUDIO_DTS_INDEX
 };
 
-const TRANSCODE_SOURCE = {	Id: 'ms-4k',
+const TRANSCODE_SOURCE = {
+	Id: 'ms-4k',
 	Protocol: 'File' as const,
 	Type: 'Default' as const,
 	Container: 'mp4',
@@ -185,6 +186,10 @@ const TRANSCODE_SOURCE = {	Id: 'ms-4k',
 	SupportsDirectPlay: false,
 	SupportsDirectStream: false,
 	SupportsTranscoding: true,
+	// Un VOD réel porte sa durée sur la source : c'est ce que lit la règle
+	// « Safari VOD → HLS natif » (`shouldUseHlsJs`, référence htmlMediaHelper).
+	// Sans elle, WebKit partait à tort sur hls.js/MSE dans la matrice (#79).
+	RunTimeTicks: 30_000_000,
 	TranscodingUrl:
 		'/videos/3f2b1a4c5d6e7f8091a2b3c4d5e6f708/master.m3u8?MediaSourceId=ms-4k&VideoCodec=hevc&AudioCodec=aac',
 	TranscodingSubProtocol: 'hls',

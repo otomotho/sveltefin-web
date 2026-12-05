@@ -6,6 +6,8 @@ coverage/
 test-results/
 playwright-report/
 blob-report/
+# Matrice navigateurs (#79) — résultats locaux et CI, jamais commités.
+matrix-report/
 .playwright/
 .e2e-site/
 .cache/

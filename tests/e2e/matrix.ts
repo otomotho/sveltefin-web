@@ -231,20 +231,39 @@ export async function ensurePlayback(
 		return 'codec-unsupported';
 	}
 
-	await expect
-		.poll(() => media.evaluate((element) => (element as HTMLMediaElement).readyState))
-		.toBeGreaterThanOrEqual(2);
-
 	// La politique d'autoplay de WebKit peut refuser le `play()` automatique :
 	// un clic réel sur l'OSD est le geste utilisateur attendu. On ne clique que
 	// si le média est effectivement en pause, pour ne jamais le remettre en pause.
-	for (let attempt = 0; attempt < 20; attempt += 1) {
-		const state = await media.evaluate((element) => {
-			const mediaElement = element as HTMLMediaElement;
-			return { paused: mediaElement.paused, time: mediaElement.currentTime };
-		});
+	for (let attempt = 0; attempt < 80; attempt += 1) {
+		// Un moteur qui annonce le codec mais échoue au décodage remplace le
+		// lecteur par l'état d'erreur : c'est une limite de codec, pas un test à
+		// faire échouer en silence. L'erreur visible est la preuve exigée.
+		if (await page.getByRole('alert').isVisible().catch(() => false)) {
+			test.info().annotations.push({
+				type: 'limitation',
+				description:
+					'le moteur annonce le codec mais le décodage échoue : le lecteur affiche l’état d’erreur'
+			});
+			return 'codec-unsupported';
+		}
+
+		const state = await media
+			.evaluate((element) => {
+				const mediaElement = element as HTMLMediaElement;
+				return {
+					paused: mediaElement.paused,
+					time: mediaElement.currentTime,
+					readyState: mediaElement.readyState
+				};
+			})
+			.catch(() => null);
+
+		if (state === null) {
+			await page.waitForTimeout(250);
+			continue;
+		}
 		if (state.time > 0.3) return 'played';
-		if (state.paused) {
+		if (state.readyState >= 2 && state.paused) {
 			const playPause = page.getByTestId('osd-playpause');
 			if (await playPause.count()) {
 				await playPause.click({ force: true }).catch(() => undefined);

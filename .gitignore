@@ -27,6 +27,10 @@ qa/parity/artifacts/
 # Gate contrat API (ids.json, logs et résultats locaux) — jamais commités
 qa/api-contract/artifacts/
 
+# Preuve drop-in (captures, logs, ids locaux) — seul parity/dropin-results.json
+# et le rapport généré sont versionnés.
+qa/dropin/artifacts/
+
 # Porte visuelle — rapports et captures de travail, jamais commités.
 # Seules les baselines (qa/visual/baselines/) sont versionnées.
 qa/visual/artifacts/

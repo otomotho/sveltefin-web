@@ -228,9 +228,12 @@ async function ensureWizard() {
 	});
 
 	// The first user can only be set once: a retried wizard (previous partial
-	// run) returns 403. Skip it when the placeholder "root" is gone.
+	// run) returns 403. Skip it when the value is only a placeholder. Selon le
+	// build 12.4 épinglé, `/Startup/User` renvoie `root` ou `MyJellyfinUser`
+	// avant toute création réelle : les deux sont remplacés par le compte QA.
+	const PLACEHOLDER_USERS = new Set(['root', 'MyJellyfinUser', '']);
 	const firstUser = await retryRequest('/Startup/User');
-	if (!firstUser?.Name || firstUser.Name === 'root') {
+	if (!firstUser?.Name || PLACEHOLDER_USERS.has(firstUser.Name)) {
 		await retryRequest('/Startup/User', {
 			method: 'POST',
 			body: { Name: ADMIN_USER, Password: ADMIN_PASSWORD }

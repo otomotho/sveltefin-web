@@ -130,6 +130,59 @@ test('détails → lecture directe MP4, currentTime avance, aucun transcode', as
 	expect(externalRequests).toEqual([]);
 });
 
+test.describe('DeviceProfile envoyé à PlaybackInfo', () => {
+	// Firefox 160 : le MKV n'est plus bloqué par version (dérive 6d967b1 → 4be956d).
+	test.use({
+		userAgent:
+			'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:160.0) Gecko/20100101 Firefox/160.0'
+	});
+
+	test('Firefox 160 annonce le MKV en direct dans la requête', async ({ page }) => {
+		// Playwright tourne sous Chromium : on déclare le MKV comme le ferait
+		// Firefox 160 (jellyfin#15521 corrigé), sans quoi `canPlayType` le nie.
+		await page.addInitScript(() => {
+			const original = HTMLMediaElement.prototype.canPlayType;
+			HTMLMediaElement.prototype.canPlayType = function (type: string) {
+				if (type === 'video/x-matroska' || type === 'video/mkv') return 'probably';
+				return original.call(this, type);
+			};
+		});
+
+		const playbackBodies: Array<Record<string, unknown>> = [];
+		page.on('request', (request) => {
+			if (/\/Items\/[^/]+\/PlaybackInfo$/.test(new URL(request.url()).pathname)) {
+				playbackBodies.push(request.postDataJSON() as Record<string, unknown>);
+			}
+		});
+
+		await page.goto('/web/#/home');
+		const matrix = page
+			.locator('[data-section-id="resume"]')
+			.getByRole('link', { name: /the matrix/i });
+		await expect(matrix).toBeVisible();
+		await matrix.click();
+
+		await expect(page).toHaveURL(new RegExp(`#/details\\?id=${MATRIX_ID}$`));
+		await page.getByRole('link', { name: /^(Lecture|Lire|Reprendre)$/ }).click();
+		await expect(page.getByTestId('video-page')).toBeVisible();
+		await expect(page.getByTestId('direct-media')).toBeVisible();
+
+		// La négociation part après le montage du lecteur : attendre la requête
+		// plutôt que de supposer qu'elle a déjà eu lieu (sous parallélisme, la
+		// page affiche encore « Chargement… »).
+		await expect.poll(() => playbackBodies.length).toBe(1);
+
+		const profile = playbackBodies[0]!.DeviceProfile as {
+			DirectPlayProfiles?: Array<{ Container: string; Type: string }>;
+		};
+		expect(
+			profile.DirectPlayProfiles?.some(
+				(entry) => entry.Type === 'Video' && entry.Container === 'mkv'
+			)
+		).toBe(true);
+	});
+});
+
 test('4K HEVC transcodé : hls.js lit la playlist, currentTime avance', async ({ page }) => {
 	const { consoleErrors, pageErrors, externalRequests } = watchConsole(page);
 	const requests: string[] = [];

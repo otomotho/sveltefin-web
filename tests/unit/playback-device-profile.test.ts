@@ -3,10 +3,17 @@
  * Référence : `jellyfin/jellyfin-web@6d967b1e8b1662bcbe03d27c41f391dd3288fcae`
  * (`src/scripts/browserDeviceProfile.js`), capacités déclarées par
  * `tests/fixtures/playback/capabilities.ts`.
+ *
+ * Les cas Firefox/MKV et MP2/Tizen couvrent la dérive `6d967b1 → 4be956d`
+ * (issue #210) : le builder de référence a été relu à `4be956d` pour eux.
  */
 import { describe, expect, it } from 'bun:test';
 
-import { buildDeviceProfile } from '#lib/playback/index.js';
+import {
+	buildDeviceProfile,
+	type PlatformCapabilities,
+	type PlaybackDeviceProfile
+} from '#lib/playback/index.js';
 import referenceProfile from '../fixtures/playback/reference-device-profile.json';
 import {
 	createReferenceCapabilities,
@@ -64,5 +71,58 @@ describe('DeviceProfile — parité avec jellyfin-web@6d967b1', () => {
 		});
 
 		expect(profile.SubtitleProfiles).toEqual([]);
+	});
+});
+
+describe('DeviceProfile — MKV et MP2 dans MKV (dérive 6d967b1 → 4be956d)', () => {
+	function profileFor(platform: PlatformCapabilities): PlaybackDeviceProfile {
+		return buildDeviceProfile(createReferenceCapabilities({ platform }), REFERENCE_PROFILE_OPTIONS);
+	}
+
+	function mkvVideo(profile: PlaybackDeviceProfile) {
+		return profile.DirectPlayProfiles?.find(
+			(entry) => entry.Type === 'Video' && entry.Container === 'mkv'
+		);
+	}
+
+	function mkvAudioCodecs(platform: PlatformCapabilities): string[] {
+		return (mkvVideo(profileFor(platform))?.AudioCodec ?? '').split(',').filter(Boolean);
+	}
+
+	it('accepte le MKV en direct sur Firefox 160', () => {
+		// La référence ne bloque plus toutes les versions de Firefox, seulement
+		// celles antérieures à 160 (jellyfin#15521 corrigé, cf. 4be956d).
+		const platform: PlatformCapabilities = {
+			firefox: true,
+			firefoxVersion: 160,
+			versionMajor: 160,
+			osx: true
+		};
+
+		expect(mkvVideo(profileFor(platform))).toBeDefined();
+	});
+
+	it('refuse toujours le MKV sur Firefox 159', () => {
+		const platform: PlatformCapabilities = {
+			firefox: true,
+			firefoxVersion: 159,
+			versionMajor: 159,
+			osx: true
+		};
+
+		expect(mkvVideo(profileFor(platform))).toBeUndefined();
+	});
+
+	it('n’annonce MP2 dans le MKV que sur Tizen', () => {
+		// Tizen lit le MP2 dans un MKV ; Chromium et Firefox non, et webOS n'est
+		// pas Tizen : `mkvAudioCodecs` ne doit plus recevoir `mp2` pour lui.
+		const tizen: PlatformCapabilities = { tizen: true, tizenVersion: 6, versionMajor: 120 };
+		const webos: PlatformCapabilities = { web0s: true, web0sVersion: 6, versionMajor: 120 };
+
+		expect(mkvVideo(profileFor(tizen))).toBeDefined();
+		expect(mkvAudioCodecs(tizen)).toContain('mp2');
+
+		expect(mkvVideo(profileFor(webos))).toBeDefined();
+		expect(mkvAudioCodecs(webos)).not.toContain('mp2');
 	});
 });

@@ -51,7 +51,32 @@ const ARTWORK_BY_ITEM: ReadonlyMap<string, string> = new Map([
  * Les images servies sont les affiches committées, avec un 404 explicite pour
  * un identifiant inconnu (ce qui exerce le repli des cartes).
  */
-export async function mockHomeRoutes(page: Page, origin: string = ORIGIN): Promise<void> {
+/**
+ * Routes minimales pour qu'un écran après connexion (accueil) se stabilise :
+ * préférences d'affichage, utilisateur courant et vues. `HomePage` hydrate
+ * `GET /Users/{id}` + `GET /DisplayPreferences/usersettings` avant de résoudre
+ * les sections (comme la référence) ; sans ces réponses, l'accueil logge des
+ * 404 et les parcours clavier attendent un état qui n'arrive jamais.
+ *
+ * La route utilisateur cible l'id exact des fixtures : un motif large
+ * intercepterait `POST /Users/AuthenticateByName` (route enregistrée avant)
+ * et transformerait un mauvais mot de passe en connexion réussie.
+ */
+export async function mockShellBootstrap(page: Page, origin: string = ORIGIN): Promise<void> {
+	await page.route(new RegExp(`/Users/${userResponse.Id}$`), (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify(userResponse)
+		})
+	);
+	await page.route(`${origin}/DisplayPreferences/**`, (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify({ Id: 'usersettings', CustomPrefs: {}, SortBy: [] })
+		})
+	);
 	await page.route(`${origin}/UserViews**`, (route) =>
 		route.fulfill({
 			status: 200,
@@ -66,6 +91,11 @@ export async function mockHomeRoutes(page: Page, origin: string = ORIGIN): Promi
 			body: JSON.stringify(librariesResponse)
 		})
 	);
+}
+
+export async function mockHomeRoutes(page: Page, origin: string = ORIGIN): Promise<void> {
+	await mockShellBootstrap(page, origin);
+
 	await page.route(`${origin}/UserItems/Resume**`, (route) => {
 		const mediaTypes = new URL(route.request().url()).searchParams.getAll('mediaTypes').join(',');
 

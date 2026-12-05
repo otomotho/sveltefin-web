@@ -10,6 +10,12 @@ import PlaybackPreferencesPage from '#lib/preferences/PlaybackPreferencesPage.sv
 import PreferencesMenuPage from '#lib/preferences/PreferencesMenuPage.svelte';
 import SubtitlePreferencesPage from '#lib/preferences/SubtitlePreferencesPage.svelte';
 import { resolveLocation, type MatchedResolution } from '#lib/router/match.js';
+import {
+	realCastReceivers,
+	realCultures,
+	realDisplayPreferences,
+	realUser
+} from '../fixtures/api/real-server';
 import { JELLYFIN_ORIGIN, jellyfinHandlers, server, setupJellyfinApi } from '../helpers/msw';
 import { renderWithProviders } from '../helpers/render';
 
@@ -181,6 +187,43 @@ describe('page de préférences de lecture', () => {
 		return state;
 	}
 
+	/** Réponses exactes d'un serveur neuf : cultures dupliquées, CustomPrefs à null. */
+	function installPlaybackRealServer() {
+		const current = realUser(USER_ID);
+
+		server.use(
+			jellyfinHandlers.currentUser(current),
+			http.get(`${JELLYFIN_ORIGIN}/Users/${USER_ID}`, () => HttpResponse.json(current)),
+			http.get(`${JELLYFIN_ORIGIN}/DisplayPreferences/usersettings`, () =>
+				HttpResponse.json(realDisplayPreferences)
+			),
+			http.get(`${JELLYFIN_ORIGIN}/Localization/Cultures`, () => HttpResponse.json(realCultures)),
+			http.get(`${JELLYFIN_ORIGIN}/System/Info`, () =>
+				HttpResponse.json({ CastReceiverApplications: realCastReceivers })
+			),
+			http.get(`${JELLYFIN_ORIGIN}/System/Endpoint`, () =>
+				HttpResponse.json({ IsLocal: false, IsInNetwork: true })
+			)
+		);
+	}
+
+	it('rend un serveur neuf aux cultures dupliquées sans planter', async () => {
+		installPlaybackRealServer();
+		const { findByTestId, findByLabelText } = await renderWithProviders(
+			PlaybackPreferencesPage,
+			{ props: { resolution: resolution('#/mypreferencesplayback'), client: createClient() } }
+		);
+
+		await findByTestId('playback-preferences-page');
+		const language = (await findByLabelText('Langue audio préférée')) as HTMLSelectElement;
+		// Le serveur renvoie `zho` cinq fois ; le <select> doit avoir une seule
+		// option par valeur, sinon Svelte lève `each_key_duplicate`.
+		expect(language.querySelectorAll('option[value="zho"]')).toHaveLength(1);
+		expect(language.querySelectorAll('option[value="por"]')).toHaveLength(1);
+		expect(language.querySelectorAll('option[value="spa"]')).toHaveLength(1);
+		expect(language.value).toBe('');
+	});
+
 	it('affiche les défauts de lecture et enregistre chaque clé une seule fois', async () => {
 		const state = installPlayback();
 		const { findByTestId, findByLabelText, getByRole } = await renderWithProviders(
@@ -239,6 +282,29 @@ describe('page de préférences de sous-titres', () => {
 
 		return state;
 	}
+
+	it('rend un serveur neuf aux cultures dupliquées sans planter', async () => {
+		const current = realUser(USER_ID);
+		server.use(
+			jellyfinHandlers.currentUser(current),
+			http.get(`${JELLYFIN_ORIGIN}/Users/${USER_ID}`, () => HttpResponse.json(current)),
+			http.get(`${JELLYFIN_ORIGIN}/Localization/Cultures`, () => HttpResponse.json(realCultures))
+		);
+
+		const { findByTestId, findByLabelText } = await renderWithProviders(
+			SubtitlePreferencesPage,
+			{ props: { resolution: resolution('#/mypreferencessubtitles'), client: createClient() } }
+		);
+
+		await findByTestId('subtitle-preferences-page');
+		const language = (await findByLabelText(
+			'Langue de sous-titrage préférée'
+		)) as HTMLSelectElement;
+		expect(language.querySelectorAll('option[value="zho"]')).toHaveLength(1);
+		expect(language.querySelectorAll('option[value="por"]')).toHaveLength(1);
+		expect(language.querySelectorAll('option[value="spa"]')).toHaveLength(1);
+		expect(language.value).toBe('');
+	});
 
 	it('reprend les défauts et enregistre langue, mode et apparence', async () => {
 		const state = installSubtitles();
@@ -454,5 +520,25 @@ describe('menu des préférences', () => {
 		for (const [name, href] of expected) {
 			expect(await findByRole('link', { name })).toHaveAttribute('href', href);
 		}
+	});
+});
+
+describe('options de culture', () => {
+	it('déduplique les codes renvoyés plusieurs fois par le serveur', async () => {
+		const { cultureOptions } = await import('#lib/preferences/model.js');
+		const options = cultureOptions(realCultures);
+
+		expect(options.map((option) => option.value)).toEqual(['zho', 'por', 'spa']);
+		expect(options[0]).toEqual({ value: 'zho', label: 'Chinese' });
+	});
+
+	it('ignore les codes vides qui écraseraient « Toute langue »', async () => {
+		const { cultureOptions } = await import('#lib/preferences/model.js');
+		const options = cultureOptions([
+			{ ThreeLetterISOLanguageName: '', DisplayName: 'Inconnu' },
+			{ ThreeLetterISOLanguageName: 'fre', DisplayName: 'Français' }
+		]);
+
+		expect(options).toEqual([{ value: 'fre', label: 'Français' }]);
 	});
 });

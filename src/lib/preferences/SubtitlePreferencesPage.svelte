@@ -27,6 +27,7 @@
 		SUBTITLE_STYLING_HELP,
 		SUBTITLE_STYLING_OPTIONS,
 		SUBTITLE_WEIGHT_OPTIONS,
+		cultureOptions,
 		mergeUserConfiguration,
 		subtitleModeOptions
 	} from './model.js';
@@ -89,10 +90,7 @@
 
 	const languageOptions = $derived([
 		{ value: '', label: i18n.t('AnyLanguage') },
-		...cultures.map((culture) => ({
-			value: culture.ThreeLetterISOLanguageName ?? '',
-			label: culture.DisplayName ?? culture.ThreeLetterISOLanguageName ?? ''
-		}))
+		...cultureOptions(cultures)
 	]);
 	const modeOptions = $derived(
 		subtitleModeOptions().map((option) => ({ value: option.value, label: i18n.t(option.labelKey) }))

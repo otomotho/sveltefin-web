@@ -1,0 +1,521 @@
+{
+  "schema": 1,
+  "reference": {
+    "repository": "jellyfin/jellyfin-web",
+    "url": "https://github.com/jellyfin/jellyfin-web.git",
+    "pin": {
+      "commit": "6d967b1e8b1662bcbe03d27c41f391dd3288fcae",
+      "short": "6d967b1",
+      "version": "13.0.0",
+      "date": "2026-12-01"
+    },
+    "master": {
+      "commit": "4be956da2fe0ae51e3f4192579ab5edc2611ca55",
+      "short": "4be956d",
+      "version": "13.0.0",
+      "date": "2026-12-04"
+    },
+    "commits": 22
+  },
+  "categories": {
+    "routes": {
+      "pinned": 68,
+      "master": 68,
+      "added": [],
+      "removed": [],
+      "renamed": [],
+      "changed": [],
+      "manifest": {
+        "count": 68,
+        "reference": "jellyfin/jellyfin-web@6d967b1",
+        "pin": {
+          "missing": [],
+          "extra": [],
+          "inSync": true
+        },
+        "master": {
+          "missing": [],
+          "extra": [],
+          "inSync": true
+        }
+      }
+    },
+    "api": {
+      "pinned": 108,
+      "master": 107,
+      "added": [],
+      "removed": [
+        {
+          "name": "getNamedConfiguration",
+          "kind": "method",
+          "files": [
+            "src/plugins/htmlVideoPlayer/plugin.js"
+          ]
+        }
+      ],
+      "changed": [],
+      "manifest": {
+        "count": 108,
+        "missing": [],
+        "extra": [],
+        "divergent": [],
+        "inSync": true
+      },
+      "usedByUs": [
+        {
+          "name": "getNamedConfiguration",
+          "side": "removed",
+          "references": 10
+        }
+      ]
+    },
+    "locales": {
+      "pinned": 109,
+      "master": 109,
+      "added": [],
+      "removed": [],
+      "manifest": {
+        "count": 109,
+        "pin": {
+          "missing": [],
+          "extra": [],
+          "inSync": true
+        },
+        "master": {
+          "missing": [],
+          "extra": [],
+          "inSync": true
+        },
+        "inSync": true
+      }
+    },
+    "plugins": {
+      "pinned": 15,
+      "master": 15,
+      "added": [],
+      "removed": [],
+      "renamed": [],
+      "changed": [],
+      "manifest": {
+        "count": 15,
+        "missing": [],
+        "extra": [],
+        "divergent": [],
+        "inSync": true
+      }
+    },
+    "files": {
+      "total": 47,
+      "byStatus": {
+        "A": 1,
+        "M": 46,
+        "D": 0,
+        "R": 0,
+        "C": 0,
+        "T": 0,
+        "U": 0
+      },
+      "byPriority": {
+        "screen": 26,
+        "code": 17,
+        "noise": 4
+      },
+      "entries": [
+        {
+          "status": "M",
+          "path": "src/apps/dashboard/components/widgets/ItemCountsWidget.tsx",
+          "priority": "screen",
+          "area": "dashboard"
+        },
+        {
+          "status": "M",
+          "path": "src/apps/dashboard/features/plugins/api/usePackageInfo.ts",
+          "priority": "screen",
+          "area": "dashboard"
+        },
+        {
+          "status": "M",
+          "path": "src/apps/dashboard/routes/branding/index.tsx",
+          "priority": "screen",
+          "area": "dashboard"
+        },
+        {
+          "status": "M",
+          "path": "src/apps/dashboard/routes/index.tsx",
+          "priority": "screen",
+          "area": "dashboard"
+        },
+        {
+          "status": "M",
+          "path": "src/apps/dashboard/routes/libraries/index.tsx",
+          "priority": "screen",
+          "area": "dashboard"
+        },
+        {
+          "status": "M",
+          "path": "src/apps/dashboard/routes/livetv/index.tsx",
+          "priority": "screen",
+          "area": "dashboard"
+        },
+        {
+          "status": "M",
+          "path": "src/apps/dashboard/routes/plugins/index.tsx",
+          "priority": "screen",
+          "area": "dashboard"
+        },
+        {
+          "status": "M",
+          "path": "src/apps/dashboard/routes/plugins/plugin.tsx",
+          "priority": "screen",
+          "area": "dashboard"
+        },
+        {
+          "status": "M",
+          "path": "src/apps/legacy/controllers/list.js",
+          "priority": "screen",
+          "area": "écrans"
+        },
+        {
+          "status": "M",
+          "path": "src/apps/legacy/features/playback/utils/mediaSegmentManager.ts",
+          "priority": "screen",
+          "area": "lecture"
+        },
+        {
+          "status": "M",
+          "path": "src/apps/legacy/routes/user/userprofile.tsx",
+          "priority": "screen",
+          "area": "routes"
+        },
+        {
+          "status": "M",
+          "path": "src/components/homesections/homesections.js",
+          "priority": "screen",
+          "area": "home sections"
+        },
+        {
+          "status": "M",
+          "path": "src/components/homesections/sections/activeRecordings.ts",
+          "priority": "screen",
+          "area": "home sections"
+        },
+        {
+          "status": "M",
+          "path": "src/components/homesections/sections/liveTv.ts",
+          "priority": "screen",
+          "area": "home sections"
+        },
+        {
+          "status": "M",
+          "path": "src/components/homesections/sections/nextUp.ts",
+          "priority": "screen",
+          "area": "home sections"
+        },
+        {
+          "status": "M",
+          "path": "src/components/homesections/sections/recentlyAdded.ts",
+          "priority": "screen",
+          "area": "home sections"
+        },
+        {
+          "status": "M",
+          "path": "src/components/homesections/sections/resume.ts",
+          "priority": "screen",
+          "area": "home sections"
+        },
+        {
+          "status": "M",
+          "path": "src/components/playback/displayMirrorManager.ts",
+          "priority": "screen",
+          "area": "lecture"
+        },
+        {
+          "status": "M",
+          "path": "src/components/playback/skipsegment.ts",
+          "priority": "screen",
+          "area": "lecture"
+        },
+        {
+          "status": "M",
+          "path": "src/components/router/appRouter.js",
+          "priority": "screen",
+          "area": "layout"
+        },
+        {
+          "status": "M",
+          "path": "src/components/slideshow/slideshow.js",
+          "priority": "screen",
+          "area": "écrans"
+        },
+        {
+          "status": "M",
+          "path": "src/components/themeMediaPlayer.js",
+          "priority": "screen",
+          "area": "lecture"
+        },
+        {
+          "status": "M",
+          "path": "src/plugins/comicsPlayer/plugin.js",
+          "priority": "screen",
+          "area": "lecture"
+        },
+        {
+          "status": "M",
+          "path": "src/plugins/htmlVideoPlayer/plugin.js",
+          "priority": "screen",
+          "area": "lecture"
+        },
+        {
+          "status": "M",
+          "path": "src/scripts/libraryMenu.js",
+          "priority": "screen",
+          "area": "layout"
+        },
+        {
+          "status": "M",
+          "path": "src/utils/dashboard.js",
+          "priority": "screen",
+          "area": "dashboard"
+        },
+        {
+          "status": "A",
+          "path": "src/components/common/Grid.tsx",
+          "priority": "code",
+          "area": "code"
+        },
+        {
+          "status": "M",
+          "path": "src/components/displaySettings/displaySettings.js",
+          "priority": "code",
+          "area": "code"
+        },
+        {
+          "status": "M",
+          "path": "src/components/homeScreenSettings/homeScreenSettings.js",
+          "priority": "code",
+          "area": "code"
+        },
+        {
+          "status": "M",
+          "path": "src/elements/emby-itemscontainer/emby-itemscontainer.js",
+          "priority": "code",
+          "area": "code"
+        },
+        {
+          "status": "M",
+          "path": "src/hooks/useLocale.tsx",
+          "priority": "code",
+          "area": "code"
+        },
+        {
+          "status": "M",
+          "path": "src/hooks/useUserSettings.tsx",
+          "priority": "code",
+          "area": "code"
+        },
+        {
+          "status": "M",
+          "path": "src/lib/scroller/index.js",
+          "priority": "code",
+          "area": "code"
+        },
+        {
+          "status": "M",
+          "path": "src/scripts/autoBackdrops.js",
+          "priority": "code",
+          "area": "code"
+        },
+        {
+          "status": "M",
+          "path": "src/scripts/browser.js",
+          "priority": "code",
+          "area": "code"
+        },
+        {
+          "status": "M",
+          "path": "src/scripts/browserDeviceProfile.js",
+          "priority": "code",
+          "area": "code"
+        },
+        {
+          "status": "M",
+          "path": "src/scripts/clipboard.js",
+          "priority": "code",
+          "area": "code"
+        },
+        {
+          "status": "M",
+          "path": "src/scripts/deleteHelper.js",
+          "priority": "code",
+          "area": "code"
+        },
+        {
+          "status": "M",
+          "path": "src/scripts/editorsidebar.js",
+          "priority": "code",
+          "area": "code"
+        },
+        {
+          "status": "M",
+          "path": "src/scripts/keyboardNavigation.js",
+          "priority": "code",
+          "area": "code"
+        },
+        {
+          "status": "M",
+          "path": "src/scripts/playlistViewer.js",
+          "priority": "code",
+          "area": "code"
+        },
+        {
+          "status": "M",
+          "path": "src/scripts/settings/userSettings.js",
+          "priority": "code",
+          "area": "code"
+        },
+        {
+          "status": "M",
+          "path": "src/utils/file.ts",
+          "priority": "code",
+          "area": "code"
+        },
+        {
+          "status": "M",
+          "path": "CONTRIBUTORS.md",
+          "priority": "noise",
+          "area": "docs"
+        },
+        {
+          "status": "M",
+          "path": "src/strings/lt-lt.json",
+          "priority": "noise",
+          "area": "traductions"
+        },
+        {
+          "status": "M",
+          "path": "src/utils/events.test.ts",
+          "priority": "noise",
+          "area": "tests"
+        },
+        {
+          "status": "M",
+          "path": "src/utils/fetch.test.ts",
+          "priority": "noise",
+          "area": "tests"
+        }
+      ]
+    }
+  },
+  "commits": [
+    {
+      "commit": "4be956da2fe0ae51e3f4192579ab5edc2611ca55",
+      "short": "4be956d",
+      "subject": "Backport pull request #8806 from jellyfin-web/release-12.z"
+    },
+    {
+      "commit": "7a551eb9e6f9844d01cea692b1eafdcc56cca705",
+      "short": "7a551eb",
+      "subject": "Merge pull request #8861 from thornbill/fix-avatar-upload"
+    },
+    {
+      "commit": "0a3df637a8b079b10ce884c17a3924fbbaea2421",
+      "short": "0a3df63",
+      "subject": "Backport pull request #8859 from jellyfin-web/release-12.z"
+    },
+    {
+      "commit": "b10b9e2e26319ce19d07c8ac5bd31f1810198cf2",
+      "short": "b10b9e2",
+      "subject": "Backport pull request #8844 from jellyfin-web/release-12.z"
+    },
+    {
+      "commit": "92626687cf08e8f9ac20dbed7e514b6742529b7c",
+      "short": "9262668",
+      "subject": "Backport pull request #8823 from jellyfin-web/release-12.z"
+    },
+    {
+      "commit": "4ea5aff7afceb67ba545c60a5223ee27ce4a9b57",
+      "short": "4ea5aff",
+      "subject": "Backport pull request #8588 from jellyfin-web/release-12.z"
+    },
+    {
+      "commit": "b66503f5ff8d3816fd250dc4749f031d1f04e0c8",
+      "short": "b66503f",
+      "subject": "Merge pull request #8862 from thornbill/deprecated-fetch-query"
+    },
+    {
+      "commit": "996dbc34d71e4a09519448dd12fd9e53cc664f6d",
+      "short": "996dbc3",
+      "subject": "Merge pull request #8863 from thornbill/rip-apiclient-6"
+    },
+    {
+      "commit": "e69c4fdace10270d9adc60afee298948921155d9",
+      "short": "e69c4fd",
+      "subject": "Merge remote-tracking branch 'upstream/master' into deprecated-fetch-query"
+    },
+    {
+      "commit": "8fd95e1da929379579d70baec5e8c99f1bda24b8",
+      "short": "8fd95e1",
+      "subject": "Translated using Weblate (Lithuanian) Translation: Jellyfin/Jellyfin Web Translate-URL: https://translate.jellyfin.org/projects/jellyfin/jellyfin-web/lt/"
+    },
+    {
+      "commit": "f9c8b3dcb952611259402c5ff660c2ba6d5e6ff1",
+      "short": "f9c8b3d",
+      "subject": "Fix plugin page casing and items container refresh context"
+    },
+    {
+      "commit": "6624e2cd1e5334e6049a73ddca839b5876086156",
+      "short": "6624e2c",
+      "subject": "Suppress deprecated warnings"
+    },
+    {
+      "commit": "3a31627cef483f8573321627229ba71fe8e9ce3d",
+      "short": "3a31627",
+      "subject": "Add Grid wrapper component"
+    },
+    {
+      "commit": "c07b25c9dd2eb568b4d9187d8c143d273ef293de",
+      "short": "c07b25c",
+      "subject": "Sort imports"
+    },
+    {
+      "commit": "82e902e40891bcff46bb35b2e69878d64a2b8243",
+      "short": "82e902e",
+      "subject": "Remove additional ajax usage"
+    },
+    {
+      "commit": "c732553468926244e10db7abacb57c2127d476dc",
+      "short": "c732553",
+      "subject": "Remove additional getURL usages"
+    },
+    {
+      "commit": "d68d49e331a54cd25b593f77362ae6ad7c4d7762",
+      "short": "d68d49e",
+      "subject": "Suppress Grid deprecation warnings"
+    },
+    {
+      "commit": "7d5049a5ad09b7d125a9e11e1e61d95f80b53781",
+      "short": "7d5049a",
+      "subject": "Fix toThrowError deprecations"
+    },
+    {
+      "commit": "06f657e44b55475379d164ef071f76cb191cf3a5",
+      "short": "06f657e",
+      "subject": "Fix swiper unresolved import warnings"
+    },
+    {
+      "commit": "3df66b9301a2de436123ccdc69e06ae77c6b5ad9",
+      "short": "3df66b9",
+      "subject": "Fix query client deprecations"
+    },
+    {
+      "commit": "8924b4cda200a27ee3367a8c7292804a80dd7d95",
+      "short": "8924b4c",
+      "subject": "Fix base64 encoding user images for upload"
+    },
+    {
+      "commit": "e13486c6999f8e564b919b22b9bff94cd2b59250",
+      "short": "e13486c",
+      "subject": "Refactor branding page to use file utils"
+    }
+  ]
+}

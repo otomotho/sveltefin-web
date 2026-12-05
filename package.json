@@ -44,6 +44,8 @@
 		"perf:compare": "node qa/perf/compare.mjs",
 		"perf:lighthouse": "node qa/perf/lighthouse.mjs",
 		"parity:report": "node scripts/parity-inventory.mjs",
+		"parity:drift": "node scripts/parity-drift.mjs",
+		"parity:drift:check": "node scripts/parity-drift.mjs --check",
 		"parity": "node qa/parity/run.mjs",
 		"parity:list": "node qa/parity/run.mjs --list",
 		"api:report": "node scripts/api-report.mjs",

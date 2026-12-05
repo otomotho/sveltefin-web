@@ -1,0 +1,110 @@
+milestone:
+  title: "M10 — Veille de parité"
+  description: |
+    La parité est mesurée contre un commit épinglé de `jellyfin-web`. Cette cible
+    bouge : 22 commits et 47 fichiers (dont `homesections/*` et trois écrans du
+    dashboard) en quatre jours. Sans veille, les chiffres du README deviennent faux
+    en silence, et le prochain audit complet sera à refaire à la main.
+
+    Porte de sortie : un job planifié qui mesure la dérive, rejoue les portes
+    nécessaires, et ouvre soit une PR de bump mécanique, soit une issue quand un
+    écart demande une décision.
+
+issues:
+  - key: m10-01
+    title: "M10: mesurer la dérive de la référence (routes, API, locales, plugins, fichiers)"
+    labels: [area/parity, area/ci, type/feature]
+    depends_on: []
+    body: |
+      ## Objectif
+      `scripts/parity-drift.mjs` : comparer le pin de `version.json` au `master` de
+      `jellyfin/jellyfin-web` et produire un delta **mesuré**, pas une impression.
+
+      ## Périmètre
+      - récupérer la référence (cache local `.cache/jellyfin-web`, `git fetch` peu profond) ;
+      - delta par catégorie : **routes** (manifeste de la référence), **membres API**
+        (`parity/api.json` régénéré), **locales** (109), **plugins client** (15),
+        **fichiers** touchés, avec pour chaque catégorie la liste des ajouts/retraits ;
+      - **priorisation** : marquer les fichiers qui touchent des écrans que nous
+        implémentons (dashboard, home sections, playback) — c'est là que la dérive coûte ;
+      - rapport `parity/drift-report.md` + données `parity/drift.json`, `--check` pour
+        échouer si le rapport est périmé.
+
+      ## Critères d'acceptation
+      - [ ] Le delta est reproductible : deux exécutions sur le même couple de commits
+        donnent le même rapport
+      - [ ] Chaque catégorie liste les entrées ajoutées/retirées, pas seulement un compte
+      - [ ] Un commit de référence injoignable produit une erreur explicite, pas un rapport vide
+      - [ ] Test unitaire sur un couple de commits fixé (fixture de manifestes)
+
+  - key: m10-02
+    title: "M10: job planifié — PR de bump mécanique ou issue de décision"
+    labels: [area/ci, area/parity, type/feature]
+    depends_on: [m10-01]
+    body: |
+      ## Objectif
+      Automatiser la suite de la mesure : quand la référence bouge, soit on peut
+      bumper sans décision, soit on ouvre une issue avec le rapport.
+
+      ## Périmètre
+      - workflow `drift.yml` : hebdomadaire (lundi 06:00 UTC) + `workflow_dispatch` ;
+      - exécute `parity-drift`, puis les portes **compatibles avec un runner GitHub**
+        (unité, build, visuel, fraîcheur des artefacts générés) ;
+      - **si aucune catégorie fonctionnelle ne change** (traductions, docs, CI amont) :
+        PR automatique qui avance `version.json.reference`, régénère `PARITY.md` et les
+        artefacts, avec le rapport en corps de PR ;
+      - **si des routes, membres API, plugins ou fichiers d'écrans changent** : issue
+        avec le rapport, les fichiers concernés et une proposition d'action. Pas de PR
+        automatique sur un changement fonctionnel : ça demande une revue.
+      - déduplication : une seule issue ouverte à la fois (`drift` dans le titre).
+
+      ## Critères d'acceptation
+      - [ ] Un bump purement traduction ouvre une PR verte, sans intervention
+      - [ ] Un changement de route ou d'API ouvre une issue, jamais une PR
+      - [ ] Deux exécutions consécutives sans changement ne créent rien
+      - [ ] Le job documente en sortie ce qu'il a décidé et pourquoi
+
+  - key: m10-03
+    title: "M10: matrice de compatibilité et politique de bump"
+    labels: [area/docs, area/parity, type/chore]
+    depends_on: [m10-01]
+    body: |
+      ## Objectif
+      Rendre lisible « quelle version de sveltefin correspond à quelle référence et à
+      quel serveur », et écrire la règle de bump pour qu'elle ne soit pas décidée au cas
+      par cas.
+
+      ## Périmètre
+      - `docs/COMPATIBILITY.md` généré (ou vérifié) depuis `version.json` et l'historique
+        des releases : notre version ↔ commit de `jellyfin-web` ↔ version serveur Jellyfin
+        testée ↔ statut des portes ;
+      - politique : mineurs de la référence = bump automatique si les portes passent ;
+        changement de route/API/plugin = revue obligatoire ; changement majeur de serveur
+        (13.x) = nouvelle série et plan de migration ;
+      - la règle de version de `docs/INSTALL.md` renvoie à ce document.
+
+      ## Critères d'acceptation
+      - [ ] La matrice est générée par script et `--check` échoue si elle est périmée
+      - [ ] La politique tient en une page et couvre les quatre cas ci-dessus
+      - [ ] Un lien depuis le README et depuis `docs/INSTALL.md`
+
+  - key: m10-04
+    title: "M10: fraîcheur des artefacts générés contre le pin"
+    labels: [area/ci, area/parity, type/chore]
+    depends_on: []
+    body: |
+      ## Objectif
+      Les artefacts dérivés de la référence (`PARITY.md`, `routes.manifest.json`,
+      `parity/api.json`, `parity/plugins.json`, `parity/i18n.json`, `src/strings/*`)
+      doivent correspondre au commit épinglé. Aujourd'hui rien ne le vérifie en bloc.
+
+      ## Périmètre
+      - un script `scripts/parity-freshness.mjs` qui compare **le contenu généré** au pin
+        (pas seulement le compte) et sort un diff lisible ;
+      - intégration au job `parity` de `ci.yml` (une étape, pas un job de plus) ;
+      - message d'erreur qui dit quoi régénérer (`npm run` exact).
+
+      ## Critères d'acceptation
+      - [ ] Modifier `version.json` sans régénérer fait échouer la CI avec le bon message
+      - [ ] Modifier `src/strings/fr.json` sans régénérer échoue aussi
+      - [ ] Le script passe en quelques secondes (pas de build)

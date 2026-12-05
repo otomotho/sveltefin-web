@@ -31,6 +31,8 @@ La version est portée par un seul fichier, `version.json` à la racine du dép�
 
 - Le **tag** de release est `v<version>` (`v13.0.0`) et doit correspondre à `version.json` :
   le workflow refuse un tag qui ne correspond pas.
+- La correspondance version ↔ référence ↔ serveur, et la règle de bump, sont dans
+  [`COMPATIBILITY.md`](COMPATIBILITY.md).
 - La version suit la série de `jellyfin-web` visée. La référence de parité
   (`master@6d967b1`, 2026-12-01) déclare `13.0.0` dans son `package.json` ; le serveur de
   référence testé reste **12.4.x** (`jellyfin/jellyfin:12.4.20261026`), car aucune release

@@ -102,6 +102,30 @@ test('OSD : seek +10 s vérifié (L), retour de 10 s (J), puis pause', async ({ 
 	expect(Math.abs(value - position)).toBeLessThanOrEqual(2);
 });
 
+test('OSD : une télécommande qui n’envoie que keyCode 19 met en pause', async ({ page }) => {
+	await page.goto(`/web/#/video?id=${OSD_ITEM_ID}`);
+	await waitForPlayback(page);
+
+	const media = page.getByTestId('direct-media');
+	expect(await media.evaluate((element) => (element as HTMLMediaElement).paused)).toBe(false);
+
+	// LG webOS 6 / Samsung Tizen 4-5 : `code` et `key` absents ou invalides,
+	// seule la valeur `keyCode` 19 arrive. On la force car Chromium ne construit
+	// pas toujours l'événement avec cette propriété dépréciée.
+	await page.evaluate(() => {
+		const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true });
+		Object.defineProperty(event, 'keyCode', { get: () => 19 });
+		window.dispatchEvent(event);
+	});
+
+	await expect
+		.poll(() => media.evaluate((element) => (element as HTMLMediaElement).paused))
+		.toBe(true);
+	// Le clip de test dure 3 s : sans le mapping, la lecture finit par s'arrêter
+	// d'elle-même et `paused` deviendrait vrai pour la mauvaise raison.
+	expect(await media.evaluate((element) => (element as HTMLMediaElement).ended)).toBe(false);
+});
+
 test('OSD : menu sous-titres alimenté par les pistes réelles', async ({ page }) => {
 	await page.goto(`/web/#/video?id=${SUBTITLE_ITEM_ID}`);
 	await waitForPlayback(page);

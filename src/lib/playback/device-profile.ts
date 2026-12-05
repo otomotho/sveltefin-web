@@ -335,7 +335,10 @@ function testCanPlayMkv(caps: DeclaredCapabilities): boolean {
 	const p = platform(caps);
 	if (p.vidaa) return false;
 	if (p.tizen || p.web0s) return true;
-	if (p.firefox) return false;
+	// Avant Firefox 160, le support MKV forçait le préchargement du fichier
+	// entier avant lecture (issue jellyfin 15521), d'où le refus jusqu'à 159
+	// inclus.
+	if (p.firefox && firefoxMajor(caps) < 160) return false;
 	if (probe(caps, 'video/x-matroska') !== '' || probe(caps, 'video/mkv') !== '') return true;
 	if (p.edgeChromium && p.windows) return true;
 	return p.edgeUwp === true;
@@ -631,7 +634,9 @@ export function buildDeviceProfile(
 
 	if (supportsMp2VideoAudio) {
 		videoAudioCodecs.push('mp2');
-		mkvAudioCodecs.push('mp2');
+		// Chromium et Firefox ne lisent pas le MP2 dans un MKV : ne l'annoncer
+		// que pour les OS TV qui le font (Tizen), comme la référence à 4be956d.
+		if (p.tizen) mkvAudioCodecs.push('mp2');
 		hlsInTsVideoAudioCodecs.push('mp2');
 		hlsInFmp4VideoAudioCodecs.push('mp2');
 	}

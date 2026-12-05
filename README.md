@@ -57,12 +57,13 @@ violations on 17 screens, keyboard-only journey, 200 % zoom), `es2019` with `es-
 and measured performance (Lighthouse 98/98/88 desktop, budgets in CI, and a head-to-head with
 the reference: 772 ms vs 1 472 ms LCP, 1.3 MB vs 6.4 MB transferred).
 
-**Not yet**: the final 1:1 gate — full API contract exercised against a real server, 65 routes
-in dual-run, drop-in validation in both images, device matrix and the release itself.
+**Not yet**: the remaining 1:1 gate — full API contract exercised against a real server, 65
+routes in dual-run, drop-in validation in both images, and the release itself.
 
 ## Documents
 
 - [`docs/INSTALL.md`](docs/INSTALL.md) — mounting the release archive in Jellyfin/Ferrofin, verification, rollback.
+- [`docs/device-matrix.md`](docs/device-matrix.md) — Chromium/Firefox/WebKit × desktop/mobile/TV, statuses, engine quirks, known gaps.
 - [`CHANGELOG.md`](CHANGELOG.md) — generated from merged PRs (conventional commits).
 - [`PLAN.md`](PLAN.md) — the action plan: milestones, gates, definition of done, risks.
 - [`docs/DESIGN.md`](docs/DESIGN.md) — the visual bar: syntax, grid, typography, states, screenshot gate.
@@ -79,3 +80,19 @@ in dual-run, drop-in validation in both images, device matrix and the release it
   the 15 built-in plugins are reimplemented natively, and a `config.json` that asks for
   an unknown plugin is reported without breaking boot ([ADR-0013](docs/adr/0013-plugins-client.md)).
 - A native/TV app. Browser only, including the TV layout the reference already ships.
+
+## Limites connues
+
+- **Non couverts par la matrice navigateurs** : iOS Safari réel, Android Chrome réel, cast
+  matériel (Chromecast) et TV matérielle (Tizen/webOS/Android TV). La matrice Playwright
+  couvre Chromium, Firefox et WebKit × desktop/mobile/TV, pas ces appareils.
+- **PiP** : le bouton est vérifié dans l'OSD ; l'entrée/sortie réelle n'est exercée que sous
+  Chromium. Firefox et WebKit headless ne l'exposent pas de façon fiable.
+- **Sortie audio réelle** : les médias sont mutés dans les tests (runners sans périphérique
+  audio) ; le décodage et la timeline sont prouvés, pas la carte son.
+- **Codecs directs** : H.264/AAC (MP4 et HLS MPEG-TS) sont couverts ; HEVC/AV1 en lecture
+  directe, PGS/ASS et Live TV sans durée ne le sont pas dans la matrice.
+- Sur macOS headless, WebKit ne fait pas avancer un média audio-only, même muet : limite du
+  harnais local, levée sur le runner Linux de la CI.
+
+Le détail et les preuves sont dans [`docs/device-matrix.md`](docs/device-matrix.md).

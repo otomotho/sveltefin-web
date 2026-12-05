@@ -1,0 +1,92 @@
+# CI matrice navigateurs (#79)
+#
+# Firefox + WebKit × desktop/mobile/TV. Volontairement séparée de `ci.yml` :
+# la suite e2e bloquante reste Chromium seul, et ce workflow n'est pas requis
+# dans la protection de branche. Il tourne chaque nuit et à la demande.
+#
+# Image épinglée par digest, identique à `ci.yml` et `qa/visual` : Chromium,
+# Firefox, WebKit et leurs dépendances système sont déjà installés, aucune
+# étape `playwright install` dans le chemin critique.
+name: Matrix
+
+on:
+  schedule:
+    # Nocturne, 03:17 UTC (05:17 à Paris en été) : après les autres portes.
+    - cron: '17 3 * * *'
+  # Lançable à la demande depuis l'onglet Actions.
+  workflow_dispatch:
+  # Uniquement quand la matrice elle-même change, pour rendre la PR lisible.
+  # Aucun autre chemin ne déclenche ce workflow sur une PR.
+  pull_request:
+    paths:
+      - 'tests/e2e/matrix.e2e.ts'
+      - 'tests/e2e/matrix.ts'
+      - 'playwright.matrix.config.ts'
+      - 'scripts/matrix-report.mjs'
+      - '.github/workflows/matrix.yml'
+
+concurrency:
+  group: matrix-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  BUN_VERSION: 1.4.5
+
+jobs:
+  matrix:
+    name: matrix (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # setup-bun télécharge un .zip et l'extrait avec `unzip`, absent de
+      # l'image Playwright (même contournement que les jobs e2e/perf).
+      - name: Outils absents de l'image (unzip pour setup-bun)
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends unzip
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+      - run: bun install --frozen-lockfile
+      - name: Navigateurs fournis par l'image
+        run: |
+          node --version
+          bun --version
+          ls "$PLAYWRIGHT_BROWSERS_PATH"
+      - name: Matrice ${{ matrix.project }}
+        # Le conteneur Playwright tourne en root avec HOME=/github/home, possédé
+        # par pwuser : Firefox refuse de démarrer (le workaround officiel de
+        # Playwright est HOME=/root). WebKit et Chromium n'en dépendent pas.
+        env:
+          HOME: /root
+        run: bun run test:matrix --project=${{ matrix.project }}
+      - name: Résumé de la matrice
+        if: always()
+        run: node scripts/matrix-report.mjs --summary "$GITHUB_STEP_SUMMARY"
+      - name: Rapports Playwright et matrice
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: matrix-${{ matrix.project }}-report
+          path: |
+            matrix-report/
+            test-results/
+            playwright-report/
+          if-no-files-found: warn
+          retention-days: 14

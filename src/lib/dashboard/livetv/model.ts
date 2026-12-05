@@ -211,6 +211,28 @@ export function providerTypeName(type: string | null | undefined): string {
 }
 
 /**
+ * Titre de l'écran d'édition du fournisseur, repris du gabarit de la référence
+ * (`src/components/tvproviders/{xmltv,schedulesdirect}.template.html`) :
+ *
+ * - XMLTV : `<h1 class="sectionTitle">Xml TV</h1>` — libellé **fixe**, ni le
+ *   `Type` du fournisseur ni son `FriendlyName` ; la casse est celle du gabarit.
+ * - Schedules Direct : `<h1>Schedules Direct</h1>`.
+ *
+ * C'est volontairement distinct de `providerTypeName` : la liste d'administration
+ * affiche « XMLTV » (`getProviderName`), l'écran d'édition « Xml TV ».
+ */
+export function guideFormTitle(type: string | null | undefined): string {
+	switch (type?.toLowerCase()) {
+		case 'schedulesdirect':
+			return 'Schedules Direct';
+		case 'xmltv':
+			return 'Xml TV';
+		default:
+			return 'Unknown';
+	}
+}
+
+/**
  * Lien hash de configuration du fournisseur (`getProviderConfigurationUrl`),
  * `null` pour un type que la référence ne sait pas éditer.
  */

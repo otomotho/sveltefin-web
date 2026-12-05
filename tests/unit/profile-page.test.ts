@@ -51,7 +51,7 @@ function createClient() {
 }
 
 interface Installed {
-	readonly uploads: Array<{ userId: string | null; contentType: string | null }>;
+	readonly uploads: Array<{ userId: string | null; contentType: string | null; body: string }>;
 	readonly deletes: Array<string | null>;
 	readonly passwords: unknown[];
 	readonly current: () => UserDto;
@@ -67,7 +67,7 @@ interface InstallOptions {
 
 /** Installe les routes du profil : compte courant, cible éventuelle, avatar et mot de passe. */
 function install(options: InstallOptions = {}): Installed {
-	const uploads: Array<{ userId: string | null; contentType: string | null }> = [];
+	const uploads: Array<{ userId: string | null; contentType: string | null; body: string }> = [];
 	const deletes: Array<string | null> = [];
 	const passwords: unknown[] = [];
 	let current = options.current ?? user();
@@ -82,10 +82,14 @@ function install(options: InstallOptions = {}): Installed {
 			if (userId === OTHER_ID) return HttpResponse.json(options.target ?? user({ Id: OTHER_ID, Name: 'Léa' }));
 			return HttpResponse.json(current);
 		}),
-		http.post(`${JELLYFIN_ORIGIN}/UserImage`, ({ request }) => {
+		http.post(`${JELLYFIN_ORIGIN}/UserImage`, async ({ request }) => {
 			const url = new URL(request.url);
 			const userId = url.searchParams.get('userId');
-			uploads.push({ userId, contentType: request.headers.get('content-type') });
+			uploads.push({
+				userId,
+				contentType: request.headers.get('content-type'),
+				body: await request.text()
+			});
 			if (options.failUpload) return new HttpResponse(null, { status: 500 });
 			// Le serveur renvoie un nouveau tag : c'est lui qui casse le cache de l'avatar.
 			current = { ...current, PrimaryImageTag: 'tag-uploaded' };
@@ -162,7 +166,10 @@ describe('profil — avatar', () => {
 
 		await waitFor(() => expect(mock.uploads).toHaveLength(1));
 		expect(mock.uploads[0]?.userId).toBe(USER_ID);
-		expect(mock.uploads[0]?.contentType ?? '').toStartWith('image/');
+		// Type MIME réel du fichier, pas le fourre-tout `image/*` du SDK.
+		expect(mock.uploads[0]?.contentType).toBe('image/png');
+		// Corps = octets du fichier en base64 : on le décode et on retrouve l'original.
+		expect(atob(mock.uploads[0]?.body ?? '')).toBe('avatar-bytes');
 
 		await waitFor(() =>
 			expect(view.getByTestId('user-avatar').querySelector('img')?.getAttribute('src')).toContain(

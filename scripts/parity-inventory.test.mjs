@@ -18,6 +18,7 @@ import {
 	REPO_ROOT,
 	writeInventory
 } from './parity-inventory.mjs';
+import { pinnedReference } from './reference.mjs';
 
 const FIXTURE = join(REPO_ROOT, 'scripts/parity-fixtures');
 const SCRIPT = join(REPO_ROOT, 'scripts/parity-inventory.mjs');
@@ -191,7 +192,8 @@ describe('PARITY.md', () => {
 			expected: { routes: 19, api: 2, plugins: 4, locales: 2, themes: 3 }
 		});
 
-		assert.match(doc, /jellyfin\/jellyfin-web@6d967b1e8b1662bcbe03d27c41f391dd3288fcae/);
+		// Le pin vient de version.json : le test ne doit pas figer un commit.
+		assert.ok(doc.includes(`jellyfin/jellyfin-web@${pinnedReference().commit}`));
 		assert.match(doc, /\*\*Total : 19\*\*/);
 		assert.match(doc, /\| Routes \| 19 \| 19 \|/);
 		assert.match(doc, /non couvert/);

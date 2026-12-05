@@ -14,6 +14,7 @@
 // et vérifier qu'aucune route de la matrice n'a disparu.
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { pinnedReference } from './reference.mjs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -253,7 +254,7 @@ function render(manifest, results) {
 	lines.push('## Méthode et tolérance');
 	lines.push('');
 	lines.push(
-		'Chaque route est jouée **deux fois** (référence `jellyfin-web@6d967b1` figée, puis build Sveltefin) contre le **même** ' +
+		`Chaque route est jouée **deux fois** (référence \`jellyfin-web@${pinnedReference().shortCommit}\` figée, puis build Sveltefin) contre le **même** ` +
 			'serveur Jellyfin 12.4 jetable, au même viewport 1440×900. Un client anonyme, un compte utilisateur et un compte ' +
 			'administrateur sont ouverts une fois par client ; les routes publiques utilisent un contexte vierge. Les captures ' +
 			'sont des artefacts de preuve, pas un diff pixel.'

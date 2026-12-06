@@ -1,5 +1,5 @@
 <script lang="ts">
-	/** Confirmation modale minimale (suppression d'une playlist). */
+	/** Confirmation modale minimale (suppression de playlist, actions DVR Live TV). */
 	import { tick } from 'svelte';
 
 	import { getI18nStore } from '#lib/i18n/runtime.js';
@@ -10,6 +10,8 @@
 		title,
 		message,
 		confirmLabel,
+		/** Libellé du bouton d'annulation ; « Annuler » par défaut (Live TV : « Garder l'enregistrement »). */
+		cancelLabel = undefined,
 		busy = false,
 		onClose,
 		onConfirm
@@ -18,6 +20,7 @@
 		title: string;
 		message: string;
 		confirmLabel: string;
+		cancelLabel?: string;
 		busy?: boolean;
 		onClose: () => void;
 		onConfirm: () => void;
@@ -80,7 +83,7 @@
 						if (!busy) onClose();
 					}}
 				>
-					{i18n.t('ButtonCancel')}
+					{cancelLabel ?? i18n.t('ButtonCancel')}
 				</button>
 				<button
 					class="button danger"

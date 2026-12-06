@@ -87,7 +87,15 @@ function installHandlers(items: BaseItemDto[] = [channel()]) {
 				TotalRecordCount: 2,
 				StartIndex: 0
 			})
-		)
+		),
+		// Le panneau programme recharge la fiche (`GET /LiveTv/Programs/{id}`) pour
+		// connaître `TimerId` / `SeriesTimerId` avant d'afficher les actions DVR.
+		http.get(`${JELLYFIN_ORIGIN}/LiveTv/Programs/:programId`, ({ params }) => {
+			const found = programs().find((item) => item.Id === params.programId);
+			return found
+				? HttpResponse.json(found)
+				: HttpResponse.json({ message: 'introuvable' }, { status: 404 });
+		})
 	);
 }
 

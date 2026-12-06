@@ -624,15 +624,15 @@ export const LEGACY_URL_ENTRIES: readonly LegacyUrlEntry[] = [
 		'livetv',
 		'#/livetv',
 		'livetv/livetvguide',
-		'seul onglet porté par l’URL'
+		'alias de l’index 1 (Guide)'
 	),
-	divergence(
+	screen(
 		'#/livetv?tab=…',
 		'#/livetv?tab=2',
 		'livetv',
 		'#/livetv',
-		'livetv/livetvchannels + recordings + schedule + seriestimers',
-		'onglets Chaînes/Enregistrements/Programme internes, non portés par l’URL'
+		'livetv/livetvsuggested + guide + channels + recordings + schedule + seriestimers',
+		'six onglets de la référence, portés par `?tab=` (index 0-5 ou nom)'
 	),
 	redirect(
 		'#/livetv.html',

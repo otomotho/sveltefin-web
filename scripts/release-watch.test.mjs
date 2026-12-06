@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
 import {
 	compareSemver,
+	EXIT,
 	issueTitle,
 	latestRelease,
+	main,
 	normalizeRelease,
 	publishedReleases
 } from './release-watch.mjs';
@@ -101,5 +106,128 @@ describe('normalisation et titre d’issue', () => {
 	it('garde un titre stable par version, avec le préfixe v', () => {
 		assert.equal(issueTitle({ tag: 'v13.0.0' }), '[release] jellyfin-web v13.0.0');
 		assert.equal(issueTitle({ tag: '13.0.0' }), '[release] jellyfin-web v13.0.0');
+	});
+});
+
+/**
+ * Le chemin « une issue par version » est la raison d'être du script : sans ces
+ * tests, sa première preuve serait la première vraie release amont. Tout passe
+ * par `fetchImpl`, donc rien ne sort du processus.
+ */
+function stubFetch(routes) {
+	const calls = [];
+	const fetchImpl = async (url, init = {}) => {
+		const method = String(init.method ?? 'GET').toUpperCase();
+		const path = String(url).replace(/^https:\/\/api\.github\.com/, '');
+		calls.push({ method, path, body: init.body });
+		const handler = routes[`${method} ${path}`] ?? routes[`${method} ${path.split('?')[0]}`];
+		if (!handler) throw new Error(`route non prévue : ${method} ${path}`);
+		const payload = handler({ method, path, body: init.body });
+		return {
+			ok: true,
+			status: 200,
+			text: async () => JSON.stringify(payload)
+		};
+	};
+	return { fetchImpl, calls };
+}
+
+const ISSUES = 'GET /repos/jellyfin/jellyfin-web/issues?state=all&per_page=100';
+
+async function runWatch(routes, argv, deps = {}) {
+	const dir = mkdtempSync(join(tmpdir(), 'release-watch-'));
+	try {
+		const { fetchImpl, calls } = stubFetch(routes);
+		const code = await main([...argv, '--out', dir], {
+			fetchImpl,
+			token: 'test-token',
+			log: () => {},
+			warn: () => {},
+			...deps
+		});
+		const decision = JSON.parse(readFileSync(join(dir, 'decision.json'), 'utf8'));
+		const body = readFileSync(join(dir, 'issue-body.md'), 'utf8');
+		return { code, calls, decision, body };
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+}
+
+const SIMULATE = [
+	'--simulate-release',
+	'v12.5',
+	'--pin-version',
+	'12.4.0',
+	'--api',
+	'https://api.github.com'
+];
+
+describe('une issue par version, sans réseau', () => {
+	it('crée l’issue quand la version est plus récente que la référence', async () => {
+		const { code, calls, decision } = await runWatch(
+			{
+				[ISSUES]: () => [],
+				'POST /repos/jellyfin/jellyfin-web/issues': () => ({
+					number: 42,
+					html_url: 'https://github.com/jellyfin/jellyfin-web/issues/42'
+				})
+			},
+			SIMULATE
+		);
+
+		assert.equal(code, EXIT.published);
+		assert.equal(decision.action, 'created');
+		assert.equal(decision.issue.number, 42);
+
+		const posts = calls.filter((call) => call.method === 'POST');
+		assert.equal(posts.length, 1, 'une seule création, jamais deux');
+		const payload = JSON.parse(posts[0].body);
+		assert.equal(payload.title, '[release] jellyfin-web v12.5');
+		assert.deepEqual(payload.labels, ['area/parity']);
+		assert.match(payload.body, /v12\.5/);
+	});
+
+	it('met à jour l’issue existante ouverte au lieu d’en créer une seconde', async () => {
+		const { code, calls, decision } = await runWatch(
+			{
+				[ISSUES]: () => [
+					{
+						number: 7,
+						state: 'open',
+						title: '[release] jellyfin-web v12.5',
+						html_url: 'https://github.com/jellyfin/jellyfin-web/issues/7'
+					}
+				],
+				'PATCH /repos/jellyfin/jellyfin-web/issues/7': () => ({
+					html_url: 'https://github.com/jellyfin/jellyfin-web/issues/7'
+				})
+			},
+			SIMULATE
+		);
+
+		assert.equal(code, EXIT.published);
+		assert.equal(decision.action, 'updated');
+		assert.equal(calls.filter((call) => call.method === 'POST').length, 0);
+		assert.equal(calls.filter((call) => call.method === 'PATCH').length, 1);
+	});
+
+	it('ne rouvre pas une issue déjà fermée pour cette version', async () => {
+		const { code, calls, decision } = await runWatch(
+			{
+				[ISSUES]: () => [
+					{
+						number: 8,
+						state: 'closed',
+						title: '[release] jellyfin-web v12.5',
+						html_url: 'https://github.com/jellyfin/jellyfin-web/issues/8'
+					}
+				]
+			},
+			SIMULATE
+		);
+
+		assert.equal(code, EXIT.none);
+		assert.equal(decision.action, 'none');
+		assert.equal(calls.filter((call) => call.method !== 'GET').length, 0);
 	});
 });

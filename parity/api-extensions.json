@@ -1,0 +1,26 @@
+[
+  {
+    "method": "getIntros",
+    "endpoint": "GET /Items/{id}/Intros",
+    "reason": "La référence demande les intros de l'utilisateur courant (GET /Users/{id}/Items/{id}/Intros) ; notre client n'expose pas encore l'identité courante et aucun écran n'utilise les intros. Le chemin moderne du SDK est servi par 12.4 (scénario de contrat getIntros).",
+    "since": "2026-12-06"
+  },
+  {
+    "method": "getPerson",
+    "endpoint": "GET /Persons/{name}",
+    "reason": "Équivalent déclaré de getArtist (ADR-0015) ; la release ne liste que GET /Persons et n'a plus d'écran artiste par nom. Le chemin est servi par 12.4 (sonde apiIdentityLegacyRoutes du harnais de contrat).",
+    "since": "2026-12-06"
+  },
+  {
+    "method": "syncPlayStop",
+    "endpoint": "POST /SyncPlay/Stop",
+    "reason": "Notre transport SyncPlay arrête la lecture du groupe ; la référence quitte le groupe (POST /SyncPlay/Leave) sans arrêter la lecture. L'endpoint est servi par 12.4 (sonde apiIdentityLegacyRoutes).",
+    "since": "2026-12-06"
+  },
+  {
+    "method": "updateUserItemRating",
+    "endpoint": "POST /Users/{id}/Items/{id}/Rating",
+    "reason": "Chemin de l'apiclient de la référence, mais la release v12.4 n'expose plus de like/dislike (favori seulement) et ne l'appelle donc pas ; nos écrans de détails l'utilisent. Endpoint servi par 12.4 (sonde apiIdentityLegacyRoutes).",
+    "since": "2026-12-06"
+  }
+]

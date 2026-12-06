@@ -161,6 +161,19 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
+      # Les gates d'identité d'API lisent les sources avec l'AST TypeScript
+      # (`import ts from 'typescript'`) : même raison que le job `test` pour ne
+      # pas analyser à coups de regex. Cache partagé avec les autres jobs.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+      - run: bun install --frozen-lockfile
       # Clone superficiel de la référence, épinglé par le script. La clé suit le
       # commit de référence : la changer en même temps que REFERENCE.commit.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -175,6 +188,15 @@ jobs:
       # parity/api.json n'a pas de scénario, si une justification manque, ou
       # si parity/api-report.md n'a pas été régénéré. Aucun réseau, aucun Docker.
       - run: node scripts/api-report.mjs --check
+      # Gate identité d'API (#226) : chaque méthode de notre client doit appeler
+      # un endpoint que la release v12.4 appelle déjà. Un endpoint inconnu doit
+      # figurer dans parity/api-extensions.json avec une raison ; une exception
+      # qui ne correspond plus à rien échoue aussi. `api-reference --check`
+      # vérifie la provenance de parity/api-reference.json (commit, version et
+      # intégrité de jellyfin-apiclient) et le régénère s'il est en cache.
+      # Aucun réseau, aucun Docker.
+      - run: node scripts/api-reference.mjs --check
+      - run: node scripts/api-identity.mjs --check
       # Gate routes (#77) : échoue si une route de parity/routes.json manque
       # aux résultats, si parity/routes-report.md n'a pas été régénéré, ou si
       # un résultat n'a ni statut ni raison. Le run dual-run complet (Docker)

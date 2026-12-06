@@ -49,6 +49,8 @@
 		"parity": "node qa/parity/run.mjs",
 		"parity:list": "node qa/parity/run.mjs --list",
 		"api:report": "node scripts/api-report.mjs",
+		"api:identity": "node scripts/api-identity.mjs",
+		"api:reference": "node scripts/api-reference.mjs --check",
 		"api:contract": "node qa/api-contract/run.mjs",
 		"routes": "node qa/parity/routes.mjs",
 		"routes:report": "node scripts/routes-report.mjs",

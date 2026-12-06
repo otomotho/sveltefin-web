@@ -44,6 +44,17 @@ Conséquences, dans l'ordre :
   l'ADR-0015. **Jamais sur le contrat HTTP lui-même** : une route servie par la release et
   pas par nous, ou un endpoint que nous n'appelons pas de la même façon, est un écart à
   corriger, pas à assumer.
+- **Cette règle est mesurée, plus seulement déclarée (#226).** `node scripts/api-identity.mjs
+  --check` extrait, pour chaque méthode publique de `src/lib/api`, l'endpoint qu'elle
+  appelle (`run({ method, path })`) et le compare aux endpoints que la release appelle
+  (`parity/api-reference.json`, dérivé de `jellyfin-apiclient` épinglé, des appels SDK
+  directs et des `getUrl` des sources amont). Le rapport `parity/api-identity.md` donne le
+  compte **conformes / écarts justifiés / manques**. Un endpoint inconnu de la release
+  échoue tant qu'il n'est pas déclaré dans `parity/api-extensions.json` (une entrée par
+  couple méthode × endpoint, avec raison et date) ; une exception qui ne correspond plus à
+  un écart échoue aussi. Un manque reste visible dans le rapport : c'est de la dette, pas
+  une exemption. La preuve serveur des chemins legacy alignés est une sonde du harnais
+  `qa/api-contract` (`apiIdentityLegacyRoutes`), pas une lecture de code.
 - **Le delta release → master est de la veille, pas du travail.** `parity/drift-report.md`
   décrit « ce que master a déjà et que la release n'a pas encore ». C'est la matière du
   prochain bump de release, jamais une raison d'épingler master.

@@ -1639,7 +1639,7 @@ export const runners: Record<string, (ctx: ScenarioContext) => Promise<void>> = 
 		// Les artistes d’albums se lisent via les albums : GET /Items?IncludeItemTypes=MusicAlbum.
 		const { result } = await ctx.call(
 			(client) => client.getAlbums({ userId: adminId(ctx) }),
-			{ method: 'GET', path: '/Items', query: { IncludeItemTypes: 'MusicAlbum' } }
+			{ method: 'GET', path: '/Items', query: { includeItemTypes: 'MusicAlbum' } }
 		);
 		assertQueryResult(result);
 	},

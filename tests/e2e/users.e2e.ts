@@ -465,7 +465,7 @@ test.describe('utilisateurs — serveur simulé', () => {
 		await blocked.locator('#blocked-tag').fill('horreur');
 		await blocked.getByRole('button', { name: 'Ajouter' }).click();
 
-		const schedules = page.getByRole('region', { name: "Horaire d'accès" });
+		const schedules = page.getByRole('region', { name: "Programme d'accès" });
 		await schedules.locator('#schedule-day').selectOption('Weekday');
 		await schedules.locator('#schedule-start').fill('8');
 		await schedules.locator('#schedule-end').fill('22');

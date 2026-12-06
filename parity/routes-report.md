@@ -2,9 +2,8 @@
 
 Généré par `node scripts/routes-report.mjs` depuis `parity/routes.json` (68 routes) et `parity/routes-results.json`. Ne pas éditer à la main.
 
-- Référence : `jellyfin-web@4be956d (4be956da2fe0ae51e3f4192579ab5edc2611ca55)` ; run `20261205T235439Z-routes` (SSH thomo@10.50.20.12).
+- Référence : `jellyfin-web@0a580ce (0a580ce8df89282dfd120b6d5efb8e106da23bd5)` ; run `20261206T120047Z-routes` (SSH thomo@10.50.20.12).
 - Viewport des captures : desktop-1440x900.
-- Lots fusionnés : `20261205T234843Z-routes` (public,user), `20261205T235439Z-routes` (admin).
 - Matrice : 62 routes après provisioning, 6 routes de wizard jouées sur serveur froid ; 87 cas route × état.
 
 ## Chiffre réel
@@ -21,88 +20,88 @@ Les 68 entrées sont 65 routes d’écran + 3 routes auxiliaires (`/dashboard`, 
 
 | # | Route | Catégorie | États | Statut | Scénario | Raison | Capture |
 | ---: | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `/addserver` | public | chargé=non-jouable | **non-jouable** | routes:chargé | la référence sert cette route derrière sa garde de session (redirection #/login?serverid=0a962044cecf4eeeab5214fdff52c465&url=%2Faddserver) : le client est servi par la même origine que le serveur, qui est auto-découvert | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/addserver-charge-reference.png` |
-| 2 | `/books` | user | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/books-charge-reference.png` |
-| 3 | `/boxsets` | user | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/boxsets-charge-reference.png` |
-| 4 | `/configurationpage` | admin | chargé=non-jouable | **non-jouable** | routes:chargé | aucune page de configuration de plugin exposée par le serveur (`/web/ConfigurationPages` vide) : la route n’a pas de contenu à encadrer | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/configurationpage-charge-reference.png` |
-| 5 | `/dashboard` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-charge-reference.png` |
-| 6 | `/dashboard/activity` | admin | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-activity-charge-reference.png` |
-| 7 | `/dashboard/backups` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-backups-charge-reference.png` |
-| 8 | `/dashboard/branding` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-branding-charge-reference.png` |
-| 9 | `/dashboard/devices` | admin | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-devices-charge-reference.png` |
-| 10 | `/dashboard/keys` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-keys-charge-reference.png` |
-| 11 | `/dashboard/libraries` | admin | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-libraries-charge-reference.png` |
-| 12 | `/dashboard/libraries/display` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-libraries-display-charge-reference.png` |
-| 13 | `/dashboard/libraries/metadata` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-libraries-metadata-charge-reference.png` |
-| 14 | `/dashboard/libraries/nfo` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-libraries-nfo-charge-reference.png` |
-| 15 | `/dashboard/livetv` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-livetv-charge-reference.png` |
-| 16 | `/dashboard/livetv/guide` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-livetv-guide-charge-reference.png` |
-| 17 | `/dashboard/livetv/recordings` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-livetv-recordings-charge-reference.png` |
-| 18 | `/dashboard/livetv/tuner` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-livetv-tuner-charge-reference.png` |
-| 19 | `/dashboard/logs` | admin | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-logs-charge-reference.png` |
-| 20 | `/dashboard/logs/:file` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-logs-file-charge-reference.png` |
-| 21 | `/dashboard/networking` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-networking-charge-reference.png` |
-| 22 | `/dashboard/playback/resume` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-playback-resume-charge-reference.png` |
-| 23 | `/dashboard/playback/streaming` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-playback-streaming-charge-reference.png` |
-| 24 | `/dashboard/playback/transcoding` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-playback-transcoding-charge-reference.png` |
-| 25 | `/dashboard/playback/trickplay` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-playback-trickplay-charge-reference.png` |
-| 26 | `/dashboard/plugins` | admin | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-plugins-charge-reference.png` |
-| 27 | `/dashboard/plugins/:pluginId` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-plugins-pluginid-charge-reference.png` |
-| 28 | `/dashboard/plugins/repositories` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-plugins-repositories-charge-reference.png` |
-| 29 | `/dashboard/settings` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-settings-charge-reference.png` |
-| 30 | `/dashboard/tasks` | admin | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-tasks-charge-reference.png` |
-| 31 | `/dashboard/tasks/:id` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-tasks-id-charge-reference.png` |
-| 32 | `/dashboard/users` | admin | chargé=divergence, vide=divergence | **divergence** | routes:chargé + routes:vide | référence : 2 erreur(s) console — Unexpected null reference ; référence : 2 erreur(s) console — Unexpected null reference | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-users-charge-reference.png` |
-| 33 | `/dashboard/users/:userId/:tab` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-users-userid-tab-charge-reference.png` |
-| 34 | `/dashboard/users/add` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-users-add-charge-reference.png` |
-| 35 | `/details` | user | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/details-charge-reference.png` |
-| 36 | `/forgotpassword` | public | chargé=non-jouable | **non-jouable** | routes:chargé | la référence sert cette route derrière sa garde de session (redirection #/login?serverid=0a962044cecf4eeeab5214fdff52c465&url=%2Fforgotpassword) : le client est servi par la même origine que le serveur, qui est auto-découvert | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/forgotpassword-charge-reference.png` |
-| 37 | `/forgotpasswordpin` | public | chargé=non-jouable | **non-jouable** | routes:chargé | la référence sert cette route derrière sa garde de session (redirection #/login?serverid=0a962044cecf4eeeab5214fdff52c465&url=%2Fforgotpasswordpin) : le client est servi par la même origine que le serveur, qui est auto-découvert | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/forgotpasswordpin-charge-reference.png` |
-| 38 | `/home` | user | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/home-charge-reference.png` |
-| 39 | `/homevideos` | user | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/homevideos-charge-reference.png` |
-| 40 | `/list` | user | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/list-charge-reference.png` |
-| 41 | `/livetv` | user | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/livetv-charge-reference.png` |
-| 42 | `/login` | public | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/login-charge-reference.png` |
-| 43 | `/lyrics` | user | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/lyrics-charge-reference.png` |
-| 44 | `/metadata` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/metadata-charge-reference.png` |
-| 45 | `/mixed` | user | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/mixed-charge-reference.png` |
-| 46 | `/movies` | user | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/movies-charge-reference.png` |
-| 47 | `/music` | user | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/music-charge-reference.png` |
-| 48 | `/musicvideos` | user | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/musicvideos-charge-reference.png` |
-| 49 | `/mypreferencescontrols` | user | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/mypreferencescontrols-charge-reference.png` |
-| 50 | `/mypreferencesdisplay` | user | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/mypreferencesdisplay-charge-reference.png` |
-| 51 | `/mypreferenceshome` | user | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/mypreferenceshome-charge-reference.png` |
-| 52 | `/mypreferencesmenu` | user | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/mypreferencesmenu-charge-reference.png` |
-| 53 | `/mypreferencesplayback` | user | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/mypreferencesplayback-charge-reference.png` |
-| 54 | `/mypreferencessubtitles` | user | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/mypreferencessubtitles-charge-reference.png` |
-| 55 | `/playlists` | user | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/playlists-charge-reference.png` |
-| 56 | `/queue` | user | chargé=divergence | **divergence** | routes:chargé | aucun titre commun : référence « Navigation » / sveltefin « File de lecture » | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/queue-charge-reference.png` |
-| 57 | `/quickconnect` | user | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/quickconnect-charge-reference.png` |
-| 58 | `/search` | user | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/search-charge-reference.png` |
-| 59 | `/selectserver` | public | chargé=non-jouable | **non-jouable** | routes:chargé | la référence sert cette route derrière sa garde de session (redirection #/login?serverid=0a962044cecf4eeeab5214fdff52c465&url=%2Fselectserver) : le client est servi par la même origine que le serveur, qui est auto-découvert | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/selectserver-charge-reference.png` |
-| 60 | `/tv` | user | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/tv-charge-reference.png` |
-| 61 | `/userprofile` | user | chargé=divergence | **divergence** | routes:chargé | référence : 2 erreur(s) console — [userprofile] Unexpected null page reference | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/userprofile-charge-reference.png` |
-| 62 | `/video` | user | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T234843Z-routes/screenshots/video-charge-reference.png` |
-| 63 | `/wizard/finish` | wizard | chargé=non-jouable | **non-jouable** | routes:chargé | Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/wizard-finish-charge-reference.png` |
-| 64 | `/wizard/library` | wizard | chargé=non-jouable | **non-jouable** | routes:chargé | Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/wizard-library-charge-reference.png` |
-| 65 | `/wizard/remoteaccess` | wizard | chargé=non-jouable | **non-jouable** | routes:chargé | Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/wizard-remoteaccess-charge-reference.png` |
-| 66 | `/wizard/settings` | wizard | chargé=non-jouable | **non-jouable** | routes:chargé | Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/wizard-settings-charge-reference.png` |
-| 67 | `/wizard/start` | wizard | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/wizard-start-charge-reference.png` |
-| 68 | `/wizard/user` | wizard | chargé=non-jouable | **non-jouable** | routes:chargé | Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome | `qa/parity/artifacts/20261205T235439Z-routes/screenshots/wizard-user-charge-reference.png` |
+| 1 | `/addserver` | public | chargé=non-jouable | **non-jouable** | routes:chargé | la référence sert cette route derrière sa garde de session (redirection #/login?serverid=e095c74288094f568801f43e45dd8433&url=%2Faddserver) : le client est servi par la même origine que le serveur, qui est auto-découvert | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/addserver-charge-reference.png` |
+| 2 | `/books` | user | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/books-charge-reference.png` |
+| 3 | `/boxsets` | user | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/boxsets-charge-reference.png` |
+| 4 | `/configurationpage` | admin | chargé=non-jouable | **non-jouable** | routes:chargé | aucune page de configuration de plugin exposée par le serveur (`/web/ConfigurationPages` vide) : la route n’a pas de contenu à encadrer | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/configurationpage-charge-reference.png` |
+| 5 | `/dashboard` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-charge-reference.png` |
+| 6 | `/dashboard/activity` | admin | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-activity-charge-reference.png` |
+| 7 | `/dashboard/backups` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-backups-charge-reference.png` |
+| 8 | `/dashboard/branding` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-branding-charge-reference.png` |
+| 9 | `/dashboard/devices` | admin | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-devices-charge-reference.png` |
+| 10 | `/dashboard/keys` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-keys-charge-reference.png` |
+| 11 | `/dashboard/libraries` | admin | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-libraries-charge-reference.png` |
+| 12 | `/dashboard/libraries/display` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-libraries-display-charge-reference.png` |
+| 13 | `/dashboard/libraries/metadata` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-libraries-metadata-charge-reference.png` |
+| 14 | `/dashboard/libraries/nfo` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-libraries-nfo-charge-reference.png` |
+| 15 | `/dashboard/livetv` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-livetv-charge-reference.png` |
+| 16 | `/dashboard/livetv/guide` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-livetv-guide-charge-reference.png` |
+| 17 | `/dashboard/livetv/recordings` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-livetv-recordings-charge-reference.png` |
+| 18 | `/dashboard/livetv/tuner` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-livetv-tuner-charge-reference.png` |
+| 19 | `/dashboard/logs` | admin | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-logs-charge-reference.png` |
+| 20 | `/dashboard/logs/:file` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-logs-file-charge-reference.png` |
+| 21 | `/dashboard/networking` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-networking-charge-reference.png` |
+| 22 | `/dashboard/playback/resume` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-playback-resume-charge-reference.png` |
+| 23 | `/dashboard/playback/streaming` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-playback-streaming-charge-reference.png` |
+| 24 | `/dashboard/playback/transcoding` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-playback-transcoding-charge-reference.png` |
+| 25 | `/dashboard/playback/trickplay` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-playback-trickplay-charge-reference.png` |
+| 26 | `/dashboard/plugins` | admin | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-plugins-charge-reference.png` |
+| 27 | `/dashboard/plugins/:pluginId` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-plugins-pluginid-charge-reference.png` |
+| 28 | `/dashboard/plugins/repositories` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-plugins-repositories-charge-reference.png` |
+| 29 | `/dashboard/settings` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-settings-charge-reference.png` |
+| 30 | `/dashboard/tasks` | admin | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-tasks-charge-reference.png` |
+| 31 | `/dashboard/tasks/:id` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-tasks-id-charge-reference.png` |
+| 32 | `/dashboard/users` | admin | chargé=divergence, vide=divergence | **divergence** | routes:chargé + routes:vide | référence : 2 erreur(s) console — Unexpected null reference ; référence : 2 erreur(s) console — Unexpected null reference | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-users-charge-reference.png` |
+| 33 | `/dashboard/users/:userId/:tab` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-users-userid-tab-charge-reference.png` |
+| 34 | `/dashboard/users/add` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-users-add-charge-reference.png` |
+| 35 | `/details` | user | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/details-charge-reference.png` |
+| 36 | `/forgotpassword` | public | chargé=non-jouable | **non-jouable** | routes:chargé | la référence sert cette route derrière sa garde de session (redirection #/login?serverid=e095c74288094f568801f43e45dd8433&url=%2Fforgotpassword) : le client est servi par la même origine que le serveur, qui est auto-découvert | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/forgotpassword-charge-reference.png` |
+| 37 | `/forgotpasswordpin` | public | chargé=non-jouable | **non-jouable** | routes:chargé | la référence sert cette route derrière sa garde de session (redirection #/login?serverid=e095c74288094f568801f43e45dd8433&url=%2Fforgotpasswordpin) : le client est servi par la même origine que le serveur, qui est auto-découvert | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/forgotpasswordpin-charge-reference.png` |
+| 38 | `/home` | user | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/home-charge-reference.png` |
+| 39 | `/homevideos` | user | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/homevideos-charge-reference.png` |
+| 40 | `/list` | user | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/list-charge-reference.png` |
+| 41 | `/livetv` | user | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/livetv-charge-reference.png` |
+| 42 | `/login` | public | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/login-charge-reference.png` |
+| 43 | `/lyrics` | user | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/lyrics-charge-reference.png` |
+| 44 | `/metadata` | admin | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/metadata-charge-reference.png` |
+| 45 | `/mixed` | user | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/mixed-charge-reference.png` |
+| 46 | `/movies` | user | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/movies-charge-reference.png` |
+| 47 | `/music` | user | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/music-charge-reference.png` |
+| 48 | `/musicvideos` | user | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/musicvideos-charge-reference.png` |
+| 49 | `/mypreferencescontrols` | user | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/mypreferencescontrols-charge-reference.png` |
+| 50 | `/mypreferencesdisplay` | user | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/mypreferencesdisplay-charge-reference.png` |
+| 51 | `/mypreferenceshome` | user | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/mypreferenceshome-charge-reference.png` |
+| 52 | `/mypreferencesmenu` | user | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/mypreferencesmenu-charge-reference.png` |
+| 53 | `/mypreferencesplayback` | user | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/mypreferencesplayback-charge-reference.png` |
+| 54 | `/mypreferencessubtitles` | user | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/mypreferencessubtitles-charge-reference.png` |
+| 55 | `/playlists` | user | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/playlists-charge-reference.png` |
+| 56 | `/queue` | user | chargé=divergence | **divergence** | routes:chargé | aucun titre commun : référence « Navigation » / sveltefin « File de lecture » | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/queue-charge-reference.png` |
+| 57 | `/quickconnect` | user | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/quickconnect-charge-reference.png` |
+| 58 | `/search` | user | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/search-charge-reference.png` |
+| 59 | `/selectserver` | public | chargé=non-jouable | **non-jouable** | routes:chargé | la référence sert cette route derrière sa garde de session (redirection #/login?serverid=e095c74288094f568801f43e45dd8433&url=%2Fselectserver) : le client est servi par la même origine que le serveur, qui est auto-découvert | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/selectserver-charge-reference.png` |
+| 60 | `/tv` | user | chargé=pass, vide=pass | **pass** | routes:chargé + routes:vide |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/tv-charge-reference.png` |
+| 61 | `/userprofile` | user | chargé=divergence | **divergence** | routes:chargé | référence : 1 erreur(s) console — [userprofile] Unexpected null page reference | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/userprofile-charge-reference.png` |
+| 62 | `/video` | user | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/video-charge-reference.png` |
+| 63 | `/wizard/finish` | wizard | chargé=non-jouable | **non-jouable** | routes:chargé | Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/wizard-finish-charge-reference.png` |
+| 64 | `/wizard/library` | wizard | chargé=non-jouable | **non-jouable** | routes:chargé | Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/wizard-library-charge-reference.png` |
+| 65 | `/wizard/remoteaccess` | wizard | chargé=non-jouable | **non-jouable** | routes:chargé | Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/wizard-remoteaccess-charge-reference.png` |
+| 66 | `/wizard/settings` | wizard | chargé=non-jouable | **non-jouable** | routes:chargé | Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/wizard-settings-charge-reference.png` |
+| 67 | `/wizard/start` | wizard | chargé=pass | **pass** | routes:chargé |  | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/wizard-start-charge-reference.png` |
+| 68 | `/wizard/user` | wizard | chargé=non-jouable | **non-jouable** | routes:chargé | Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome | `qa/parity/artifacts/20261206T120047Z-routes/screenshots/wizard-user-charge-reference.png` |
 
 ## Divergences mesurées
 
 - `/dashboard/users` — [chargé] référence : 2 erreur(s) console — Unexpected null reference ; [vide] référence : 2 erreur(s) console — Unexpected null reference
 - `/queue` — [chargé] aucun titre commun : référence « Navigation » / sveltefin « File de lecture »
-- `/userprofile` — [chargé] référence : 2 erreur(s) console — [userprofile] Unexpected null page reference
+- `/userprofile` — [chargé] référence : 1 erreur(s) console — [userprofile] Unexpected null page reference
 
 ## Non-jouables (raison mesurée)
 
-- `/addserver` — la référence sert cette route derrière sa garde de session (redirection #/login?serverid=0a962044cecf4eeeab5214fdff52c465&url=%2Faddserver) : le client est servi par la même origine que le serveur, qui est auto-découvert
+- `/addserver` — la référence sert cette route derrière sa garde de session (redirection #/login?serverid=e095c74288094f568801f43e45dd8433&url=%2Faddserver) : le client est servi par la même origine que le serveur, qui est auto-découvert
 - `/configurationpage` — aucune page de configuration de plugin exposée par le serveur (`/web/ConfigurationPages` vide) : la route n’a pas de contenu à encadrer
-- `/forgotpassword` — la référence sert cette route derrière sa garde de session (redirection #/login?serverid=0a962044cecf4eeeab5214fdff52c465&url=%2Fforgotpassword) : le client est servi par la même origine que le serveur, qui est auto-découvert
-- `/forgotpasswordpin` — la référence sert cette route derrière sa garde de session (redirection #/login?serverid=0a962044cecf4eeeab5214fdff52c465&url=%2Fforgotpasswordpin) : le client est servi par la même origine que le serveur, qui est auto-découvert
-- `/selectserver` — la référence sert cette route derrière sa garde de session (redirection #/login?serverid=0a962044cecf4eeeab5214fdff52c465&url=%2Fselectserver) : le client est servi par la même origine que le serveur, qui est auto-découvert
+- `/forgotpassword` — la référence sert cette route derrière sa garde de session (redirection #/login?serverid=e095c74288094f568801f43e45dd8433&url=%2Fforgotpassword) : le client est servi par la même origine que le serveur, qui est auto-découvert
+- `/forgotpasswordpin` — la référence sert cette route derrière sa garde de session (redirection #/login?serverid=e095c74288094f568801f43e45dd8433&url=%2Fforgotpasswordpin) : le client est servi par la même origine que le serveur, qui est auto-découvert
+- `/selectserver` — la référence sert cette route derrière sa garde de session (redirection #/login?serverid=e095c74288094f568801f43e45dd8433&url=%2Fselectserver) : le client est servi par la même origine que le serveur, qui est auto-découvert
 - `/wizard/finish` — Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome
 - `/wizard/library` — Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome
 - `/wizard/remoteaccess` — Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome
@@ -111,7 +110,7 @@ Les 68 entrées sont 65 routes d’écran + 3 routes auxiliaires (`/dashboard`, 
 
 ## Méthode et tolérance
 
-Chaque route est jouée **deux fois** (référence `jellyfin-web@4be956d` figée, puis build Sveltefin) contre le **même** serveur Jellyfin 12.4 jetable, au même viewport 1440×900. Un client anonyme, un compte utilisateur et un compte administrateur sont ouverts une fois par client ; les routes publiques utilisent un contexte vierge. Les captures sont des artefacts de preuve, pas un diff pixel.
+Chaque route est jouée **deux fois** (référence `jellyfin-web@0a580ce` figée, puis build Sveltefin) contre le **même** serveur Jellyfin 12.4 jetable, au même viewport 1440×900. Un client anonyme, un compte utilisateur et un compte administrateur sont ouverts une fois par client ; les routes publiques utilisent un contexte vierge. Les captures sont des artefacts de preuve, pas un diff pixel.
 
 Pour `/lyrics` et `/video`, la référence suit son `playbackManager` local et redirige vers `#/home` sans lecture : la matrice démarre donc une lecture réelle (`POST /Sessions/{id}/Playing`, `PlayNow`) dans le navigateur de la référence et attend que le serveur publie `NowPlayingItem` avant de capturer.
 

@@ -1,22 +1,22 @@
 {
-  "generatedAt": "2026-12-05T23:59:50.551Z",
-  "reference": "4be956d (4be956da2fe0ae51e3f4192579ab5edc2611ca55)",
-  "referenceImage": "sveltefin-parity-reference:4be956d",
+  "generatedAt": "2026-12-06T12:08:59.377Z",
+  "reference": "0a580ce (0a580ce8df89282dfd120b6d5efb8e106da23bd5)",
+  "referenceImage": "sveltefin-parity-reference:0a580ce",
   "run": {
-    "id": "20261205T235439Z-routes",
+    "id": "20261206T120047Z-routes",
     "mode": "SSH thomo@10.50.20.12",
-    "startedAt": "2026-12-05T23:54:39.443Z",
-    "durationMs": 311108,
+    "startedAt": "2026-12-06T12:00:47.510Z",
+    "durationMs": 491868,
     "timingsMs": {
-      "build": 6908,
-      "préparation (images, fixtures)": 10380,
-      "démarrage serveur": 24350,
-      "provisionnement": 59306,
-      "live tv": 6388,
-      "connexion": 15023,
-      "matrice": 183877,
-      "arrêt serveur": 3361,
-      "nettoyage": 1503
+      "build": 4117,
+      "préparation (images, fixtures)": 10703,
+      "démarrage serveur": 25234,
+      "provisionnement": 58104,
+      "live tv": 7007,
+      "connexion": 15300,
+      "matrice": 366199,
+      "arrêt serveur": 3661,
+      "nettoyage": 1525
     },
     "viewports": [
       "desktop-1440x900"
@@ -24,21 +24,12 @@
   },
   "batches": [
     {
-      "id": "20261205T234843Z-routes",
+      "id": "20261206T120047Z-routes",
       "mode": "SSH thomo@10.50.20.12",
       "groups": [
-        "public",
-        "user"
+        "all"
       ],
-      "cases": 48
-    },
-    {
-      "id": "20261205T235439Z-routes",
-      "mode": "SSH thomo@10.50.20.12",
-      "groups": [
-        "admin"
-      ],
-      "cases": 45
+      "cases": 87
     }
   ],
   "totals": {
@@ -62,14 +53,14 @@
       "hash": "#/addserver",
       "status": "non-jouable",
       "reasons": [
-        "la référence sert cette route derrière sa garde de session (redirection #/login?serverid=0a962044cecf4eeeab5214fdff52c465&url=%2Faddserver) : le client est servi par la même origine que le serveur, qui est auto-découvert"
+        "la référence sert cette route derrière sa garde de session (redirection #/login?serverid=e095c74288094f568801f43e45dd8433&url=%2Faddserver) : le client est servi par la même origine que le serveur, qui est auto-découvert"
       ],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/addserver-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/addserver-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/addserver-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/addserver-charge-sveltefin.png"
       },
       "reference": {
-        "finalHash": "#/login?serverid=0a962044cecf4eeeab5214fdff52c465&url=%2Faddserver",
+        "finalHash": "#/login?serverid=e095c74288094f568801f43e45dd8433&url=%2Faddserver",
         "redirected": true,
         "headings": [
           "Merci de vous identifier"
@@ -107,8 +98,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/books-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/books-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/books-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/books-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/books",
@@ -147,8 +138,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/books-vide-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/books-vide-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/books-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/books-vide-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/books",
@@ -190,8 +181,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/boxsets-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/boxsets-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/boxsets-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/boxsets-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/boxsets",
@@ -233,8 +224,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/boxsets-vide-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/boxsets-vide-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/boxsets-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/boxsets-vide-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/boxsets",
@@ -278,8 +269,8 @@
         "aucune page de configuration de plugin exposée par le serveur (`/web/ConfigurationPages` vide) : la route n’a pas de contenu à encadrer"
       ],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/configurationpage-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/configurationpage-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/configurationpage-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/configurationpage-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/configurationpage?id=a629c0dafac54c7e931a7174223f14c8",
@@ -320,14 +311,14 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard",
         "redirected": false,
         "headings": [],
-        "bodyTextLength": 2356,
+        "bodyTextLength": 2140,
         "actionCount": 34,
         "mainPresent": true,
         "placeholder": false,
@@ -348,7 +339,7 @@
           "Serveur",
           "Appareils"
         ],
-        "bodyTextLength": 2144,
+        "bodyTextLength": 2010,
         "actionCount": 42,
         "mainPresent": true,
         "placeholder": false,
@@ -367,8 +358,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-activity-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-activity-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-activity-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-activity-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/activity",
@@ -376,8 +367,8 @@
         "headings": [
           "Activité"
         ],
-        "bodyTextLength": 2852,
-        "actionCount": 65,
+        "bodyTextLength": 2845,
+        "actionCount": 67,
         "mainPresent": true,
         "placeholder": false,
         "consoleErrors": [],
@@ -395,7 +386,7 @@
           "EXTENSIONS",
           "AVANCÉ"
         ],
-        "bodyTextLength": 3254,
+        "bodyTextLength": 3241,
         "actionCount": 63,
         "mainPresent": true,
         "placeholder": false,
@@ -414,8 +405,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-activity-vide-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-activity-vide-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-activity-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-activity-vide-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/activity",
@@ -423,8 +414,8 @@
         "headings": [
           "Activité"
         ],
-        "bodyTextLength": 2855,
-        "actionCount": 65,
+        "bodyTextLength": 2852,
+        "actionCount": 67,
         "mainPresent": true,
         "placeholder": false,
         "consoleErrors": [],
@@ -442,7 +433,7 @@
           "EXTENSIONS",
           "AVANCÉ"
         ],
-        "bodyTextLength": 3249,
+        "bodyTextLength": 3255,
         "actionCount": 63,
         "mainPresent": true,
         "placeholder": false,
@@ -461,8 +452,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-backups-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-backups-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-backups-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-backups-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/backups",
@@ -509,8 +500,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-branding-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-branding-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-branding-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-branding-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/branding",
@@ -558,8 +549,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-devices-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-devices-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-devices-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-devices-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/devices",
@@ -605,8 +596,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-devices-vide-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-devices-vide-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-devices-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-devices-vide-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/devices",
@@ -652,8 +643,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-keys-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-keys-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-keys-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-keys-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/keys",
@@ -700,8 +691,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-libraries-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-libraries-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-libraries-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-libraries-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/libraries",
@@ -747,8 +738,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-libraries-vide-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-libraries-vide-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-libraries-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-libraries-vide-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/libraries",
@@ -794,8 +785,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-libraries-display-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-libraries-display-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-libraries-display-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-libraries-display-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/libraries/display",
@@ -841,8 +832,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-libraries-metadata-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-libraries-metadata-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-libraries-metadata-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-libraries-metadata-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/libraries/metadata",
@@ -891,8 +882,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-libraries-nfo-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-libraries-nfo-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-libraries-nfo-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-libraries-nfo-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/libraries/nfo",
@@ -938,8 +929,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-livetv-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-livetv-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-livetv-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-livetv-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/livetv",
@@ -989,8 +980,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-livetv-guide-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-livetv-guide-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-livetv-guide-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-livetv-guide-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/livetv/guide?type=xmltv",
@@ -1036,8 +1027,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-livetv-recordings-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-livetv-recordings-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-livetv-recordings-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-livetv-recordings-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/livetv/recordings",
@@ -1088,8 +1079,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-livetv-tuner-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-livetv-tuner-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-livetv-tuner-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-livetv-tuner-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/livetv/tuner",
@@ -1136,8 +1127,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-logs-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-logs-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-logs-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-logs-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/logs",
@@ -1146,7 +1137,7 @@
           "Journaux",
           "log_20261206.log"
         ],
-        "bodyTextLength": 428,
+        "bodyTextLength": 429,
         "actionCount": 21,
         "mainPresent": true,
         "placeholder": false,
@@ -1184,8 +1175,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-logs-vide-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-logs-vide-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-logs-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-logs-vide-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/logs",
@@ -1194,7 +1185,7 @@
           "Journaux",
           "log_20261206.log"
         ],
-        "bodyTextLength": 428,
+        "bodyTextLength": 429,
         "actionCount": 21,
         "mainPresent": true,
         "placeholder": false,
@@ -1213,7 +1204,7 @@
           "EXTENSIONS",
           "AVANCÉ"
         ],
-        "bodyTextLength": 492,
+        "bodyTextLength": 490,
         "actionCount": 33,
         "mainPresent": true,
         "placeholder": false,
@@ -1232,8 +1223,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-logs-file-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-logs-file-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-logs-file-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-logs-file-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/logs/log_20261206.log?file=log_20261206.log",
@@ -1241,7 +1232,7 @@
         "headings": [
           "log_20261206.log"
         ],
-        "bodyTextLength": 76653,
+        "bodyTextLength": 84745,
         "actionCount": 25,
         "mainPresent": true,
         "placeholder": false,
@@ -1261,7 +1252,7 @@
           "AVANCÉ",
           "log_20261206.log"
         ],
-        "bodyTextLength": 60407,
+        "bodyTextLength": 60194,
         "actionCount": 32,
         "mainPresent": true,
         "placeholder": false,
@@ -1280,8 +1271,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-networking-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-networking-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-networking-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-networking-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/networking",
@@ -1335,8 +1326,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-playback-resume-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-playback-resume-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-playback-resume-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-playback-resume-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/playback/resume",
@@ -1344,7 +1335,7 @@
         "headings": [
           "Reprendre"
         ],
-        "bodyTextLength": 943,
+        "bodyTextLength": 940,
         "actionCount": 24,
         "mainPresent": true,
         "placeholder": false,
@@ -1363,7 +1354,7 @@
           "EXTENSIONS",
           "AVANCÉ"
         ],
-        "bodyTextLength": 1183,
+        "bodyTextLength": 1177,
         "actionCount": 39,
         "mainPresent": true,
         "placeholder": false,
@@ -1382,8 +1373,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-playback-streaming-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-playback-streaming-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-playback-streaming-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-playback-streaming-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/playback/streaming",
@@ -1391,7 +1382,7 @@
         "headings": [
           "Diffusion"
         ],
-        "bodyTextLength": 660,
+        "bodyTextLength": 657,
         "actionCount": 24,
         "mainPresent": true,
         "placeholder": false,
@@ -1410,7 +1401,7 @@
           "EXTENSIONS",
           "AVANCÉ"
         ],
-        "bodyTextLength": 900,
+        "bodyTextLength": 894,
         "actionCount": 39,
         "mainPresent": true,
         "placeholder": false,
@@ -1429,8 +1420,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-playback-transcoding-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-playback-transcoding-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-playback-transcoding-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-playback-transcoding-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/playback/transcoding",
@@ -1439,7 +1430,7 @@
           "Transcodage",
           "Options de format d'encodage"
         ],
-        "bodyTextLength": 5996,
+        "bodyTextLength": 5991,
         "actionCount": 30,
         "mainPresent": true,
         "placeholder": false,
@@ -1459,7 +1450,7 @@
           "AVANCÉ",
           "Options de format d'encodage"
         ],
-        "bodyTextLength": 6555,
+        "bodyTextLength": 6547,
         "actionCount": 38,
         "mainPresent": true,
         "placeholder": false,
@@ -1478,16 +1469,16 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-playback-trickplay-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-playback-trickplay-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-playback-trickplay-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-playback-trickplay-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/playback/trickplay",
         "redirected": false,
         "headings": [
-          "Aperçu vidéo"
+          "Trickplay"
         ],
-        "bodyTextLength": 2410,
+        "bodyTextLength": 2404,
         "actionCount": 24,
         "mainPresent": true,
         "placeholder": false,
@@ -1499,7 +1490,7 @@
         "finalHash": "#/dashboard/playback/trickplay",
         "redirected": false,
         "headings": [
-          "Aperçu vidéo",
+          "Trickplay",
           "SERVEUR",
           "APPAREILS",
           "TV EN DIRECT",
@@ -1507,7 +1498,7 @@
           "AVANCÉ",
           "Génération planifiée"
         ],
-        "bodyTextLength": 2984,
+        "bodyTextLength": 2972,
         "actionCount": 40,
         "mainPresent": true,
         "placeholder": false,
@@ -1526,8 +1517,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-plugins-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-plugins-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-plugins-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-plugins-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/plugins",
@@ -1571,8 +1562,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-plugins-vide-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-plugins-vide-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-plugins-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-plugins-vide-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/plugins",
@@ -1616,8 +1607,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-plugins-pluginid-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-plugins-pluginid-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-plugins-pluginid-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-plugins-pluginid-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/plugins/a629c0dafac54c7e931a7174223f14c8?pluginId=a629c0dafac54c7e931a7174223f14c8",
@@ -1664,8 +1655,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-plugins-repositories-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-plugins-repositories-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-plugins-repositories-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-plugins-repositories-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/plugins/repositories",
@@ -1712,8 +1703,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-settings-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-settings-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-settings-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-settings-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/settings",
@@ -1764,8 +1755,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-tasks-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-tasks-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-tasks-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-tasks-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/tasks",
@@ -1820,8 +1811,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-tasks-vide-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-tasks-vide-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-tasks-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-tasks-vide-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/tasks",
@@ -1876,8 +1867,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-tasks-id-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-tasks-id-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-tasks-id-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-tasks-id-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/tasks/AudioNormalization?id=AudioNormalization",
@@ -1924,8 +1915,8 @@
         "référence : 2 erreur(s) console — Unexpected null reference"
       ],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-users-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-users-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-users-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-users-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/users",
@@ -1933,7 +1924,7 @@
         "headings": [
           "Utilisateurs"
         ],
-        "bodyTextLength": 377,
+        "bodyTextLength": 367,
         "actionCount": 27,
         "mainPresent": true,
         "placeholder": false,
@@ -1976,8 +1967,8 @@
         "référence : 2 erreur(s) console — Unexpected null reference"
       ],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-users-vide-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-users-vide-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-users-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-users-vide-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/users",
@@ -2022,15 +2013,15 @@
       "title": "/dashboard/users/:userId/:tab",
       "category": "admin",
       "state": "chargé",
-      "hash": "#/dashboard/users/5dc8824770d04505b8eb52483e9d3c88/profile?userId=5dc8824770d04505b8eb52483e9d3c88&tab=profile",
+      "hash": "#/dashboard/users/4356eae5a2734780a609894524f7e32d/profile?userId=4356eae5a2734780a609894524f7e32d&tab=profile",
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-users-userid-tab-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-users-userid-tab-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-users-userid-tab-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-users-userid-tab-charge-sveltefin.png"
       },
       "reference": {
-        "finalHash": "#/dashboard/users/5dc8824770d04505b8eb52483e9d3c88/profile?userId=5dc8824770d04505b8eb52483e9d3c88&tab=profile",
+        "finalHash": "#/dashboard/users/4356eae5a2734780a609894524f7e32d/profile?userId=4356eae5a2734780a609894524f7e32d&tab=profile",
         "redirected": false,
         "headings": [
           "admin",
@@ -2049,7 +2040,7 @@
         "requestFailures": []
       },
       "sveltefin": {
-        "finalHash": "#/dashboard/users/5dc8824770d04505b8eb52483e9d3c88/profile?userId=5dc8824770d04505b8eb52483e9d3c88&tab=profile",
+        "finalHash": "#/dashboard/users/4356eae5a2734780a609894524f7e32d/profile?userId=4356eae5a2734780a609894524f7e32d&tab=profile",
         "redirected": false,
         "headings": [
           "admin",
@@ -2080,8 +2071,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-users-add-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/dashboard-users-add-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-users-add-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/dashboard-users-add-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/dashboard/users/add",
@@ -2127,22 +2118,22 @@
       "title": "/details",
       "category": "user",
       "state": "chargé",
-      "hash": "#/details?id=62500be6dc4514d1ebdbf99ad4b47b8b&serverId=0a962044cecf4eeeab5214fdff52c465",
+      "hash": "#/details?id=62500be6dc4514d1ebdbf99ad4b47b8b&serverId=e095c74288094f568801f43e45dd8433",
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/details-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/details-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/details-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/details-charge-sveltefin.png"
       },
       "reference": {
-        "finalHash": "#/details?id=62500be6dc4514d1ebdbf99ad4b47b8b&serverId=0a962044cecf4eeeab5214fdff52c465",
+        "finalHash": "#/details?id=62500be6dc4514d1ebdbf99ad4b47b8b&serverId=e095c74288094f568801f43e45dd8433",
         "redirected": false,
         "headings": [
           "The Harbor Lights",
           "Distribution & équipe",
           "Plus de ce genre"
         ],
-        "bodyTextLength": 967,
+        "bodyTextLength": 968,
         "actionCount": 58,
         "mainPresent": true,
         "placeholder": false,
@@ -2151,7 +2142,7 @@
         "requestFailures": []
       },
       "sveltefin": {
-        "finalHash": "#/details?id=62500be6dc4514d1ebdbf99ad4b47b8b&serverId=0a962044cecf4eeeab5214fdff52c465",
+        "finalHash": "#/details?id=62500be6dc4514d1ebdbf99ad4b47b8b&serverId=e095c74288094f568801f43e45dd8433",
         "redirected": false,
         "headings": [
           "The Harbor Lights",
@@ -2179,14 +2170,14 @@
       "hash": "#/forgotpassword",
       "status": "non-jouable",
       "reasons": [
-        "la référence sert cette route derrière sa garde de session (redirection #/login?serverid=0a962044cecf4eeeab5214fdff52c465&url=%2Fforgotpassword) : le client est servi par la même origine que le serveur, qui est auto-découvert"
+        "la référence sert cette route derrière sa garde de session (redirection #/login?serverid=e095c74288094f568801f43e45dd8433&url=%2Fforgotpassword) : le client est servi par la même origine que le serveur, qui est auto-découvert"
       ],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/forgotpassword-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/forgotpassword-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/forgotpassword-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/forgotpassword-charge-sveltefin.png"
       },
       "reference": {
-        "finalHash": "#/login?serverid=0a962044cecf4eeeab5214fdff52c465&url=%2Fforgotpassword",
+        "finalHash": "#/login?serverid=e095c74288094f568801f43e45dd8433&url=%2Fforgotpassword",
         "redirected": true,
         "headings": [
           "Merci de vous identifier"
@@ -2223,14 +2214,14 @@
       "hash": "#/forgotpasswordpin",
       "status": "non-jouable",
       "reasons": [
-        "la référence sert cette route derrière sa garde de session (redirection #/login?serverid=0a962044cecf4eeeab5214fdff52c465&url=%2Fforgotpasswordpin) : le client est servi par la même origine que le serveur, qui est auto-découvert"
+        "la référence sert cette route derrière sa garde de session (redirection #/login?serverid=e095c74288094f568801f43e45dd8433&url=%2Fforgotpasswordpin) : le client est servi par la même origine que le serveur, qui est auto-découvert"
       ],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/forgotpasswordpin-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/forgotpasswordpin-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/forgotpasswordpin-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/forgotpasswordpin-charge-sveltefin.png"
       },
       "reference": {
-        "finalHash": "#/login?serverid=0a962044cecf4eeeab5214fdff52c465&url=%2Fforgotpasswordpin",
+        "finalHash": "#/login?serverid=e095c74288094f568801f43e45dd8433&url=%2Fforgotpasswordpin",
         "redirected": true,
         "headings": [
           "Merci de vous identifier"
@@ -2268,8 +2259,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/home-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/home-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/home-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/home-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/home",
@@ -2284,8 +2275,8 @@
           "Music, ajouts récents",
           "Photos, ajouts récents"
         ],
-        "bodyTextLength": 626,
-        "actionCount": 57,
+        "bodyTextLength": 613,
+        "actionCount": 56,
         "mainPresent": true,
         "placeholder": false,
         "consoleErrors": [],
@@ -2324,8 +2315,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/home-vide-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/home-vide-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/home-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/home-vide-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/home",
@@ -2367,8 +2358,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/homevideos-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/homevideos-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/homevideos-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/homevideos-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/homevideos",
@@ -2408,8 +2399,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/homevideos-vide-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/homevideos-vide-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/homevideos-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/homevideos-vide-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/homevideos",
@@ -2447,15 +2438,15 @@
       "title": "/list",
       "category": "user",
       "state": "chargé",
-      "hash": "#/list?id=f137a2dd21bbc1b99aa5c0f6bf02a805&type=Movies&parentId=f137a2dd21bbc1b99aa5c0f6bf02a805&serverId=0a962044cecf4eeeab5214fdff52c465",
+      "hash": "#/list?id=f137a2dd21bbc1b99aa5c0f6bf02a805&type=Movies&parentId=f137a2dd21bbc1b99aa5c0f6bf02a805&serverId=e095c74288094f568801f43e45dd8433",
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/list-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/list-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/list-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/list-charge-sveltefin.png"
       },
       "reference": {
-        "finalHash": "#/list?id=f137a2dd21bbc1b99aa5c0f6bf02a805&type=Movies&parentId=f137a2dd21bbc1b99aa5c0f6bf02a805&serverId=0a962044cecf4eeeab5214fdff52c465",
+        "finalHash": "#/list?id=f137a2dd21bbc1b99aa5c0f6bf02a805&type=Movies&parentId=f137a2dd21bbc1b99aa5c0f6bf02a805&serverId=e095c74288094f568801f43e45dd8433",
         "redirected": false,
         "headings": [],
         "bodyTextLength": 211,
@@ -2467,7 +2458,7 @@
         "requestFailures": []
       },
       "sveltefin": {
-        "finalHash": "#/list?id=f137a2dd21bbc1b99aa5c0f6bf02a805&type=Movies&parentId=f137a2dd21bbc1b99aa5c0f6bf02a805&serverId=0a962044cecf4eeeab5214fdff52c465",
+        "finalHash": "#/list?id=f137a2dd21bbc1b99aa5c0f6bf02a805&type=Movies&parentId=f137a2dd21bbc1b99aa5c0f6bf02a805&serverId=e095c74288094f568801f43e45dd8433",
         "redirected": false,
         "headings": [
           "Movies"
@@ -2487,15 +2478,15 @@
       "title": "/list",
       "category": "user",
       "state": "vide",
-      "hash": "#/list?id=f137a2dd21bbc1b99aa5c0f6bf02a805&type=Movies&parentId=f137a2dd21bbc1b99aa5c0f6bf02a805&serverId=0a962044cecf4eeeab5214fdff52c465",
+      "hash": "#/list?id=f137a2dd21bbc1b99aa5c0f6bf02a805&type=Movies&parentId=f137a2dd21bbc1b99aa5c0f6bf02a805&serverId=e095c74288094f568801f43e45dd8433",
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/list-vide-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/list-vide-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/list-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/list-vide-sveltefin.png"
       },
       "reference": {
-        "finalHash": "#/list?id=f137a2dd21bbc1b99aa5c0f6bf02a805&type=Movies&parentId=f137a2dd21bbc1b99aa5c0f6bf02a805&serverId=0a962044cecf4eeeab5214fdff52c465",
+        "finalHash": "#/list?id=f137a2dd21bbc1b99aa5c0f6bf02a805&type=Movies&parentId=f137a2dd21bbc1b99aa5c0f6bf02a805&serverId=e095c74288094f568801f43e45dd8433",
         "redirected": false,
         "headings": [],
         "bodyTextLength": 114,
@@ -2507,7 +2498,7 @@
         "requestFailures": []
       },
       "sveltefin": {
-        "finalHash": "#/list?id=f137a2dd21bbc1b99aa5c0f6bf02a805&type=Movies&parentId=f137a2dd21bbc1b99aa5c0f6bf02a805&serverId=0a962044cecf4eeeab5214fdff52c465",
+        "finalHash": "#/list?id=f137a2dd21bbc1b99aa5c0f6bf02a805&type=Movies&parentId=f137a2dd21bbc1b99aa5c0f6bf02a805&serverId=e095c74288094f568801f43e45dd8433",
         "redirected": false,
         "headings": [
           "Movies",
@@ -2532,8 +2523,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/livetv-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/livetv-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/livetv-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/livetv-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/livetv",
@@ -2542,8 +2533,8 @@
           "En ce moment",
           "Séries"
         ],
-        "bodyTextLength": 883,
-        "actionCount": 45,
+        "bodyTextLength": 901,
+        "actionCount": 46,
         "mainPresent": true,
         "placeholder": false,
         "consoleErrors": [],
@@ -2558,8 +2549,8 @@
           "En ce moment",
           "Séries"
         ],
-        "bodyTextLength": 719,
-        "actionCount": 26,
+        "bodyTextLength": 756,
+        "actionCount": 29,
         "mainPresent": true,
         "placeholder": false,
         "consoleErrors": [],
@@ -2577,8 +2568,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/login-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/login-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/login-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/login-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/login",
@@ -2619,8 +2610,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/lyrics-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/lyrics-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/lyrics-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/lyrics-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/lyrics?id=d18d05fdca8f166ebe1e18361b528e37",
@@ -2662,8 +2653,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/metadata-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/metadata-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/metadata-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/metadata-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/metadata?id=62500be6dc4514d1ebdbf99ad4b47b8b",
@@ -2718,8 +2709,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/mixed-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/mixed-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/mixed-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/mixed-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/mixed",
@@ -2758,8 +2749,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/mixed-vide-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/mixed-vide-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/mixed-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/mixed-vide-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/mixed",
@@ -2801,8 +2792,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/movies-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/movies-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/movies-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/movies-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/movies",
@@ -2841,8 +2832,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/movies-vide-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/movies-vide-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/movies-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/movies-vide-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/movies",
@@ -2884,15 +2875,15 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/music-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/music-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/music-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/music-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/music",
         "redirected": false,
         "headings": [],
-        "bodyTextLength": 188,
-        "actionCount": 51,
+        "bodyTextLength": 169,
+        "actionCount": 50,
         "mainPresent": true,
         "placeholder": false,
         "consoleErrors": [],
@@ -2924,8 +2915,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/music-vide-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/music-vide-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/music-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/music-vide-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/music",
@@ -2967,8 +2958,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/musicvideos-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/musicvideos-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/musicvideos-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/musicvideos-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/musicvideos",
@@ -3008,8 +2999,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/musicvideos-vide-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/musicvideos-vide-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/musicvideos-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/musicvideos-vide-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/musicvideos",
@@ -3051,8 +3042,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/mypreferencescontrols-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/mypreferencescontrols-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/mypreferencescontrols-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/mypreferencescontrols-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/mypreferencescontrols",
@@ -3094,8 +3085,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/mypreferencesdisplay-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/mypreferencesdisplay-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/mypreferencesdisplay-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/mypreferencesdisplay-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/mypreferencesdisplay",
@@ -3120,7 +3111,7 @@
           "À suivre",
           "Détails de l'élément"
         ],
-        "bodyTextLength": 4209,
+        "bodyTextLength": 4201,
         "actionCount": 9,
         "mainPresent": true,
         "placeholder": false,
@@ -3139,8 +3130,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/mypreferenceshome-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/mypreferenceshome-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/mypreferenceshome-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/mypreferenceshome-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/mypreferenceshome",
@@ -3195,8 +3186,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/mypreferencesmenu-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/mypreferencesmenu-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/mypreferencesmenu-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/mypreferencesmenu-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/mypreferencesmenu",
@@ -3238,8 +3229,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/mypreferencesplayback-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/mypreferencesplayback-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/mypreferencesplayback-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/mypreferencesplayback-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/mypreferencesplayback",
@@ -3252,7 +3243,7 @@
           "Vidéo avancée",
           "Audio Avancé"
         ],
-        "bodyTextLength": 10330,
+        "bodyTextLength": 10328,
         "actionCount": 13,
         "mainPresent": true,
         "placeholder": false,
@@ -3272,7 +3263,7 @@
           "Vidéo avancée",
           "Audio Avancé"
         ],
-        "bodyTextLength": 10242,
+        "bodyTextLength": 10240,
         "actionCount": 9,
         "mainPresent": true,
         "placeholder": false,
@@ -3291,8 +3282,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/mypreferencessubtitles-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/mypreferencessubtitles-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/mypreferencessubtitles-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/mypreferencessubtitles-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/mypreferencessubtitles",
@@ -3336,8 +3327,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/playlists-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/playlists-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/playlists-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/playlists-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/playlists",
@@ -3377,8 +3368,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/playlists-vide-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/playlists-vide-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/playlists-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/playlists-vide-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/playlists",
@@ -3422,8 +3413,8 @@
         "aucun titre commun : référence « Navigation » / sveltefin « File de lecture »"
       ],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/queue-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/queue-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/queue-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/queue-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/queue",
@@ -3448,8 +3439,8 @@
           "File de lecture",
           "La file de lecture est vide"
         ],
-        "bodyTextLength": 228,
-        "actionCount": 9,
+        "bodyTextLength": 286,
+        "actionCount": 10,
         "mainPresent": true,
         "placeholder": false,
         "consoleErrors": [],
@@ -3467,8 +3458,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/quickconnect-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/quickconnect-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/quickconnect-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/quickconnect-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/quickconnect",
@@ -3509,8 +3500,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/search-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/search-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/search-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/search-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/search?query=signal",
@@ -3557,8 +3548,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/search-vide-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/search-vide-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/search-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/search-vide-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/search?query=signal",
@@ -3597,14 +3588,14 @@
       "hash": "#/selectserver",
       "status": "non-jouable",
       "reasons": [
-        "la référence sert cette route derrière sa garde de session (redirection #/login?serverid=0a962044cecf4eeeab5214fdff52c465&url=%2Fselectserver) : le client est servi par la même origine que le serveur, qui est auto-découvert"
+        "la référence sert cette route derrière sa garde de session (redirection #/login?serverid=e095c74288094f568801f43e45dd8433&url=%2Fselectserver) : le client est servi par la même origine que le serveur, qui est auto-découvert"
       ],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/selectserver-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/selectserver-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/selectserver-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/selectserver-charge-sveltefin.png"
       },
       "reference": {
-        "finalHash": "#/login?serverid=0a962044cecf4eeeab5214fdff52c465&url=%2Fselectserver",
+        "finalHash": "#/login?serverid=e095c74288094f568801f43e45dd8433&url=%2Fselectserver",
         "redirected": true,
         "headings": [
           "Merci de vous identifier"
@@ -3643,8 +3634,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/tv-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/tv-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/tv-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/tv-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/tv",
@@ -3683,8 +3674,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/tv-vide-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/tv-vide-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/tv-vide-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/tv-vide-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/tv",
@@ -3725,11 +3716,11 @@
       "hash": "#/userprofile",
       "status": "divergence",
       "reasons": [
-        "référence : 2 erreur(s) console — [userprofile] Unexpected null page reference"
+        "référence : 1 erreur(s) console — [userprofile] Unexpected null page reference"
       ],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/userprofile-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/userprofile-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/userprofile-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/userprofile-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/userprofile",
@@ -3742,7 +3733,6 @@
         "mainPresent": true,
         "placeholder": false,
         "consoleErrors": [
-          "[userprofile] Unexpected null page reference",
           "[userprofile] Unexpected null page reference"
         ],
         "pageErrors": [],
@@ -3775,8 +3765,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/video-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T234843Z-routes/screenshots/video-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/video-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/video-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/video?id=62500be6dc4514d1ebdbf99ad4b47b8b&mediaSourceId=62500be6dc4514d1ebdbf99ad4b47b8b",
@@ -3817,8 +3807,8 @@
         "Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome"
       ],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/wizard-finish-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/wizard-finish-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/wizard-finish-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/wizard-finish-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/wizard/finish",
@@ -3861,8 +3851,8 @@
         "Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome"
       ],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/wizard-library-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/wizard-library-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/wizard-library-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/wizard-library-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/wizard/library",
@@ -3905,8 +3895,8 @@
         "Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome"
       ],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/wizard-remoteaccess-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/wizard-remoteaccess-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/wizard-remoteaccess-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/wizard-remoteaccess-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/wizard/remoteaccess",
@@ -3949,8 +3939,8 @@
         "Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome"
       ],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/wizard-settings-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/wizard-settings-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/wizard-settings-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/wizard-settings-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/wizard/settings",
@@ -3991,8 +3981,8 @@
       "status": "pass",
       "reasons": [],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/wizard-start-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/wizard-start-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/wizard-start-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/wizard-start-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/wizard/start",
@@ -4035,8 +4025,8 @@
         "Sveltefin garde la séquence du wizard : accès direct redirigé vers #/wizard/start. L’écran existe et est joué dans la séquence, pas comme URL autonome"
       ],
       "artifacts": {
-        "reference": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/wizard-user-charge-reference.png",
-        "sveltefin": "qa/parity/artifacts/20261205T235439Z-routes/screenshots/wizard-user-charge-sveltefin.png"
+        "reference": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/wizard-user-charge-reference.png",
+        "sveltefin": "qa/parity/artifacts/20261206T120047Z-routes/screenshots/wizard-user-charge-sveltefin.png"
       },
       "reference": {
         "finalHash": "#/wizard/user",

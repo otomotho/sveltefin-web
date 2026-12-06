@@ -43,13 +43,15 @@ Playwright scenario against a real server.
 **Works today**: server discovery and login against a real Jellyfin, full browsing (libraries,
 details, search, filters, list and folder views), books (EPUB/PDF/CBZ), video and music
 playback (direct play, direct stream, HLS transcode, 4K HEVC verified, subtitles, tracks,
-cast, SyncPlay), the **user features** (favorites, likes, watched state with optimistic
-rollback, playlist editing with drag and drop, profile and avatars, the six preference pages,
-the queue, synchronized lyrics and the persistent now-playing bar), and the **complete admin
-dashboard**: home widgets with live sessions, activity log, users and their tabs, libraries
-and their editor, the metadata/image editor, plugins and repositories, scheduled tasks, server
-logs, networking, devices, API keys, backups, branding, playback settings and Live TV
-administration.
+cast, SyncPlay), **Live TV** (guide, channels, recordings, schedules, series timers, and
+programming a recording from the guide), the **user features** (favorites, likes, watched
+state with optimistic rollback, playlist editing with drag and drop, profile and avatars, the
+six preference pages, the queue, synchronized lyrics and the persistent now-playing bar),
+**remote control** of another session (pause, seek, volume, message — and this client obeys
+the commands it receives), and the **complete admin dashboard**: home widgets with live
+sessions, activity log, users and their tabs, libraries and their editor, settings, the
+metadata/image editor, plugins and repositories, scheduled tasks, server logs, networking,
+devices, API keys, backups, branding, playback settings and Live TV administration.
 
 **Also verified**: the TV layout with spatial navigation, the legacy URL table (134 mappings,
 redirects for `.html`/`#!/`/`#/wizard*`, ADR for the assumed divergences), WCAG AA (axe: 0

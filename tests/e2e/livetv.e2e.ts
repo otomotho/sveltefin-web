@@ -5,7 +5,10 @@ import { join } from 'node:path';
 import { createHtmlValidator, messagesOf } from '../helpers/html';
 import { signInWithFixture } from './session';
 
-const ORIGIN = 'http://127.0.0.1:4173';
+// Le port suit `PLAYWRIGHT_PORT` (et `E2E_ORIGIN` pour la session) : plusieurs
+// worktrees tournent en parallèle, et les routes interceptées doivent viser la
+// même origine que le serveur statique.
+const ORIGIN = process.env.E2E_ORIGIN ?? `http://127.0.0.1:${process.env.PLAYWRIGHT_PORT ?? 4173}`;
 const SCREENSHOTS = 'qa/visual/livetv';
 const QA_ORIGIN = process.env.LIVETV_QA_ORIGIN?.replace(/\/+$/, '');
 const QA_IDS = process.env.LIVETV_QA_IDS ?? 'qa/ids.json';
@@ -94,7 +97,7 @@ function programItems() {
 	];
 }
 
-function itemsBody(items: ReturnType<typeof programItems>): string {
+function itemsBody(items: readonly unknown[]): string {
 	return JSON.stringify({ Items: items, TotalRecordCount: items.length, StartIndex: 0 });
 }
 
@@ -119,7 +122,21 @@ async function mockPopulatedLiveTv(page: import('@playwright/test').Page): Promi
 	// Sections à venir : la grille du guide garde tous les programmes ; les
 	// filtres de section ne renvoient que ce qu'un XMLTV « séries » fournirait.
 	await page.route(`${ORIGIN}/LiveTv/Programs**`, (route) => {
-		const query = new URL(route.request().url()).searchParams;
+		const url = new URL(route.request().url());
+		// `GET /LiveTv/Programs/{id}` : la fiche que le panneau recharge pour
+		// connaître `TimerId` / `SeriesTimerId` (#219). Sans cette branche, le
+		// panneau recevrait une liste au lieu d'un programme.
+		const single = /^\/LiveTv\/Programs\/([^/]+)$/.exec(url.pathname);
+		if (single && single[1] !== 'Recommended' && single[1] !== 'Defaults') {
+			const found = programItems().find((item) => item.Id === single[1]);
+			return route.fulfill({
+				status: found ? 200 : 404,
+				contentType: 'application/json',
+				body: JSON.stringify(found ?? { message: 'introuvable' })
+			});
+		}
+
+		const query = url.searchParams;
 		let items = programItems();
 		if (query.get('isSeries') === 'true') {
 			items = items.filter((item) => item.Id !== 'p-4');
@@ -325,3 +342,186 @@ test('serveur QA réel sans tuner : état vide, aucune boucle', async ({ page, r
 	expect(consoleErrors).toEqual([]);
 	expect(pageErrors).toEqual([]);
 });
+
+/** Enregistrements DVR : un en cours (`Status=InProgress`) et un terminé. */
+function recordingItems() {
+	const start = new Date(Date.now() - 3_600_000);
+	const end = new Date();
+	const recording = (
+		id: string,
+		name: string,
+		status: string,
+		startDate: Date,
+		endDate: Date
+	) => ({
+		Id: id,
+		Name: name,
+		ServerId: 'qa',
+		Type: 'Recording',
+		ChannelName: 'Beer Lover TV',
+		Status: status,
+		CanDelete: true,
+		StartDate: startDate.toISOString(),
+		EndDate: endDate.toISOString()
+	});
+
+	return [
+		recording('rec-active', 'Nuit de maintenance', 'InProgress', start, end),
+		recording(
+			'rec-done',
+			'Film du soir',
+			'Completed',
+			new Date(start.getTime() - 3 * 3_600_000),
+			new Date(start.getTime() - 2 * 3_600_000)
+		)
+	];
+}
+
+function timerItems() {
+	const start = new Date(Date.now() + 3_600_000);
+	const end = new Date(Date.now() + 2 * 3_600_000);
+	return [
+		{
+			Id: 'timer-1',
+			Name: 'Au cœur du cluster',
+			ServerId: 'qa',
+			Type: 'Timer',
+			ChannelId: 'channel-1',
+			ChannelName: 'Beer Lover TV',
+			StartDate: start.toISOString(),
+			EndDate: end.toISOString()
+		}
+	];
+}
+
+function seriesItems() {
+	const start = new Date(Date.now() + 3_600_000);
+	const end = new Date(Date.now() + 2 * 3_600_000);
+	return [
+		{
+			Id: 'series-1',
+			Name: 'Signal perdu',
+			ServerId: 'qa',
+			Type: 'SeriesTimer',
+			ChannelId: 'channel-1',
+			ChannelName: 'Beer Lover TV',
+			StartDate: start.toISOString(),
+			EndDate: end.toISOString(),
+			RecordAnyTime: false,
+			RecordAnyChannel: false,
+			Days: ['Monday']
+		}
+	];
+}
+
+async function mockDvrTabs(page: import('@playwright/test').Page): Promise<void> {
+	await page.route(`${ORIGIN}/LiveTv/GuideInfo**`, (route) =>
+		route.fulfill({ status: 200, contentType: 'application/json', body: guideInfoBody() })
+	);
+	await page.route(`${ORIGIN}/LiveTv/Channels**`, (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify({
+				Items: [channel('channel-1', 'Beer Lover TV', '101')],
+				TotalRecordCount: 1,
+				StartIndex: 0
+			})
+		})
+	);
+	await page.route(`${ORIGIN}/LiveTv/Programs**`, (route) => {
+		const url = new URL(route.request().url());
+		const single = /^\/LiveTv\/Programs\/([^/]+)$/.exec(url.pathname);
+		if (single && single[1] !== 'Recommended') {
+			const found = programItems().find((item) => item.Id === single[1]);
+			return route.fulfill({
+				status: found ? 200 : 404,
+				contentType: 'application/json',
+				body: JSON.stringify(found ?? { message: 'introuvable' })
+			});
+		}
+
+		const items = url.searchParams.get('hasAired') === 'false' ? [] : programItems();
+		return route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: itemsBody(items)
+		});
+	});
+	// Spécifiques en dernier : Playwright fait gagner la route la plus récente.
+	await page.route(`${ORIGIN}/LiveTv/Programs/Recommended**`, (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: itemsBody([])
+		})
+	);
+	await page.route(`${ORIGIN}/LiveTv/Recordings**`, (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: itemsBody(recordingItems())
+		})
+	);
+	await page.route(`${ORIGIN}/LiveTv/Timers**`, (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: itemsBody(timerItems())
+		})
+	);
+	await page.route(`${ORIGIN}/LiveTv/SeriesTimers**`, (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: itemsBody(seriesItems())
+		})
+	);
+}
+
+test('onglets DVR : enregistrements, programmations et séries (?tab=3|4|5)', async ({ page }) => {
+	await mockDvrTabs(page);
+	const { consoleErrors, pageErrors, externalRequests } = watchConsole(page);
+
+	// Enregistrements (index 3 de la référence).
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto('/web/#/livetv?tab=3');
+	await expect(page.getByRole('tab', { name: 'Enregistrements' })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
+	await expect(page.getByTestId('livetv-recording')).toHaveCount(2);
+	await expect(page.getByTestId('livetv-recordings-active')).toContainText(
+		'Nuit de maintenance'
+	);
+	await expect(page.getByTestId('livetv-recordings-completed')).toContainText('Film du soir');
+	await page.screenshot({ path: join(SCREENSHOTS, 'enregistrements-1440x900.png') });
+
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.screenshot({ path: join(SCREENSHOTS, 'enregistrements-390x844.png') });
+
+	// Programmations (index 4), atteint aussi par clic sur l'onglet.
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.getByRole('tab', { name: 'Programmation' }).click();
+	await expect(page.getByTestId('livetv-timer')).toHaveCount(1);
+	await expect(page.getByTestId('livetv-timer')).toContainText('Au cœur du cluster');
+	await page.screenshot({ path: join(SCREENSHOTS, 'programmations-1440x900.png') });
+
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.screenshot({ path: join(SCREENSHOTS, 'programmations-390x844.png') });
+
+	// Séries (index 5).
+	await page.getByRole('tab', { name: 'Séries' }).click();
+	await expect(page.getByTestId('livetv-series-timer')).toHaveCount(1);
+	await expect(page.getByTestId('livetv-series-timer')).toContainText('Signal perdu');
+	await page.screenshot({ path: join(SCREENSHOTS, 'series-390x844.png') });
+
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.screenshot({ path: join(SCREENSHOTS, 'series-1440x900.png') });
+
+	await expectValidHtml(page);
+	expect(consoleErrors).toEqual([]);
+	expect(pageErrors).toEqual([]);
+	expect(externalRequests).toEqual([]);
+});
+

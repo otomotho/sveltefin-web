@@ -51,7 +51,15 @@ export function renderScreen(module: ScreenModule): Component<Record<string, unk
 }
 
 /** Onglet de `#/livetv` : index de la référence ou nom interne. */
-function livetvTab(value: string | null): 'programs' | 'guide' | 'channels' {
+function livetvTab(
+	value: string | null
+):
+	| 'programs'
+	| 'guide'
+	| 'channels'
+	| 'recordings'
+	| 'schedule'
+	| 'series' {
 	switch (value) {
 		case '1':
 		case 'guide':
@@ -59,6 +67,15 @@ function livetvTab(value: string | null): 'programs' | 'guide' | 'channels' {
 		case '2':
 		case 'channels':
 			return 'channels';
+		case '3':
+		case 'recordings':
+			return 'recordings';
+		case '4':
+		case 'schedule':
+			return 'schedule';
+		case '5':
+		case 'series':
+			return 'series';
 		default:
 			return 'programs';
 	}

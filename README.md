@@ -17,13 +17,13 @@ Playwright scenario against a real server.
 | | |
 |---|---|
 | Phase | **M8 — gate 1:1 terminé** (5/5) : les dix milestones sont clos |
-| Reference | [`jellyfin/jellyfin-web`](https://github.com/jellyfin/jellyfin-web) `master` @ `4be956d` (2026-12-04) |
-| Reference size | 1 232 files, ~147k LOC in `src/`, 4 apps, 15 client plugins |
-| Parity target | **107 API members** (101 methods + 6 properties), **68 routes** (65 screens + 3 auxiliaries), **15 client plugins**, 109 locales, 10 themes |
+| Reference | [`jellyfin/jellyfin-web`](https://github.com/jellyfin/jellyfin-web) release `v12.4` @ `0a580ce` (published 2026-10-26) |
+| Reference size | 1 225 files, ~119k LOC of code in `src/`, 4 apps, 15 client plugins |
+| Parity target | **116 API members** (109 methods + 7 properties), **68 routes** (65 screens + 3 auxiliaries), **15 client plugins**, 108 locales, 6 themes |
 | Stack | SvelteKit 3.4.1 · Svelte 5 · TypeScript strict · Vite 8 · Bun 1.4.5 (install + tests) · Playwright |
 | Delivery | Static SPA mounted at `/web`, hash routing, droppable into `jellyfin/jellyfin` or `mangoleaf/ferrofin` |
 | Licence | GPL-2.0-or-later (compatible with `jellyfin-web`) |
-| Release | `v13.0.0` — from a tag, gated, with `/web` archive, CycloneDX SBOM and `SHA256SUMS` ([install](docs/INSTALL.md)) |
+| Release | `v12.4.0` — from a tag, gated, with `/web` archive, CycloneDX SBOM and `SHA256SUMS` ([install](docs/INSTALL.md)) |
 
 ### Milestones
 

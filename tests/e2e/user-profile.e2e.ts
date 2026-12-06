@@ -82,11 +82,13 @@ async function mockProfile(page: Page, options: MockOptions = {}): Promise<Profi
 			body: JSON.stringify(user)
 		})
 	);
-	await page.route(/\/Users\/[^/]+\/Images\/Primary(\?.*)?$/, (route) =>
-		route.fulfill({ status: 200, contentType: 'image/svg+xml', body: AVATAR_SVG })
-	);
-	await page.route(/\/UserImage(\?.*)?$/, async (route) => {
-		if (route.request().method() === 'POST') {
+	await page.route(/\/Users\/[^/]+\/Images\/Primary(\?.*)?$/, async (route) => {
+		const method = route.request().method();
+		if (method === 'GET') {
+			await route.fulfill({ status: 200, contentType: 'image/svg+xml', body: AVATAR_SVG });
+			return;
+		}
+		if (method === 'POST') {
 			state.uploads += 1;
 			user = { ...user, PrimaryImageTag: 'tag-avatar-uploaded' };
 			await route.fulfill({ status: 204 });
@@ -97,7 +99,7 @@ async function mockProfile(page: Page, options: MockOptions = {}): Promise<Profi
 		user = { ...user, PrimaryImageTag: undefined };
 		await route.fulfill({ status: 204 });
 	});
-	await page.route(/\/Users\/Password(\?.*)?$/, async (route) => {
+	await page.route(/\/Users\/[^/]+\/Password(\?.*)?$/, async (route) => {
 		state.passwords.push(route.request().postDataJSON());
 		await route.fulfill({ status: options.passwordStatus ?? 204 });
 	});

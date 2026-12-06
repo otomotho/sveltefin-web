@@ -28,14 +28,14 @@ function createHarness(): Harness {
 }
 
 describe('client API — avatar du profil', () => {
-	it('uploadUserImage envoie le fichier en base64 sur POST /UserImage?userId=…', async () => {
+	it('uploadUserImage envoie le fichier en base64 sur POST /Users/{id}/Images/Primary', async () => {
 		let method = '';
 		let requestedUrl = '';
 		let contentType = '';
 		let received = '';
 
 		server.use(
-			http.post(`${JELLYFIN_ORIGIN}/UserImage`, async ({ request }) => {
+			http.post(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Images/Primary`, async ({ request }) => {
 				method = request.method;
 				requestedUrl = request.url;
 				contentType = request.headers.get('content-type') ?? '';
@@ -49,16 +49,14 @@ describe('client API — avatar du profil', () => {
 		await client.uploadUserImage(USER_ID, file);
 
 		expect(method).toBe('POST');
-		expect(new URL(requestedUrl).pathname).toBe('/UserImage');
-		expect(new URL(requestedUrl).searchParams.get('userId')).toBe(USER_ID);
+		expect(new URL(requestedUrl).pathname).toBe(`/Users/${USER_ID}/Images/Primary`);
 		// Le serveur attend le type MIME réel, pas le fourre-tout `image/*` du SDK.
 		expect(contentType).toBe('image/png');
 		// Corps = octets du fichier encodés en base64, sans préfixe `data:…;base64,`.
 		expect(received).toBe('YXZhdGFyLWJ5dGVz');
 		expect(traces.at(-1)).toMatchObject({
 			method: 'POST',
-			path: '/UserImage',
-			query: { userId: USER_ID },
+			path: `/Users/${USER_ID}/Images/Primary`,
 			status: 204
 		});
 	});
@@ -68,7 +66,7 @@ describe('client API — avatar du profil', () => {
 		let received = '';
 
 		server.use(
-			http.post(`${JELLYFIN_ORIGIN}/UserImage`, async ({ request }) => {
+			http.post(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Images/Primary`, async ({ request }) => {
 				contentType = request.headers.get('content-type');
 				received = await request.text();
 				return new HttpResponse(null, { status: 204 });
@@ -83,12 +81,12 @@ describe('client API — avatar du profil', () => {
 		expect(received).toBe('YXZhdGFyLWJ5dGVz');
 	});
 
-	it('deleteUserImage envoie DELETE /UserImage?userId=…', async () => {
+	it('deleteUserImage envoie DELETE /Users/{id}/Images/Primary', async () => {
 		let method = '';
 		let requestedUrl = '';
 
 		server.use(
-			http.delete(`${JELLYFIN_ORIGIN}/UserImage`, ({ request }) => {
+			http.delete(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Images/Primary`, ({ request }) => {
 				method = request.method;
 				requestedUrl = request.url;
 				return new HttpResponse(null, { status: 204 });
@@ -99,12 +97,10 @@ describe('client API — avatar du profil', () => {
 		await client.deleteUserImage(USER_ID);
 
 		expect(method).toBe('DELETE');
-		expect(new URL(requestedUrl).pathname).toBe('/UserImage');
-		expect(new URL(requestedUrl).searchParams.get('userId')).toBe(USER_ID);
+		expect(new URL(requestedUrl).pathname).toBe(`/Users/${USER_ID}/Images/Primary`);
 		expect(traces.at(-1)).toMatchObject({
 			method: 'DELETE',
-			path: '/UserImage',
-			query: { userId: USER_ID },
+			path: `/Users/${USER_ID}/Images/Primary`,
 			status: 204
 		});
 	});

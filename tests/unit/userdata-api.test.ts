@@ -27,7 +27,7 @@ describe('client API — note utilisateur', () => {
 	it('envoie la note comme la référence : POST /UserItems/{id}/Rating avec userId et likes', async () => {
 		const requests: string[] = [];
 		server.use(
-			http.post(`${JELLYFIN_ORIGIN}/UserItems/${ITEM_ID}/Rating`, ({ request }) => {
+			http.post(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Items/${ITEM_ID}/Rating`, ({ request }) => {
 				requests.push(request.url);
 				return HttpResponse.json({ Likes: true, IsFavorite: false, Played: false });
 			})
@@ -38,12 +38,12 @@ describe('client API — note utilisateur', () => {
 
 		expect(result.Likes).toBe(true);
 		const url = new URL(requests[0]);
-		expect(url.pathname).toBe(`/UserItems/${ITEM_ID}/Rating`);
-		expect(url.searchParams.get('userId')).toBe(USER_ID);
+		expect(url.pathname).toBe(`/Users/${USER_ID}/Items/${ITEM_ID}/Rating`);
+		expect(url.searchParams.has('userId')).toBe(false);
 		expect(url.searchParams.get('likes')).toBe('true');
 		expect(traces.at(-1)).toMatchObject({
 			method: 'POST',
-			path: `/UserItems/${ITEM_ID}/Rating`,
+			path: `/Users/${USER_ID}/Items/${ITEM_ID}/Rating`,
 			status: 200
 		});
 	});
@@ -51,7 +51,7 @@ describe('client API — note utilisateur', () => {
 	it('sans likes (retrait de la note), le paramètre est omis', async () => {
 		let requestedUrl = '';
 		server.use(
-			http.post(`${JELLYFIN_ORIGIN}/UserItems/${ITEM_ID}/Rating`, ({ request }) => {
+			http.post(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Items/${ITEM_ID}/Rating`, ({ request }) => {
 				requestedUrl = request.url;
 				return HttpResponse.json({ Likes: null });
 			})
@@ -61,7 +61,7 @@ describe('client API — note utilisateur', () => {
 		await client.updateUserItemRating(ITEM_ID, USER_ID, null);
 
 		const url = new URL(requestedUrl);
-		expect(url.searchParams.get('userId')).toBe(USER_ID);
+		expect(url.pathname).toBe(`/Users/${USER_ID}/Items/${ITEM_ID}/Rating`);
 		expect(url.searchParams.has('likes')).toBe(false);
 	});
 });

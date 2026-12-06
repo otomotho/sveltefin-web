@@ -105,7 +105,7 @@ test.describe('captures visuelles', () => {
 		await page.goto('/web/#/details?id=' + MATRIX_ID);
 		await expect(page.getByTestId('details-page')).toBeVisible();
 
-		await page.route('**/UserItems/*/Rating**', (route) =>
+		await page.route('**/Users/*/Items/*/Rating**', (route) =>
 			route.fulfill({
 				status: 200,
 				contentType: 'application/json',

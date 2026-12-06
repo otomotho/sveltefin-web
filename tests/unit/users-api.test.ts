@@ -171,11 +171,11 @@ describe('client API — utilisateurs', () => {
 		});
 	});
 
-	it('updateUserPassword envoie /Users/Password?userId=… avec le corps attendu', async () => {
+	it('updateUserPassword envoie /Users/{id}/Password avec le corps attendu', async () => {
 		let body: unknown = null;
 		let requestedUrl = '';
 		server.use(
-			http.post(`${JELLYFIN_ORIGIN}/Users/Password`, async ({ request }) => {
+			http.post(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Password`, async ({ request }) => {
 				requestedUrl = request.url;
 				body = await request.json();
 				return new HttpResponse(null, { status: 204 });
@@ -186,11 +186,10 @@ describe('client API — utilisateurs', () => {
 		await client.updateUserPassword(USER_ID, { CurrentPw: 'ancien', NewPw: 'nouveau' });
 
 		expect(body).toEqual({ CurrentPw: 'ancien', NewPw: 'nouveau' });
-		expect(new URL(requestedUrl).searchParams.get('userId')).toBe(USER_ID);
+		expect(new URL(requestedUrl).pathname).toBe(`/Users/${USER_ID}/Password`);
 		expect(traces.at(-1)).toMatchObject({
 			method: 'POST',
-			path: '/Users/Password',
-			query: { userId: USER_ID },
+			path: `/Users/${USER_ID}/Password`,
 			status: 204
 		});
 	});

@@ -1,0 +1,1453 @@
+{
+  "reference": {
+    "project": "jellyfin/jellyfin-web",
+    "commit": "0a580ce8df89282dfd120b6d5efb8e106da23bd5",
+    "version": "12.4.0"
+  },
+  "sources": {
+    "apiclient": {
+      "version": "1.11.0",
+      "integrity": "sha512-XpYHdvoK8gT6CHSMquITz8Zk/z3Vo8Jwp5gIRX5p1FEVQQqDSoCxturhx45SXiCktcAaZesrq8f+Ay+xi/lrVQ=="
+    },
+    "sdk": {
+      "version": "1.0.2"
+    }
+  },
+  "endpoints": [
+    {
+      "endpoint": "* /collections",
+      "members": []
+    },
+    {
+      "endpoint": "* /collections/{}/items",
+      "members": []
+    },
+    {
+      "endpoint": "* /fallbackfont/fonts",
+      "members": []
+    },
+    {
+      "endpoint": "* /fallbackfont/fonts/{}",
+      "members": []
+    },
+    {
+      "endpoint": "* /items/{}/images/{}",
+      "members": [
+        "getScaledImageUrl"
+      ]
+    },
+    {
+      "endpoint": "* /items/{}/images/{}/{}",
+      "members": [
+        "getScaledImageUrl"
+      ]
+    },
+    {
+      "endpoint": "* /items/{}/remotesearch/subtitles/{}",
+      "members": []
+    },
+    {
+      "endpoint": "* /movies/recommendations",
+      "members": []
+    },
+    {
+      "endpoint": "* /playback/bitratetest",
+      "members": []
+    },
+    {
+      "endpoint": "* /quickconnect/connect",
+      "members": []
+    },
+    {
+      "endpoint": "* /quickconnect/initiate",
+      "members": []
+    },
+    {
+      "endpoint": "* /users/{}/images/{}",
+      "members": [
+        "getUserImageUrl"
+      ]
+    },
+    {
+      "endpoint": "* /users/{}/images/{}/{}",
+      "members": [
+        "getUserImageUrl"
+      ]
+    },
+    {
+      "endpoint": "DELETE /audio/{}/lyrics",
+      "members": []
+    },
+    {
+      "endpoint": "DELETE /auth/keys/{}",
+      "members": [
+        "revokeKey"
+      ]
+    },
+    {
+      "endpoint": "DELETE /branding/splashscreen",
+      "members": [
+        "deleteCustomSplashscreen"
+      ]
+    },
+    {
+      "endpoint": "DELETE /collections/{}/items",
+      "members": []
+    },
+    {
+      "endpoint": "DELETE /devices",
+      "members": [
+        "deleteDevice"
+      ]
+    },
+    {
+      "endpoint": "DELETE /items/{}",
+      "members": [
+        "deleteItem"
+      ]
+    },
+    {
+      "endpoint": "DELETE /items/{}/images",
+      "members": [
+        "deleteItemImage"
+      ]
+    },
+    {
+      "endpoint": "DELETE /items/{}/images/{}",
+      "members": [
+        "deleteItemImage"
+      ]
+    },
+    {
+      "endpoint": "DELETE /library/virtualfolders",
+      "members": [
+        "removeVirtualFolder"
+      ]
+    },
+    {
+      "endpoint": "DELETE /library/virtualfolders/paths",
+      "members": [
+        "removeMediaPath"
+      ]
+    },
+    {
+      "endpoint": "DELETE /livetv/listingproviders",
+      "members": [
+        "deleteListingProvider"
+      ]
+    },
+    {
+      "endpoint": "DELETE /livetv/seriestimers/{}",
+      "members": [
+        "cancelLiveTvSeriesTimer",
+        "cancelSeriesTimer"
+      ]
+    },
+    {
+      "endpoint": "DELETE /livetv/timers/{}",
+      "members": [
+        "cancelLiveTvTimer",
+        "cancelTimer"
+      ]
+    },
+    {
+      "endpoint": "DELETE /livetv/tunerhosts",
+      "members": [
+        "deleteTunerHost"
+      ]
+    },
+    {
+      "endpoint": "DELETE /packages/installing/{}",
+      "members": [
+        "cancelPackageInstallation"
+      ]
+    },
+    {
+      "endpoint": "DELETE /playlists/{}/items",
+      "members": []
+    },
+    {
+      "endpoint": "DELETE /plugins/{}/{}",
+      "members": [
+        "uninstallPluginByVersion"
+      ]
+    },
+    {
+      "endpoint": "DELETE /scheduledtasks/running/{}",
+      "members": [
+        "stopTask"
+      ]
+    },
+    {
+      "endpoint": "DELETE /userfavoriteitems/{}",
+      "members": [
+        "unmarkFavoriteItem"
+      ]
+    },
+    {
+      "endpoint": "DELETE /userplayeditems/{}",
+      "members": [
+        "markUnplayedItem"
+      ]
+    },
+    {
+      "endpoint": "DELETE /users/{}",
+      "members": [
+        "deleteUser"
+      ]
+    },
+    {
+      "endpoint": "DELETE /users/{}/favoriteitems/{}",
+      "members": [
+        "updateFavoriteStatus"
+      ]
+    },
+    {
+      "endpoint": "DELETE /users/{}/images/{}",
+      "members": [
+        "deleteUserImage"
+      ]
+    },
+    {
+      "endpoint": "DELETE /users/{}/images/{}/{}",
+      "members": [
+        "deleteUserImage"
+      ]
+    },
+    {
+      "endpoint": "DELETE /users/{}/playeditems/{}",
+      "members": [
+        "markUnplayed"
+      ]
+    },
+    {
+      "endpoint": "DELETE /videos/{}/alternatesources",
+      "members": [
+        "deleteAlternateSources"
+      ]
+    },
+    {
+      "endpoint": "DELETE /videos/activeencodings",
+      "members": [
+        "stopActiveEncodings"
+      ]
+    },
+    {
+      "endpoint": "GET /artists",
+      "members": [
+        "getArtists"
+      ]
+    },
+    {
+      "endpoint": "GET /artists/{}",
+      "members": [
+        "getArtist"
+      ]
+    },
+    {
+      "endpoint": "GET /artists/albumartists",
+      "members": [
+        "getAlbumArtists"
+      ]
+    },
+    {
+      "endpoint": "GET /audio/{}/lyrics",
+      "members": [
+        "getLyrics"
+      ]
+    },
+    {
+      "endpoint": "GET /audio/{}/remotesearch/lyrics",
+      "members": [
+        "searchRemoteLyrics"
+      ]
+    },
+    {
+      "endpoint": "GET /auth/keys",
+      "members": [
+        "getKeys"
+      ]
+    },
+    {
+      "endpoint": "GET /auth/passwordresetproviders",
+      "members": [
+        "getPasswordResetProviders"
+      ]
+    },
+    {
+      "endpoint": "GET /auth/providers",
+      "members": [
+        "getAuthProviders"
+      ]
+    },
+    {
+      "endpoint": "GET /backup",
+      "members": [
+        "listBackups"
+      ]
+    },
+    {
+      "endpoint": "GET /branding/configuration",
+      "members": [
+        "getBrandingOptions"
+      ]
+    },
+    {
+      "endpoint": "GET /channels",
+      "members": [
+        "getChannels"
+      ]
+    },
+    {
+      "endpoint": "GET /devices",
+      "members": [
+        "getDevices"
+      ]
+    },
+    {
+      "endpoint": "GET /displaypreferences/{}",
+      "members": [
+        "getDisplayPreferences"
+      ]
+    },
+    {
+      "endpoint": "GET /environment/defaultdirectorybrowser",
+      "members": []
+    },
+    {
+      "endpoint": "GET /environment/directorycontents",
+      "members": [
+        "getDirectoryContents"
+      ]
+    },
+    {
+      "endpoint": "GET /environment/drives",
+      "members": [
+        "getDrives"
+      ]
+    },
+    {
+      "endpoint": "GET /environment/parentpath",
+      "members": [
+        "getParentPath"
+      ]
+    },
+    {
+      "endpoint": "GET /genres",
+      "members": [
+        "getGenres"
+      ]
+    },
+    {
+      "endpoint": "GET /genres/{}",
+      "members": [
+        "getGenre"
+      ]
+    },
+    {
+      "endpoint": "GET /getutctime",
+      "members": [
+        "getServerTime"
+      ]
+    },
+    {
+      "endpoint": "GET /items",
+      "members": [
+        "getItems"
+      ]
+    },
+    {
+      "endpoint": "GET /items/{}",
+      "members": [
+        "getItem"
+      ]
+    },
+    {
+      "endpoint": "GET /items/{}/ancestors",
+      "members": [
+        "getAncestorItems",
+        "getAncestors"
+      ]
+    },
+    {
+      "endpoint": "GET /items/{}/collections",
+      "members": [
+        "getItemCollections"
+      ]
+    },
+    {
+      "endpoint": "GET /items/{}/download",
+      "members": [
+        "getDownload"
+      ]
+    },
+    {
+      "endpoint": "GET /items/{}/externalidinfos",
+      "members": []
+    },
+    {
+      "endpoint": "GET /items/{}/images",
+      "members": [
+        "getItemImageInfos"
+      ]
+    },
+    {
+      "endpoint": "GET /items/{}/instantmix",
+      "members": [
+        "getInstantMixFromItem"
+      ]
+    },
+    {
+      "endpoint": "GET /items/{}/metadataeditor",
+      "members": []
+    },
+    {
+      "endpoint": "GET /items/{}/remoteimages",
+      "members": [
+        "getAvailableRemoteImages"
+      ]
+    },
+    {
+      "endpoint": "GET /items/{}/remoteimages/providers",
+      "members": [
+        "getRemoteImageProviders"
+      ]
+    },
+    {
+      "endpoint": "GET /items/{}/similar",
+      "members": [
+        "getSimilarItems"
+      ]
+    },
+    {
+      "endpoint": "GET /items/{}/thememedia",
+      "members": [
+        "getThemeMedia"
+      ]
+    },
+    {
+      "endpoint": "GET /items/counts",
+      "members": [
+        "getItemCounts"
+      ]
+    },
+    {
+      "endpoint": "GET /items/filters",
+      "members": [
+        "getQueryFiltersLegacy"
+      ]
+    },
+    {
+      "endpoint": "GET /items/filters2",
+      "members": [
+        "getFilters",
+        "getQueryFilters"
+      ]
+    },
+    {
+      "endpoint": "GET /items/latest",
+      "members": [
+        "getLatestMedia"
+      ]
+    },
+    {
+      "endpoint": "GET /libraries/availableoptions",
+      "members": []
+    },
+    {
+      "endpoint": "GET /library/mediafolders",
+      "members": [
+        "getMediaFolders"
+      ]
+    },
+    {
+      "endpoint": "GET /library/virtualfolders",
+      "members": [
+        "getVirtualFolders"
+      ]
+    },
+    {
+      "endpoint": "GET /livetv/channelmappingoptions",
+      "members": []
+    },
+    {
+      "endpoint": "GET /livetv/channels",
+      "members": [
+        "getLiveTvChannels"
+      ]
+    },
+    {
+      "endpoint": "GET /livetv/channels/{}",
+      "members": [
+        "getChannel",
+        "getLiveTvChannel"
+      ]
+    },
+    {
+      "endpoint": "GET /livetv/guideinfo",
+      "members": [
+        "getLiveTvGuideInfo"
+      ]
+    },
+    {
+      "endpoint": "GET /livetv/listingproviders/default",
+      "members": []
+    },
+    {
+      "endpoint": "GET /livetv/listingproviders/lineups",
+      "members": []
+    },
+    {
+      "endpoint": "GET /livetv/listingproviders/schedulesdirect/countries",
+      "members": []
+    },
+    {
+      "endpoint": "GET /livetv/programs",
+      "members": [
+        "getLiveTvPrograms"
+      ]
+    },
+    {
+      "endpoint": "GET /livetv/programs/{}",
+      "members": [
+        "getLiveTvProgram"
+      ]
+    },
+    {
+      "endpoint": "GET /livetv/programs/recommended",
+      "members": [
+        "getLiveTvRecommendedPrograms",
+        "getRecommendedPrograms"
+      ]
+    },
+    {
+      "endpoint": "GET /livetv/recordings",
+      "members": [
+        "getLiveTvRecordings",
+        "getRecordings"
+      ]
+    },
+    {
+      "endpoint": "GET /livetv/recordings/folders",
+      "members": [
+        "getRecordingFolders"
+      ]
+    },
+    {
+      "endpoint": "GET /livetv/seriestimers",
+      "members": [
+        "getLiveTvSeriesTimers",
+        "getSeriesTimers"
+      ]
+    },
+    {
+      "endpoint": "GET /livetv/seriestimers/{}",
+      "members": [
+        "getLiveTvSeriesTimer",
+        "getSeriesTimer"
+      ]
+    },
+    {
+      "endpoint": "GET /livetv/timers",
+      "members": [
+        "getLiveTvTimers",
+        "getTimers"
+      ]
+    },
+    {
+      "endpoint": "GET /livetv/timers/{}",
+      "members": [
+        "getLiveTvTimer",
+        "getTimer"
+      ]
+    },
+    {
+      "endpoint": "GET /livetv/timers/defaults",
+      "members": [
+        "getNewLiveTvTimerDefaults"
+      ]
+    },
+    {
+      "endpoint": "GET /livetv/tunerhosts/types",
+      "members": []
+    },
+    {
+      "endpoint": "GET /livetv/tuners/discover",
+      "members": []
+    },
+    {
+      "endpoint": "GET /localization/countries",
+      "members": [
+        "getCountries"
+      ]
+    },
+    {
+      "endpoint": "GET /localization/cultures",
+      "members": [
+        "getCultures"
+      ]
+    },
+    {
+      "endpoint": "GET /localization/options",
+      "members": [
+        "getLocalizationOptions"
+      ]
+    },
+    {
+      "endpoint": "GET /localization/parentalratings",
+      "members": [
+        "getParentalRatings"
+      ]
+    },
+    {
+      "endpoint": "GET /mediasegments/{}",
+      "members": [
+        "getItemSegments"
+      ]
+    },
+    {
+      "endpoint": "GET /movies/recommendations",
+      "members": [
+        "getMovieRecommendations"
+      ]
+    },
+    {
+      "endpoint": "GET /musicgenres/{}",
+      "members": [
+        "getMusicGenre"
+      ]
+    },
+    {
+      "endpoint": "GET /packages",
+      "members": [
+        "getPackages"
+      ]
+    },
+    {
+      "endpoint": "GET /packages/{}",
+      "members": [
+        "getPackageInfo"
+      ]
+    },
+    {
+      "endpoint": "GET /persons",
+      "members": [
+        "getPeople",
+        "getPersons"
+      ]
+    },
+    {
+      "endpoint": "GET /playlists/{}",
+      "members": [
+        "getPlaylist"
+      ]
+    },
+    {
+      "endpoint": "GET /playlists/{}/items",
+      "members": []
+    },
+    {
+      "endpoint": "GET /playlists/{}/users/{}",
+      "members": [
+        "getPlaylistUser"
+      ]
+    },
+    {
+      "endpoint": "GET /plugins",
+      "members": [
+        "getPlugins"
+      ]
+    },
+    {
+      "endpoint": "GET /quickconnect/{}",
+      "members": [
+        "getQuickConnect"
+      ]
+    },
+    {
+      "endpoint": "GET /quickconnect/enabled",
+      "members": [
+        "getQuickConnectEnabled"
+      ]
+    },
+    {
+      "endpoint": "GET /repositories",
+      "members": [
+        "getRepositories"
+      ]
+    },
+    {
+      "endpoint": "GET /scheduledtasks",
+      "members": [
+        "getTasks"
+      ]
+    },
+    {
+      "endpoint": "GET /scheduledtasks/{}",
+      "members": [
+        "getTask"
+      ]
+    },
+    {
+      "endpoint": "GET /sessions",
+      "members": [
+        "getSessions"
+      ]
+    },
+    {
+      "endpoint": "GET /shows/{}/episodes",
+      "members": [
+        "getEpisodes"
+      ]
+    },
+    {
+      "endpoint": "GET /shows/{}/seasons",
+      "members": [
+        "getSeasons"
+      ]
+    },
+    {
+      "endpoint": "GET /shows/nextup",
+      "members": [
+        "getNextUp",
+        "getNextUpEpisodes"
+      ]
+    },
+    {
+      "endpoint": "GET /shows/upcoming",
+      "members": [
+        "getUpcomingEpisodes"
+      ]
+    },
+    {
+      "endpoint": "GET /startup/configuration",
+      "members": []
+    },
+    {
+      "endpoint": "GET /startup/user",
+      "members": []
+    },
+    {
+      "endpoint": "GET /studios",
+      "members": [
+        "getStudios"
+      ]
+    },
+    {
+      "endpoint": "GET /syncplay/list",
+      "members": [
+        "getSyncPlayGroups",
+        "syncPlayGetGroups"
+      ]
+    },
+    {
+      "endpoint": "GET /system/activitylog/entries",
+      "members": [
+        "getLogEntries"
+      ]
+    },
+    {
+      "endpoint": "GET /system/configuration",
+      "members": [
+        "getConfiguration"
+      ]
+    },
+    {
+      "endpoint": "GET /system/configuration/{}",
+      "members": [
+        "getNamedConfiguration"
+      ]
+    },
+    {
+      "endpoint": "GET /system/endpoint",
+      "members": [
+        "getEndpointInfo"
+      ]
+    },
+    {
+      "endpoint": "GET /system/info",
+      "members": [
+        "getSystemInfo"
+      ]
+    },
+    {
+      "endpoint": "GET /system/info/public",
+      "members": [
+        "getPublicSystemInfo"
+      ]
+    },
+    {
+      "endpoint": "GET /system/info/storage",
+      "members": [
+        "getSystemStorage"
+      ]
+    },
+    {
+      "endpoint": "GET /system/logs",
+      "members": [
+        "getServerLogs"
+      ]
+    },
+    {
+      "endpoint": "GET /system/logs/log",
+      "members": [
+        "getLogFile"
+      ]
+    },
+    {
+      "endpoint": "GET /useritems/resume",
+      "members": [
+        "getResumeItems"
+      ]
+    },
+    {
+      "endpoint": "GET /users",
+      "members": [
+        "getUsers"
+      ]
+    },
+    {
+      "endpoint": "GET /users/{}",
+      "members": [
+        "getCurrentUser",
+        "getUser",
+        "getUserById"
+      ]
+    },
+    {
+      "endpoint": "GET /users/{}/groupingoptions",
+      "members": []
+    },
+    {
+      "endpoint": "GET /users/{}/items",
+      "members": [
+        "getItems"
+      ]
+    },
+    {
+      "endpoint": "GET /users/{}/items/{}",
+      "members": [
+        "getItem"
+      ]
+    },
+    {
+      "endpoint": "GET /users/{}/items/{}/intros",
+      "members": [
+        "getIntros"
+      ]
+    },
+    {
+      "endpoint": "GET /users/{}/items/{}/localtrailers",
+      "members": [
+        "getLocalTrailers"
+      ]
+    },
+    {
+      "endpoint": "GET /users/{}/items/{}/specialfeatures",
+      "members": [
+        "getSpecialFeatures"
+      ]
+    },
+    {
+      "endpoint": "GET /users/{}/items/latest",
+      "members": [
+        "getLatestItems"
+      ]
+    },
+    {
+      "endpoint": "GET /users/{}/items/root",
+      "members": [
+        "getRootFolder"
+      ]
+    },
+    {
+      "endpoint": "GET /users/public",
+      "members": [
+        "getPublicUsers"
+      ]
+    },
+    {
+      "endpoint": "GET /userviews",
+      "members": [
+        "getUserViews"
+      ]
+    },
+    {
+      "endpoint": "GET /videos/{}/additionalparts",
+      "members": [
+        "getAdditionalVideoParts"
+      ]
+    },
+    {
+      "endpoint": "GET /web/configurationpages",
+      "members": [
+        "getConfigurationPages"
+      ]
+    },
+    {
+      "endpoint": "POST /audio/{}/lyrics",
+      "members": [
+        "uploadLyrics"
+      ]
+    },
+    {
+      "endpoint": "POST /audio/{}/remotesearch/lyrics/{}",
+      "members": [
+        "downloadRemoteLyrics"
+      ]
+    },
+    {
+      "endpoint": "POST /auth/keys",
+      "members": [
+        "createKey"
+      ]
+    },
+    {
+      "endpoint": "POST /backup/create",
+      "members": [
+        "createBackup"
+      ]
+    },
+    {
+      "endpoint": "POST /backup/restore",
+      "members": [
+        "startRestoreBackup"
+      ]
+    },
+    {
+      "endpoint": "POST /branding/splashscreen",
+      "members": [
+        "uploadCustomSplashscreen"
+      ]
+    },
+    {
+      "endpoint": "POST /devices/options",
+      "members": [
+        "updateDeviceOptions"
+      ]
+    },
+    {
+      "endpoint": "POST /displaypreferences/{}",
+      "members": [
+        "updateDisplayPreferences"
+      ]
+    },
+    {
+      "endpoint": "POST /environment/validatepath",
+      "members": []
+    },
+    {
+      "endpoint": "POST /items/{}",
+      "members": [
+        "updateItem"
+      ]
+    },
+    {
+      "endpoint": "POST /items/{}/contenttype",
+      "members": []
+    },
+    {
+      "endpoint": "POST /items/{}/images",
+      "members": [
+        "uploadItemImage"
+      ]
+    },
+    {
+      "endpoint": "POST /items/{}/images/{}",
+      "members": [
+        "uploadItemImage"
+      ]
+    },
+    {
+      "endpoint": "POST /items/{}/images/{}/{}/index",
+      "members": [
+        "updateItemImageIndex"
+      ]
+    },
+    {
+      "endpoint": "POST /items/{}/playbackinfo",
+      "members": [
+        "getPostedPlaybackInfo"
+      ]
+    },
+    {
+      "endpoint": "POST /items/{}/refresh",
+      "members": [
+        "refreshItem"
+      ]
+    },
+    {
+      "endpoint": "POST /items/{}/remoteimages/download",
+      "members": [
+        "downloadRemoteImage"
+      ]
+    },
+    {
+      "endpoint": "POST /items/remotesearch/{}",
+      "members": []
+    },
+    {
+      "endpoint": "POST /items/remotesearch/apply/{}",
+      "members": []
+    },
+    {
+      "endpoint": "POST /library/virtualfolders",
+      "members": [
+        "addVirtualFolder"
+      ]
+    },
+    {
+      "endpoint": "POST /library/virtualfolders/libraryoptions",
+      "members": [
+        "updateVirtualFolderOptions"
+      ]
+    },
+    {
+      "endpoint": "POST /library/virtualfolders/name",
+      "members": [
+        "renameVirtualFolder"
+      ]
+    },
+    {
+      "endpoint": "POST /library/virtualfolders/paths",
+      "members": [
+        "addMediaPath"
+      ]
+    },
+    {
+      "endpoint": "POST /library/virtualfolders/paths/update",
+      "members": [
+        "updateMediaPath"
+      ]
+    },
+    {
+      "endpoint": "POST /livestreams/mediainfo",
+      "members": [
+        "getLiveStreamMediaInfo"
+      ]
+    },
+    {
+      "endpoint": "POST /livestreams/open",
+      "members": []
+    },
+    {
+      "endpoint": "POST /livetv/channelmappings",
+      "members": []
+    },
+    {
+      "endpoint": "POST /livetv/listingproviders",
+      "members": []
+    },
+    {
+      "endpoint": "POST /livetv/programs",
+      "members": [
+        "getLiveTvPrograms"
+      ]
+    },
+    {
+      "endpoint": "POST /livetv/seriestimers",
+      "members": [
+        "createLiveTvSeriesTimer"
+      ]
+    },
+    {
+      "endpoint": "POST /livetv/seriestimers/{}",
+      "members": [
+        "updateLiveTvSeriesTimer"
+      ]
+    },
+    {
+      "endpoint": "POST /livetv/timers",
+      "members": [
+        "createLiveTvTimer"
+      ]
+    },
+    {
+      "endpoint": "POST /livetv/timers/{}",
+      "members": [
+        "updateLiveTvTimer"
+      ]
+    },
+    {
+      "endpoint": "POST /livetv/tunerhosts",
+      "members": []
+    },
+    {
+      "endpoint": "POST /packages/installed/{}",
+      "members": [
+        "installPackage"
+      ]
+    },
+    {
+      "endpoint": "POST /playlists",
+      "members": [
+        "createPlaylist"
+      ]
+    },
+    {
+      "endpoint": "POST /playlists/{}",
+      "members": [
+        "updatePlaylist"
+      ]
+    },
+    {
+      "endpoint": "POST /playlists/{}/items",
+      "members": [
+        "addItemToPlaylist"
+      ]
+    },
+    {
+      "endpoint": "POST /playlists/{}/items/{}/move/{}",
+      "members": [
+        "moveItem"
+      ]
+    },
+    {
+      "endpoint": "POST /playlists/{}/items/{}/move/0",
+      "members": []
+    },
+    {
+      "endpoint": "POST /plugins/{}/{}/disable",
+      "members": [
+        "disablePlugin"
+      ]
+    },
+    {
+      "endpoint": "POST /plugins/{}/{}/enable",
+      "members": [
+        "enablePlugin"
+      ]
+    },
+    {
+      "endpoint": "POST /quickconnect/authorize",
+      "members": [
+        "authorizeQuickConnect"
+      ]
+    },
+    {
+      "endpoint": "POST /repositories",
+      "members": [
+        "setRepositories"
+      ]
+    },
+    {
+      "endpoint": "POST /scheduledtasks/{}/triggers",
+      "members": [
+        "updateTask"
+      ]
+    },
+    {
+      "endpoint": "POST /scheduledtasks/running/{}",
+      "members": [
+        "startScheduledTask",
+        "startTask"
+      ]
+    },
+    {
+      "endpoint": "POST /sessions/{}/command",
+      "members": [
+        "sendCommand"
+      ]
+    },
+    {
+      "endpoint": "POST /sessions/{}/message",
+      "members": [
+        "sendMessageCommand"
+      ]
+    },
+    {
+      "endpoint": "POST /sessions/{}/playing",
+      "members": [
+        "sendPlayCommand"
+      ]
+    },
+    {
+      "endpoint": "POST /sessions/{}/playing/{}",
+      "members": [
+        "sendPlayStateCommand",
+        "sendPlaystateCommand"
+      ]
+    },
+    {
+      "endpoint": "POST /sessions/capabilities/full",
+      "members": [
+        "reportCapabilities"
+      ]
+    },
+    {
+      "endpoint": "POST /sessions/logout",
+      "members": [
+        "logout"
+      ]
+    },
+    {
+      "endpoint": "POST /sessions/playing",
+      "members": [
+        "reportPlaybackStart"
+      ]
+    },
+    {
+      "endpoint": "POST /sessions/playing/progress",
+      "members": [
+        "reportPlaybackProgress"
+      ]
+    },
+    {
+      "endpoint": "POST /sessions/playing/stopped",
+      "members": [
+        "reportPlaybackStopped"
+      ]
+    },
+    {
+      "endpoint": "POST /startup/complete",
+      "members": []
+    },
+    {
+      "endpoint": "POST /startup/configuration",
+      "members": []
+    },
+    {
+      "endpoint": "POST /startup/remoteaccess",
+      "members": []
+    },
+    {
+      "endpoint": "POST /startup/user",
+      "members": []
+    },
+    {
+      "endpoint": "POST /syncplay/buffering",
+      "members": [
+        "requestSyncPlayBuffering"
+      ]
+    },
+    {
+      "endpoint": "POST /syncplay/join",
+      "members": [
+        "joinSyncPlayGroup",
+        "syncPlayJoinGroup"
+      ]
+    },
+    {
+      "endpoint": "POST /syncplay/leave",
+      "members": [
+        "leaveSyncPlayGroup",
+        "syncPlayLeaveGroup"
+      ]
+    },
+    {
+      "endpoint": "POST /syncplay/moveplaylistitem",
+      "members": [
+        "requestSyncPlayMovePlaylistItem"
+      ]
+    },
+    {
+      "endpoint": "POST /syncplay/new",
+      "members": [
+        "createSyncPlayGroup",
+        "syncPlayCreateGroup"
+      ]
+    },
+    {
+      "endpoint": "POST /syncplay/nextitem",
+      "members": [
+        "requestSyncPlayNextItem"
+      ]
+    },
+    {
+      "endpoint": "POST /syncplay/pause",
+      "members": [
+        "requestSyncPlayPause"
+      ]
+    },
+    {
+      "endpoint": "POST /syncplay/ping",
+      "members": [
+        "sendSyncPlayPing"
+      ]
+    },
+    {
+      "endpoint": "POST /syncplay/previousitem",
+      "members": [
+        "requestSyncPlayPreviousItem"
+      ]
+    },
+    {
+      "endpoint": "POST /syncplay/queue",
+      "members": [
+        "requestSyncPlayQueue"
+      ]
+    },
+    {
+      "endpoint": "POST /syncplay/ready",
+      "members": [
+        "requestSyncPlayReady"
+      ]
+    },
+    {
+      "endpoint": "POST /syncplay/removefromplaylist",
+      "members": [
+        "requestSyncPlayRemoveFromPlaylist"
+      ]
+    },
+    {
+      "endpoint": "POST /syncplay/seek",
+      "members": [
+        "requestSyncPlaySeek"
+      ]
+    },
+    {
+      "endpoint": "POST /syncplay/setignorewait",
+      "members": [
+        "requestSyncPlaySetIgnoreWait"
+      ]
+    },
+    {
+      "endpoint": "POST /syncplay/setnewqueue",
+      "members": [
+        "requestSyncPlaySetNewQueue"
+      ]
+    },
+    {
+      "endpoint": "POST /syncplay/setplaylistitem",
+      "members": [
+        "requestSyncPlaySetPlaylistItem"
+      ]
+    },
+    {
+      "endpoint": "POST /syncplay/setrepeatmode",
+      "members": [
+        "requestSyncPlaySetRepeatMode"
+      ]
+    },
+    {
+      "endpoint": "POST /syncplay/setshufflemode",
+      "members": [
+        "requestSyncPlaySetShuffleMode"
+      ]
+    },
+    {
+      "endpoint": "POST /syncplay/unpause",
+      "members": [
+        "requestSyncPlayUnpause"
+      ]
+    },
+    {
+      "endpoint": "POST /system/configuration",
+      "members": [
+        "updateConfiguration"
+      ]
+    },
+    {
+      "endpoint": "POST /system/configuration/{}",
+      "members": [
+        "updateNamedConfiguration"
+      ]
+    },
+    {
+      "endpoint": "POST /system/restart",
+      "members": [
+        "restartApplication",
+        "restartServer"
+      ]
+    },
+    {
+      "endpoint": "POST /system/shutdown",
+      "members": [
+        "shutdownApplication"
+      ]
+    },
+    {
+      "endpoint": "POST /userfavoriteitems/{}",
+      "members": [
+        "markFavoriteItem"
+      ]
+    },
+    {
+      "endpoint": "POST /userplayeditems/{}",
+      "members": [
+        "markPlayedItem"
+      ]
+    },
+    {
+      "endpoint": "POST /users",
+      "members": [
+        "updateUser"
+      ]
+    },
+    {
+      "endpoint": "POST /users/{}/configuration",
+      "members": [
+        "updateUserConfiguration"
+      ]
+    },
+    {
+      "endpoint": "POST /users/{}/favoriteitems/{}",
+      "members": [
+        "updateFavoriteStatus"
+      ]
+    },
+    {
+      "endpoint": "POST /users/{}/images/{}",
+      "members": [
+        "uploadUserImage"
+      ]
+    },
+    {
+      "endpoint": "POST /users/{}/password",
+      "members": [
+        "resetUserPassword",
+        "updateUserPassword"
+      ]
+    },
+    {
+      "endpoint": "POST /users/{}/playeditems/{}",
+      "members": [
+        "markPlayed"
+      ]
+    },
+    {
+      "endpoint": "POST /users/{}/policy",
+      "members": [
+        "updateUserPolicy"
+      ]
+    },
+    {
+      "endpoint": "POST /users/authenticatebyname",
+      "members": [
+        "authenticateUserByName"
+      ]
+    },
+    {
+      "endpoint": "POST /users/authenticatewithquickconnect",
+      "members": [
+        "quickConnect"
+      ]
+    },
+    {
+      "endpoint": "POST /users/forgotpassword",
+      "members": [
+        "forgotPassword"
+      ]
+    },
+    {
+      "endpoint": "POST /users/forgotpassword/pin",
+      "members": []
+    },
+    {
+      "endpoint": "POST /users/new",
+      "members": [
+        "createUserByName"
+      ]
+    },
+    {
+      "endpoint": "POST /videos/{}/subtitles",
+      "members": [
+        "uploadSubtitle"
+      ]
+    },
+    {
+      "endpoint": "POST /videos/mergeversions",
+      "members": []
+    }
+  ]
+}

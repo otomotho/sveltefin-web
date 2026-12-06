@@ -87,11 +87,11 @@ describe('client API — préférences utilisateur', () => {
 		expect(body).toMatchObject({ Id: 'usersettings', CustomPrefs: { skipBackLength: '5000' } });
 	});
 
-	it('updateUserConfiguration poste la configuration sur /Users/Configuration?userId=…', async () => {
+	it('updateUserConfiguration poste la configuration sur /Users/{id}/Configuration', async () => {
 		let body: unknown;
 		let requestedUrl = '';
 		server.use(
-			http.post(`${JELLYFIN_ORIGIN}/Users/Configuration`, async ({ request }) => {
+			http.post(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Configuration`, async ({ request }) => {
 				requestedUrl = request.url;
 				body = await request.json();
 				return new HttpResponse(null, { status: 204 });
@@ -107,15 +107,14 @@ describe('client API — préférences utilisateur', () => {
 		await client.updateUserConfiguration(USER_ID, configuration);
 
 		const url = new URL(requestedUrl);
-		expect(url.pathname).toBe('/Users/Configuration');
-		expect(url.searchParams.get('userId')).toBe(USER_ID);
+		expect(url.pathname).toBe(`/Users/${USER_ID}/Configuration`);
 		expect(body).toMatchObject(configuration);
 	});
 
-	it('getGroupingOptions appelle /UserViews/GroupingOptions?userId=…', async () => {
+	it('getGroupingOptions appelle /Users/{id}/GroupingOptions', async () => {
 		let requestedUrl = '';
 		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/UserViews/GroupingOptions`, ({ request }) => {
+			http.get(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/GroupingOptions`, ({ request }) => {
 				requestedUrl = request.url;
 				return HttpResponse.json([{ Id: 'boxsets', Name: 'Collections' }]);
 			})
@@ -125,8 +124,7 @@ describe('client API — préférences utilisateur', () => {
 		const options = await client.getGroupingOptions(USER_ID);
 
 		const url = new URL(requestedUrl);
-		expect(url.pathname).toBe('/UserViews/GroupingOptions');
-		expect(url.searchParams.get('userId')).toBe(USER_ID);
+		expect(url.pathname).toBe(`/Users/${USER_ID}/GroupingOptions`);
 		expect(options).toEqual([{ Id: 'boxsets', Name: 'Collections' }]);
 	});
 

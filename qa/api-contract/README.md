@@ -55,6 +55,16 @@ Le rapport donne le chiffre réel (exercées / locales / justifiées), pas un
 tuner », sont désormais exercés : le run provisionne un vrai tuner M3U et un guide
 XMLTV (3 chaînes, ~140 programmes sur 24 h) avant de lancer les scénarios.
 
+## Preuve des chemins alignés (#226)
+
+Le gate `scripts/api-identity.mjs` compare les endpoints de notre client à ceux de
+la release. Quand un chemin legacy de la release est aligné dans `src/lib/api`, la
+preuve n'est pas une lecture de doc : la sonde `apiIdentityLegacyRoutes` du run
+appelle chaque chemin sur le serveur 12.4 réel (GroupingOptions, LocalTrailers,
+Configuration, Rating, avatar, mot de passe) et échoue si le serveur ne le sert
+pas. Les deux méthodes gardées en exception (`GET /Persons/{name}`,
+`POST /SyncPlay/Stop`) sont vérifiées par la même sonde.
+
 ## Extensions additives
 
 Les méthodes de notre client absentes des 116 (`M4`, `M6`, `M7`) sont listées

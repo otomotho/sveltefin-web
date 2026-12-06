@@ -326,6 +326,84 @@ async function ensureLiveTvSeriesTimer(ctx: ScenarioContext): Promise<string> {
  * mapping vide documente l'état : une nouvelle justification exigera une sonde.
  */
 export const probes: Record<string, (ctx: ScenarioContext) => Promise<void>> = {
+	/**
+	 * Preuve, sur le serveur 12.4 réel, que les chemins **de la référence** que
+	 * notre client a alignés (#226) sont bien servis. Sans cet appel, une
+	 * exception d'identité d'API ne serait étayée que par une lecture de code.
+	 *
+	 * Les endpoints modernes du SDK (`/UserImage`, `/UserItems/{id}/Rating`,
+	 * `/Users/Configuration`, `/UserViews/GroupingOptions`) ne sont pas appelés
+	 * par la release ; on vérifie donc les chemins legacy, y compris les deux
+	 * méthodes addives gardées en exception (`/Persons/{name}` et
+	 * `/SyncPlay/Stop`).
+	 */
+	async apiIdentityLegacyRoutes(ctx) {
+		const token = ctx.client.accessToken;
+		if (!token) throw new Error('identité API : aucun jeton après authenticate()');
+		const admin = adminId(ctx);
+		const movieId = movie(ctx).id;
+		const authorization = `MediaBrowser Token="${token}", Client="sveltefin-web", Device="sveltefin-api-contract", DeviceId="${CONTRACT_DEVICE_ID}", Version="0.0.0"`;
+
+		const check = async (
+			label: string,
+			path: string,
+			init: { method?: string; body?: string; contentType?: string } = {}
+		): Promise<Response> => {
+			const response = await fetch(`${ctx.proxyOrigin}${path}`, {
+				method: init.method ?? 'GET',
+				headers: {
+					Authorization: authorization,
+					...(init.body !== undefined ? { 'Content-Type': init.contentType ?? 'application/json' } : {})
+				},
+				...(init.body !== undefined ? { body: init.body } : {})
+			});
+			if (!response.ok) {
+				throw new Error(`identité API : ${label} — HTTP ${response.status} sur ${init.method ?? 'GET'} ${path}`);
+			}
+			return response;
+		};
+
+		await check('GroupingOptions', `/Users/${admin}/GroupingOptions`);
+		await check('LocalTrailers', `/Users/${admin}/Items/${movieId}/LocalTrailers`);
+
+		// Configuration : renvoyer la configuration actuelle (idempotent).
+		const user = await ctx.client.getUser(admin);
+		await check('Configuration', `/Users/${admin}/Configuration`, {
+			method: 'POST',
+			body: JSON.stringify(user.Configuration ?? {})
+		});
+
+		// Note : poser puis retirer, pour rendre l'admin à son état.
+		await check('Rating', `/Users/${admin}/Items/${movieId}/Rating?likes=true`, { method: 'POST' });
+		await check('Rating (retrait)', `/Users/${admin}/Items/${movieId}/Rating`, { method: 'POST' });
+
+		// Avatar : un PNG 1×1 puis suppression.
+		const png =
+			'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+		await check('UserImage', `/Users/${admin}/Images/Primary`, {
+			method: 'POST',
+			body: png,
+			contentType: 'image/png'
+		});
+		await check('UserImage (suppression)', `/Users/${admin}/Images/Primary`, { method: 'DELETE' });
+
+		// Mot de passe : réécrire le même mot de passe (le jeton reste valide).
+		const credentials = ctx.ids.credentials.admin;
+		if (credentials?.password) {
+			await check('Password', `/Users/${admin}/Password`, {
+				method: 'POST',
+				body: JSON.stringify({ CurrentPw: credentials.password, NewPw: credentials.password })
+			});
+		}
+
+		// Endpoints gardés en exception : la référence ne les appelle pas, le
+		// serveur les sert.
+		const people = await ctx.client.getPersons({ limit: 1 });
+		const personName = people.Items?.[0]?.Name;
+		if (personName) await check('Person', `/Persons/${encodeURIComponent(personName)}`);
+		await check('SyncPlay Stop', '/SyncPlay/Stop', { method: 'POST' });
+	},
+
 	async liveTvGuideHasPrograms(ctx) {
 		// Le provisionnement Live TV (qa/lib/livetv.mjs) dépose un tuner et un
 		// guide sur le serveur. Si la découverte n'a pas abouti, les scénarios
@@ -838,8 +916,11 @@ export const runners: Record<string, (ctx: ScenarioContext) => Promise<void>> = 
 
 	async getLocalTrailers(ctx) {
 		const { result } = await ctx.call(
-			(client) => client.getLocalTrailers(movie(ctx).id),
-			{ method: 'GET', path: `/Items/${movie(ctx).id}/LocalTrailers` }
+			(client) => client.getLocalTrailers(movie(ctx).id, { userId: adminId(ctx) }),
+			{
+				method: 'GET',
+				path: `/Users/${adminId(ctx)}/Items/${movie(ctx).id}/LocalTrailers`
+			}
 		);
 		assert.ok(Array.isArray(result));
 	},
@@ -1542,8 +1623,7 @@ export const runners: Record<string, (ctx: ScenarioContext) => Promise<void>> = 
 			(client) => client.updateUserConfiguration(adminId(ctx), configuration),
 			{
 				method: 'POST',
-				path: '/Users/Configuration',
-				query: { userId: adminId(ctx) },
+				path: `/Users/${adminId(ctx)}/Configuration`,
 				body: { PlayDefaultAudioTrack: true }
 			}
 		);

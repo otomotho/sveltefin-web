@@ -124,7 +124,7 @@ async function mockUsers(page: import('@playwright/test').Page): Promise<UsersMo
 			});
 		}
 
-		if (method === 'POST' && path === '/Users/Password') {
+		if (method === 'POST' && /^\/Users\/[^/]+\/Password$/.test(path)) {
 			passwordBodies.push(await request.postDataJSON());
 			return route.fulfill({ status: 204, body: '' });
 		}

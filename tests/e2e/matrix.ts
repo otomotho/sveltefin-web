@@ -476,7 +476,7 @@ export async function runSettingsJourney(page: Page, layout: MatrixLayout): Prom
 	);
 	await page.route(`${ORIGIN}/System/Endpoint**`, (route) => json(route, { IsInNetwork: true }));
 	await page.route(`${ORIGIN}/QuickConnect/Enabled**`, (route) => json(route, true));
-	await page.route(`${ORIGIN}/UserViews/GroupingOptions**`, (route) =>
+	await page.route(`${ORIGIN}/Users/*/GroupingOptions**`, (route) =>
 		json(route, [{ Id: 'boxsets', Name: 'Collections' }])
 	);
 

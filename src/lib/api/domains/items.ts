@@ -135,13 +135,11 @@ export interface ItemsDomain {
 		options?: ApiRequestOptions
 	): Promise<BaseItemDtoQueryResult>;
 	/**
-	 * `GET /UserViews/GroupingOptions` — dossiers regroupés proposés à
-	 * l'utilisateur (page d'accueil des préférences, #46).
+	 * `GET /Users/{id}/GroupingOptions` — dossiers regroupés proposés à
+	 * l'utilisateur (page d'accueil des préférences, #46). Chemin de la
+	 * référence ; le SDK généré route par `/UserViews/GroupingOptions?userId=…`.
 	 */
-	getGroupingOptions(
-		userId?: string,
-		options?: ApiRequestOptions
-	): Promise<SpecialViewOptionDto[]>;
+	getGroupingOptions(userId: string, options?: ApiRequestOptions): Promise<SpecialViewOptionDto[]>;
 	/** `GET /Persons` — personnes et artistes (recherche). */
 	getPersons(
 		params?: PersonApiGetPersonsRequest,
@@ -201,7 +199,10 @@ export interface ItemsDomain {
 	 * trace. Le corps binaire est rendu tel quel, sans passer par `fetch`.
 	 */
 	getBookFile(itemId: string, options?: ApiRequestOptions): Promise<ArrayBuffer>;
-	/** `GET /Items/{id}/LocalTrailers` — bandes-annonces locales (tableau nu). */
+	/**
+	 * `GET /Users/{id}/Items/{id}/LocalTrailers` — bandes-annonces locales
+	 * (tableau nu), chemin de la référence ; `userId` est requis.
+	 */
 	getLocalTrailers(
 		itemId: string,
 		params?: Omit<LibraryApiGetLocalTrailersRequest, 'itemId'>,
@@ -418,12 +419,19 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 		},
 
 		getGroupingOptions(userId, requestOptions) {
+			const path = `/Users/${encodeSegment(userId)}/GroupingOptions`;
+
 			return run(
 				{
 					method: 'GET',
-					path: '/UserViews/GroupingOptions',
-					query: userId ? { userId } : undefined,
-					send: (signal) => getUserViewApi(api).getGroupingOptions({ userId }, { signal })
+					path,
+					// `GET Users/{userId}/GroupingOptions` dans la référence ; le SDK
+					// généré route par `GET /UserViews/GroupingOptions?userId=…`.
+					send: (signal) =>
+						api.axiosInstance.get(`${api.basePath}${path}`, {
+							headers: { Authorization: api.authorizationHeader },
+							signal
+						}) as unknown as Promise<AxiosResponse<SpecialViewOptionDto[]>>
 				},
 				requestOptions
 			);
@@ -556,12 +564,25 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 		},
 
 		getLocalTrailers(itemId, params = {}, requestOptions) {
+			const { userId, ...query } = params;
+			if (!userId) {
+				throw new TypeError('getLocalTrailers : `userId` est requis (chemin de la référence).');
+			}
+			const path = `/Users/${encodeSegment(userId)}/Items/${encodeSegment(itemId)}/LocalTrailers`;
+
 			return run(
 				{
 					method: 'GET',
-					path: `/Items/${encodeSegment(itemId)}/LocalTrailers`,
-					query: params,
-					send: (signal) => getLibraryApi(api).getLocalTrailers({ itemId, ...params }, { signal })
+					path,
+					query,
+					// `GET Users/{userId}/Items/{itemId}/LocalTrailers` dans la
+					// référence ; le SDK généré route par `/Items/{id}/LocalTrailers`.
+					send: (signal) =>
+						api.axiosInstance.get(`${api.basePath}${path}`, {
+							params: query,
+							headers: { Authorization: api.authorizationHeader },
+							signal
+						}) as unknown as Promise<AxiosResponse<BaseItemDto[]>>
 				},
 				requestOptions
 			);
@@ -612,18 +633,22 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 		},
 
 		updateUserItemRating(itemId, userId, likes, requestOptions) {
-			const query = likes === null ? { userId } : { userId, likes };
+			const params = likes === null ? {} : { likes };
+			const path = `/Users/${encodeSegment(userId)}/Items/${encodeSegment(itemId)}/Rating`;
 
 			return run(
 				{
 					method: 'POST',
-					path: `/UserItems/${encodeSegment(itemId)}/Rating`,
-					query,
+					path,
+					query: params,
+					// `POST Users/{userId}/Items/{itemId}/Rating?likes=…` dans la
+					// référence ; le SDK généré route par `/UserItems/{id}/Rating`.
 					send: (signal) =>
-						getUserDataApi(api).updateUserItemRating(
-							{ itemId, userId, likes: likes ?? undefined },
-							{ signal }
-						)
+						api.axiosInstance.post(`${api.basePath}${path}`, null, {
+							params,
+							headers: { Authorization: api.authorizationHeader },
+							signal
+						}) as unknown as Promise<AxiosResponse<UserItemDataDto>>
 				},
 				requestOptions
 			);

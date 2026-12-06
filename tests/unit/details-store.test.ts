@@ -206,7 +206,7 @@ describe('store détails', () => {
 	it('charge un film, sa bande-annonce et les médias similaires', async () => {
 		serveItem(movie);
 		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/LocalTrailers`, () =>
+			http.get(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Items/movie-1/LocalTrailers`, () =>
 				HttpResponse.json([{ Id: 'trailer-1', Name: 'Trailer', Type: 'Trailer' }])
 			),
 			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/Similar`, () =>
@@ -224,7 +224,7 @@ describe('store détails', () => {
 		expect(store.sections.every((section) => section.status === 'ready')).toBe(true);
 		expect(traces.map((trace) => trace.path)).toEqual([
 			'/Items/movie-1',
-			'/Items/movie-1/LocalTrailers',
+			'/Users/' + USER_ID + '/Items/movie-1/LocalTrailers',
 			'/Items/movie-1/Similar'
 		]);
 	});
@@ -366,7 +366,7 @@ describe('store détails', () => {
 	it('bascule le favori de façon optimiste et revient en arrière sur 500', async () => {
 		serveItem(withUserData(movie, { IsFavorite: false }));
 		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
+			http.get(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
 			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/Similar`, () => HttpResponse.json(empty())),
 			http.post(`${JELLYFIN_ORIGIN}/UserFavoriteItems/movie-1`, () =>
 				HttpResponse.json({ message: 'boom' }, { status: 500 })
@@ -387,7 +387,7 @@ describe('store détails', () => {
 		serveItem(withUserData(movie, { Played: false }));
 		let requestedUrl = '';
 		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
+			http.get(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
 			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/Similar`, () => HttpResponse.json(empty())),
 			http.post(`${JELLYFIN_ORIGIN}/UserPlayedItems/movie-1`, ({ request }) => {
 				requestedUrl = request.url;
@@ -439,7 +439,7 @@ describe('store détails — collections', () => {
 		serveItem(movie);
 		let itemsUrl = '';
 		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
+			http.get(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
 			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/Similar`, () => HttpResponse.json(empty())),
 			http.get(`${JELLYFIN_ORIGIN}/Items`, ({ request }) => {
 				itemsUrl = request.url;
@@ -468,7 +468,7 @@ describe('store détails — collections', () => {
 	it('une liste de collections vide ne laisse pas de menu inutile', async () => {
 		serveItem(movie);
 		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
+			http.get(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
 			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/Similar`, () => HttpResponse.json(empty())),
 			http.get(`${JELLYFIN_ORIGIN}/Items`, () => HttpResponse.json(empty()))
 		);
@@ -485,7 +485,7 @@ describe('store détails — collections', () => {
 		serveItem(movie);
 		let requestedUrl = '';
 		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
+			http.get(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
 			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/Similar`, () => HttpResponse.json(empty())),
 			http.get(`${JELLYFIN_ORIGIN}/Items`, () =>
 				HttpResponse.json({ Items: [boxset], TotalRecordCount: 1, StartIndex: 0 })
@@ -515,7 +515,7 @@ describe('store détails — collections', () => {
 	it('annule l’ajout optimiste et alerte si le serveur refuse', async () => {
 		serveItem(movie);
 		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
+			http.get(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
 			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/Similar`, () => HttpResponse.json(empty())),
 			http.get(`${JELLYFIN_ORIGIN}/Items`, () =>
 				HttpResponse.json({ Items: [boxset], TotalRecordCount: 1, StartIndex: 0 })

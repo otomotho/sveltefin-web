@@ -62,7 +62,7 @@ Ce n'est donc pas un « 116/116 » : 91 méthodes sont prouvées par une requêt
 | 46 | `getLiveTvSeriesTimer` | method | **exercée** | `GET /LiveTv/SeriesTimers/{id}` | `contract.ts#getLiveTvSeriesTimer` |
 | 47 | `getLiveTvTimer` | method | **exercée** | `GET /LiveTv/Timers/{id}` | `contract.ts#getLiveTvTimer` |
 | 48 | `getLiveTvTimers` | method | **exercée** | `GET /LiveTv/Timers` | `contract.ts#getLiveTvTimers` |
-| 49 | `getLocalTrailers` | method | **exercée** | `GET /Items/{id}/LocalTrailers` | `contract.ts#getLocalTrailers` |
+| 49 | `getLocalTrailers` | method | **exercée** | `GET /Users/{id}/Items/{id}/LocalTrailers` | `contract.ts#getLocalTrailers` |
 | 50 | `getMaxBandwidth` | property | **locale** | calcul local depuis la Network Information API (src/lib/playback/bitrate.ts) | `contract.ts#getMaxBandwidth` |
 | 51 | `getMusicGenre` | method | **exercée** | `GET /MusicGenres/{genreName}` | `contract.ts#getMusicGenre` |
 | 52 | `getNamedConfiguration` | method | **exercée** | `GET /System/Configuration/{key}` | `contract.ts#getNamedConfiguration` |
@@ -128,7 +128,7 @@ Ce n'est donc pas un « 116/116 » : 91 méthodes sont prouvées par une requêt
 | 112 | `updateItemImageIndex` | method | **exercée** | `POST /Items/{id}/Images/{type}/{index}/Index` | `contract.ts#updateItemImageIndex` |
 | 113 | `updateLiveTvSeriesTimer` | method | **exercée** | `POST /LiveTv/SeriesTimers/{id}` | `contract.ts#updateLiveTvSeriesTimer` |
 | 114 | `updateLiveTvTimer` | method | **exercée** | `POST /LiveTv/Timers/{id}` | `contract.ts#updateLiveTvTimer` |
-| 115 | `updateUserConfiguration` | method | **exercée** | `POST /Users/Configuration` | `contract.ts#updateUserConfiguration` |
+| 115 | `updateUserConfiguration` | method | **exercée** | `POST /Users/{id}/Configuration` | `contract.ts#updateUserConfiguration` |
 | 116 | `updateUserPolicy` | method | **exercée** | `POST /Users/{id}/Policy` | `contract.ts#updateUserPolicy` |
 
 ## Non-exerçables (justifiées)

@@ -29,6 +29,12 @@ export interface PlaybackProgressReport extends PlaybackProgressInfo {
 }
 
 export interface PlaybackDomain {
+	/**
+	 * `POST /Items/{id}/PlaybackInfo` — même contrat que `getPlaybackInfo` de la
+	 * référence (`jellyfin-apiclient@1.11.0`), qui poste le `DeviceProfile` : le
+	 * GET `/Items/{id}/PlaybackInfo` du SDK n'est pas appelé par la release.
+	 * `params` sert de `PlaybackInfoDto` (query et corps).
+	 */
 	getPlaybackInfo(
 		itemId: string,
 		params?: Omit<MediaInfoApiGetPlaybackInfoRequest, 'itemId'>,
@@ -84,10 +90,17 @@ export function createPlaybackDomain({ api, run }: ApiContext): PlaybackDomain {
 		getPlaybackInfo(itemId, params = {}, requestOptions) {
 			return run(
 				{
-					method: 'GET',
+					method: 'POST',
 					path: `/Items/${encodeSegment(itemId)}/PlaybackInfo`,
 					query: params,
-					send: (signal) => getMediaInfoApi(api).getPlaybackInfo({ itemId, ...params }, { signal })
+					// La référence poste `Items/{itemId}/PlaybackInfo` avec le
+					// `DeviceProfile` dans le corps : c'est `getPostedPlaybackInfo` du
+					// SDK, pas le GET du même chemin.
+					send: (signal) =>
+						getMediaInfoApi(api).getPostedPlaybackInfo(
+							{ itemId, playbackInfoDto: params as unknown as PlaybackInfoDto },
+							{ signal }
+						)
 				},
 				requestOptions
 			);

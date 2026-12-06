@@ -84,7 +84,7 @@ function install(options: { configuration?: UserConfiguration; customPrefs?: Rec
 			state.displayPosts.push(await request.json());
 			return new HttpResponse(null, { status: 204 });
 		}),
-		http.post(`${JELLYFIN_ORIGIN}/Users/Configuration`, async ({ request }) => {
+		http.post(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Configuration`, async ({ request }) => {
 			state.configurationPosts.push((await request.json()) as UserConfiguration);
 			return new HttpResponse(null, { status: 204 });
 		})
@@ -166,7 +166,7 @@ describe('page de préférences de lecture', () => {
 				state.displayPosts.push(await request.json());
 				return new HttpResponse(null, { status: 204 });
 			}),
-			http.post(`${JELLYFIN_ORIGIN}/Users/Configuration`, async ({ request }) => {
+			http.post(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Configuration`, async ({ request }) => {
 				state.configurationPosts.push((await request.json()) as UserConfiguration);
 				return new HttpResponse(null, { status: 204 });
 			}),
@@ -271,7 +271,7 @@ describe('page de préférences de sous-titres', () => {
 		server.use(
 			jellyfinHandlers.currentUser(current),
 			http.get(`${JELLYFIN_ORIGIN}/Users/${USER_ID}`, () => HttpResponse.json(current)),
-			http.post(`${JELLYFIN_ORIGIN}/Users/Configuration`, async ({ request }) => {
+			http.post(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Configuration`, async ({ request }) => {
 				state.configurationPosts.push((await request.json()) as UserConfiguration);
 				return new HttpResponse(null, { status: 204 });
 			}),
@@ -376,11 +376,11 @@ describe('page de préférences d’accueil', () => {
 				state.displayPosts.push(await request.json());
 				return new HttpResponse(null, { status: 204 });
 			}),
-			http.post(`${JELLYFIN_ORIGIN}/Users/Configuration`, async ({ request }) => {
+			http.post(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Configuration`, async ({ request }) => {
 				state.configurationPosts.push((await request.json()) as UserConfiguration);
 				return new HttpResponse(null, { status: 204 });
 			}),
-			http.get(`${JELLYFIN_ORIGIN}/UserViews/GroupingOptions`, () =>
+			http.get(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/GroupingOptions`, () =>
 				HttpResponse.json([{ Id: 'boxsets', Name: 'Collections' }])
 			),
 			http.get(`${JELLYFIN_ORIGIN}/UserViews`, () =>

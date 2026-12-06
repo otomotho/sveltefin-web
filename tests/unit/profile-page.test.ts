@@ -82,9 +82,8 @@ function install(options: InstallOptions = {}): Installed {
 			if (userId === OTHER_ID) return HttpResponse.json(options.target ?? user({ Id: OTHER_ID, Name: 'Léa' }));
 			return HttpResponse.json(current);
 		}),
-		http.post(`${JELLYFIN_ORIGIN}/UserImage`, async ({ request }) => {
-			const url = new URL(request.url);
-			const userId = url.searchParams.get('userId');
+		http.post(`${JELLYFIN_ORIGIN}/Users/:userId/Images/Primary`, async ({ request }) => {
+			const userId = new URL(request.url).pathname.split('/')[2];
 			uploads.push({
 				userId,
 				contentType: request.headers.get('content-type'),
@@ -95,12 +94,12 @@ function install(options: InstallOptions = {}): Installed {
 			current = { ...current, PrimaryImageTag: 'tag-uploaded' };
 			return new HttpResponse(null, { status: 204 });
 		}),
-		http.delete(`${JELLYFIN_ORIGIN}/UserImage`, ({ request }) => {
-			deletes.push(new URL(request.url).searchParams.get('userId'));
+		http.delete(`${JELLYFIN_ORIGIN}/Users/:userId/Images/Primary`, ({ request }) => {
+			deletes.push(new URL(request.url).pathname.split('/')[2]);
 			current = { ...current, PrimaryImageTag: undefined };
 			return new HttpResponse(null, { status: 204 });
 		}),
-		http.post(`${JELLYFIN_ORIGIN}/Users/Password`, async ({ request }) => {
+		http.post(`${JELLYFIN_ORIGIN}/Users/:userId/Password`, async ({ request }) => {
 			passwords.push(await request.json());
 			return new HttpResponse(null, { status: options.passwordStatus ?? 204 });
 		})
@@ -208,6 +207,9 @@ describe('profil — avatar', () => {
 		);
 	});
 
+	// Le DELETE puis le rechargement du profil attendent la livraison XHR de
+	// happy-dom (4 s mesurés) : timeout explicite pour ne pas flirter avec le 5 s
+	// par défaut, sans masquer d'assertion.
 	it('supprime l’avatar après confirmation et retombe sur les initiales', async () => {
 		const mock = install();
 		const view = await renderPage();
@@ -219,7 +221,7 @@ describe('profil — avatar', () => {
 		await waitFor(() => expect(mock.deletes).toEqual([USER_ID]));
 		await waitFor(() => expect(view.getByTestId('user-avatar').querySelector('img')).toBeNull());
 		expect(view.getByTestId('user-avatar-initials')).toHaveTextContent('C');
-	});
+	}, 15_000);
 });
 
 describe('profil — mot de passe', () => {

@@ -270,7 +270,7 @@ describe('client API — enveloppes typées', () => {
 		server.use(
 			http.get(`${JELLYFIN_ORIGIN}/Items/:itemId`, () => HttpResponse.json(item)),
 			http.get(`${JELLYFIN_ORIGIN}/UserViews`, () => HttpResponse.json(librariesResponse)),
-			http.get(`${JELLYFIN_ORIGIN}/Items/:itemId/PlaybackInfo`, () =>
+			http.post(`${JELLYFIN_ORIGIN}/Items/:itemId/PlaybackInfo`, () =>
 				HttpResponse.json(playbackInfoResponse)
 			)
 		);
@@ -285,10 +285,10 @@ describe('client API — enveloppes typées', () => {
 			(await client.getPlaybackInfo(ITEM_ID, { userId: DEMO_USER_ID })).MediaSources
 		).toHaveLength(playbackInfoResponse.MediaSources?.length ?? 0);
 
-		expect(traces.map((entry) => entry.path)).toEqual([
-			`/Items/${ITEM_ID}`,
-			'/UserViews',
-			`/Items/${ITEM_ID}/PlaybackInfo`
+		expect(traces.map((entry) => [entry.method, entry.path])).toEqual([
+			['GET', `/Items/${ITEM_ID}`],
+			['GET', '/UserViews'],
+			['POST', `/Items/${ITEM_ID}/PlaybackInfo`]
 		]);
 		expect(traces.map((entry) => entry.query)).toEqual([
 			{ userId: DEMO_USER_ID },

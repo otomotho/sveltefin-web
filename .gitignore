@@ -45,3 +45,6 @@ qa/perf/artifacts/
 
 # Décision du job de veille de parité (#198) — corps de PR/issue, jamais commités.
 .drift/
+
+# Artefacts de la veille des releases (scripts/release-watch.mjs)
+.release/

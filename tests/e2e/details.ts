@@ -166,7 +166,7 @@ export async function mockDetailsRoutes(page: Page): Promise<void> {
 		json(route, { Played: true })
 	);
 
-	await page.route((url) => /^\/Items\/[^/]+\/LocalTrailers$/.test(url.pathname), (route) =>
+	await page.route((url) => /^\/Users\/[^/]+\/Items\/[^/]+\/LocalTrailers$/.test(url.pathname), (route) =>
 		json(route, [{ Id: 'trailer-matrix', Name: 'Bande-annonce', Type: 'Trailer' }])
 	);
 

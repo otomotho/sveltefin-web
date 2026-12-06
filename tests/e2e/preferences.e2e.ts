@@ -45,7 +45,7 @@ async function installPreferences(page: Page): Promise<Recorder> {
 			body: JSON.stringify({ Id: 'usersettings', CustomPrefs: {} })
 		});
 	});
-	await page.route(`${ORIGIN}/Users/Configuration**`, (route) => {
+	await page.route(`${ORIGIN}/Users/*/Configuration**`, (route) => {
 		recorder.configurationPosts.push(JSON.parse(route.request().postData() ?? '{}'));
 		return route.fulfill({ status: 204, body: '' });
 	});
@@ -85,7 +85,7 @@ async function installPreferences(page: Page): Promise<Recorder> {
 			})
 		})
 	);
-	await page.route(`${ORIGIN}/UserViews/GroupingOptions**`, (route) =>
+	await page.route(`${ORIGIN}/Users/*/GroupingOptions**`, (route) =>
 		route.fulfill({
 			status: 200,
 			contentType: 'application/json',

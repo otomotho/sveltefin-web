@@ -1564,6 +1564,138 @@ export const runners: Record<string, (ctx: ScenarioContext) => Promise<void>> = 
 		assert.notEqual(ConnectionMode.Local, ConnectionMode.Remote);
 	},
 
+	// ---- Membres ajoutés par le pin release `v12.4` (voir ADR-0015) --------
+	// La release amont utilise encore l’apiclient legacy pour ces appels. Ceux
+	// que notre client typé expose sont exercés ; les autres prouvent notre
+	// équivalent réel (souvent une autre surface HTTP, divergence documentée).
+
+	async authenticateUserByName(ctx) {
+		const admin = ctx.ids.credentials.admin;
+		const { result } = await ctx.call(
+			(client) => client.authenticate(admin.username, admin.password),
+			{
+				method: 'POST',
+				path: '/Users/AuthenticateByName',
+				body: { Username: admin.username }
+			}
+		);
+		assert.equal(result.User?.Name, admin.username);
+		assert.equal(typeof result.AccessToken, 'string');
+	},
+
+	async getQuickConnect(ctx) {
+		// `apiClient.getQuickConnect('Enabled')` dans la référence ; même endpoint.
+		const { result } = await ctx.call(
+			(client) => client.getQuickConnectEnabled(),
+			{ method: 'GET', path: '/QuickConnect/Enabled' }
+		);
+		assert.equal(typeof result, 'boolean');
+	},
+
+	async updateItem(ctx) {
+		const itemId = movie(ctx).id;
+		const item = await ctx.client.getItem(itemId, { userId: adminId(ctx) });
+		assertItem(item, 'Movie');
+		await ctx.call(
+			(client) => client.updateItem(itemId, item),
+			{ method: 'POST', path: `/Items/${itemId}` }
+		);
+	},
+
+	async updateUserPolicy(ctx) {
+		const user = await ctx.client.getUser(adminId(ctx));
+		assert.ok(user.Policy, 'aucune politique à réécrire');
+		await ctx.call(
+			(client) => client.updateUserPolicy(adminId(ctx), user.Policy!),
+			{
+				method: 'POST',
+				path: `/Users/${adminId(ctx)}/Policy`,
+				body: { IsAdministrator: true }
+			}
+		);
+	},
+
+	async getArtists(ctx) {
+		// Notre modèle d’artistes : GET /Persons (pas GET /Artists de la référence).
+		const { result } = await ctx.call(
+			(client) => client.getArtists({ userId: adminId(ctx) }),
+			{ method: 'GET', path: '/Persons', query: { userId: adminId(ctx) } }
+		);
+		assertQueryResult(result);
+	},
+
+	async getArtist(ctx) {
+		// Équivalent d’un artiste par nom : notre getPerson → GET /Persons/{name}.
+		const people = await ctx.client.getPersons({ limit: 1 });
+		const name = people.Items?.[0]?.Name;
+		assert.ok(name, 'aucune personne dans la médiathèque de fixtures');
+		await ctx.call(
+			(client) => client.getPerson(name!),
+			{ method: 'GET', path: `/Persons/${encodeURIComponent(name!)}` }
+		);
+	},
+
+	async getAlbumArtists(ctx) {
+		// Les artistes d’albums se lisent via les albums : GET /Items?IncludeItemTypes=MusicAlbum.
+		const { result } = await ctx.call(
+			(client) => client.getAlbums({ userId: adminId(ctx) }),
+			{ method: 'GET', path: '/Items', query: { IncludeItemTypes: 'MusicAlbum' } }
+		);
+		assertQueryResult(result);
+	},
+
+	async getPublicUsers(ctx) {
+		// Pas d’énumération anonyme dans notre client : l’équivalent réel est
+		// l’annuaire authentifié GET /Users (après authenticate()).
+		const { result } = await ctx.call(
+			(client) => client.getUsers(),
+			{ method: 'GET', path: '/Users' }
+		);
+		assert.ok(Array.isArray(result));
+		assert.ok(result.length >= 3, 'moins de trois utilisateurs provisionnés');
+	},
+
+	async getRootFolder(ctx) {
+		// Notre navigation part des bibliothèques : GET /UserViews.
+		const { result } = await ctx.call(
+			(client) => client.getViews({ userId: adminId(ctx) }),
+			{ method: 'GET', path: '/UserViews', query: { userId: adminId(ctx) } }
+		);
+		assert.ok(Array.isArray(result.Items), 'réponse sans Items[]');
+	},
+
+	async cancelPackageInstallation(ctx) {
+		// Aucune installation lancée par le gate ; on assert la surface qui la
+		// commanderait (GET /Packages) et l’absence d’installation en cours.
+		const { result } = await ctx.call(
+			(client) => client.getPackages(),
+			{ method: 'GET', path: '/Packages' }
+		);
+		assert.ok(Array.isArray(result));
+		const installing = result.some((pkg) => {
+			const record = pkg as { status?: unknown; Status?: unknown };
+			return /install/i.test(String(record.status ?? record.Status ?? ''));
+		});
+		assert.ok(!installing, 'une installation de paquet est en cours : re-trier cancelPackageInstallation');
+	},
+
+	async quickConnect(ctx) {
+		// Nous n’initions pas de connexion QuickConnect ; on assert le chemin
+		// d’activation qui la conditionne (même endpoint que getQuickConnect).
+		const { result } = await ctx.call(
+			(client) => client.getQuickConnectEnabled(),
+			{ method: 'GET', path: '/QuickConnect/Enabled' }
+		);
+		assert.equal(typeof result, 'boolean');
+	},
+
+	async restartServer(ctx) {
+		// Redémarrer le serveur jetable disqualifierait le reste du run : on
+		// prouve la surface (méthode exposée) sans émettre de requête.
+		assert.equal(typeof ctx.client.restartServer, 'function');
+		await ctx.expectNoRequest(() => undefined);
+	},
+
 };
 
 // The fixture ids are read lazily by the scenarios above; keep the accessors so

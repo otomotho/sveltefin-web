@@ -1,12 +1,12 @@
 {
 	"name": "sveltefin-web",
-	"version": "13.0.0",
+	"version": "12.4.0",
 	"license": "GPL-2.0-or-later",
 	"reference": {
 		"project": "jellyfin/jellyfin-web",
-		"version": "13.0.0",
-		"commit": "4be956da2fe0ae51e3f4192579ab5edc2611ca55",
-		"date": "2026-12-04"
+		"version": "12.4.0",
+		"commit": "0a580ce8df89282dfd120b6d5efb8e106da23bd5",
+		"date": "2026-10-26"
 	},
 	"compatibility": {
 		"jellyfinServer": "12.4.x"

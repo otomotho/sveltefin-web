@@ -18,9 +18,9 @@ const PROBE_KEY = 'AccessRestrictedTryAgainLater';
 const PROBE_VALUE = 'Access is currently restricted. Please try again later.';
 
 describe('catalogues de référence', () => {
-	it('embarque les 109 fichiers de la référence', () => {
-		expect(LOCALE_FILES).toHaveLength(109);
-		expect(new Set(LOCALE_FILES.map((entry) => entry.code)).size).toBeLessThanOrEqual(109);
+	it('embarque les 108 fichiers de la référence', () => {
+		expect(LOCALE_FILES).toHaveLength(108);
+		expect(new Set(LOCALE_FILES.map((entry) => entry.code)).size).toBeLessThanOrEqual(108);
 		expect(LOCALE_FILES.some((entry) => entry.code === 'en-us')).toBe(true);
 		expect(FALLBACK_LOCALE).toBe('en-us');
 	});
@@ -39,7 +39,7 @@ describe('catalogues de référence', () => {
 		}
 	}, 20_000);
 
-	it('rend une clé connue dans chacune des 109 locales, sans écran vide', async () => {
+	it('rend une clé connue dans chacune des 108 locales, sans écran vide', async () => {
 		for (const entry of LOCALE_FILES) {
 			const store = createI18nStore();
 			await store.setLocale(entry.code);

@@ -10,26 +10,6 @@
     "default": false
   },
   {
-    "id": "catppuccin-latte",
-    "name": "Catppuccin - Latte",
-    "default": false
-  },
-  {
-    "id": "catppuccin-frappe",
-    "name": "Catppuccin - Frappe",
-    "default": false
-  },
-  {
-    "id": "catppuccin-macchiato",
-    "name": "Catppuccin - Macchiato",
-    "default": false
-  },
-  {
-    "id": "catppuccin-mocha",
-    "name": "Catppuccin - Mocha",
-    "default": false
-  },
-  {
     "id": "dark",
     "name": "Dark",
     "default": true

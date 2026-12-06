@@ -33,6 +33,6 @@ describe('gate contrat API (#76)', () => {
 		if (result.status !== 0) {
 			throw new Error(`${result.stdout}${result.stderr}`);
 		}
-		expect(result.stdout).toContain('api-report: OK (107 entrées');
+		expect(result.stdout).toContain('api-report: OK (116 entrées');
 	});
 });

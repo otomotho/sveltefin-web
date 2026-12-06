@@ -35,13 +35,13 @@ describe('garde CI des clés i18n', () => {
 		expect(findHardcodedText('<p>{items.length > 0 ? items[0].name : ""}</p>')).toHaveLength(0);
 	});
 
-	it('valide le dépôt : 109 locales, clés connues, aucun texte en dur', () => {
+	it('valide le dépôt : 108 locales, clés connues, aucun texte en dur', () => {
 		const report = checkI18n();
 
 		expect(report.errors).toEqual([]);
 		expect(report.ok).toBe(true);
-		expect(report.stats.locales).toBe(109);
-		expect(report.stats.keys).toBe(1949);
+		expect(report.stats.locales).toBe(108);
+		expect(report.stats.keys).toBe(1947);
 		expect(report.stats.appKeys).toBeGreaterThan(0);
 		expect(report.stats.usedKeys).toBeGreaterThan(10);
 		expect(report.stats.hardcoded).toBe(0);

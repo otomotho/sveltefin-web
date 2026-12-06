@@ -360,7 +360,7 @@ describe('page des sauvegardes', () => {
 		expect(within(details).getByLabelText('Base de données')).toBeChecked();
 		expect(within(details).getByLabelText('Métadonnées')).toBeChecked();
 		expect(within(details).getByLabelText('Sous-titres')).toBeChecked();
-		expect(within(details).getByLabelText('Aperçu vidéo')).not.toBeChecked();
+		expect(within(details).getByLabelText('Trickplay')).not.toBeChecked();
 
 		await fireEvent.click(within(details).getByRole('button', { name: 'Copier le chemin' }));
 		await waitFor(() =>

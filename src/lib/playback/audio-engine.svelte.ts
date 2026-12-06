@@ -24,6 +24,7 @@ import {
 } from '../connection/index.js';
 import type { PlaybackRequest } from '../music/playback.js';
 import { createPrefsStore, prefs, type PrefsStore } from '../prefs/index.js';
+import { getRemoteReceiver } from '../remote/receiver.js';
 import { DEVICE_NAME } from '../session/device.js';
 import { getSessionStore } from '../session/session.svelte.js';
 
@@ -77,6 +78,25 @@ export class AudioEngine {
 
 		// Une seule sortie média : une vidéo qui démarre met la musique en pause.
 		getPlaybackSession().register('audio', () => this.pause());
+
+		// Côté cible de la télécommande (issue 216) : quand ce lecteur possède la
+		// sortie, les commandes distantes agissent sur le `<audio>` existant.
+		getRemoteReceiver().register({
+			kind: 'audio',
+			pause: () => this.pause(),
+			unpause: () => this.play(),
+			stop: () => this.stop(),
+			seek: (positionTicks) => this.seek(positionTicks),
+			next: () => this.next(),
+			previous: () => this.previous(),
+			getPositionTicks: () => this.#positionTicks,
+			isPlaying: () => this.#status === 'playing',
+			getVolume: () => this.#volume,
+			setVolume: (volume) => this.setVolume(volume),
+			getMuted: () => this.#muted,
+			setMuted: (muted) => this.setMuted(muted),
+			toggleMute: () => this.toggleMute()
+		});
 	}
 
 	get status(): AudioStatus {
@@ -198,6 +218,12 @@ export class AudioEngine {
 		const muted = this.#player?.toggleMute() ?? !this.#muted;
 		this.#muted = muted;
 		return muted;
+	}
+
+	/** Coupe ou rétablit le son (télécommande distante, `Mute`/`Unmute`). */
+	setMuted(muted: boolean): void {
+		this.#muted = muted;
+		this.#player?.setMuted(muted);
 	}
 
 	#syncVolume(): void {

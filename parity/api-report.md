@@ -128,7 +128,7 @@ Aucune.
 
 ## Extensions additives (hors parité)
 
-154 méthodes de notre client n'ont pas d'équivalent dans les 107 de la référence. Elles sont assumées (M4/M6/M7) et ne comptent pas dans le gate.
+155 méthodes de notre client n'ont pas d'équivalent dans les 107 de la référence. Elles sont assumées (M4/M6/M7) et ne comptent pas dans le gate.
 
 | Méthode | Domaine |
 | --- | --- |
@@ -247,6 +247,7 @@ Aucune.
 | `startScheduledTask` | tasks |
 | `stopScheduledTask` | tasks |
 | `stopSession` | sessions |
+| `subscribeSessionCommands` | sessions |
 | `subscribeSyncPlay` | sessions |
 | `syncPlayBuffering` | sessions |
 | `syncPlayMovePlaylistItem` | sessions |

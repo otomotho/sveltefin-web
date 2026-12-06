@@ -224,6 +224,15 @@ export class SessionStore {
 		return this.#error;
 	}
 
+	/**
+	 * Client API de la session restaurée, `null` avant `restore()` et après
+	 * déconnexion. Sert aux canaux globaux (WebSocket de télécommande) qui ne
+	 * doivent pas reconstruire un client à partir des credentials.
+	 */
+	get client(): JellyfinApiClient | null {
+		return this.#client;
+	}
+
 	get connection(): ConnectionStore {
 		return this.#connection;
 	}

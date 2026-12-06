@@ -21,7 +21,8 @@ import type {
 	SessionInfoDto,
 	SetPlaylistItemRequestDto,
 	SetRepeatModeRequestDto,
-	SetShuffleModeRequestDto
+	SetShuffleModeRequestDto,
+	PlaystateRequest
 } from '@jellyfin/sdk/lib/generated-client/models';
 import { PlayCommand, PlaystateCommand } from '@jellyfin/sdk/lib/generated-client/models';
 import type { SessionApiGetSessionsRequest } from '@jellyfin/sdk/lib/generated-client/api/session-api';
@@ -38,6 +39,18 @@ import { encodeSegment } from '../types.js';
 export interface SyncPlaySocketHandlers {
 	readonly onCommand?: (command: SendCommand) => void;
 	readonly onGroupUpdate?: (update: GroupUpdate) => void;
+}
+
+/**
+ * Commandes de télécommande poussées par le serveur sur le socket de **cette**
+ * session (`GeneralCommand` et `Playstate`). Le serveur envoie chaque commande
+ * sur la connexion de la session visée ; le `DeviceId` éventuellement présent
+ * dans `Data` permet à l'appelant de refuser une commande destinée à un autre
+ * appareil.
+ */
+export interface SessionCommandHandlers {
+	readonly onGeneralCommand?: (command: GeneralCommand) => void;
+	readonly onPlaystate?: (request: PlaystateRequest) => void;
 }
 
 export interface SessionsDomain {
@@ -163,6 +176,12 @@ export interface SessionsDomain {
 	 * Le SDK restaure l'abonnement après une reconnexion.
 	 */
 	subscribeSyncPlay(handlers: SyncPlaySocketHandlers): () => void;
+	/**
+	 * Abonnement WebSocket aux commandes de télécommande adressées à cette
+	 * session (`GeneralCommand`, `Playstate`). Le canal est libéré par la
+	 * fonction retournée ; le SDK le rétablit après une reconnexion.
+	 */
+	subscribeSessionCommands(handlers: SessionCommandHandlers): () => void;
 }
 
 export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
@@ -578,6 +597,24 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 					}
 				}
 			);
+		},
+
+		subscribeSessionCommands(handlers) {
+			return api.subscribe(
+				[
+					OutboundWebSocketMessageType.GeneralCommand,
+					OutboundWebSocketMessageType.Playstate
+				],
+				(message) => {
+					if (!message.Data) return;
+
+					if (message.MessageType === OutboundWebSocketMessageType.GeneralCommand) {
+						handlers.onGeneralCommand?.(message.Data as GeneralCommand);
+					} else if (message.MessageType === OutboundWebSocketMessageType.Playstate) {
+						handlers.onPlaystate?.(message.Data as PlaystateRequest);
+					}
+				}
+			);
 		}
 	};
 }
@@ -592,6 +629,7 @@ export type {
 	MessageCommand,
 	MovePlaylistItemRequestDto,
 	PlayRequestDto,
+	PlaystateRequest,
 	PreviousItemRequestDto,
 	QueueRequestDto,
 	ReadyRequestDto,

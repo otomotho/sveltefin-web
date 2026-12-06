@@ -183,15 +183,7 @@ export function pickNewerRelease(releases, pinVersion) {
 	if (!parseSemver(pinVersion)) {
 		throw new Error(`version.json.reference.version non semver : ${pinVersion}`);
 	}
-	const published = (Array.isArray(releases) ? releases : [])
-		.filter((release) => release && !release.draft && !release.prerelease)
-		.map((release) => {
-			const tag = release.tag ?? release.tag_name;
-			const normalized = normalizeRelease({ ...release, tag_name: tag });
-			if (!normalized.version) return null;
-			return { ...normalized, version: normalized.version };
-		})
-		.filter(Boolean);
+	const published = publishedReleases(releases);
 
 	if (published.length === 0) return { release: null, newest: null, considered: 0 };
 
@@ -201,14 +193,48 @@ export function pickNewerRelease(releases, pinVersion) {
 }
 
 /**
+ * Releases publiées, normalisées et triables : ni brouillon ni pré-release, tag
+ * semver strict. Une seule définition, partagée par la veille et par la cible du
+ * job de dérive (`--latest-tag`) — deux listes divergeraient.
+ *
+ * @param {object[]} releases payload REST ou objets normalisés
+ * @returns {object[]}
+ */
+export function publishedReleases(releases) {
+	return (Array.isArray(releases) ? releases : [])
+		.filter((release) => release && !release.draft && !release.prerelease)
+		.map((release) => {
+			const tag = release.tag ?? release.tag_name;
+			const normalized = normalizeRelease({ ...release, tag_name: tag });
+			if (!normalized.version) return null;
+			return { ...normalized, version: normalized.version };
+		})
+		.filter(Boolean);
+}
+
+/**
+ * Dernière release publiée, toutes versions confondues — la cible légitime d'un
+ * pin : `master` n'en est pas une (canal de veille).
+ *
+ * @param {object[]} releases
+ * @returns {object | null}
+ */
+export function latestRelease(releases) {
+	const published = publishedReleases(releases);
+	if (published.length === 0) return null;
+	return [...published].sort((a, b) => compareSemver(b.version, a.version))[0];
+}
+
+/**
  * @param {string[]} argv
  * @returns {Record<string, string | boolean>}
  */
 export function parseArgs(argv) {
-	const args = { 'dry-run': false, help: false };
+	const args = { 'dry-run': false, help: false, 'latest-tag': false };
 	for (let index = 0; index < argv.length; index += 1) {
 		const arg = argv[index];
 		if (arg === '--dry-run') args['dry-run'] = true;
+		else if (arg === '--latest-tag') args['latest-tag'] = true;
 		else if (arg === '--help' || arg === '-h') args.help = true;
 		else if (
 			['--repo', '--api', '--out', '--root', '--simulate-release', '--pin-version'].includes(arg)
@@ -228,6 +254,8 @@ function usage() {
 	console.log(`Usage: node scripts/release-watch.mjs [options]
 
   --dry-run                     affiche ce qui serait fait, n'écrit rien
+  --latest-tag                  imprime le tag de la dernière release publiée
+                                (stdout = tag seul, logs sur stderr) et sort
   --simulate-release <tag>      simule une release publiée (ex. v12.5), sans réseau
   --pin-version <x.y.z>         version de référence à comparer (défaut : version.json)
   --repo <owner/name>           dépôt amont (défaut : jellyfin/jellyfin-web)
@@ -645,6 +673,23 @@ export async function main(argv = process.argv.slice(2), deps = {}) {
 	}
 	const pinVersion = String(args['pin-version'] ?? pin.version ?? '');
 	const request = createClient({ api, token, fetchImpl: deps.fetchImpl });
+
+	// Mode « cible de la dérive » : le job `drift` a besoin du tag de la dernière
+	// release publiée comme ref de comparaison (`--master <tag>`). Sortie
+	// machine-lisible — le tag seul sur stdout, tout le reste sur stderr.
+	if (args['latest-tag']) {
+		if (simulatedTag) {
+			throw new Error('--latest-tag et --simulate-release sont exclusifs');
+		}
+		const releases = await collectReleases({ request, repo });
+		const latest = latestRelease(releases);
+		if (!latest) {
+			warn(`release-watch: aucune release publiée sur ${repo}`);
+			return EXIT.error;
+		}
+		process.stdout.write(`${latest.tag}\n`);
+		return EXIT.none;
+	}
 
 	log(
 		`release-watch: pin ${String(pin.commit ?? '').slice(0, 7)} (référence ${pinVersion}, ${pin.date ?? '?'})`

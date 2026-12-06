@@ -12,3 +12,7 @@ tests/fixtures/media/
 # Générés ; `--check` garantit la synchronisation.
 src/lib/router/routes.ts
 src/lib/i18n/locales.generated.ts
+# Le tableau de compatibilité est généré par `scripts/compatibility.mjs` : Prettier
+# réaligne les pipes et `--check` échoue alors sur un contenu identique. Ne pas le
+# formater — `bun run format` le laisse tel quel.
+docs/COMPATIBILITY.md

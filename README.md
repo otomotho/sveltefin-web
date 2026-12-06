@@ -57,8 +57,22 @@ violations on 17 screens, keyboard-only journey, 200 % zoom), `es2019` with `es-
 and measured performance (Lighthouse 98/98/88 desktop, budgets in CI, and a head-to-head with
 the reference: 772 ms vs 1 472 ms LCP, 1.3 MB vs 6.4 MB transferred).
 
-**Not yet**: the remaining 1:1 gate — full API contract exercised against a real server, 65
-routes in dual-run, drop-in validation in both images, and the release itself.
+### Measured parity
+
+Every count below comes from a dual-run against a disposable Jellyfin 12.4 with the pinned
+reference (`4be956d`), and is regenerable:
+
+| Gate | Measurement (2026-12-06) | Source |
+|---|---|---|
+| Routes | **55/68 pass**, 3 divergences, 10 not playable (87 route × state cases) | [`parity/routes-report.md`](parity/routes-report.md) |
+| API contract | **90/107 exercised** against the server, **17/107 local** by design, **0/107 unexercised** | [`parity/api-report.md`](parity/api-report.md) |
+
+The five Live TV routes are played against a provisioned M3U tuner and XMLTV guide, and
+all five pass. The three remaining route divergences are `/queue` (product divergence,
+assumed) and the reference's own console errors on `/dashboard/users` and `/userprofile`;
+they are listed and justified in [ADR-0015](docs/adr/0015-routes-gate-divergences.md).
+Not playable: 4 public routes behind the reference's session guard, 5 sequential wizard
+steps, and `/configurationpage` without a plugin configuration page.
 
 ## Documents
 

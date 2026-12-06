@@ -139,7 +139,7 @@ describe('store userdata — actions optimistes', () => {
 	it('envoie la note (like/dislike) et permet de la retirer', async () => {
 		const likes: Array<string | null> = [];
 		server.use(
-			http.post(`${JELLYFIN_ORIGIN}/UserItems/movie-1/Rating`, ({ request }) => {
+			http.post(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Items/movie-1/Rating`, ({ request }) => {
 				likes.push(new URL(request.url).searchParams.get('likes'));
 				return HttpResponse.json({ Likes: true });
 			})
@@ -155,7 +155,7 @@ describe('store userdata — actions optimistes', () => {
 
 	it('la note revient en arrière sur échec', async () => {
 		server.use(
-			http.post(`${JELLYFIN_ORIGIN}/UserItems/movie-1/Rating`, () =>
+			http.post(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Items/movie-1/Rating`, () =>
 				HttpResponse.json({ message: 'nope' }, { status: 500 })
 			)
 		);

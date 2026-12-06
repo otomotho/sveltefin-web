@@ -16,6 +16,7 @@ import {
 	getImageApi,
 	getUserApi
 } from '@jellyfin/sdk/lib/utils/api/index.js';
+import type { AxiosResponse } from 'axios';
 import type { ApiContext, ApiRequestOptions } from '../types.js';
 import { encodeSegment } from '../types.js';
 
@@ -59,13 +60,14 @@ export interface UsersDomain {
 		options?: ApiRequestOptions
 	): Promise<void>;
 	/**
-	 * `POST /UserImage?userId=…` — remplace l'avatar d'un compte. Le serveur attend
-	 * le fichier **encodé en base64** en corps et le **type MIME réel** dans
-	 * `Content-Type` (correctif amont `jellyfin-web`, PR 8861) : les octets bruts et
-	 * le `image/*` du SDK génèrent un HTTP 400.
+	 * `POST /Users/{id}/Images/Primary` — remplace l'avatar d'un compte, chemin
+	 * de la référence. Le serveur attend le fichier **encodé en base64** en corps
+	 * et le **type MIME réel** dans `Content-Type` (correctif amont
+	 * `jellyfin-web`, PR 8861) : les octets bruts et le `image/*` du SDK génèrent
+	 * un HTTP 400.
 	 */
 	uploadUserImage(userId: string, file: File, options?: ApiRequestOptions): Promise<void>;
-	/** `DELETE /UserImage?userId=…` — supprime l'avatar d'un compte. */
+	/** `DELETE /Users/{id}/Images/Primary` — supprime l'avatar d'un compte. */
 	deleteUserImage(userId: string, options?: ApiRequestOptions): Promise<void>;
 	/**
 	 * URL de l'image primaire d'un compte, construite par le SDK (`ImageUrlsApi`)
@@ -98,7 +100,7 @@ export interface UsersDomain {
 		params?: DisplayPreferencesRequest,
 		options?: ApiRequestOptions
 	): Promise<void>;
-	/** `POST /Users/Configuration?userId=…` — configuration utilisateur complète (#46). */
+	/** `POST /Users/{id}/Configuration` — configuration utilisateur complète (#46). */
 	updateUserConfiguration(
 		userId: string,
 		userConfiguration: UserConfiguration,
@@ -222,40 +224,47 @@ export function createUsersDomain({ api, run }: ApiContext): UsersDomain {
 		},
 
 		updateUserPassword(userId, password, requestOptions) {
-			const query = { userId };
+			const path = `/Users/${encodeSegment(userId)}/Password`;
 
 			return run(
 				{
 					method: 'POST',
-					// Idem : `POST /Users/Password?userId=…` dans le SDK 1.0.2.
-					path: '/Users/Password',
-					query,
+					path,
+					// Le SDK 1.0.2 route par `POST /Users/Password?userId=…` ; la
+					// référence (`jellyfin-apiclient@1.11.0`) appelle
+					// `POST Users/{userId}/Password`. Même contrôleur, chemin de la
+					// référence, prouvé par le harnais qa/api-contract.
 					send: (signal) =>
-						getUserApi(api).updateUserPassword({ userId, updateUserPassword: password }, { signal })
+						api.axiosInstance.post(`${api.basePath}${path}`, password, {
+							headers: { Authorization: api.authorizationHeader },
+							signal
+						}) as unknown as Promise<AxiosResponse<void>>
 				},
 				requestOptions
 			);
 		},
 
 		uploadUserImage(userId, file, requestOptions) {
-			const query = { userId };
+			const path = `/Users/${encodeSegment(userId)}/Images/Primary`;
 
 			return run(
 				{
 					method: 'POST',
-					// Le SDK généré route aussi l'upload par `/UserImage?userId=…`
-					// (`ImageApi.postUserImage`), pas par `/Users/{id}/Images/Primary`.
-					path: '/UserImage',
-					query,
+					path,
+					// La référence poste l'image par `Users/{userId}/Images/{imageType}`,
+					// pas par `/UserImage?userId=…` (chemin du SDK généré). Le serveur
+					// décode le corps en base64 (sans préfixe data URL) et exige le type
+					// MIME réel : envoyer les octets bruts avec `image/*` renvoie 400
+					// (issue amont jellyfin-web 8854, corrigée par la PR 8861).
 					send: async (signal) => {
-						// Le serveur décode lui-même le corps en base64 (sans préfixe data URL)
-						// et exige le type MIME réel : envoyer les octets bruts avec `image/*`
-						// renvoie 400 (issue amont jellyfin-web 8854, corrigée par la PR 8861).
-						const body = (await readFileAsBase64(file)) as never as File;
-						return getImageApi(api).postUserImage(
-							{ userId, body },
-							{ headers: { 'Content-Type': file.type }, signal }
-						);
+						const body = await readFileAsBase64(file);
+						return api.axiosInstance.post(`${api.basePath}${path}`, body, {
+							headers: {
+								'Content-Type': file.type,
+								Authorization: api.authorizationHeader
+							},
+							signal
+						}) as unknown as Promise<AxiosResponse<void>>;
 					}
 				},
 				requestOptions
@@ -263,14 +272,19 @@ export function createUsersDomain({ api, run }: ApiContext): UsersDomain {
 		},
 
 		deleteUserImage(userId, requestOptions) {
-			const query = { userId };
+			const path = `/Users/${encodeSegment(userId)}/Images/Primary`;
 
 			return run(
 				{
 					method: 'DELETE',
-					path: '/UserImage',
-					query,
-					send: (signal) => getImageApi(api).deleteUserImage({ userId }, { signal })
+					path,
+					// `DELETE Users/{userId}/Images/{imageType}` dans la référence ;
+					// `/UserImage?userId=…` est le chemin du SDK généré.
+					send: (signal) =>
+						api.axiosInstance.delete(`${api.basePath}${path}`, {
+							headers: { Authorization: api.authorizationHeader },
+							signal
+						}) as unknown as Promise<AxiosResponse<void>>
 				},
 				requestOptions
 			);
@@ -341,13 +355,19 @@ export function createUsersDomain({ api, run }: ApiContext): UsersDomain {
 		},
 
 		updateUserConfiguration(userId, userConfiguration, requestOptions) {
+			const path = `/Users/${encodeSegment(userId)}/Configuration`;
+
 			return run(
 				{
 					method: 'POST',
-					path: '/Users/Configuration',
-					query: { userId },
+					path,
+					// `POST Users/{userId}/Configuration` dans la référence ; le SDK
+					// généré route par `POST /Users/Configuration?userId=…`.
 					send: (signal) =>
-						getUserApi(api).updateUserConfiguration({ userId, userConfiguration }, { signal })
+						api.axiosInstance.post(`${api.basePath}${path}`, userConfiguration, {
+							headers: { Authorization: api.authorizationHeader },
+							signal
+						}) as unknown as Promise<AxiosResponse<void>>
 				},
 				requestOptions
 			);

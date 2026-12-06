@@ -175,7 +175,7 @@ describe('page détails — rendu par type', () => {
 	it('rend un film : en-tête, actions, pistes, chapitres, bande-annonce et similaires', async () => {
 		serveItem(movie);
 		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/LocalTrailers`, () =>
+			http.get(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Items/movie-1/LocalTrailers`, () =>
 				HttpResponse.json([{ Id: 'trailer-1', Name: 'Bande-annonce', Type: 'Trailer' }])
 			),
 			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/Similar`, () => HttpResponse.json(query([series])))
@@ -329,7 +329,7 @@ describe('page détails — actions', () => {
 	it('bascule le favori et affiche l’état immédiatement', async () => {
 		serveItem({ ...movie, UserData: { ...movie.UserData!, IsFavorite: false } });
 		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
+			http.get(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
 			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/Similar`, () => HttpResponse.json(empty())),
 			http.post(`${JELLYFIN_ORIGIN}/UserFavoriteItems/movie-1`, () =>
 				HttpResponse.json({ IsFavorite: true })
@@ -347,7 +347,7 @@ describe('page détails — actions', () => {
 	it('revient en arrière et alerte si le favori échoue', async () => {
 		serveItem({ ...movie, UserData: { ...movie.UserData!, IsFavorite: false } });
 		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
+			http.get(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
 			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/Similar`, () => HttpResponse.json(empty())),
 			http.post(`${JELLYFIN_ORIGIN}/UserFavoriteItems/movie-1`, () =>
 				HttpResponse.json({ message: 'boom' }, { status: 500 })
@@ -368,9 +368,9 @@ describe('page détails — actions', () => {
 		serveItem({ ...movie, UserData: { ...movie.UserData!, Likes: null } });
 		const likes: Array<string | null> = [];
 		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
+			http.get(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
 			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/Similar`, () => HttpResponse.json(empty())),
-			http.post(`${JELLYFIN_ORIGIN}/UserItems/movie-1/Rating`, ({ request }) => {
+			http.post(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Items/movie-1/Rating`, ({ request }) => {
 				likes.push(new URL(request.url).searchParams.get('likes'));
 				return HttpResponse.json({ Likes: true });
 			})
@@ -393,7 +393,7 @@ describe('page détails — actions', () => {
 			UserData: { ...movie.UserData!, PlaybackPositionTicks: 4200000000 }
 		});
 		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
+			http.get(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
 			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/Similar`, () => HttpResponse.json(empty()))
 		);
 
@@ -410,7 +410,7 @@ describe('page détails — collections', () => {
 	function serveMovie(): void {
 		serveItem(movie);
 		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
+			http.get(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
 			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/Similar`, () => HttpResponse.json(empty()))
 		);
 	}

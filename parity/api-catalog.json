@@ -291,7 +291,7 @@
     "member": "getLocalTrailers",
     "status": "exercised",
     "title": "bandes-annonces locales",
-    "endpoint": "GET /Items/{id}/LocalTrailers"
+    "endpoint": "GET /Users/{id}/Items/{id}/LocalTrailers"
   },
   {
     "member": "getMaxBandwidth",
@@ -687,7 +687,7 @@
     "member": "updateUserConfiguration",
     "status": "exercised",
     "title": "configuration utilisateur",
-    "endpoint": "POST /Users/Configuration"
+    "endpoint": "POST /Users/{id}/Configuration"
   },
   {
     "member": "updateUserPolicy",

@@ -113,7 +113,7 @@ describe('client API — page détails', () => {
 	it('getLocalTrailers rend un tableau nu', async () => {
 		let requestedUrl = '';
 		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/Items/${ITEM_ID}/LocalTrailers`, ({ request }) => {
+			http.get(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Items/${ITEM_ID}/LocalTrailers`, ({ request }) => {
 				requestedUrl = request.url;
 				return HttpResponse.json([{ Id: 'trailer-1', Name: 'Trailer', Type: 'Trailer' }]);
 			})
@@ -124,8 +124,8 @@ describe('client API — page détails', () => {
 
 		expect(Array.isArray(trailers)).toBe(true);
 		expect(trailers[0]?.Id).toBe('trailer-1');
-		expect(new URL(requestedUrl).searchParams.get('userId')).toBe(USER_ID);
-		expect(traces.at(-1)?.path).toBe(`/Items/${ITEM_ID}/LocalTrailers`);
+		expect(new URL(requestedUrl).pathname).toBe(`/Users/${USER_ID}/Items/${ITEM_ID}/LocalTrailers`);
+		expect(traces.at(-1)?.path).toBe(`/Users/${USER_ID}/Items/${ITEM_ID}/LocalTrailers`);
 	});
 
 	it('setFavorite ajoute puis retire le favori avec le même pipeline et la trace', async () => {

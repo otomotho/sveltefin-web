@@ -61,6 +61,13 @@ Dans `playwright.matrix.config.ts` :
 | Firefox | `media.autoplay.default=0`, `media.autoplay.blocking_policy=0`, `media.autoplay.block-webaudio=false` | équivalent Gecko : sans ça, `play()` est refusé et le test ne mesurerait que la politique d'autoplay |
 | WebKit | aucune préférence | WebKit n'expose pas de réglage Playwright ; le helper clique réellement sur l'OSD quand le média est en pause, geste utilisateur attendu |
 
+**Portée obligatoire : projet, jamais `use` racine.** Playwright transmet les `args`
+de lancement à **tous** les moteurs : un drapeau Chromium posé au niveau racine part
+aussi vers WebKit, qui refuse de démarrer
+(`Cannot parse arguments: Unknown option --autoplay-policy=…`) et fait échouer les
+33 cas. C'est le piège qui a rendu la matrice WebKit rouge le 2026-12-06 ;
+`tests/unit/playwright-launch-options.test.ts` le fige.
+
 Le helper met aussi les médias en sourdine **dès leur insertion** dans le DOM.
 Ce n'est pas un comportement de l'application : les runners sans périphérique
 audio (macOS headless, conteneur CI) gèlent l'horloge d'un média sonore

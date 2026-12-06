@@ -1,0 +1,96 @@
+# Veille des releases jellyfin-web (issue #225).
+#
+# Le job `Drift` surveille `master` : il mesure une dérive de contenu et décide
+# PR ou issue. Celui-ci surveille ce que le projet livre réellement : les
+# **releases publiées** de `jellyfin/jellyfin-web`.
+#
+#   pas de release plus récente que le pin → aucune écriture, code 0 ;
+#   release plus récente                  → une issue par version, titre stable
+#                                           `[release] jellyfin-web vX.Y`, mise à
+#                                           jour si elle existe déjà ouverte,
+#                                           ignorée si elle a été fermée ;
+#   API GitHub injoignable / pin illisible → étape rouge (jamais de silence).
+#
+# La détection et le corps vivent dans scripts/release-watch.mjs (testé) : ce
+# workflow ne fournit que le token, l'ordre d'exécution et le résumé.
+name: Release watch
+
+on:
+  schedule:
+    # Tous les jours à 05:17 UTC (décalé de `Drift`, lundi 06:00).
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: release-watch
+  cancel-in-progress: false
+
+permissions:
+  # Lire le dépôt (version.json) et écrire des issues. Rien d'autre.
+  contents: read
+  issues: write
+
+env:
+  NODE_VERSION: '24'
+  REFERENCE_URL: https://github.com/jellyfin/jellyfin-web.git
+  REFERENCE_DIR: .cache/jellyfin-web
+
+jobs:
+  watch:
+    name: release watch (détection, issue par version)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Aucun historique n'est nécessaire : `version.json` seulement.
+          fetch-depth: 1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # Le clone de référence n'est utile que pour un delta complet (routes,
+      # API, locales, plugins). Son échec n'est pas fatal : le script bascule
+      # sur l'API Compare et le dit dans l'issue.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.REFERENCE_DIR }}
+          key: ${{ runner.os }}-jellyfin-web-${{ hashFiles('version.json') }}
+          restore-keys: |
+            ${{ runner.os }}-jellyfin-web-
+
+      - name: Clone/fetch de la référence (delta complet)
+        continue-on-error: true
+        run: |
+          if [ ! -d "$REFERENCE_DIR/.git" ]; then
+            git clone --quiet --filter=blob:none "$REFERENCE_URL" "$REFERENCE_DIR"
+          fi
+          git -C "$REFERENCE_DIR" fetch --quiet --filter=blob:none origin master
+
+      - name: Veille des releases
+        id: watch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          node scripts/release-watch.mjs --out .release
+          code=$?
+          set -e
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          case "$code" in
+            0 | 10) ;;
+            *)
+              echo "::error::release-watch a échoué (code $code) — rien n'a été publié"
+              exit "$code"
+              ;;
+          esac
+
+      - name: Résumé du run
+        if: always()
+        run: |
+          if [ -f .release/summary.md ]; then
+            cat .release/summary.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'Aucun résumé produit (script interrompu avant la décision).' >> "$GITHUB_STEP_SUMMARY"
+          fi

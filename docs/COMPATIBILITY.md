@@ -29,14 +29,14 @@ tableau à la main.
 La référence bouge en permanence (22 commits et 47 fichiers en quatre jours, relevé le
 2026-12-05). La règle dépend de **ce qui** a changé, pas du nombre de commits.
 
-| Changement constaté | Décision | Pourquoi |
-|---|---|---|
-| Traductions, documentation, CI amont, dépendances internes | **Bump automatique** si les portes passent | aucun comportement observable n'est concerné |
-| Ajout de locales, changements de plugins client | **Bump automatique** après revue du rapport de dérive | la parité se mesure, elle ne se code pas |
-| **Route** ajoutée, retirée ou renommée | **Revue obligatoire**, jamais automatique | une route manquante casse la promesse drop-in |
-| **Membre API** ajouté, retiré ou dont la forme change | **Revue obligatoire** | le contrat API est le cœur de la parité |
+| Changement constaté                                                          | Décision                                              | Pourquoi                                                          |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------- |
+| Traductions, documentation, CI amont, dépendances internes                   | **Bump automatique** si les portes passent            | aucun comportement observable n'est concerné                      |
+| Ajout de locales, changements de plugins client                              | **Bump automatique** après revue du rapport de dérive | la parité se mesure, elle ne se code pas                          |
+| **Route** ajoutée, retirée ou renommée                                       | **Revue obligatoire**, jamais automatique             | une route manquante casse la promesse drop-in                     |
+| **Membre API** ajouté, retiré ou dont la forme change                        | **Revue obligatoire**                                 | le contrat API est le cœur de la parité                           |
 | Fichier d'un écran que nous implémentons (dashboard, home sections, lecture) | **Revue obligatoire** avec reproduction du changement | c'est là que la dérive coûte, et ça ne se voit pas dans un compte |
-| Nouvelle série majeure du **serveur** (13.x) | Nouvelle série de versions et plan de migration | la compatibilité serveur est une promesse séparée |
+| Nouvelle série majeure du **serveur** (13.x)                                 | Nouvelle série de versions et plan de migration       | la compatibilité serveur est une promesse séparée                 |
 
 Deux garde-fous :
 
@@ -44,6 +44,76 @@ Deux garde-fous :
    `api` ou `drop-in` n'est pas un bump, c'est une régression.
 2. **Le rapport de dérive est joint à la décision.** `parity/drift-report.md` doit être
    attaché à la PR ou à l'issue qui propose le bump — décider sans les chiffres est exclu.
+
+## Boucle complète : release amont → nôtre
+
+Une seule chaîne, du tag amont à notre release. Les deux premiers étages sont des jobs GitHub,
+les portes sont la CI ; le merge et le tag restent des actes humains.
+
+```
+jellyfin-web publie v12.4
+        │
+        ▼
+① release-watch   (quotidien, 05:17 UTC)
+        │  release > version.json.reference.version (semver, pas lexical)
+        ▼
+   issue « [release] jellyfin-web v12.4 »   ← une par version, mise à jour, jamais dupliquée
+        │
+        ▼
+② Drift           (lundi 06:00 UTC, ou à la demande)
+        │  mesure pin → release : routes, API, locales, plugins, fichiers d'écran
+        ├── dérive mécanique  → PR `chore(parity): bump reference …` (automatique)
+        └── dérive fonctionnelle → issue `[drift] Décision requise` (revue humaine)
+        │
+        ▼
+③ Portes          (sur la PR, par la CI)
+        │  bun run test / check / build, parity-freshness, compatibility --check,
+        ▼  puis la matrice : qa/parity, contrat API, drop-in
+④ Tag `v<notre_version>` sur `main`   (revue humaine du merge)
+        │
+        ▼
+⑤ Release de `sveltefin-web`          (matrice de ce document régénérée)
+```
+
+### Qui décide quoi
+
+| Étape                  | Automatique                                               | Revue humaine                                          |
+| ---------------------- | --------------------------------------------------------- | ------------------------------------------------------ |
+| ① Détecter une release | détection, corps de l'issue, déduplication par titre      | —                                                      |
+| ① Fermer l'issue       | jamais : un run ne rouvre pas une issue fermée            | décider d'ignorer la release, puis fermer en le disant |
+| ② Classer la dérive    | comparaison aux catégories (routes, API, plugins, écrans) | —                                                      |
+| ② Bump mécanique       | PR ouverte par le job `drift`, portes en CI               | merge de la PR                                         |
+| ② Bump fonctionnel     | jamais de PR : issue de décision                          | implémenter, assumer, ou différer                      |
+| ③ Portes               | exécution et blocage du merge                             | —                                                      |
+| ④ Tag et release       | rien : le tag est un acte explicite                       | créer le tag après merge                               |
+| ⑤ Matrice              | régénération (`node scripts/compatibility.mjs`)           | vérifier la ligne publiée                              |
+
+### La veille des releases (`scripts/release-watch.mjs`)
+
+- **Source** : API GitHub Releases (`releases?per_page=50`), `fetch` natif, aucune dépendance.
+- **Comparaison** : sémantique sur `version.json.reference.version` — `12.10 > 12.9`, une
+  pré-release ou un draft ne compte pas, `v12.4` vaut `12.4.0`. Un pin de `master`
+  (`13.0.0`) est donc considéré en avance sur les releases `12.x`, ce qui est voulu.
+- **Delta** : clone de référence présent et pin ancêtre du tag → `collectDrift()` de
+  `scripts/parity-drift.mjs` (commits, fichiers, routes, API, locales, plugins) ; sinon API
+  Compare (commits, fichiers classés par priorité) ; sinon **« delta non mesurable »** avec la
+  raison. Jamais de delta inventé.
+- **Déduplication** : titre stable `[release] jellyfin-web vX.Y`, recherche dans les issues
+  ouvertes **et** fermées. Une issue fermée n'est pas rouverte : la décision d'ignorer une
+  release reste une décision.
+- **Échec visible** : API Releases injoignable, `reference.version` non semver, écriture
+  refusée → code 1 et étape rouge. Une release absente → code 0, aucune écriture.
+
+Vérification manuelle, sans écrire sur GitHub : `node scripts/release-watch.mjs --dry-run`
+(le corps complet qui serait publié est affiché). Pour prouver la détection sur une version qui
+n'existe pas :
+
+```
+node scripts/release-watch.mjs --dry-run --simulate-release v12.5 --pin-version 12.4.0
+```
+
+(`--pin-version` simule le pin réaligné sur `v12.4`, sinon `13.0.0` est déjà en avance — et le
+script le dit au lieu de fabriquer une issue.)
 
 ## Quand la référence casse quelque chose
 

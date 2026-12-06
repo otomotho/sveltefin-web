@@ -142,7 +142,7 @@ export function formatEndpoint(verb, path) {
  * (`url += …`) qui complètent l'URL.
  */
 function methodEndpoints(sourceFile, method) {
-	if (!method.body) return { paths: [], verbs: new Set(), defaults: new Set() };
+	if (!method.body) return { paths: [], verbs: new Set(), usesGetJson: false };
 
 	/** @type {Map<string,string>} */
 	const vars = new Map();

@@ -1,11 +1,12 @@
 # ADR-0015 — Gate routes : divergences assumées et routes non-jouables
 
 - **Statut** : accepté
-- **Date** : 2026-12-05, révisé le 2026-12-06 après #217, #218 et l'issue 216
+- **Date** : 2026-12-05, révisé le 2026-12-06 après #217, #218 et l'issue 216, puis
+  réépinglé sur la release `v12.4` le 2026-12-06
 - **Contexte** : issue #77 (M8) — la matrice `parity/routes.json` compte 68 routes
   (65 écrans + 3 auxiliaires). Le gate dual-run les joue sur la référence épinglée
-  (`version.json`, aujourd'hui `4be956d`) et sur Sveltefin, contre le même serveur
-  Jellyfin 12.4 jetable.
+  (`version.json`, désormais la release `v12.4` = `0a580ce`, publiée le 2026-10-26) et sur
+  Sveltefin, contre le même serveur Jellyfin 12.4 jetable.
 
 ## Décision
 
@@ -18,9 +19,10 @@ portes visuelle et API. Une route est :
 - **divergence** si la structure ou les erreurs diffèrent (liste ci-dessous) ;
 - **non-jouable** si le serveur jetable n'a pas l'état nécessaire (raison mesurée).
 
-Le chiffre réel du run du 2026-12-06 (référence `4be956d`, après #217 et #218) est
-**55 pass / 3 divergences / 10 non-jouables sur 68 routes** (87 cas route × état). Il est
-régénérable par `node qa/parity/routes.mjs` puis `node scripts/routes-report.mjs`.
+Le chiffre réel du run du 2026-12-06 (référence `v12.4` = `0a580ce`, release publiée le
+2026-10-26) est **55 pass / 3 divergences / 10 non-jouables sur 68 routes** (87 cas
+route × état), identique au run précédent mesuré sur master `4be956d`. Il est régénérable
+par `node qa/parity/routes.mjs` puis `node scripts/routes-report.mjs`.
 
 Les cinq routes Live TV sont jouées et **passent toutes** : le harnais provisionne un
 tuner M3U et un guide XMLTV réels sur le serveur jetable (`qa/lib/livetv.mjs`, fixtures
@@ -51,6 +53,35 @@ frontière de route masquait l'exception (`svelte:boundary onerror={() => {}}`),
 « Une erreur est survenue ». Les options de langue sont désormais dédupliquées par
 code et la table des appareils utilise une clé (appareil, utilisateur, index).
 Des tests rejouent les réponses exactes du serveur neuf.
+
+## Réépinglage sur la release `v12.4` (2026-12-06)
+
+La politique change : on épingle la dernière release publiée, plus un commit de master.
+`v12.4` (`0a580ce`) est une branche `release-12.z` non fusionnée dans master ; l'écart
+avec master est donc documenté en comparaison à deux points dans `parity/drift-report.md`
+(canal preview : 595 commits, 368 fichiers, API `+4/-13`, 1 locale de plus).
+
+Les trois portes rejouées contre `v12.4` :
+
+| Porte | Compte mesuré |
+|---|---|
+| Contrat API | **116/116 verts** — 91 exercés contre le serveur jetable, 25 locaux assertés, 0 non-exerçable |
+| Routes dual-run | **55 pass / 3 divergences / 10 non-jouables** (87 cas, identiques au run master) |
+| Drop-in (Jellyfin 12.4 + Ferrofin 1.5.3) | **30/30 parcours**, 0 résidu |
+
+Le contrat API grandit parce que la release appelle encore l'apiclient legacy : 13 membres
+présents à `v12.4` et absents de master (`authenticateUserByName`, `cancelPackageInstallation`,
+`getAlbumArtists`, `getArtist`, `getArtists`, `getNamedConfiguration`, `getPublicUsers`,
+`getQuickConnect`, `getRootFolder`, `quickConnect`, `restartServer`, `updateItem`,
+`updateUserPolicy`). Cinq sont exercés par notre client ; les huit autres sont des
+**écarts internes** déclarés `local` dans `parity/api-catalog.json` (notre modèle passe par
+`/Persons`, `/Items`, `/UserViews`, `authenticate()`…), jamais des écarts de contrat HTTP :
+le serveur servi reste le même, seule la forme de l'appel côté bundle change.
+
+Un détail de mécanisme a dû être corrigé dans le harnais : `jellyfin-web` v12.4 appelle
+`/Users/authenticatebyname` en minuscules alors que la route Jellyfin est insensible à la
+casse. La comparaison du gate est désormais insensible à la casse — ce n'est pas un écart
+de contrat, seulement une normalisation d'URL.
 
 ## Divergences (3) — état après #217 et #218
 

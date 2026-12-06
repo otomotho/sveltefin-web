@@ -22,6 +22,7 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';
+import type { Duplex } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 
 /** Racine du worktree (ce fichier vit dans `<worktree>/tests/`). */
@@ -30,8 +31,7 @@ const WORKTREE_ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const IDENTITY = createHash('sha256').update(WORKTREE_ROOT).digest('hex').slice(0, 16);
 
 const MIME = new Map<string, string>(
-	Object.entries({
-		'.html': 'text/html; charset=utf-8',
+	Object.entries({		'.html': 'text/html; charset=utf-8',
 		'.js': 'text/javascript; charset=utf-8',
 		'.mjs': 'text/javascript; charset=utf-8',
 		'.css': 'text/css; charset=utf-8',
@@ -63,6 +63,55 @@ const MIME = new Map<string, string>(
 		'.cbz': 'application/vnd.comicbook+zip'
 	})
 );
+
+/**
+ * Sockets WebSocket ouverts sur `/socket`.
+ *
+ * La cible de la télécommande s'abonne au socket de sa session dès que le
+ * client est connecté. Sans ce canal, le message d'échec du navigateur
+ * (« WebSocket connection failed ») casserait les suites qui exigent zéro
+ * erreur console. Le harnais accepte donc la poignée de main et garde la
+ * connexion ; `POST /__e2e/socket/push` y écrit un message serveur, ce qui
+ * permet à un e2e de jouer le rôle du serveur Jellyfin.
+ */
+const liveSockets = new Set<Duplex>();
+const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
+
+/** Trame texte serveur → client (non masquée, opcode 0x1). */
+function encodeTextFrame(payload: Buffer): Buffer {
+	const length = payload.length;
+	if (length < 126) return Buffer.concat([Buffer.from([0x81, length]), payload]);
+	if (length < 65_536) {
+		const header = Buffer.alloc(4);
+		header[0] = 0x81;
+		header[1] = 126;
+		header.writeUInt16BE(length, 2);
+		return Buffer.concat([header, payload]);
+	}
+	const header = Buffer.alloc(10);
+	header[0] = 0x81;
+	header[1] = 127;
+	header.writeBigUInt64BE(BigInt(length), 2);
+	return Buffer.concat([header, payload]);
+}
+
+function readRequestBody(req: IncomingMessage): Promise<string> {
+	return new Promise((resolveBody, rejectBody) => {
+		const chunks: Buffer[] = [];
+		let size = 0;
+		req.on('data', (chunk: Buffer) => {
+			size += chunk.length;
+			if (size > 1_000_000) {
+				rejectBody(new Error('corps trop volumineux'));
+				req.destroy();
+				return;
+			}
+			chunks.push(chunk);
+		});
+		req.on('end', () => resolveBody(Buffer.concat(chunks).toString('utf8')));
+		req.on('error', rejectBody);
+	});
+}
 
 interface ServeArgs {
 	root: string;
@@ -192,11 +241,6 @@ async function handleRequest(
 	res: ServerResponse,
 	root: string
 ): Promise<void> {
-	if (req.method !== 'GET' && req.method !== 'HEAD') {
-		statusPage(res, 405, 'Méthode non autorisée.', { allow: 'GET, HEAD' });
-		return;
-	}
-
 	let url: URL;
 	let pathname: string;
 	try {
@@ -204,6 +248,38 @@ async function handleRequest(
 		pathname = decodeURIComponent(url.pathname);
 	} catch {
 		statusPage(res, 400, 'URL invalide.');
+		return;
+	}
+
+	// Contrôle du faux serveur Jellyfin : pousse un message sur les sockets
+	// ouverts, comme le ferait `SendMessageCommand` côté serveur.
+	if (pathname === '/__e2e/socket/push') {
+		if (req.method !== 'POST') {
+			statusPage(res, 405, 'Méthode non autorisée.', { allow: 'POST' });
+			return;
+		}
+		try {
+			const message = JSON.parse(await readRequestBody(req));
+			const frame = encodeTextFrame(Buffer.from(JSON.stringify(message)));
+			for (const socket of liveSockets) if (!socket.destroyed) socket.write(frame);
+			res.writeHead(204, { 'cache-control': 'no-store' });
+			res.end();
+		} catch {
+			statusPage(res, 400, 'Message WebSocket invalide.');
+		}
+		return;
+	}
+	if (pathname === '/__e2e/socket/count') {
+		res.writeHead(200, {
+			'content-type': 'application/json; charset=utf-8',
+			'cache-control': 'no-store'
+		});
+		res.end(JSON.stringify({ count: liveSockets.size }));
+		return;
+	}
+
+	if (req.method !== 'GET' && req.method !== 'HEAD') {
+		statusPage(res, 405, 'Méthode non autorisée.', { allow: 'GET, HEAD' });
 		return;
 	}
 
@@ -280,6 +356,31 @@ function createStaticServer(root: string): Server {
 	// erreurs de connexion en rafale sous charge.
 	server.keepAliveTimeout = 60_000;
 	server.headersTimeout = 65_000;
+
+	// WebSocket `/socket` du client : poignée de main RFC 6455 puis connexion
+	// gardée ouverte. Les trames du client (abonnements, ping) sont ignorées ;
+	// c'est `/__e2e/socket/push` qui joue les messages serveur.
+	server.on('upgrade', (req, socket) => {
+		const url = new URL(req.url ?? '/', 'http://e2e');
+		const key = req.headers['sec-websocket-key'];
+		if (url.pathname !== '/socket' || typeof key !== 'string') {
+			socket.destroy();
+			return;
+		}
+
+		const accept = createHash('sha1').update(`${key}${WS_GUID}`).digest('base64');
+		socket.write(
+			'HTTP/1.1 101 Switching Protocols\r\n' +
+				'Upgrade: websocket\r\n' +
+				'Connection: Upgrade\r\n' +
+				`Sec-WebSocket-Accept: ${accept}\r\n\r\n`
+		);
+		socket.on('data', () => {});
+		socket.on('error', () => {});
+		socket.on('close', () => liveSockets.delete(socket));
+		liveSockets.add(socket);
+	});
+
 	return server;
 }
 

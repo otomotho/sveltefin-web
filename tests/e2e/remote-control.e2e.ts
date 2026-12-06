@@ -13,16 +13,19 @@ const SCREENSHOTS = join('qa', 'visual', 'remote');
 
 const TV_SESSION_ID = 'session-tv';
 const DESK_SESSION_ID = 'session-desktop';
+/** `DeviceId` semé dans les deux contextes : sert aussi de filtre côté cible. */
+const TV_DEVICE_ID = 'device-tv';
+const PHONE_DEVICE_ID = 'device-phone';
 const TICKS = 10_000_000;
 
 /**
  * Faux serveur Jellyfin partagé par les deux contextes.
  *
- * Les deux navigateurs lisent la **même** vérité : l'état des sessions change
- * quand la télécommande envoie une commande, et chaque contexte peut relire
- * `/Sessions` avec son propre jeton. C'est ce que le e2e vérifie des deux
- * côtés, la réception des commandes par un lecteur local étant hors périmètre
- * (voir ADR-0015).
+ * Les POST interceptés mutent l'état des sessions **et** poussent le message
+ * WebSocket que le vrai serveur enverrait à la session visée
+ * (`/__e2e/socket/push`) : la TV le reçoit par son vrai canal et agit sur le
+ * `<video>`. Chaque message porte le `DeviceId` de la cible, ce qui permet de
+ * vérifier qu'une commande adressée à un autre appareil est ignorée.
  */
 interface RemoteWorld {
 	sessions: SessionInfoDto[];
@@ -36,7 +39,7 @@ function session(overrides: Partial<SessionInfoDto> = {}): SessionInfoDto {
 		Id: TV_SESSION_ID,
 		UserId: 'user-1',
 		UserName: 'Thomas',
-		DeviceId: 'device-tv',
+		DeviceId: TV_DEVICE_ID,
 		DeviceName: 'Salon',
 		Client: 'Jellyfin Android TV',
 		ApplicationVersion: '0.17.0',
@@ -52,8 +55,10 @@ function session(overrides: Partial<SessionInfoDto> = {}): SessionInfoDto {
 			'DisplayMessage',
 			'SendString'
 		],
-		NowPlayingItem: { Id: DIRECT_ITEM_ID, Name: 'The Matrix', RunTimeTicks: 136 * 60 * TICKS },
-		PlayState: { PositionTicks: 12 * TICKS, IsPaused: false, CanSeek: true },
+		// Même durée que le MP4 de fixture (3 s) : le seek de la télécommande tombe
+		// dans le média réellement lu par la TV.
+		NowPlayingItem: { Id: DIRECT_ITEM_ID, Name: 'The Matrix', RunTimeTicks: 3 * TICKS },
+		PlayState: { PositionTicks: 0, IsPaused: false, CanSeek: true },
 		...overrides
 	};
 }
@@ -72,9 +77,27 @@ function json(route: import('@playwright/test').Route, body: unknown, status = 2
 }
 
 /**
+ * Joue le message serveur sur les sockets ouverts (harnais `/socket`). La
+ * commande n'est jamais appliquée par le test : c'est la page TV qui la reçoit
+ * et agit sur son `<video>`.
+ */
+async function pushSocketMessage(message: unknown): Promise<void> {
+	const response = await fetch(`${ORIGIN}/__e2e/socket/push`, {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify(message)
+	});
+	if (!response.ok) throw new Error(`push WebSocket refusé : HTTP ${response.status}`);
+}
+
+function deviceOf(world: RemoteWorld, sessionId: string): string | undefined {
+	return world.sessions.find((entry) => entry.Id === sessionId)?.DeviceId ?? undefined;
+}
+
+/**
  * Enregistre le faux serveur sur un contexte entier : toutes ses pages voient
- * le même état. Les commandes connues mutent les sessions comme le ferait un
- * vrai serveur ; rien n'est appliqué côté client.
+ * le même état. Les commandes connues mutent les sessions **et** sont poussées
+ * sur le WebSocket, comme le vrai serveur le ferait pour la session visée.
  */
 async function installRemoteServer(context: BrowserContext, world: RemoteWorld): Promise<void> {
 	await context.route(
@@ -89,14 +112,30 @@ async function installRemoteServer(context: BrowserContext, world: RemoteWorld):
 
 	await context.route(
 		(url) => /^\/Sessions\/[^/]+\/Message$/.test(url.pathname),
-		(route) => {
+		async (route) => {
 			if (route.request().method() !== 'POST') return route.fallback();
 			const sessionId = new URL(route.request().url()).pathname.split('/')[2] ?? '';
-			const body = route.request().postDataJSON() as { Header?: string; Text?: string };
+			const body = route.request().postDataJSON() as {
+				Header?: string;
+				Text?: string;
+				TimeoutMs?: number;
+			};
 			world.messages.push({
 				sessionId,
 				header: body.Header,
 				text: body.Text ?? ''
+			});
+			await pushSocketMessage({
+				MessageType: 'GeneralCommand',
+				Data: {
+					Name: 'DisplayMessage',
+					Arguments: {
+						Header: body.Header ?? '',
+						Text: body.Text ?? '',
+						...(body.TimeoutMs ? { TimeoutMs: String(body.TimeoutMs) } : {})
+					},
+					DeviceId: deviceOf(world, sessionId)
+				}
 			});
 			return route.fulfill({ status: 204, body: '' });
 		}
@@ -104,7 +143,7 @@ async function installRemoteServer(context: BrowserContext, world: RemoteWorld):
 
 	await context.route(
 		(url) => /^\/Sessions\/[^/]+\/Command$/.test(url.pathname),
-		(route) => {
+		async (route) => {
 			if (route.request().method() !== 'POST') return route.fallback();
 			const sessionId = new URL(route.request().url()).pathname.split('/')[2] ?? '';
 			const body = route.request().postDataJSON() as {
@@ -112,6 +151,14 @@ async function installRemoteServer(context: BrowserContext, world: RemoteWorld):
 				Arguments?: Record<string, string>;
 			};
 			world.commands.push({ sessionId, name: body.Name, arguments: body.Arguments });
+			await pushSocketMessage({
+				MessageType: 'GeneralCommand',
+				Data: {
+					Name: body.Name,
+					Arguments: body.Arguments,
+					DeviceId: deviceOf(world, sessionId)
+				}
+			});
 			return route.fulfill({ status: 204, body: '' });
 		}
 	);
@@ -121,7 +168,7 @@ async function installRemoteServer(context: BrowserContext, world: RemoteWorld):
 			/^\/Sessions\/[^/]+\/Playing\/(Stop|Pause|Unpause|Seek|NextTrack|PreviousTrack)$/.test(
 				url.pathname
 			),
-		(route) => {
+		async (route) => {
 			if (route.request().method() !== 'POST') return route.fallback();
 
 			const parts = new URL(route.request().url()).pathname.split('/');
@@ -143,6 +190,14 @@ async function installRemoteServer(context: BrowserContext, world: RemoteWorld):
 				return { ...entry, PlayState: playState };
 			});
 
+			await pushSocketMessage({
+				MessageType: 'Playstate',
+				Data: {
+					Command: command,
+					...(ticks === null ? {} : { SeekPositionTicks: Number(ticks) }),
+					DeviceId: deviceOf(world, sessionId)
+				}
+			});
 			return route.fulfill({ status: 204, body: '' });
 		}
 	);
@@ -176,13 +231,16 @@ async function readSessionsFrom(page: Page): Promise<SessionInfoDto[]> {
 }
 
 test.describe('télécommande distante — deux contextes', () => {
-	test('pause et message depuis un téléphone pendant que la TV joue', async ({ browser }) => {
+	test('la TV obéit réellement à la pause, à la reprise, au seek et au message', async ({
+		browser
+	}) => {
 		const world = createWorld();
 
 		// Contexte TV : une lecture réelle démarre, la session est déclarée par le
 		// faux serveur avec le même état « en lecture ».
 		const tvContext = await newContext(browser, { width: 1440, height: 900 });
 		const tvPage = await tvContext.newPage();
+		await tvPage.addInitScript((id) => localStorage.setItem('_deviceId2', id), TV_DEVICE_ID);
 		await signInWithFixture(tvPage, ORIGIN);
 		await mockVideoRoutes(tvPage);
 		await installRemoteServer(tvContext, world);
@@ -190,9 +248,21 @@ test.describe('télécommande distante — deux contextes', () => {
 		await tvPage.goto(`${ORIGIN}/web/#/video?id=${DIRECT_ITEM_ID}`);
 		const video = tvPage.getByTestId('direct-media');
 		await expect(video).toBeVisible();
+		// Démarrage déterministe : le drapeau d'autoplay est posé pour le
+		// navigateur, on relance explicitement si le média s'est mis en pause.
+		await video.evaluate((element) => (element as HTMLVideoElement).play());
 		await expect
 			.poll(() => video.evaluate((element) => (element as HTMLVideoElement).currentTime))
 			.toBeGreaterThan(0.3);
+
+		// La cible est abonnée à son socket : le harnais en voit un avant qu'une
+		// commande ne soit poussée.
+		await expect
+			.poll(async () => {
+				const response = await fetch(`${ORIGIN}/__e2e/socket/count`);
+				return ((await response.json()) as { count: number }).count;
+			})
+			.toBeGreaterThanOrEqual(1);
 
 		const sessionsBefore = await readSessionsFrom(tvPage);
 		expect(sessionsBefore[0]?.PlayState?.IsPaused).toBe(false);
@@ -200,6 +270,7 @@ test.describe('télécommande distante — deux contextes', () => {
 		// Contexte téléphone : le panneau de `#/queue` liste la session TV.
 		const phoneContext = await newContext(browser, { width: 390, height: 844 });
 		const phonePage = await phoneContext.newPage();
+		await phonePage.addInitScript((id) => localStorage.setItem('_deviceId2', id), PHONE_DEVICE_ID);
 		await signInWithFixture(phonePage, ORIGIN);
 		await installRemoteServer(phoneContext, world);
 
@@ -219,37 +290,85 @@ test.describe('télécommande distante — deux contextes', () => {
 				.count()
 		).toBe(0);
 
-		// Pause : la commande part, puis l'état affiché est celui du serveur.
+		// Non-régression : une commande portant le `DeviceId` d'un autre appareil
+		// est ignorée par la TV, qui continue de jouer. Le MP4 de fixture dure 3 s :
+		// on le relance juste avant la mesure pour ne pas confondre « en pause »
+		// avec « terminé ».
+		await video.evaluate((element) => {
+			const media = element as HTMLVideoElement;
+			media.currentTime = 0;
+			return media.play();
+		});
+		await expect
+			.poll(() => video.evaluate((element) => (element as HTMLVideoElement).paused))
+			.toBe(false);
+		await pushSocketMessage({
+			MessageType: 'Playstate',
+			Data: { Command: 'Pause', DeviceId: 'device-autre' }
+		});
+		await phonePage.waitForTimeout(300);
+		expect(await video.evaluate((element) => (element as HTMLVideoElement).paused)).toBe(false);
+
+		// Pause : la commande part, l'état affiché est celui du serveur, et le
+		// `<video>` de la TV passe réellement en pause.
 		await phonePage.getByTestId('remote-playpause').click();
 		await expect(phonePage.getByTestId('remote-state')).toHaveText('En pause');
 		await expect(phonePage.getByRole('button', { name: 'Lire' })).toBeVisible();
-		expect(world.playstates).toEqual([
-			{ sessionId: TV_SESSION_ID, command: 'Pause', ticks: undefined }
-		]);
+		await expect
+			.poll(() => video.evaluate((element) => (element as HTMLVideoElement).paused))
+			.toBe(true);
 
-		// Message : titre + texte reçus par la session TV.
+		// Reprise : même chemin inverse, constaté sur le média de la TV.
+		await phonePage.getByTestId('remote-playpause').click();
+		await expect(phonePage.getByTestId('remote-state')).toHaveText('En lecture');
+		await expect
+			.poll(() => video.evaluate((element) => (element as HTMLVideoElement).paused))
+			.toBe(false);
+
+		// Seek : la télécommande envoie `Seek` à mi-durée (1,5 s sur 3 s).
+		await phonePage.getByTestId('remote-seek').evaluate((element) => {
+			const input = element as HTMLInputElement;
+			input.value = '500';
+			input.dispatchEvent(new Event('input', { bubbles: true }));
+			input.dispatchEvent(new Event('change', { bubbles: true }));
+		});
+		const seekTicks = Math.round(3 * TICKS * 0.5);
+		await expect
+			.poll(() => video.evaluate((element) => (element as HTMLVideoElement).currentTime))
+			.toBeGreaterThan(1.4);
+		const seekedAt = await video.evaluate((element) => (element as HTMLVideoElement).currentTime);
+		expect(seekedAt).toBeLessThan(2.2);
+		expect(world.playstates).toContainEqual({
+			sessionId: TV_SESSION_ID,
+			command: 'Seek',
+			ticks: seekTicks
+		});
+
+		// Message : affiché sur la TV, jamais sur le téléphone (le message porte
+		// le `DeviceId` de la TV).
 		await phonePage.getByTestId('remote-message-header').fill('Salut');
-		await phonePage.getByTestId('remote-message-text').fill('Le film est en pause');
+		await phonePage.getByTestId('remote-message-text').fill('Le film reprend');
 		await phonePage.getByTestId('remote-message-send').click();
 		await expect(phonePage.getByTestId('remote-announcer')).toHaveText('Message envoyé.');
+		await expect(tvPage.getByTestId('remote-message-text')).toHaveText('Le film reprend');
+		expect(await phonePage.getByTestId('remote-message').count()).toBe(0);
 		expect(world.messages).toEqual([
-			{ sessionId: TV_SESSION_ID, header: 'Salut', text: 'Le film est en pause' }
+			{ sessionId: TV_SESSION_ID, header: 'Salut', text: 'Le film reprend' }
 		]);
 
 		expect(await phonePage.locator('audio, video').count()).toBe(mediaBefore);
 
-		// Côté TV : son propre client relit le serveur et voit la pause et le
-		// message adressés à *sa* session — la même vérité que la télécommande.
+		// Côté TV : son propre client relit le serveur et voit la pause, la
+		// reprise et le message adressés à *sa* session.
 		const sessionsAfter = await readSessionsFrom(tvPage);
-		expect(sessionsAfter[0]?.PlayState?.IsPaused).toBe(true);
+		expect(sessionsAfter[0]?.PlayState?.IsPaused).toBe(false);
+		expect(sessionsAfter[0]?.PlayState?.PositionTicks).toBe(seekTicks);
 
 		const tvTruth = await readWorldFrom(tvPage);
-		expect(tvTruth.playstates).toEqual([
-			{ sessionId: TV_SESSION_ID, command: 'Pause', ticks: undefined }
-		]);
 		expect(tvTruth.messages).toEqual([
-			{ sessionId: TV_SESSION_ID, header: 'Salut', text: 'Le film est en pause' }
+			{ sessionId: TV_SESSION_ID, header: 'Salut', text: 'Le film reprend' }
 		]);
+		expect(tvTruth.playstates.map((entry) => entry.command)).toEqual(['Pause', 'Unpause', 'Seek']);
 
 		await phoneContext.close();
 		await tvContext.close();

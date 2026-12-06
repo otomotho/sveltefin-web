@@ -28,7 +28,11 @@ const MASTER = {
 	commit: 'b'.repeat(40),
 	short: 'bbbbbbb',
 	version: '13.0.0',
-	date: '2026-12-04'
+	date: '2026-12-04',
+	// Cible publiée : le cas normal depuis la politique « on épingle les releases ».
+	ref: 'v13.0.0',
+	release: true,
+	tag: 'v13.0.0'
 };
 
 /** Dérive minimale, surchargeable par catégorie. */
@@ -149,6 +153,34 @@ describe('décision', () => {
 		assert.equal(EXIT[decision.decision], 10);
 		assert.equal(decision.blockers.length, 0);
 		assert.ok(decision.notes.some((note) => note.includes('xx')));
+	});
+
+	it('refuse le bump mécanique quand la cible n’est pas une release publiée', () => {
+		const decision = decide(
+			drift({
+				master: { ...MASTER, ref: 'origin/master', release: false, tag: null },
+				files: [{ path: 'docs/readme.md', priority: 'noise', area: 'docs' }]
+			})
+		);
+		assert.equal(decision.decision, DECISION.none);
+		assert.equal(EXIT[decision.decision], 0);
+		assert.match(decision.reasons.join(' '), /non publiée/);
+		assert.match(decision.reasons.join(' '), /canal de veille/);
+	});
+
+	it('refuse aussi quand le statut de release est inconnu (échec fermé)', () => {
+		// `release` absent : un rapport produit par une version antérieure du script
+		// ne doit jamais autoriser un bump.
+		const withoutStatus = structuredClone(MASTER);
+		delete withoutStatus.release;
+		delete withoutStatus.tag;
+		const decision = decide(
+			drift({
+				master: withoutStatus,
+				files: [{ path: 'docs/readme.md', priority: 'noise', area: 'docs' }]
+			})
+		);
+		assert.equal(decision.decision, DECISION.none);
 	});
 
 	it('exige une revue pour un membre API retiré et un fichier d’écran', () => {

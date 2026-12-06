@@ -731,7 +731,10 @@ export function renderDriftReport(drift) {
 		'',
 		'- Référence : `jellyfin/jellyfin-web`',
 		`- Pin : \`${reference.pin.short}\` (${reference.pin.date}, version amont \`${reference.pin.version ?? '?'}\`)`,
-		`- Master : \`${reference.master.short}\` (${reference.master.date}, version amont \`${reference.master.version ?? '?'}\`)`,
+		`- Cible : \`${reference.master.ref ?? 'origin/master'}\` → \`${reference.master.short}\` (${reference.master.date}, version amont \`${reference.master.version ?? '?'}\`)`,
+		reference.master.release
+			? `- Cible publiée : oui (\`${reference.master.tag}\`) — un bump automatique vers cette cible est permis.`
+			: `- Cible publiée : **non** — ${describeUnpublishedTarget(reference.master)} ; aucun bump automatique ne peut épingler ce commit.`,
 		`- Commits entre les deux : ${commits.length}`,
 		...(reference.diverged
 			? [
@@ -748,7 +751,7 @@ export function renderDriftReport(drift) {
 	lines.push('## Synthèse', '');
 	lines.push(
 		...table(
-			['Catégorie', 'Pin', 'Master', 'Ajouts', 'Retraits', 'Renommés', 'Modifiés', 'Manifeste'],
+			['Catégorie', 'Pin', 'Cible', 'Ajouts', 'Retraits', 'Renommés', 'Modifiés', 'Manifeste'],
 			[
 				[
 					'Routes',
@@ -874,7 +877,7 @@ export function renderDriftReport(drift) {
 	sectionTable(
 		lines,
 		'Modifiées (même chemin)',
-		['Chemin', 'Pin', 'Master'],
+		['Chemin', 'Pin', 'Cible'],
 		routes.changed.map((change) => [
 			code(change.path),
 			change.pin.join(', '),
@@ -931,7 +934,7 @@ export function renderDriftReport(drift) {
 	sectionTable(
 		lines,
 		'Type modifié',
-		['Membre', 'Pin', 'Master'],
+		['Membre', 'Pin', 'Cible'],
 		api.changed.map((change) => [code(change.name), change.pin, change.master])
 	);
 
@@ -1208,6 +1211,15 @@ function isAncestor(cacheDir, ancestor, descendant) {
 	}
 }
 
+/** Le clone est-il superficiel ? Décide si un fetch peut utiliser `--depth`. */
+function isShallow(cacheDir) {
+	try {
+		return git(cacheDir, ['rev-parse', '--is-shallow-repository']).trim() === 'true';
+	} catch {
+		return false;
+	}
+}
+
 /**
  * Branche distante à passer à `git fetch` pour une ref de comparaison.
  *
@@ -1220,6 +1232,57 @@ function remoteBranch(ref) {
 		.replace(/^refs\/heads\//, '')
 		.replace(/^refs\/remotes\/origin\//, '')
 		.replace(/^origin\//, '');
+}
+
+/** Pourquoi la cible n'est pas une release — le diagnostic, pas juste le verdict. */
+function describeUnpublishedTarget(master) {
+	const ref = String(master?.ref ?? 'origin/master');
+	if (/^v?\d/.test(ref)) {
+		return `\`${ref}\` n'est pas un tag connu du clone (récupérer les tags : \`git -C <cache> fetch origin '+refs/tags/*:refs/tags/*'\`)`;
+	}
+	return 'master est un canal de veille, pas une version publiée';
+}
+
+/**
+ * Tags de release pointant sur un commit donné, du plus récent au plus ancien.
+ *
+ * Depuis la politique « on épingle les releases », savoir si la cible est un tag
+ * n'est pas cosmétique : c'est ce qui autorise (ou interdit) un bump automatique.
+ * Les tags doivent être présents dans le clone ; `resolveReference` tente de les
+ * récupérer avant d'appeler cette fonction.
+ *
+ * @param {string} cacheDir
+ * @param {string} commit
+ * @returns {string[]}
+ */
+export function releaseTagsAt(cacheDir, commit) {
+	try {
+		return git(cacheDir, ['tag', '--list', 'v*', '--points-at', commit])
+			.split('\n')
+			.map((tag) => tag.trim())
+			.filter(Boolean)
+			.sort(compareTagDesc);
+	} catch {
+		return [];
+	}
+}
+
+/** Tri décroissant tolérant aux tags non stricts (`v12.10` > `v12.9`). */
+export function compareTagDesc(a, b) {
+	const parts = (tag) => tag.replace(/^v/i, '').split(/[.+-]/);
+	const pa = parts(a);
+	const pb = parts(b);
+	for (let index = 0; index < Math.max(pa.length, pb.length); index += 1) {
+		const na = Number.parseInt(pa[index] ?? '0', 10);
+		const nb = Number.parseInt(pb[index] ?? '0', 10);
+		if (Number.isNaN(na) || Number.isNaN(nb)) {
+			const diff = (pb[index] ?? '').localeCompare(pa[index] ?? '');
+			if (diff !== 0) return diff;
+			continue;
+		}
+		if (nb !== na) return nb - na;
+	}
+	return b.localeCompare(a);
 }
 
 /**
@@ -1268,7 +1331,17 @@ export function resolveReference({
 
 	let masterCommit = resolveCommit(cacheDir, masterRef);
 	if (!offline) {
-		const failure = tryFetch(cacheDir, ['--depth', '1', 'origin', remoteBranch(masterRef)]);
+		// `--depth 1` seulement sur un clone déjà superficiel : sur un clone complet
+		// (celui de `drift.yml`, filté blobs), il le rendrait superficiel et le
+		// compte de commits sauterait d'une exécution à l'autre (mesuré : 595 puis
+		// 3283 sur la même paire de commits). Un clone complet se met à jour par un
+		// fetch normal, moins coûteux qu'il n'y paraît.
+		const failure = tryFetch(
+			cacheDir,
+			isShallow(cacheDir)
+				? ['--depth', '1', 'origin', remoteBranch(masterRef)]
+				: ['origin', remoteBranch(masterRef)]
+		);
 		if (failure) {
 			if (!masterCommit) {
 				throw new Error(
@@ -1293,9 +1366,30 @@ export function resolveReference({
 		);
 	}
 
+	// Les tags disent si la cible est une **release publiée** : sans eux, un bump
+	// automatique pourrait épingler un commit de master jamais sorti (le cas qui
+	// nous a fait déclarer 13.0.0 alors que la dernière release était v12.4).
+	// Facultatif et hors ligne toléré : l'absence de tags rend la cible « non
+	// identifiée comme release », donc le bump est refusé (échec fermé).
+	//
+	// Pas de `--depth` ici : sur un clone complet (celui de `drift.yml`, filté
+	// blobs) il rendrait le dépôt superficiel et casserait `git diff`/`merge-base`
+	// entre deux commits non frères. On ne demande que les refs de tags.
+	if (!offline) {
+		try {
+			git(cacheDir, ['fetch', '-q', 'origin', '+refs/tags/*:refs/tags/*']);
+		} catch {
+			// pas de réseau ou de tags : releaseTagsAt répondra [] et le rapport le dira
+		}
+	}
+	const masterTags = releaseTagsAt(cacheDir, masterCommit);
+
 	let pinCommit = resolveCommit(cacheDir, pin);
 	if (!pinCommit && !offline) {
-		const failure = tryFetch(cacheDir, ['--depth', '1', 'origin', pin]);
+		const failure = tryFetch(
+			cacheDir,
+			isShallow(cacheDir) ? ['--depth', '1', 'origin', pin] : ['origin', pin]
+		);
 		pinCommit = resolveCommit(cacheDir, pin);
 		if (!pinCommit) {
 			throw new Error(
@@ -1376,7 +1470,17 @@ export function resolveReference({
 		);
 	}
 
-	return { cacheDir, pin: pinCommit, master: masterCommit, count, commits, diverged, mergeBase };
+	return {
+		cacheDir,
+		pin: pinCommit,
+		master: masterCommit,
+		masterRef,
+		masterTags,
+		count,
+		commits,
+		diverged,
+		mergeBase
+	};
 }
 
 /**
@@ -1619,7 +1723,12 @@ export function collectDrift({
 			commit: masterInfo.commit,
 			short: masterInfo.short,
 			version: masterInfo.version,
-			date: masterInfo.date
+			date: masterInfo.date,
+			// Ref demandée (`origin/master`, un tag, un sha) et statut de release :
+			// seule une cible taguée peut être épinglée automatiquement.
+			ref: resolved.masterRef,
+			release: resolved.masterTags.length > 0,
+			tag: resolved.masterTags[0] ?? null
 		}
 	};
 

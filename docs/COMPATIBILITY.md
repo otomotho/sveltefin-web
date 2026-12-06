@@ -70,6 +70,10 @@ Trois garde-fous :
    attaché à la PR ou à l'issue qui propose le bump — décider sans les chiffres est exclu.
 3. **`master` n'est jamais épinglé.** Si une capacité de master manque à la release, elle
    attend la release suivante ; l'anticiper romprait la promesse « ce que la release sert ».
+   Ce n'est pas une consigne morale : `parity-drift` enregistre si la cible est taguée
+   (`reference.master.release`) et `drift-decide` refuse le bump mécanique sinon — un statut
+   inconnu vaut « non ». Le job `drift` vise `--latest-tag` (dernière release publiée), pas
+   `origin/master`.
 
 ## Boucle complète : release amont → nôtre
 

@@ -2,7 +2,8 @@
 
 - Référence : `jellyfin/jellyfin-web`
 - Pin : `0a580ce` (2026-10-26, version amont `12.4.0`)
-- Master : `4be956d` (2026-12-04, version amont `13.0.0`)
+- Cible : `origin/master` → `4be956d` (2026-12-04, version amont `13.0.0`)
+- Cible publiée : **non** — master est un canal de veille, pas une version publiée ; aucun bump automatique ne peut épingler ce commit.
 - Commits entre les deux : 595
 - Pin non ancêtre de master (tag de release sur une branche) : le delta est mesuré par comparaison à deux points (`git diff pin master`).
 - Base commune : `aa03956`
@@ -11,7 +12,7 @@
 
 ## Synthèse
 
-| Catégorie | Pin | Master | Ajouts | Retraits | Renommés | Modifiés | Manifeste |
+| Catégorie | Pin | Cible | Ajouts | Retraits | Renommés | Modifiés | Manifeste |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Routes | 68 | 68 | 0 | 0 | 0 | 0 | à jour |
 | Membres API | 116 | 107 | 4 | 13 | 0 | 1 | à jour |
@@ -690,7 +691,7 @@ Les « références chez nous » comptent les occurrences de `.<membre>` dans no
 
 ### Type modifié (1)
 
-| Membre | Pin | Master |
+| Membre | Pin | Cible |
 | --- | --- | --- |
 | `onAuthenticated` | property | method |
 

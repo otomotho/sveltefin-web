@@ -333,6 +333,25 @@ export function decide(drift) {
 		};
 	}
 
+	// Politique « on épingle les releases » (docs/COMPATIBILITY.md) : un bump
+	// automatique n'a le droit d'épingler qu'une release **publiée**. Un commit de
+	// master jamais tagué n'est pas une version : l'épingler annoncerait une
+	// version qui n'existe pas chez l'amont (c'est arrivé avec 13.0.0 face à la
+	// dernière release v12.4). Échec fermé : `release` absent ou faux ⇒ pas de bump.
+	if (summary.master.release !== true) {
+		return {
+			decision: DECISION.none,
+			reasons: [
+				`Cible \`${master.ref ?? master.short ?? '?'}\` non publiée : aucune release ne la tague. ` +
+					'Master est un canal de veille ; seul un tag de release peut être épinglé automatiquement.',
+				'La veille des releases ouvre une issue dès qu’une version est publiée : c’est là que le bump se décide.'
+			],
+			blockers: [],
+			notes,
+			summary
+		};
+	}
+
 	return {
 		decision: DECISION.mechanical,
 		reasons: [
@@ -372,7 +391,7 @@ export function renderPrBody({ decision, report }) {
 		`\`docs/COMPATIBILITY.md\` : ${decision.reasons[0]}`,
 		'',
 		`- Pin : \`${pin.short}\` (${pin.date}, amont \`${pin.version ?? '?'}\`)`,
-		`- Master : \`${master.short}\` (${master.date}, amont \`${master.version ?? '?'}\`)`,
+		`- Cible : \`${master.ref ?? 'origin/master'}\` → \`${master.short}\` (${master.date}, amont \`${master.version ?? '?'}\`)`,
 		`- Commits entre les deux : ${summary.commits}`,
 		`- Fichiers : ${files.total} (écrans ${files.screens.length}, autre code ${files.code.length}, bruit ${files.noise.length})`,
 		''
@@ -445,7 +464,7 @@ export function renderIssueBody({ decision, report }) {
 		'fonctionnel : ce job a mesuré la dérive et n’ouvre **pas** de PR. La décision revient à un humain.',
 		'',
 		`- Pin : \`${pin.short}\` (${pin.date}, amont \`${pin.version ?? '?'}\`)`,
-		`- Master : \`${master.short}\` (${master.date}, amont \`${master.version ?? '?'}\`)`,
+		`- Cible : \`${master.ref ?? 'origin/master'}\` → \`${master.short}\` (${master.date}, amont \`${master.version ?? '?'}\`)`,
 		`- Commits entre les deux : ${summary.commits}`,
 		`- Fichiers : ${files.total} (écrans ${files.screens.length}, autre code ${files.code.length}, bruit ${files.noise.length})`,
 		''
@@ -692,7 +711,7 @@ export function main(argv = process.argv.slice(2)) {
 	const summaryLines = [
 		`### drift-decide : ${decision.decision} (code ${EXIT[decision.decision]})`,
 		'',
-		`- Pin \`${pin.short}\` (${pin.date}) → master \`${master.short}\` (${master.date}), ${decision.summary.commits} commit(s)`,
+		`- Pin \`${pin.short}\` (${pin.date}) → cible \`${master.short}\` (${master.date}), ${decision.summary.commits} commit(s)`,
 		`- ${decision.summary.files.total} fichier(s) touché(s), dont ${decision.summary.files.screens.length} d’écran`,
 		'',
 		'**Pourquoi :**',
@@ -709,7 +728,7 @@ export function main(argv = process.argv.slice(2)) {
 
 	console.log(`drift-decide: décision = ${decision.decision} (code ${EXIT[decision.decision]})`);
 	console.log(
-		`  pin ${pin.short} (${pin.date}) → master ${master.short} (${master.date}), ` +
+		`  pin ${pin.short} (${pin.date}) → cible ${master.short} (${master.date}), ` +
 			`${plural(decision.summary.commits, 'commit')}, ${plural(decision.summary.files.total, 'fichier')}`
 	);
 	for (const reason of decision.reasons) console.log(`  ${reason}`);

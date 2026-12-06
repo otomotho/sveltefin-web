@@ -15,7 +15,10 @@
       "commit": "4be956da2fe0ae51e3f4192579ab5edc2611ca55",
       "short": "4be956d",
       "version": "13.0.0",
-      "date": "2026-12-04"
+      "date": "2026-12-04",
+      "ref": "origin/master",
+      "release": false,
+      "tag": null
     },
     "commits": 595
   },

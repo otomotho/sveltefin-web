@@ -1,7 +1,7 @@
 # ADR-0015 — Gate routes : divergences assumées et routes non-jouables
 
 - **Statut** : accepté
-- **Date** : 2026-12-05, révisé le 2026-12-06 après #217 et #218
+- **Date** : 2026-12-05, révisé le 2026-12-06 après #217, #218 et l'issue 216
 - **Contexte** : issue #77 (M8) — la matrice `parity/routes.json` compte 68 routes
   (65 écrans + 3 auxiliaires). Le gate dual-run les joue sur la référence épinglée
   (`version.json`, aujourd'hui `4be956d`) et sur Sveltefin, contre le même serveur
@@ -56,7 +56,7 @@ Des tests rejouent les réponses exactes du serveur neuf.
 
 | Route              | Constat mesuré                                                                                                                                                                                                                                                                                                                                                                  | Décision                                                                                                                                                                                                                                                                                                                                                     |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/queue`           | La référence n'est **pas** un écran de file : `src/apps/modern/routes/legacyRoutes/user.ts:47` monte `playback/queue/index` avec `isFullscreen: true` et `isNowPlayingBarEnabled: false` ; `src/apps/legacy/controllers/playback/queue/index.js` initialise `RemoteControl` sur `.remoteControlContent`, et `index.html` est l'OSD now-playing (titre vide sans lecture, accordéons Navigation / Send Message / Type Text, section playlist). Sveltefin rend le gestionnaire de file livré en #179. | **Assumée avec preuve** : même route, fonction différente. Forcer l'OSD reviendrait à supprimer une fonction livrée ; les contrôles de lecture restent couverts par `NowPlayingBar` et `PlayerOsd`. Le gate ne peut pas trouver de titre commun : la référence n'en a pas hors lecture. C'est une divergence de produit, pas un écran manquant. |
+| `/queue`           | La référence n'est **pas** un écran de file : `src/apps/modern/routes/legacyRoutes/user.ts:47` monte `playback/queue/index` avec `isFullscreen: true` et `isNowPlayingBarEnabled: false` ; `src/apps/legacy/controllers/playback/queue/index.js` initialise `RemoteControl` sur `.remoteControlContent`, et `index.html` est l'OSD now-playing (titre vide sans lecture, accordéons Navigation / Send Message / Type Text, section playlist). Sveltefin rend le gestionnaire de file livré en #179, **plus** la télécommande de l'issue 216 (voir « Emplacement de la télécommande »). | **Assumée avec preuve** : même route, fonctions complémentaires. La file livrée reste la fonction première ; la télécommande de session distante la rejoint comme panneau secondaire, ce qui rétablit la fonction de la référence sur la même URL sans supprimer le gestionnaire de file. Les contrôles de lecture locaux restent couverts par `NowPlayingBar` et `PlayerOsd`. Le gate ne peut pas trouver de titre commun : la référence n'en a pas hors lecture. C'est une divergence de produit, pas un écran manquant. |
 | `/dashboard/users` | La référence émet `Unexpected null reference` (2 erreurs console, états `chargé` et `vide`), Sveltefin est propre.                                                                                                                                                                                                                                                            | **Assumé** : erreur de la référence sur ce serveur ; le gate la signale, elle n'est pas corrigeable côté Sveltefin.                                                                                                                                                                                                                                          |
 | `/userprofile`     | La référence émet `[userprofile] Unexpected null page reference` (2 erreurs console), Sveltefin est propre.                                                                                                                                                                                                                                                                    | **Assumé** : même cas, bug de la référence.                                                                                                                                                                                                                                                                                                                  |
 
@@ -71,6 +71,66 @@ Des tests rejouent les réponses exactes du serveur neuf.
 `/lyrics` et `/video` ne sont plus non-jouables : la matrice démarre une lecture réelle
 (`POST /Sessions/{id}/Playing`, `PlayNow`) dans le navigateur de la référence et attend
 `NowPlayingItem` avant de capturer (voir #218).
+
+## Emplacement de la télécommande (issue 216)
+
+Deux emplacements étaient défendables : `#/queue` à côté du gestionnaire de
+file, ou l'OSD quand la session active est distante. **Décision : `#/queue`**,
+sous la forme d'un panneau secondaire replié par défaut, au-dessus de la file.
+
+Pourquoi, avec le comportement réel de la référence :
+
+- la référence monte `RemoteControl` dans `playback/queue/index.js` et lui passe
+  `.remoteControlContent` : la fonction vit bien sur la route `#/queue`, pas
+  dans un OSD séparé ;
+- la télécommande et l'OSD ne couvrent pas le même cas : `PlayerOsd` et
+  `NowPlayingBar` n'existent que lorsque **ce** navigateur joue un média. Quand
+  on regarde la TV, le téléphone ne joue rien — il n'a donc pas d'OSD à étendre.
+  L'option « dans l'OSD » aurait exigé d'inventer un OSD sans lecteur local ;
+- l'usage réel visé (téléphone en main, TV qui joue) passe par le bouton file de
+  la barre now-playing : c'est la même route, et l'utilisateur y trouve l'état
+  de lecture, les commandes et la file ;
+- le gestionnaire de file (#179) reste intact : la télécommande est **additive**
+  et repliée par défaut. Tant qu'elle est fermée, aucun `GET /Sessions` n'est
+  émis ; les comportements et tests de la file ne changent pas.
+
+Le retour d'état n'est jamais optimiste : l'état affiché vient de
+`GET /Sessions` (polling de 5 s pendant que le panneau est ouvert) et chaque
+commande est suivie d'un rechargement. La cible est une session
+`SupportsRemoteControl` dont le `DeviceId` n'est pas celui de cet onglet ;
+s'il y en a plusieurs, un sélecteur permet de changer, et la sélection reste
+stable tant que la session existe.
+
+Après le panneau, le **côté cible** est livré : `RemoteReceiver` est monté une
+fois par le layout, s'abonne aux messages WebSocket `GeneralCommand` et
+`Playstate` de la session (`subscribeSessionCommands`, canal libéré au
+démontage) et applique ce qui est applicable au lecteur local qui possède la
+sortie (`PlaybackSession.active`, `<video>` de `VideoPage` ou `<audio>` du
+moteur audio). Aucun média n'est créé.
+
+Commandes réellement appliquées après réception :
+
+| Message | Commande | Effet |
+| --- | --- | --- |
+| `Playstate` | `Pause`, `Unpause`, `PlayPause` | pause/reprise du lecteur actif |
+| `Playstate` | `Stop` | arrêt (la page vidéo revient en arrière) |
+| `Playstate` | `Seek` (`SeekPositionTicks`) | repositionnement |
+| `Playstate` | `NextTrack`, `PreviousTrack` | piste suivante/précédente |
+| `GeneralCommand` | `DisplayMessage` | message affiché en surimpression (même sans lecture) |
+| `GeneralCommand` | `Play`, `Pause`, `Unpause`, `Stop` | mêmes effets (noms défensifs) |
+| `GeneralCommand` | `Mute`, `Unmute`, `ToggleMute` | sourdine du lecteur actif |
+| `GeneralCommand` | `SetVolume` (0–100), `VolumeUp`, `VolumeDown` | volume du lecteur actif |
+
+Explicitement **ignorées** (retour `unsupported`, aucun effet partiel) :
+`Rewind`/`FastForward` (le pas de saut dépend du modèle d'entrées de l'écran),
+`SendString` (pas de cible de saisie fiable sur un écran TV), et toutes les
+commandes de navigation (`MoveUp`, `GoHome`, `ToggleFullscreen`…). Une commande
+portant un `DeviceId` ou `SessionId` qui n'est pas celui de ce client est rejetée
+avant toute action. Le message Jellyfin standard ne porte pas ces champs : le
+ciblage repose alors sur le fait que le serveur envoie la commande sur la
+connexion de la session visée. Le e2e deux contextes prouve la réaction du
+`<video>` de la TV (pause, reprise, seek, message) et qu'une commande adressée à
+un autre appareil ne déclenche rien.
 
 ## Conséquences
 

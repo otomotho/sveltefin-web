@@ -66,6 +66,7 @@
 		type SubtitleAppearance
 	} from '#lib/prefs/index.js';
 	import type { PlaybackRequest } from '#lib/music/playback.js';
+	import { getRemoteReceiver } from '#lib/remote/receiver.js';
 	import { evaluatePlayAccess } from '#lib/session/play-access.js';
 	import { DEVICE_NAME } from '#lib/session/device.js';
 	import { getSessionStore } from '#lib/session/session.svelte.js';
@@ -1016,7 +1017,37 @@
 			syncPlay = machine;
 		}
 
+		const unregisterRemote = getRemoteReceiver().register({
+			kind: 'video',
+			pause: () => mediaElement?.pause(),
+			unpause: () => {
+				void mediaElement?.play().catch(() => undefined);
+			},
+			stop: () => closePlayer(),
+			seek: (positionTicks) => {
+				if (mediaElement) mediaElement.currentTime = positionTicks / TICKS_PER_MILLISECOND;
+			},
+			next: () => startNextEpisode(),
+			getPositionTicks: () =>
+				Math.round((mediaElement?.currentTime ?? 0) * TICKS_PER_MILLISECOND),
+			isPlaying: () => Boolean(mediaElement && !mediaElement.paused && !mediaElement.ended),
+			getVolume: () => mediaElement?.volume ?? 1,
+			setVolume: (volume) => {
+				if (!mediaElement) return;
+				mediaElement.volume = volume;
+				prefsStore.set(prefs.volume, volume);
+			},
+			getMuted: () => mediaElement?.muted ?? false,
+			setMuted: (muted) => {
+				if (mediaElement) mediaElement.muted = muted;
+			},
+			toggleMute: () => {
+				if (mediaElement) mediaElement.muted = !mediaElement.muted;
+			}
+		});
+
 		return () => {
+			unregisterRemote();
 			machine?.dispose();
 			syncPlay = null;
 			cast.dispose();

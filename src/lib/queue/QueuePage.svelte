@@ -11,6 +11,7 @@
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 	import { formatRuntimeTicks } from '#lib/media-list/format.js';
 	import { getAudioEngine } from '#lib/playback/audio-engine.svelte.js';
+	import RemoteControl from '#lib/remote/RemoteControl.svelte';
 	import { DEVICE_NAME } from '#lib/session/device.js';
 	import { getSessionStore } from '#lib/session/session.svelte.js';
 	import { cardImage, imageUrl } from '#lib/ui/media-card/image.js';
@@ -328,6 +329,14 @@
 				{/if}
 			</div>
 		</header>
+
+		<!--
+			Télécommande de session distante (issue 216) : panneau secondaire replié par
+			défaut. La page garde sa fonction première (la file) et n'émet aucune
+			requête `/Sessions` tant que l'utilisateur ne l'ouvre pas. Décision
+			d'emplacement : ADR-0015.
+		-->
+		<RemoteControl client={resolvedClient} ownDeviceId={session.deviceId} />
 
 		<p class="visually-hidden" role="status" aria-live="polite" data-testid="queue-announcer">
 			{announcement}

@@ -9,6 +9,7 @@
 	import { getInputService } from '#lib/input/index.js';
 	import AudioEngine from '#lib/playback/AudioEngine.svelte';
 	import Screensaver from '#lib/playback/Screensaver.svelte';
+	import RemoteReceiver from '#lib/remote/RemoteReceiver.svelte';
 	import { guardAccessForHash } from '#lib/session/access.js';
 	import { setConnectionStore } from '#lib/session/connection.svelte.js';
 	import { getSessionStore } from '#lib/session/session.svelte.js';
@@ -92,6 +93,8 @@
 		{@render children()}
 		<!-- Moteur audio global (#38) : survit aux navigations, sans UI (barre #47). -->
 		<AudioEngine />
+		<!-- Cible de la télécommande (issue 216) : commandes distantes + messages. -->
+		<RemoteReceiver />
 	</ConnectionRequired>
 </AppShell>
 

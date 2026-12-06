@@ -21,6 +21,7 @@
 // sont sur la même origine, donc le `localStorage` est partagé et la
 // redirection vers `/web/#/...` voit la session.
 
+import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
@@ -274,6 +275,30 @@ const server = createServer((request, response) => {
 	}
 	if (url.pathname.startsWith('/web')) return staticFile(url, response);
 	return api(url, request, response);
+});
+
+// WebSocket `/socket` : la cible de la télécommande s'y abonne dès qu'une
+// session est connectée. La mesure n'envoie aucun message, mais accepter la
+// poignée de main évite les erreurs console et les tentatives de reconnexion
+// pendant la fenêtre Lighthouse.
+server.on('upgrade', (request, socket) => {
+	const url = new URL(request.url ?? '/', `http://127.0.0.1:${args.port}`);
+	const key = request.headers['sec-websocket-key'];
+	if (url.pathname !== '/socket' || typeof key !== 'string') {
+		socket.destroy();
+		return;
+	}
+	const accept = createHash('sha1')
+		.update(`${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`)
+		.digest('base64');
+	socket.write(
+		'HTTP/1.1 101 Switching Protocols\r\n' +
+			'Upgrade: websocket\r\n' +
+			'Connection: Upgrade\r\n' +
+			`Sec-WebSocket-Accept: ${accept}\r\n\r\n`
+	);
+	socket.on('data', () => {});
+	socket.on('error', () => {});
 });
 
 server.listen(args.port, '127.0.0.1', () => {

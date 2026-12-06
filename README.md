@@ -61,13 +61,14 @@ the reference: 772 ms vs 1 472 ms LCP, 1.3 MB vs 6.4 MB transferred).
 
 ### Measured parity
 
-Every count below comes from a dual-run against a disposable Jellyfin 12.4 with the pinned
-release (`v12.4` = `0a580ce`), and is regenerable:
+Every count below is regenerable; the gates that need a server run it against a disposable
+Jellyfin 12.4 with the pinned release (`v12.4` = `0a580ce`):
 
 | Gate | Measurement (2026-12-06) | Source |
 |---|---|---|
 | Routes | **55/68 pass**, 3 divergences, 10 not playable (87 route × state cases) | [`parity/routes-report.md`](parity/routes-report.md) |
 | API contract | **91/116 exercised** against the server, **25/116 local** by design, **0/116 unexercised** (gate: 116/116 green) | [`parity/api-report.md`](parity/api-report.md) |
+| API identity | **206/210 methods** call an endpoint the release calls; **4 justified extensions** (0 unjustified); **51 reference endpoints not yet called** (visible debt, not an exemption) | [`parity/api-identity.md`](parity/api-identity.md) |
 | Drop-in | **30/30 journeys** on Jellyfin 12.4 and Ferrofin 1.5.3, 0 residue | [`parity/dropin-report.md`](parity/dropin-report.md) |
 
 The five Live TV routes are played against a provisioned M3U tuner and XMLTV guide, and

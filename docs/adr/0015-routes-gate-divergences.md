@@ -101,11 +101,36 @@ commande est suivie d'un rechargement. La cible est une session
 s'il y en a plusieurs, un sélecteur permet de changer, et la sélection reste
 stable tant que la session existe.
 
-Limite assumée : le client implémente **l'émetteur** de la télécommande, pas la
-réception des commandes distantes (pause/seek imposés à un lecteur local). Le
-e2e deux contextes vérifie donc la vérité serveur des deux côtés (la session
-cible la relit avec son propre client), pas une réaction du `<video>` d'un
-autre onglet.
+Après le panneau, le **côté cible** est livré : `RemoteReceiver` est monté une
+fois par le layout, s'abonne aux messages WebSocket `GeneralCommand` et
+`Playstate` de la session (`subscribeSessionCommands`, canal libéré au
+démontage) et applique ce qui est applicable au lecteur local qui possède la
+sortie (`PlaybackSession.active`, `<video>` de `VideoPage` ou `<audio>` du
+moteur audio). Aucun média n'est créé.
+
+Commandes réellement appliquées après réception :
+
+| Message | Commande | Effet |
+| --- | --- | --- |
+| `Playstate` | `Pause`, `Unpause`, `PlayPause` | pause/reprise du lecteur actif |
+| `Playstate` | `Stop` | arrêt (la page vidéo revient en arrière) |
+| `Playstate` | `Seek` (`SeekPositionTicks`) | repositionnement |
+| `Playstate` | `NextTrack`, `PreviousTrack` | piste suivante/précédente |
+| `GeneralCommand` | `DisplayMessage` | message affiché en surimpression (même sans lecture) |
+| `GeneralCommand` | `Play`, `Pause`, `Unpause`, `Stop` | mêmes effets (noms défensifs) |
+| `GeneralCommand` | `Mute`, `Unmute`, `ToggleMute` | sourdine du lecteur actif |
+| `GeneralCommand` | `SetVolume` (0–100), `VolumeUp`, `VolumeDown` | volume du lecteur actif |
+
+Explicitement **ignorées** (retour `unsupported`, aucun effet partiel) :
+`Rewind`/`FastForward` (le pas de saut dépend du modèle d'entrées de l'écran),
+`SendString` (pas de cible de saisie fiable sur un écran TV), et toutes les
+commandes de navigation (`MoveUp`, `GoHome`, `ToggleFullscreen`…). Une commande
+portant un `DeviceId` ou `SessionId` qui n'est pas celui de ce client est rejetée
+avant toute action. Le message Jellyfin standard ne porte pas ces champs : le
+ciblage repose alors sur le fait que le serveur envoie la commande sur la
+connexion de la session visée. Le e2e deux contextes prouve la réaction du
+`<video>` de la TV (pause, reprise, seek, message) et qu'une commande adressée à
+un autre appareil ne déclenche rien.
 
 ## Conséquences
 

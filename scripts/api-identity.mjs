@@ -156,10 +156,11 @@ function endpointsInBody(body) {
 	return { endpoints, unresolved };
 }
 
+/** Signatures des interfaces `*Domain` (pas des types de requête annexes). */
 function interfacesOf(sourceFile) {
 	const names = new Set();
 	const visit = (node) => {
-		if (ts.isInterfaceDeclaration(node)) {
+		if (ts.isInterfaceDeclaration(node) && node.name && /Domain$/.test(node.name.text)) {
 			for (const member of node.members) {
 				if (ts.isMethodSignature(member) && ts.isIdentifier(member.name)) names.add(member.name.text);
 			}
@@ -226,6 +227,25 @@ export function collectClientEndpoints({ root = REPO_ROOT } = {}) {
 		const sourceFile = parseSource(path, readFileSync(path, 'utf8'));
 		const declared = interfacesOf(sourceFile);
 		const implementations = implementationsOf(sourceFile, /^create\w+Domain$/);
+
+		// Exhaustivité : une méthode de l'interface `*Domain` qui n'est pas dans
+		// l'objet retourné (ou l'inverse) rendrait le gate menteur par omission.
+		for (const name of declared) {
+			if (!implementations.has(name)) {
+				unresolved.push({
+					method: name,
+					snippet: 'déclarée dans l’interface du domaine sans implémentation mesurée'
+				});
+			}
+		}
+		for (const name of implementations.keys()) {
+			if (!declared.has(name)) {
+				unresolved.push({
+					method: name,
+					snippet: 'implémentée hors de l’interface du domaine mesurée'
+				});
+			}
+		}
 
 		for (const [name, method] of implementations) {
 			if (!declared.has(name) || !method.body) continue;

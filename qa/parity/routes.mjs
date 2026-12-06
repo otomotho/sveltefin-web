@@ -199,6 +199,14 @@ const LOGIN_LOCATORS = {
 
 async function authenticate(context, { client, origin, credentials }) {
 	const page = await context.newPage();
+	const seen = new Set();
+	page.on('response', (response) => {
+		try {
+			seen.add(new URL(response.url()).pathname);
+		} catch {
+			// URL illisible (data:, blob:) : sans intérêt ici
+		}
+	});
 	await page.addInitScript(seedInitScript(), {
 		serverId: credentials.serverId,
 		serverName: credentials.serverName,
@@ -211,9 +219,15 @@ async function authenticate(context, { client, origin, credentials }) {
 	await page.locator(locators.username).fill(credentials.username);
 	await page.locator(locators.password).fill(credentials.password);
 	const authenticated = page
-		.waitForResponse((response) => new URL(response.url()).pathname === AUTH_PATH, {
-			timeout: 25_000
-		})
+		.waitForResponse(
+			// `jellyfin-web` v12.4 appelle `/Users/authenticatebyname` (minuscules) ;
+			// le serveur Jellyfin route sans tenir compte de la casse. Comparer en
+			// minuscules est un détail de mécanisme, pas une divergence de contrat.
+			(response) => new URL(response.url()).pathname.toLowerCase() === AUTH_PATH.toLowerCase(),
+			{
+				timeout: 25_000
+			}
+		)
 		.catch(() => null);
 	await page.locator(locators.submit).click();
 	if (!(await authenticated)) {
@@ -221,7 +235,11 @@ async function authenticate(context, { client, origin, credentials }) {
 			.locator('body')
 			.innerText()
 			.catch(() => '');
-		throw new Error(`connexion ${client} impossible.\n${body.slice(0, 500)}`);
+		const users = [...seen].filter((path) => /Users|Sessions|QuickConnect/i.test(path));
+		throw new Error(
+			`connexion ${client} impossible (URL finale : ${page.url()}).\n` +
+				`Requêtes liées à l'utilisateur : ${users.join(', ') || 'aucune'}.\n${body.slice(0, 500)}`
+		);
 	}
 	await page.waitForURL((url) => /#\/home/.test(url.hash), { timeout: 25_000 });
 	await page.waitForTimeout(250);

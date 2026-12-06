@@ -1,5 +1,5 @@
 {
-	"reference": "jellyfin/jellyfin-web@4be956d",
+	"reference": "jellyfin/jellyfin-web@0a580ce",
 	"description": "Table des routes hash du client. Les routes d'écran sont comptées par issue #5 (65) ; les routes auxiliaires couvrent l'index du dashboard et les deux pages hors application.",
 	"screens": [
 		{

@@ -144,12 +144,12 @@ describe('inventaire', () => {
 		assert.ok(!/\d{4}-\d{2}-\d{2}T/.test(serialized), 'aucun horodatage dans les manifestes');
 	});
 
-	it('assert les comptes mesurés sur la référence 4be956d', () => {
+	it('assert les comptes mesurés sur la release v12.4', () => {
 		const inventory = readInventory(join(REPO_ROOT, 'parity'));
 
 		assert.equal(inventory.routes.length, 68);
-		assert.equal(inventory.api.length, 107);
-		assert.equal(inventory.api.filter((member) => member.kind === 'method').length, 101);
+		assert.equal(inventory.api.length, 116);
+		assert.equal(inventory.api.filter((member) => member.kind === 'method').length, 109);
 		assert.deepEqual(
 			inventory.api
 				.filter((member) => member.kind === 'property')
@@ -161,12 +161,13 @@ describe('inventaire', () => {
 				'enableAutomaticNetworking',
 				'getMaxBandwidth',
 				'manualAddressOnly',
-				'normalizeImageOptions'
+				'normalizeImageOptions',
+				'onAuthenticated'
 			].sort()
 		);
 		assert.equal(inventory.plugins.length, 15);
-		assert.equal(inventory.i18n.locales.length, 109);
-		assert.equal(inventory.themes.length, 10);
+		assert.equal(inventory.i18n.locales.length, 108);
+		assert.equal(inventory.themes.length, 6);
 
 		assert.ok(inventory.routes.some((route) => route.path === '/home'));
 		assert.ok(inventory.routes.some((route) => route.path === '/dashboard/users'));

@@ -250,9 +250,26 @@ test.describe('télécommande distante — deux contextes', () => {
 		await expect(video).toBeVisible();
 		// Démarrage déterministe : le drapeau d'autoplay est posé pour le
 		// navigateur, on relance explicitement si le média s'est mis en pause.
-		await video.evaluate((element) => (element as HTMLVideoElement).play());
+		// Sous charge (suite complète, workers parallèles) Chromium suspend
+		// parfois ce MP4 de 3 s : on relance au lieu d'attendre 10 s un temps
+		// courant qui ne bouge pas. Ce n'est pas l'état applicatif qu'on teste.
 		await expect
-			.poll(() => video.evaluate((element) => (element as HTMLVideoElement).currentTime))
+			.poll(
+				async () => {
+					const state = await video.evaluate((element) => {
+						const media = element as HTMLVideoElement;
+						return { time: media.currentTime, paused: media.paused, ended: media.ended };
+					});
+					if (state.time > 0.3) return state.time;
+					if (state.paused || state.ended) {
+						await video
+							.evaluate((element) => (element as HTMLVideoElement).play())
+							.catch(() => {});
+					}
+					return state.time;
+				},
+				{ timeout: 20_000 }
+			)
 			.toBeGreaterThan(0.3);
 
 		// La cible est abonnée à son socket : le harnais en voit un avant qu'une

@@ -733,6 +733,13 @@ export function renderDriftReport(drift) {
 		`- Pin : \`${reference.pin.short}\` (${reference.pin.date}, version amont \`${reference.pin.version ?? '?'}\`)`,
 		`- Master : \`${reference.master.short}\` (${reference.master.date}, version amont \`${reference.master.version ?? '?'}\`)`,
 		`- Commits entre les deux : ${commits.length}`,
+		...(reference.diverged
+			? [
+					`- Pin non ancêtre de master (tag de release sur une branche) : le delta est mesuré par ` +
+						'comparaison à deux points (`git diff pin master`).',
+					reference.mergeBase ? `- Base commune : \`${reference.mergeBase.slice(0, 7)}\`` : null
+				].filter(Boolean)
+			: []),
 		'- Généré par `node scripts/parity-drift.mjs` ; ne pas éditer à la main.',
 		'- Contrôle : `node scripts/parity-drift.mjs --check` (échoue si le rapport est périmé).',
 		''
@@ -1076,7 +1083,8 @@ export function renderDriftReport(drift) {
 		'- Le classement des fichiers est une heuristique de chemin. Un utilitaire partagé (`src/scripts/*`, `src/elements/*`) peut impacter un écran sans être classé « écran ».',
 		'- `parity/api.json` décrit ce que la référence appelle, pas la surface du serveur : un membre retiré ici peut rester disponible côté Jellyfin.',
 		'- Le rapport est lié au couple de commits : il est périmé dès que `master` avance. `--check` échoue alors volontairement.',
-		'- Hors ligne, `--offline` mesure sur les refs locales ; si le cache est superficiel et que le pin n’est pas un ancêtre de master, le script échoue avec la commande de rattrapage au lieu de mentir sur le nombre de commits.',
+		'- Hors ligne, `--offline` mesure sur les refs locales ; si le cache est superficiel, le script tente de l’approfondir au lieu de mentir sur le nombre de commits.',
+		'- Depuis la politique « on épingle les releases », le pin est souvent un tag de branche `release-x.y` : il n’est pas un ancêtre de master. Le delta est alors une comparaison à deux points, pas une liste de commits « en avance ».',
 		''
 	);
 
@@ -1309,36 +1317,33 @@ export function resolveReference({
 		);
 	}
 
+	// Depuis la politique « on épingle les releases », le pin est un **tag de
+	// release** : il vit souvent sur une branche `release-x.y` non fusionnée dans
+	// master, donc il n'en est pas un ancêtre. Ce n'est pas une erreur de cache :
+	// le delta « ce que master a et que la release n'a pas » reste mesurable par
+	// comparaison à deux points (`git diff pin master`, sources lues par commit).
+	let diverged = false;
+	let mergeBase = null;
 	if (!isAncestor(cacheDir, pinCommit, masterCommit)) {
 		const shallow = git(cacheDir, ['rev-parse', '--is-shallow-repository']).trim() === 'true';
-		if (!offline && !shallow) {
-			throw new Error(
-				`${pin.slice(0, 7)} n'est pas un ancêtre de ${masterRef} dans le clone complet.\n` +
-					'Le pin pointe peut-être une branche de release non fusionnée dans master.\n' +
-					'Vérifier version.json.reference.commit, ou comparer une autre ref avec --master <ref>.'
-			);
-		}
-		if (!offline) {
+		if (!offline && shallow) {
 			const branch = remoteBranch(masterRef);
 			for (const step of [64, 128, 256, 512, 1024, 2048]) {
 				const failure = tryFetch(cacheDir, [`--deepen=${step}`, 'origin', branch]);
-				if (failure) {
-					throw new Error(
-						`impossible de relier ${pin.slice(0, 7)} à ${masterRef} : ${failure}\n` +
-							'Marche à suivre :\n' +
-							`  git -C ${displayPath(cacheDir)} fetch --unshallow origin\n` +
-							'  puis relancer.'
-					);
-				}
+				if (failure) break;
 				if (isAncestor(cacheDir, pinCommit, masterCommit)) break;
 			}
 		}
 		if (!isAncestor(cacheDir, pinCommit, masterCommit)) {
-			throw new Error(
-				`historique superficiel : ${pin.slice(0, 7)} n'est pas un ancêtre de ${masterRef} dans le cache.\n` +
-					'Marche à suivre :\n' +
-					`  git -C ${displayPath(cacheDir)} fetch --unshallow origin\n` +
-					'  (ou relancer sans --offline pour approfondir automatiquement).'
+			diverged = true;
+			try {
+				mergeBase = git(cacheDir, ['merge-base', pinCommit, masterCommit]).trim() || null;
+			} catch {
+				mergeBase = null;
+			}
+			warn(
+				`pin ${pinCommit.slice(0, 7)} non ancêtre de ${masterRef} : ` +
+					'tag de release, delta mesuré par comparaison à deux points'
 			);
 		}
 	}
@@ -1371,7 +1376,7 @@ export function resolveReference({
 		);
 	}
 
-	return { cacheDir, pin: pinCommit, master: masterCommit, count, commits };
+	return { cacheDir, pin: pinCommit, master: masterCommit, count, commits, diverged, mergeBase };
 }
 
 /**
@@ -1602,6 +1607,8 @@ export function collectDrift({
 	const reference = {
 		repository: declared.project ?? 'jellyfin/jellyfin-web',
 		url: `https://github.com/${declared.project ?? 'jellyfin/jellyfin-web'}.git`,
+		diverged: resolved.diverged,
+		mergeBase: resolved.mergeBase,
 		pin: {
 			commit: pinInfo.commit,
 			short: pinInfo.short,

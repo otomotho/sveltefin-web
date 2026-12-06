@@ -30,6 +30,12 @@
     "endpoint": "GET /System/Info/Public"
   },
   {
+    "member": "authenticateUserByName",
+    "status": "exercised",
+    "title": "authentification par nom d’utilisateur",
+    "endpoint": "POST /Users/AuthenticateByName"
+  },
+  {
     "member": "cancelLiveTvSeriesTimer",
     "status": "exercised",
     "title": "annulation d’un minuteur de série",
@@ -40,6 +46,12 @@
     "status": "exercised",
     "title": "annulation d’un minuteur",
     "endpoint": "DELETE /LiveTv/Timers/{id}"
+  },
+  {
+    "member": "cancelPackageInstallation",
+    "status": "local",
+    "title": "annulation d’installation de paquet",
+    "reason": "notre client n’expose pas l’annulation ; les paquets se lisent via GET /Packages et aucune installation n’est lancée par le gate (divergence de surface, ADR-0015)"
   },
   {
     "member": "createLiveTvSeriesTimer",
@@ -102,6 +114,24 @@
     "reason": "la couche connexion ne sonde pas le réseau ; choix manuel (divergence assumée)"
   },
   {
+    "member": "getAlbumArtists",
+    "status": "local",
+    "title": "artistes d’albums",
+    "reason": "notre modèle d’artistes passe par GET /Persons (getArtists) et les albums par GET /Items ; pas de surface /Artists/AlbumArtists (ADR-0015)"
+  },
+  {
+    "member": "getArtist",
+    "status": "local",
+    "title": "artiste par nom",
+    "reason": "notre équivalent est getPerson → GET /Persons/{name} ; pas de surface /Artists/{name} (ADR-0015)"
+  },
+  {
+    "member": "getArtists",
+    "status": "local",
+    "title": "artistes",
+    "reason": "notre getArtists interroge GET /Persons, pas GET /Artists (ADR-0015)"
+  },
+  {
     "member": "getAvailableRemoteImages",
     "status": "exercised",
     "title": "images distantes disponibles",
@@ -160,12 +190,6 @@
     "status": "exercised",
     "title": "genre par nom",
     "endpoint": "GET /Genres/{name}"
-  },
-  {
-    "member": "getGenres",
-    "status": "exercised",
-    "title": "genres",
-    "endpoint": "GET /Genres"
   },
   {
     "member": "getInstantMixFromItem",
@@ -282,6 +306,12 @@
     "endpoint": "GET /MusicGenres/{genreName}"
   },
   {
+    "member": "getNamedConfiguration",
+    "status": "exercised",
+    "title": "configuration nommée",
+    "endpoint": "GET /System/Configuration/{key}"
+  },
+  {
     "member": "getNewLiveTvTimerDefaults",
     "status": "exercised",
     "title": "valeurs par défaut d’un minuteur",
@@ -300,28 +330,34 @@
     "endpoint": "GET /Persons"
   },
   {
-    "member": "getPerson",
-    "status": "exercised",
-    "title": "personne par nom",
-    "endpoint": "GET /Persons/{name}"
-  },
-  {
     "member": "getPublicSystemInfo",
     "status": "exercised",
     "title": "informations publiques du serveur",
     "endpoint": "GET /System/Info/Public"
   },
   {
-    "member": "getRecordingFolders",
+    "member": "getPublicUsers",
+    "status": "local",
+    "title": "utilisateurs publics",
+    "reason": "notre écran de connexion ne liste pas les utilisateurs publics ; l’équivalent est authenticate() (POST /Users/AuthenticateByName) puis GET /Users pour l’annuaire admin"
+  },
+  {
+    "member": "getQuickConnect",
     "status": "exercised",
-    "title": "dossiers d’enregistrement",
-    "endpoint": "GET /LiveTv/Recordings/Folders"
+    "title": "état QuickConnect",
+    "endpoint": "GET /QuickConnect/Enabled"
   },
   {
     "member": "getRemoteImageProviders",
     "status": "exercised",
     "title": "fournisseurs d’images distantes",
     "endpoint": "GET /Items/{id}/RemoteImages/Providers"
+  },
+  {
+    "member": "getRootFolder",
+    "status": "local",
+    "title": "racine de la bibliothèque utilisateur",
+    "reason": "notre navigation part de GET /UserViews (bibliothèques), pas de la racine item /Users/{id}/Items/Root (ADR-0015)"
   },
   {
     "member": "getSavedEndpointInfo",
@@ -358,12 +394,6 @@
     "status": "exercised",
     "title": "éléments similaires",
     "endpoint": "GET /Items/{id}/Similar"
-  },
-  {
-    "member": "getStudios",
-    "status": "exercised",
-    "title": "studios",
-    "endpoint": "GET /Studios"
   },
   {
     "member": "getSyncPlayGroups",
@@ -448,6 +478,12 @@
     "status": "local",
     "title": "callback post-authentification",
     "reason": "remplacé par le résultat d’authenticate() consommé par les stores"
+  },
+  {
+    "member": "quickConnect",
+    "status": "local",
+    "title": "connexion QuickConnect",
+    "reason": "nous n’initions pas de connexion QuickConnect ; nous exposons l’approbation (POST /QuickConnect/Authorize) et l’activation (GET /QuickConnect/Enabled)"
   },
   {
     "member": "refreshItem",
@@ -552,6 +588,12 @@
     "endpoint": "POST /SyncPlay/Unpause"
   },
   {
+    "member": "restartServer",
+    "status": "local",
+    "title": "redémarrage du serveur",
+    "reason": "notre client expose restartServer (POST /System/Restart) mais le gate ne peut pas redémarrer le serveur qu’il teste ; assertion de surface seulement"
+  },
+  {
     "member": "sendCommand",
     "status": "exercised",
     "title": "commande générale vers une session",
@@ -618,6 +660,12 @@
     "endpoint": "POST|DELETE /UserFavoriteItems/{id}"
   },
   {
+    "member": "updateItem",
+    "status": "exercised",
+    "title": "mise à jour des métadonnées d’un item",
+    "endpoint": "POST /Items/{id}"
+  },
+  {
     "member": "updateItemImageIndex",
     "status": "exercised",
     "title": "réordonnancement des images",
@@ -640,5 +688,11 @@
     "status": "exercised",
     "title": "configuration utilisateur",
     "endpoint": "POST /Users/Configuration"
+  },
+  {
+    "member": "updateUserPolicy",
+    "status": "exercised",
+    "title": "politique d’un utilisateur",
+    "endpoint": "POST /Users/{id}/Policy"
   }
 ]

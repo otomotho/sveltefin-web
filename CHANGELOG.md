@@ -3,6 +3,31 @@
 Généré par `node scripts/changelog.mjs` depuis les PR fusionnées (conventional commits).
 Ne pas éditer à la main : la prochaine release régénère ce fichier.
 
+## 12.4.0 — 2026-12-06
+
+Alignement sur la **dernière release publiée** de `jellyfin/jellyfin-web` : tag `v12.4`
+(commit `0a580ce`, publié le 2026-10-26, `package.json` = `12.4.0`), au lieu du commit de
+`master` qui déclarait `13.0.0`.
+
+Ce n'est pas une régression de version mais un changement de politique : le livrable suit
+les releases, `master` devient un canal de veille. L'historique `13.0.0` ci-dessous reste
+la trace de la preview alignée sur master.
+
+### Changements
+
+- **Référence épinglée sur la release `v12.4`** : `version.json` passe à `12.4.0`,
+  `reference.version` à `12.4.0`, `reference.commit` à `0a580ce`, date de publication
+  `2026-10-26` (parity).
+- **Artefacts régénérés contre `v12.4`** : `PARITY.md`, `parity/*.json`,
+  `api-catalog.json`, `routes.manifest.json`, catalogues de locales, `api-report.md`,
+  `drift-report.md` (parity).
+- **Delta `v12.4` → master documenté comme canal preview** : 368 fichiers et 595 commits,
+  API `+4/-13` (116 membres à la release contre 107 sur master), 1 locale de plus sur
+  master (parity).
+- **Localisation de la politique** : `docs/COMPATIBILITY.md` décrit désormais « on épingle
+  les releases », notre numéro suit la release, et un écart n'est admis que s'il est
+  interne (jamais sur le contrat HTTP) (docs).
+
 ## 13.0.0 — 2026-12-05
 
 Référence de parité : `jellyfin/jellyfin-web@6d967b1` (2026-12-01).

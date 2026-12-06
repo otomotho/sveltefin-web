@@ -1,5 +1,5 @@
 // AUTO-GENERATED — ne pas éditer à la main.
-// Source : src/strings/*.json (jellyfin/jellyfin-web@4be956d, GPL-2.0 — voir NOTICE).
+// Source : src/strings/*.json (jellyfin/jellyfin-web@0a580ce, GPL-2.0 — voir NOTICE).
 // Régénérer : node scripts/generate-i18n.mjs
 import type { Catalog } from './types.js';
 
@@ -66,7 +66,6 @@ export const LOCALE_FILES: readonly LocaleFile[] = [
 	{ file: 'ka', code: 'ka' },
 	{ file: 'kab', code: 'kab' },
 	{ file: 'kk', code: 'kk' },
-	{ file: 'km', code: 'km' },
 	{ file: 'kn', code: 'kn' },
 	{ file: 'ko', code: 'ko' },
 	{ file: 'kw', code: 'kw' },
@@ -178,7 +177,6 @@ export const SUPPORTED_LOCALES: ReadonlySet<string> = new Set([
 	'ka',
 	'kab',
 	'kk',
-	'km',
 	'kn',
 	'ko',
 	'kw',
@@ -293,7 +291,6 @@ const FILE_LOADERS: Readonly<Record<string, CatalogLoader>> = {
 	'ka': () => import('../../strings/ka.json'),
 	'kab': () => import('../../strings/kab.json'),
 	'kk': () => import('../../strings/kk.json'),
-	'km': () => import('../../strings/km.json'),
 	'kn': () => import('../../strings/kn.json'),
 	'ko': () => import('../../strings/ko.json'),
 	'kw': () => import('../../strings/kw.json'),
@@ -404,7 +401,6 @@ const CODE_TO_FILE: Readonly<Record<string, string>> = {
 	'ka': 'ka',
 	'kab': 'kab',
 	'kk': 'kk',
-	'km': 'km',
 	'kn': 'kn',
 	'ko': 'ko',
 	'kw': 'kw',

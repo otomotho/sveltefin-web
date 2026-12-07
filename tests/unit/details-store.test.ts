@@ -405,6 +405,7 @@ describe('store détails', () => {
 		expect(store.played).toBe(false);
 		expect(store.actionError).not.toBeNull();
 	});
+
 });
 
 describe('store détails — collections', () => {

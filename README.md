@@ -68,7 +68,7 @@ Jellyfin 12.4 with the pinned release (`v12.4` = `0a580ce`):
 |---|---|---|
 | Routes | **55/68 pass**, 3 divergences, 10 not playable (87 route × state cases) | [`parity/routes-report.md`](parity/routes-report.md) |
 | API contract | **91/116 exercised** against the server, **25/116 local** by design, **0/116 unexercised** (gate: 116/116 green) | [`parity/api-report.md`](parity/api-report.md) |
-| API identity | **206/210 methods** call an endpoint the release calls; **4 justified extensions** (0 unjustified); **51 reference endpoints not yet called** (visible debt, not an exemption) | [`parity/api-identity.md`](parity/api-identity.md) |
+| API identity | **206/211 methods** call an endpoint the release calls; **5 justified extensions** (0 unjustified); **51 reference endpoints not yet called** (visible debt, not an exemption) | [`parity/api-identity.md`](parity/api-identity.md) |
 | Drop-in | **30/30 journeys** on Jellyfin 12.4 and Ferrofin 1.5.3, 0 residue | [`parity/dropin-report.md`](parity/dropin-report.md) |
 
 The five Live TV routes are played against a provisioned M3U tuner and XMLTV guide, and
@@ -77,6 +77,25 @@ assumed) and the reference's own console errors on `/dashboard/users` and `/user
 they are listed and justified in [ADR-0015](docs/adr/0015-routes-gate-divergences.md).
 Not playable: 4 public routes behind the reference's session guard, 5 sequential wizard
 steps, and `/configurationpage` without a plugin configuration page.
+
+## Plugins internes
+
+Tout ajout **hors release** vit dans `src/lib/plugins/`, jamais dans le cœur : sans plugin,
+le comportement reste strictement 1:1 avec `jellyfin-web@12.4`. Ce ne sont **pas** des
+plugins tiers installables — la liste est statique, les composants sont importés au build,
+et une configuration ne peut pas exécuter de code arbitraire.
+
+Activation dans `static/config.json`, à côté de la clé `plugins` de la référence (ne pas la
+confondre) :
+
+```json
+{ "sveltefin": { "plugins": ["rating"] } }
+```
+
+- `sveltefin.plugins` absent ou vide ⇒ aucun plugin, cœur 1:1.
+- Un id inconnu est ignoré et signalé par le registre, sans casser le rendu.
+- `rating` : note par étoiles 1–10 sur les films et séries, synchronisable avec Simkl
+  ([ADR-0016](docs/adr/0016-note-par-etoiles-extension.md)). Désactiver = retirer l'id.
 
 ## Documents
 

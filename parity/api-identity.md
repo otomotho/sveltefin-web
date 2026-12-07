@@ -8,9 +8,9 @@ Une méthode de notre client peut ajouter une surface (helper, wrapper) seulemen
 
 ## Chiffre
 
-- **210 méthodes** portent 212 appels HTTP (sur 213 méthodes publiques) ;
+- **211 méthodes** portent 213 appels HTTP (sur 214 méthodes publiques) ;
 - **206 conformes** : tous leurs endpoints existent dans la référence ;
-- **4 écarts justifiés** (0 non justifiés) : endpoints absents de la référence, déclarés dans `parity/api-extensions.json` ;
+- **5 écarts justifiés** (0 non justifiés) : endpoints absents de la référence, déclarés dans `parity/api-extensions.json` ;
 - **51 manques** : endpoints de la référence que nous ne couvrons pas encore.
 - 3 méthodes sans appel HTTP (WebSocket ou construction d’URL) : `getUserImageUrl`, `subscribeSessionCommands`, `subscribeSyncPlay`.
 
@@ -231,8 +231,9 @@ Une méthode de notre client peut ajouter une surface (helper, wrapper) seulemen
 | --- | --- | --- | --- |
 | `getIntros` | `GET /items/{}/intros` | La référence demande les intros de l'utilisateur courant (GET /Users/{id}/Items/{id}/Intros) ; notre client n'expose pas encore l'identité courante et aucun écran n'utilise les intros. Le chemin moderne du SDK est servi par 12.4 (scénario de contrat getIntros). | 2026-12-06 |
 | `getPerson` | `GET /persons/{}` | Équivalent déclaré de getArtist (ADR-0015) ; la release ne liste que GET /Persons et n'a plus d'écran artiste par nom. Le chemin est servi par 12.4 (sonde apiIdentityLegacyRoutes du harnais de contrat). | 2026-12-06 |
+| `setUserItemRating` | `POST /useritems/{}/userdata` | Note numérique 0–10 que la release v12.4 n'utilise jamais (son apiclient ne connaît que updateUserItemRating(likes)) alors que le serveur 12.4 l'accepte : mesuré le 2026-12-07, valeurs 0–10 persistées, 11 et -1 rendent HTTP 400, null vaut 0, et Rating ≥ 6,5 force Likes=true. Notre note par étoiles (ADR-0016) en dépend ; scénario de contrat setUserItemRating. | 2026-12-07 |
 | `syncPlayStop` | `POST /syncplay/stop` | Notre transport SyncPlay arrête la lecture du groupe ; la référence quitte le groupe (POST /SyncPlay/Leave) sans arrêter la lecture. L'endpoint est servi par 12.4 (sonde apiIdentityLegacyRoutes). | 2026-12-06 |
-| `updateUserItemRating` | `POST /users/{}/items/{}/rating` | Chemin de l'apiclient de la référence, mais la release v12.4 n'expose plus de like/dislike (favori seulement) et ne l'appelle donc pas ; nos écrans de détails l'utilisent. Endpoint servi par 12.4 (sonde apiIdentityLegacyRoutes). | 2026-12-06 |
+| `updateUserItemRating` | `POST /users/{}/items/{}/rating` | Membre apiClient de la référence, conservé pour l'identité de contrat et exercé par le harnais ; plus utilisé par l'UI depuis l'ADR-0016 (note par étoiles). Endpoint servi par 12.4 (sonde apiIdentityLegacyRoutes). | 2026-12-06 |
 
 ## Manques (dette visible)
 

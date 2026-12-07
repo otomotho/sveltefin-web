@@ -18,7 +18,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * `fetchLocalJson` rend `null` pour un fichier absent, un JSON invalide ou une
  * panne réseau : l'appelant garde alors ses valeurs par défaut (`servers: []`).
  */
-async function loadWebConfig(options: LoadConfigOptions): Promise<Record<string, unknown> | null> {
+export async function loadWebConfig(
+	options: LoadConfigOptions = {}
+): Promise<Record<string, unknown> | null> {
 	const data = await fetchLocalJson<unknown>('config.json', {
 		baseUrl: options.baseUrl,
 		timeoutMs: options.timeoutMs

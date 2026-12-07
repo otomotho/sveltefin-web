@@ -32,6 +32,8 @@ export interface UserDataSnapshot {
 	readonly IsFavorite: boolean;
 	readonly Played: boolean;
 	readonly Likes: boolean | null;
+	/** Note numérique 1–10 (`null` = non noté), extension (issue 231). */
+	readonly Rating: number | null;
 }
 
 export interface UserDataActionResult {
@@ -48,7 +50,7 @@ export interface UserDataActionError {
 /** Sous-ensemble du client utilisé : les tests peuvent injecter un double. */
 export type UserDataApi = Pick<
 	JellyfinApiClient,
-	'setFavorite' | 'setPlayed' | 'updateUserItemRating'
+	'setFavorite' | 'setPlayed' | 'setUserItemRating'
 >;
 
 export interface CreateUserDataStoreOptions {
@@ -74,6 +76,7 @@ interface UserDataEntry {
 	IsFavorite?: boolean;
 	Played?: boolean;
 	Likes?: boolean | null;
+	Rating?: number | null;
 }
 
 interface PersistedUserData {
@@ -93,6 +96,15 @@ function normalizeLikes(value: unknown): boolean | null {
 	return typeof value === 'boolean' ? value : null;
 }
 
+/**
+ * Note 1–10 retenue seulement si finie ; `0`, `null` et l'absence signifient
+ * « non noté ». Le serveur écrit 0 pour un retrait : on le ramène à `null`
+ * pour que l'état local n'expose qu'une seule représentation.
+ */
+function normalizeRating(value: unknown): number | null {
+	return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -105,6 +117,9 @@ function readEntry(value: unknown): UserDataEntry | null {
 	if (typeof value.IsFavorite === 'boolean') entry.IsFavorite = value.IsFavorite;
 	if (typeof value.Played === 'boolean') entry.Played = value.Played;
 	if (value.Likes === null || typeof value.Likes === 'boolean') entry.Likes = value.Likes;
+	if (value.Rating === null || typeof value.Rating === 'number') {
+		entry.Rating = normalizeRating(value.Rating);
+	}
 	return Object.keys(entry).length > 0 ? entry : null;
 }
 
@@ -189,7 +204,11 @@ export class UserDataStore {
 			IsFavorite: entry?.IsFavorite ?? normalizeBoolean(userData?.IsFavorite),
 			Played: entry?.Played ?? normalizeBoolean(userData?.Played),
 			Likes:
-				entry?.Likes !== undefined ? normalizeLikes(entry.Likes) : normalizeLikes(userData?.Likes)
+				entry?.Likes !== undefined ? normalizeLikes(entry.Likes) : normalizeLikes(userData?.Likes),
+			Rating:
+				entry?.Rating !== undefined
+					? normalizeRating(entry.Rating)
+					: normalizeRating(userData?.Rating)
 		};
 	}
 
@@ -255,22 +274,24 @@ export class UserDataStore {
 	}
 
 	/**
-	 * Note utilisateur : `true` aime, `false` n'aime pas, `null` retire la note.
-	 * Jellyfin ne gère pas de note 1–10 ; `Likes` est le seul champ d'écriture.
+	 * Note utilisateur 1–10 (`null` = retirer, envoyé comme 0 au serveur).
+	 * Optimiste : `Rating` bascule tout de suite, puis revient en arrière si le
+	 * serveur refuse. Le serveur recalcule aussi `Likes` (≥ 6,5 ⇒ true) : la
+	 * réponse fait foi et est fusionnée.
 	 */
 	async setRating(
 		item: Pick<BaseItemDto, 'Id' | 'UserData'>,
-		likes: boolean | null
+		rating: number | null
 	): Promise<UserDataActionResult> {
 		const itemId = item.Id;
 		if (!itemId || !this.interactive || this.isPending(itemId)) return { ok: false };
 
 		const previous = this.#entries[itemId];
-		this.#setEntry(itemId, { ...previous, Likes: normalizeLikes(likes) });
+		this.#setEntry(itemId, { ...previous, Rating: normalizeRating(rating) });
 		this.#startPending(itemId);
 
 		try {
-			const result = await this.#client!.updateUserItemRating(itemId, this.#userId!, likes);
+			const result = await this.#client!.setUserItemRating(itemId, this.#userId!, rating);
 			this.#merge(itemId, result);
 			this.#persist();
 			return { ok: true };
@@ -318,6 +339,10 @@ export class UserDataStore {
 		if (typeof result?.IsFavorite === 'boolean') entry.IsFavorite = result.IsFavorite;
 		if (typeof result?.Played === 'boolean') entry.Played = result.Played;
 		if (result?.Likes === null || typeof result?.Likes === 'boolean') entry.Likes = result.Likes;
+		// Le serveur renvoie 0 pour un retrait : l'état local garde `null`.
+		if (result && (result.Rating === null || typeof result.Rating === 'number')) {
+			entry.Rating = normalizeRating(result.Rating);
+		}
 		this.#setEntry(itemId, entry);
 	}
 

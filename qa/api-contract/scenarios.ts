@@ -1601,6 +1601,53 @@ export const runners: Record<string, (ctx: ScenarioContext) => Promise<void>> = 
 		assert.equal(result.IsFavorite, true);
 	},
 
+	/**
+	 * Extension #231 : la note numérique 0–10 n'existe pas dans l'apiclient de
+	 * la release (like/dislike seulement), mais le serveur 12.4 la sert.
+	 *
+	 * Trois preuves, dans l'ordre : 8 → DTO `Rating: 8` **et** `Likes: true`
+	 * (seuil mesuré 6,5) ; relecture `GET /Items/{id}` pour refuser une
+	 * non-persistance ; 3 → `Likes: false` ; 0 → note retirée. Un 404 ou un
+	 * seuil faux échoue le run. L'admin retrouve sa note vide à la fin.
+	 */
+	async setUserItemRating(ctx) {
+		const itemId = movie(ctx).id;
+		const userId = adminId(ctx);
+		const path = `/UserItems/${itemId}/UserData`;
+
+		const eight = await ctx.call(
+			(client) => client.setUserItemRating(itemId, userId, 8),
+			{ method: 'POST', path, query: { userId }, body: { Rating: 8 } }
+		);
+		assert.equal(eight.result.Rating, 8, 'le serveur ne renvoie pas Rating: 8');
+		assert.equal(
+			eight.result.Likes,
+			true,
+			'Rating 8 devrait franchir le seuil 6,5 et renvoyer Likes: true'
+		);
+
+		const reread = await ctx.client.getItem(itemId, { userId });
+		assert.equal(reread.UserData?.Rating, 8, 'la note 8 n’a pas été persistée');
+
+		const three = await ctx.call(
+			(client) => client.setUserItemRating(itemId, userId, 3),
+			{ method: 'POST', path, query: { userId }, body: { Rating: 3 } }
+		);
+		assert.equal(three.result.Rating, 3, 'le serveur ne renvoie pas Rating: 3');
+		assert.equal(
+			three.result.Likes,
+			false,
+			'Rating 3 est sous le seuil 6,5 : Likes doit être false'
+		);
+
+		const cleared = await ctx.call(
+			(client) => client.setUserItemRating(itemId, userId, 0),
+			{ method: 'POST', path, query: { userId }, body: { Rating: 0 } }
+		);
+		assert.equal(cleared.result.Rating ?? 0, 0, 'la note n’a pas été retirée');
+		assert.equal(cleared.result.Likes, false, 'une note retirée ne doit pas rester « aimée »');
+	},
+
 	async updateItemImageIndex(ctx) {
 		await ctx.call(
 			(client) => client.updateItemImageIndex(movie(ctx).id, 'Backdrop', 0, 1),
@@ -1777,6 +1824,18 @@ export const runners: Record<string, (ctx: ScenarioContext) => Promise<void>> = 
 	},
 
 };
+
+/**
+ * Extensions additives (#231) : endpoints absents de `parity/api.json` (donc de
+ * la boucle catalogue), mais qui doivent tout de même être prouvés sur le
+ * serveur 12.4 jetable. Le runner reste dans `runners` pour
+ * `API_CONTRACT_ONLY=setUserItemRating` ; `contract.ts` joue cette liste après
+ * le catalogue et la compte séparément.
+ */
+export const extensionScenarios: ReadonlyArray<{
+	readonly name: string;
+	readonly run: (ctx: ScenarioContext) => Promise<void>;
+}> = [{ name: 'setUserItemRating', run: runners.setUserItemRating! }];
 
 // The fixture ids are read lazily by the scenarios above; keep the accessors so
 // the shape of ids.json stays visible in one place.

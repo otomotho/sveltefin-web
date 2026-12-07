@@ -1,15 +1,18 @@
-import { describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it } from 'bun:test';
 import { fireEvent, waitFor } from '@testing-library/svelte';
 import { http, HttpResponse } from 'msw';
 
 import type { BaseItemDto } from '../../src/lib/api/index.js';
 import { createJellyfinApiClient } from '../../src/lib/api/index.js';
 import DetailsPage from '../../src/lib/details/DetailsPage.svelte';
+import { builtinPlugins } from '../../src/lib/plugins/index.js';
+import { setPluginConfig, resetPlugins } from '../../src/lib/plugins/runtime.svelte.js';
 import { makeItem, makePlaybackInfo } from '../factories';
 import { JELLYFIN_ORIGIN, server, setupJellyfinApi } from '../helpers/msw';
 import { renderWithProviders } from '../helpers/render';
 
 setupJellyfinApi();
+afterEach(() => resetPlugins());
 
 const USER_ID = 'd0c5f3e7a1b24c6d8e0f2a4b6c8d0e1f';
 
@@ -364,27 +367,36 @@ describe('page détails — actions', () => {
 		expect(alert.textContent).toContain('L’action n’a pas pu être enregistrée.');
 	});
 
-	it('note l’item (like/dislike) et retire la note sur un second clic', async () => {
-		serveItem({ ...movie, UserData: { ...movie.UserData!, Likes: null } });
-		const likes: Array<string | null> = [];
+	it('sans plugin actif, le cœur ne rend aucun contrôle de note', async () => {
+		serveItem(movie);
 		server.use(
-			http.get(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Items/movie-1/LocalTrailers`, () => HttpResponse.json([])),
-			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/Similar`, () => HttpResponse.json(empty())),
-			http.post(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Items/movie-1/Rating`, ({ request }) => {
-				likes.push(new URL(request.url).searchParams.get('likes'));
-				return HttpResponse.json({ Likes: true });
-			})
+			http.get(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Items/movie-1/LocalTrailers`, () =>
+				HttpResponse.json([])
+			),
+			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/Similar`, () => HttpResponse.json(empty()))
 		);
 
 		const view = await renderDetails('movie-1');
-		const like = await view.findByRole('button', { name: 'J’aime' });
 
-		await fireEvent.click(like);
-		await waitFor(() => expect(like).toHaveAttribute('aria-pressed', 'true'));
-		await waitFor(() => expect(like).toBeEnabled());
+		expect(await view.findByRole('heading', { level: 1, name: 'Dune: Part Two' })).toBeInTheDocument();
+		expect(view.queryByTestId('details-rating')).toBeNull();
+		expect(view.queryByRole('radio', { name: /Noter/ })).toBeNull();
+	});
 
-		await fireEvent.click(like);
-		await waitFor(() => expect(likes).toEqual(['true', null]));
+	it('rend le plugin rating quand la config l’active', async () => {
+		setPluginConfig({ sveltefin: { plugins: ['rating'] } }, builtinPlugins);
+		serveItem({ ...movie, UserData: { ...movie.UserData!, Rating: 7 } });
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Items/movie-1/LocalTrailers`, () =>
+				HttpResponse.json([])
+			),
+			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/Similar`, () => HttpResponse.json(empty()))
+		);
+
+		const view = await renderDetails('movie-1');
+
+		expect(await view.findByTestId('details-rating')).toBeInTheDocument();
+		expect(view.getByRole('radio', { name: 'Noter 7 sur 10' })).toBeChecked();
 	});
 
 	it('propose Reprendre avec la position de reprise', async () => {

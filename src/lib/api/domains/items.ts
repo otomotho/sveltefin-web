@@ -230,16 +230,33 @@ export interface ItemsDomain {
 		options?: ApiRequestOptions
 	): Promise<UserItemDataDto>;
 	/**
-	 * `POST /UserItems/{id}/Rating?userId=…&likes=…` — note de l'utilisateur.
+	 * `POST /Users/{userId}/Items/{id}/Rating?likes=…` — like/dislike historique.
 	 *
-	 * Jellyfin ne connaît qu'un like/dislike (`likes` booléen) : il n'existe pas
-	 * de note 1–10 dans l'API, et la référence n'en affiche pas. `null` retire
-	 * la note (le paramètre est alors omis, comme le fait le SDK).
+	 * La release v12.4 n'affiche plus ce couple de boutons (favori seulement) et
+	 * ne l'appelle donc pas ; nos anciens écrans l'utilisent encore. Jellyfin
+	 * expose par ailleurs une vraie note numérique 0–10 via
+	 * `setUserItemRating` (`POST /UserItems/{id}/UserData`), mesurée sur 12.4 :
+	 * c'est le chemin à préférer pour une note par étoiles.
 	 */
 	updateUserItemRating(
 		itemId: string,
 		userId: string,
 		likes: boolean | null,
+		options?: ApiRequestOptions
+	): Promise<UserItemDataDto>;
+	/**
+	 * `POST /UserItems/{id}/UserData?userId=…` — note numérique de l'utilisateur.
+	 *
+	 * Mesuré sur Jellyfin 12.4.0 : `Rating` accepte 0–10 (entier ou décimal ;
+	 * 11 et -1 rendent HTTP 400), `null` est persisté comme 0, et une note
+	 * ≥ 6,5 bascule `Likes` à true côté serveur (6,4 reste false). La release
+	 * n'appelle jamais cet endpoint : c'est une extension déclarée dans
+	 * `parity/api-extensions.json` (ADR-0016).
+	 */
+	setUserItemRating(
+		itemId: string,
+		userId: string,
+		rating: number | null,
 		options?: ApiRequestOptions
 	): Promise<UserItemDataDto>;
 
@@ -649,6 +666,24 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 							headers: { Authorization: api.authorizationHeader },
 							signal
 						}) as unknown as Promise<AxiosResponse<UserItemDataDto>>
+				},
+				requestOptions
+			);
+		},
+
+		setUserItemRating(itemId, userId, rating, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: `/UserItems/${encodeSegment(itemId)}/UserData`,
+					query: { userId },
+					// `Rating` absent de l'API de la release : note 0–10 mesurée sur
+					// 12.4. `null` vaut 0 côté serveur (retrait de la note).
+					send: (signal) =>
+						getUserDataApi(api).updateItemUserData(
+							{ itemId, updateUserItemDataDto: { Rating: rating ?? 0 }, userId },
+							{ signal }
+						)
 				},
 				requestOptions
 			);

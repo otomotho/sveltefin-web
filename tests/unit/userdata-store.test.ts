@@ -47,7 +47,8 @@ describe('store userdata — lecture', () => {
 		expect(store.snapshot(movie)).toEqual({
 			IsFavorite: false,
 			Played: false,
-			Likes: null
+			Likes: null,
+			Rating: null
 		});
 	});
 
@@ -57,7 +58,8 @@ describe('store userdata — lecture', () => {
 		expect(store.snapshot({ Id: 'unknown' })).toEqual({
 			IsFavorite: false,
 			Played: false,
-			Likes: null
+			Likes: null,
+			Rating: null
 		});
 	});
 
@@ -136,35 +138,60 @@ describe('store userdata — actions optimistes', () => {
 		expect(new URL(requests[1]).searchParams.get('datePlayed')).toBeNull();
 	});
 
-	it('envoie la note (like/dislike) et permet de la retirer', async () => {
-		const likes: Array<string | null> = [];
+	it('pose une note numérique 1–10 puis la retire', async () => {
+		const userIds: Array<string | null> = [];
+		const ratings: number[] = [];
 		server.use(
-			http.post(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Items/movie-1/Rating`, ({ request }) => {
-				likes.push(new URL(request.url).searchParams.get('likes'));
-				return HttpResponse.json({ Likes: true });
+			http.post(`${JELLYFIN_ORIGIN}/UserItems/movie-1/UserData`, async ({ request }) => {
+				const body = (await request.json()) as { Rating: number };
+				userIds.push(new URL(request.url).searchParams.get('userId'));
+				ratings.push(body.Rating);
+				return HttpResponse.json({ Rating: body.Rating, Likes: body.Rating >= 7 });
 			})
 		);
 		const { store } = storeWith();
 
-		await store.setRating(movie, true);
-		expect(store.snapshot(movie).Likes).toBe(true);
+		await store.setRating(movie, 7);
+		expect(store.snapshot(movie)).toMatchObject({ Rating: 7, Likes: true });
 
 		await store.setRating(movie, null);
-		expect(likes).toEqual(['true', null]);
+		expect(userIds).toEqual([USER_ID, USER_ID]);
+		expect(ratings).toEqual([7, 0]);
+		expect(store.snapshot(movie)).toMatchObject({ Rating: null, Likes: false });
+	});
+
+	it('bascule la note de façon optimiste avant la réponse', async () => {
+		let release!: () => void;
+		const gate = new Promise<void>((resolve) => (release = resolve));
+		server.use(
+			http.post(`${JELLYFIN_ORIGIN}/UserItems/movie-1/UserData`, async () => {
+				await gate;
+				return HttpResponse.json({ Rating: 4, Likes: false });
+			})
+		);
+		const { store } = storeWith();
+
+		const pending = store.setRating(movie, 4);
+		expect(store.snapshot(movie).Rating).toBe(4);
+		expect(store.isPending('movie-1')).toBe(true);
+
+		release();
+		expect((await pending).ok).toBe(true);
+		expect(store.snapshot(movie).Rating).toBe(4);
 	});
 
 	it('la note revient en arrière sur échec', async () => {
 		server.use(
-			http.post(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Items/movie-1/Rating`, () =>
+			http.post(`${JELLYFIN_ORIGIN}/UserItems/movie-1/UserData`, () =>
 				HttpResponse.json({ message: 'nope' }, { status: 500 })
 			)
 		);
 		const { store } = storeWith();
 
-		const result = await store.setRating(movie, true);
+		const result = await store.setRating(movie, 9);
 
 		expect(result.ok).toBe(false);
-		expect(store.snapshot(movie).Likes).toBeNull();
+		expect(store.snapshot(movie).Rating).toBeNull();
 		expect(store.error?.action).toBe('rating');
 	});
 });

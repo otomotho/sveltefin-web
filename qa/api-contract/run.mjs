@@ -253,7 +253,13 @@ async function main() {
 		process.exitCode = 1;
 	} else {
 		const summary = existsSync(resultsLocal) ? JSON.parse(readFileSync(resultsLocal, 'utf8')) : null;
-		log(`OK — ${summary ? `${summary.ok} scénarios verts, ${summary.skipped} non-exerçables` : 'contrat vert'}`);
+		log(
+			`OK — ${
+				summary
+					? `${summary.ok} scénarios verts, ${summary.extensions ?? 0} extension(s), ${summary.skipped} non-exerçables`
+					: 'contrat vert'
+			}`
+		);
 	}
 }
 

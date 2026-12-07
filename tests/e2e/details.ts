@@ -165,6 +165,12 @@ export async function mockDetailsRoutes(page: Page): Promise<void> {
 	await page.route((url) => /^\/UserPlayedItems\/[^/]+$/.test(url.pathname), (route) =>
 		json(route, { Played: true })
 	);
+	// Note numérique (#231) : le serveur recalcule `Likes` au seuil 6,5.
+	await page.route((url) => /^\/UserItems\/[^/]+\/UserData$/.test(url.pathname), (route) => {
+		const body = (route.request().postDataJSON() ?? {}) as { Rating?: number };
+		const rating = body.Rating ?? 0;
+		return json(route, { Rating: rating, Likes: rating >= 7 });
+	});
 
 	await page.route((url) => /^\/Users\/[^/]+\/Items\/[^/]+\/LocalTrailers$/.test(url.pathname), (route) =>
 		json(route, [{ Id: 'trailer-matrix', Name: 'Bande-annonce', Type: 'Trailer' }])

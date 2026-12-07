@@ -65,3 +65,47 @@ describe('client API — note utilisateur', () => {
 		expect(url.searchParams.has('likes')).toBe(false);
 	});
 });
+
+describe('client API — note numérique (#231)', () => {
+	it('envoie POST /UserItems/{id}/UserData avec userId en query et { Rating } en corps', async () => {
+		let requestedUrl = '';
+		let requestedBody: unknown = null;
+		server.use(
+			http.post(`${JELLYFIN_ORIGIN}/UserItems/${ITEM_ID}/UserData`, async ({ request }) => {
+				requestedUrl = request.url;
+				requestedBody = await request.json();
+				return HttpResponse.json({ Rating: 8, Likes: true });
+			})
+		);
+
+		const { client, traces } = createHarness();
+		const result = await client.setUserItemRating(ITEM_ID, USER_ID, 8);
+
+		expect(result.Rating).toBe(8);
+		expect(result.Likes).toBe(true);
+		const url = new URL(requestedUrl);
+		expect(url.pathname).toBe(`/UserItems/${ITEM_ID}/UserData`);
+		expect(url.searchParams.get('userId')).toBe(USER_ID);
+		expect(requestedBody).toEqual({ Rating: 8 });
+		expect(traces.at(-1)).toMatchObject({
+			method: 'POST',
+			path: `/UserItems/${ITEM_ID}/UserData`,
+			status: 200
+		});
+	});
+
+	it('null envoie Rating: 0 (retrait de la note)', async () => {
+		let requestedBody: unknown = null;
+		server.use(
+			http.post(`${JELLYFIN_ORIGIN}/UserItems/${ITEM_ID}/UserData`, async ({ request }) => {
+				requestedBody = await request.json();
+				return HttpResponse.json({ Rating: 0, Likes: false });
+			})
+		);
+
+		const { client } = createHarness();
+		await client.setUserItemRating(ITEM_ID, USER_ID, null);
+
+		expect(requestedBody).toEqual({ Rating: 0 });
+	});
+});

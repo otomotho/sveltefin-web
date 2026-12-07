@@ -43,7 +43,6 @@ export type DetailsApi = Pick<
 	| 'movePlaylistItem'
 	| 'setFavorite'
 	| 'setPlayed'
-	| 'updateUserItemRating'
 >;
 
 export type DetailsStatus = 'idle' | 'loading' | 'ready' | 'error';
@@ -132,7 +131,6 @@ export class DetailsStore {
 	#sections = $state.raw<DetailsSectionState[]>([]);
 	#favorite = $state(false);
 	#played = $state(false);
-	#likes = $state.raw<boolean | null>(null);
 	#actionError = $state.raw<unknown>(null);
 	#actionPending = $state(false);
 	#collections = $state.raw<BaseItemDto[]>([]);
@@ -181,12 +179,6 @@ export class DetailsStore {
 
 	get played(): boolean {
 		return this.#sharedSnapshot()?.Played ?? this.#played;
-	}
-
-	/** Note utilisateur : `true` aime, `false` n'aime pas, `null` aucune note. */
-	get likes(): boolean | null {
-		const snapshot = this.#sharedSnapshot();
-		return snapshot ? snapshot.Likes : this.#likes;
 	}
 
 	get actionError(): unknown {
@@ -595,43 +587,6 @@ export class DetailsStore {
 		}
 	}
 
-	/**
-	 * Note utilisateur (like/dislike). Cliquer à nouveau la même note la retire,
-	 * comme le filtre `Likes` de la référence (`null` = aucune note).
-	 */
-	async toggleRating(likes: boolean): Promise<void> {
-		await this.setRating(this.likes === likes ? null : likes);
-	}
-
-	async setRating(likes: boolean | null): Promise<void> {
-		const client = this.#client;
-		const userId = this.#userId;
-		const item = this.#item;
-		if (!client || !userId || !item || this.#actionPending) return;
-
-		if (this.#userData?.interactive) {
-			this.#actionError = null;
-			this.#actionError = null;
-			await this.#userData.setRating(item, likes);
-			return;
-		}
-
-		const previous = this.#likes;
-		this.#likes = likes;
-		this.#actionError = null;
-		this.#actionPending = true;
-
-		try {
-			const result = await client.updateUserItemRating(item.Id ?? this.#itemId, userId, likes);
-			this.#likes = result.Likes ?? likes;
-		} catch (caught) {
-			this.#likes = previous;
-			this.#actionError = caught;
-		} finally {
-			this.#actionPending = false;
-		}
-	}
-
 	async #load(): Promise<void> {
 		const client = this.#client;
 		const userId = this.#userId;
@@ -664,7 +619,6 @@ export class DetailsStore {
 		this.#item = item;
 		this.#favorite = item.UserData?.IsFavorite === true;
 		this.#played = item.UserData?.Played === true;
-		this.#likes = typeof item.UserData?.Likes === 'boolean' ? item.UserData.Likes : null;
 
 		const specs = detailsSections(item);
 		this.#sections = specs.map((spec, index) => ({

@@ -137,7 +137,7 @@ Aucune.
 
 ## Extensions additives (hors parité)
 
-155 méthodes de notre client n'ont pas d'équivalent dans les 116 de la référence. Elles sont assumées (M4/M6/M7) et ne comptent pas dans le gate.
+156 méthodes de notre client n'ont pas d'équivalent dans les 116 de la référence. Elles sont assumées (M4/M6/M7) et ne comptent pas dans le gate.
 
 | Méthode | Domaine |
 | --- | --- |
@@ -253,6 +253,7 @@ Aucune.
 | `setPlayed` | items |
 | `setRepositories` | plugins |
 | `setStartupRemoteAccess` | startup |
+| `setUserItemRating` | items |
 | `shutdownServer` | system |
 | `startRestoreBackup` | system |
 | `startScheduledTask` | tasks |

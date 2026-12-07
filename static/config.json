@@ -56,5 +56,10 @@
 	],
 	"menuLinks": [],
 	"servers": [],
-	"plugins": []
+	"plugins": [],
+	"sveltefin": {
+		"plugins": [
+			"rating"
+		]
+	}
 }

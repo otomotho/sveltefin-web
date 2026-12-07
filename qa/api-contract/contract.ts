@@ -13,7 +13,7 @@ import { resolve } from 'node:path';
 import { createJellyfinApiClient } from '../../src/lib/api/index.js';
 import { createObservingProxy } from './observe.mjs';
 import { createScenarioContext, type ContractIds } from './lib.js';
-import { probes, runnerProbes, runners } from './scenarios.js';
+import { extensionScenarios, probes, runnerProbes, runners } from './scenarios.js';
 
 interface CatalogEntry {
 	readonly member: string;
@@ -61,6 +61,7 @@ const context = createScenarioContext({
 let ok = 0;
 let failed = 0;
 let skipped = 0;
+let extensions = 0;
 const results: Array<Record<string, unknown>> = [];
 
 async function authenticate(): Promise<void> {
@@ -135,13 +136,36 @@ for (const entry of catalog) {
 	}
 }
 
+// Additive extensions live outside `parity/api.json` (so outside the catalogue
+// loop) but are still proven against the same disposable server. They are
+// reported apart from the 116 reference entries, never folded into the ratio.
+for (const scenario of extensionScenarios) {
+	if (ONLY && scenario.name !== ONLY) continue;
+	index += 1;
+	proxy.reset();
+	context.reset();
+	try {
+		await scenario.run(context);
+		extensions += 1;
+		line('ok', index, scenario.name, 'extension — hors parité');
+		results.push({ member: scenario.name, status: 'extension' });
+	} catch (error) {
+		failed += 1;
+		const message = error instanceof Error ? error.message : String(error);
+		line('not ok', index, scenario.name, message);
+		results.push({ member: scenario.name, status: 'failed', reason: message });
+	}
+}
+
 writeFileSync(
 	RESULTS_PATH,
-	`${JSON.stringify({ baseUrl: BASE_URL, ok, failed, skipped, results }, null, 2)}\n`,
+	`${JSON.stringify({ baseUrl: BASE_URL, ok, extensions, failed, skipped, results }, null, 2)}\n`,
 	'utf8'
 );
 
 await proxy.close();
 
-console.log(`\napi-contract: ${ok} passés, ${failed} échecs, ${skipped} non-exerçables`);
+console.log(
+	`\napi-contract: ${ok} passés, ${extensions} extension(s), ${failed} échecs, ${skipped} non-exerçables`
+);
 if (failed > 0) process.exit(1);

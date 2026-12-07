@@ -2,6 +2,7 @@
 	/* eslint-disable svelte/no-navigation-without-resolve -- routes hash de la référence (#28) */
 	import type { BaseItemDto, JellyfinApiClient } from '#lib/api/index.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
+	import { getPluginState } from '#lib/plugins/runtime.svelte.js';
 	import { imageUrlFor } from '#lib/ui/media-card/image.js';
 
 	import CollectionMenu from './CollectionMenu.svelte';
@@ -27,9 +28,9 @@
 	let {
 		item,
 		client,
+		userId = null,
 		favorite,
 		played,
-		likes = null,
 		actionPending,
 		trailerId,
 		collections = [],
@@ -37,7 +38,6 @@
 		addPending = false,
 		onToggleFavorite,
 		onTogglePlayed,
-		onToggleRating = undefined,
 		onAddToCollection,
 		onAddToPlaylist = undefined,
 		onEditPlaylist = undefined,
@@ -47,10 +47,9 @@
 	}: {
 		item: BaseItemDto;
 		client: JellyfinApiClient | null;
+		userId?: string | null;
 		favorite: boolean;
 		played: boolean;
-		/** Note utilisateur : true = j'aime, false = je n'aime pas, null = aucune. */
-		likes?: boolean | null;
 		actionPending: boolean;
 		trailerId?: string;
 		collections?: readonly BaseItemDto[];
@@ -58,7 +57,6 @@
 		addPending?: boolean;
 		onToggleFavorite: () => void;
 		onTogglePlayed: () => void;
-		onToggleRating?: (likes: boolean) => void;
 		onAddToCollection?: (collectionId: string) => void;
 		/** Média isolé : ouvre le dialogue « Ajouter à une liste de lecture ». */
 		onAddToPlaylist?: () => void;
@@ -73,6 +71,10 @@
 	} = $props();
 
 	const i18n = getI18nStore();
+	/** Plugins internes actifs pour la rangée d'actions (aucun par défaut). */
+	const actionPlugins = $derived(
+		getPluginState().plugins.filter((plugin) => plugin.slot === 'details-actions')
+	);
 
 	const baseUrl = $derived(client?.baseUrl ?? '');
 	const accessToken = $derived(client?.accessToken);
@@ -247,31 +249,10 @@
 							{played ? i18n.t('App.DetailsMarkUnwatched') : i18n.t('App.DetailsMarkWatched')}
 						</button>
 					{/if}
-					{#if onToggleRating}
-						<!-- Note Jellyfin : like/dislike (l’API ne connaît pas de 1–10). -->
-						<div class="rating-actions" role="group" aria-label={i18n.t('App.UserRating')}>
-							<button
-								class="action rating"
-								class:active={likes === true}
-								type="button"
-								aria-pressed={likes === true}
-								disabled={actionPending}
-								onclick={() => onToggleRating(true)}
-							>
-								{i18n.t('App.UserLike')}
-							</button>
-							<button
-								class="action rating"
-								class:active={likes === false}
-								type="button"
-								aria-pressed={likes === false}
-								disabled={actionPending}
-								onclick={() => onToggleRating(false)}
-							>
-								{i18n.t('App.UserDislike')}
-							</button>
-						</div>
-					{/if}
+					{#each actionPlugins as plugin (plugin.id)}
+						{@const Plugin = plugin.component}
+						<Plugin {item} {client} {userId} />
+					{/each}
 					{#if onAddToCollection && collections.length > 0}
 						<CollectionMenu
 							{collections}
@@ -620,22 +601,6 @@
 	.action.danger {
 		border-color: var(--color-accent);
 		color: var(--color-accent-text);
-	}
-
-	.rating-actions {
-		display: inline-flex;
-		gap: var(--space-4);
-	}
-
-	.action.active {
-		border-color: var(--color-accent);
-		background: var(--color-accent-soft);
-		color: var(--color-text);
-	}
-
-	.action.primary:hover {
-		background: var(--color-accent-soft);
-		color: var(--color-text);
 	}
 
 	.section-label {

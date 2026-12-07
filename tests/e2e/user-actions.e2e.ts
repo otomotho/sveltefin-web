@@ -98,6 +98,82 @@ test('un échec réseau rétablit l’état et affiche le message', async ({ pag
 	await expect(favorite).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('plugin absent de config.json : la page détails reste sans note', async ({ page }) => {
+	await page.route('**/config.json', (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify({ sveltefin: { plugins: [] } })
+		})
+	);
+
+	await page.goto('/web/#/details?id=' + MATRIX_ID);
+	await expect(page.getByRole('heading', { level: 1, name: 'The Matrix' })).toBeVisible();
+	await expect(page.getByTestId('details-rating')).toHaveCount(0);
+	await expect(page.getByRole('radio', { name: /Noter/ })).toHaveCount(0);
+});
+
+test('note par crans 1–10 : clic sur le cran 8 puis reclic retire la note', async ({ page }) => {
+	await page.goto('/web/#/details?id=' + MATRIX_ID);
+	const hero = page.getByTestId('details-hero');
+	const eighth = hero.getByRole('radio', { name: 'Noter 8 sur 10' });
+	const group = page.getByTestId('details-rating');
+
+	const [first] = await Promise.all([
+		page.waitForRequest(
+			(request) =>
+				request.method() === 'POST' &&
+				new URL(request.url()).pathname === `/UserItems/${MATRIX_ID}/UserData`
+		),
+		eighth.click()
+	]);
+	expect(first.postDataJSON()).toEqual({ Rating: 8 });
+	await expect(eighth).toBeChecked();
+	await expect(hero.locator('.rating-value')).toHaveText('8/10');
+	await expect(group).toHaveAttribute('aria-busy', 'false');
+
+	const [second] = await Promise.all([
+		page.waitForRequest(
+			(request) =>
+				request.method() === 'POST' &&
+				new URL(request.url()).pathname === `/UserItems/${MATRIX_ID}/UserData`
+		),
+		eighth.click()
+	]);
+	expect(second.postDataJSON()).toEqual({ Rating: 0 });
+	await expect(eighth).not.toBeChecked();
+	await expect(hero.locator('.rating-value')).toHaveText('0/10');
+});
+
+test('note au clavier : End, Home et Retour arrière changent le cran', async ({ page }) => {
+	await page.goto('/web/#/details?id=' + MATRIX_ID);
+	const hero = page.getByTestId('details-hero');
+	const eighth = hero.getByRole('radio', { name: 'Noter 8 sur 10' });
+	const group = page.getByTestId('details-rating');
+
+	await eighth.focus();
+	const ratingRequest = () =>
+		page.waitForRequest(
+			(request) =>
+				request.method() === 'POST' &&
+				new URL(request.url()).pathname === `/UserItems/${MATRIX_ID}/UserData`
+		);
+
+	const [toEnd] = await Promise.all([ratingRequest(), page.keyboard.press('End')]);
+	expect(toEnd.postDataJSON()).toEqual({ Rating: 10 });
+	await expect(hero.getByRole('radio', { name: 'Noter 10 sur 10' })).toBeChecked();
+	await expect(group).toHaveAttribute('aria-busy', 'false');
+
+	const [toHome] = await Promise.all([ratingRequest(), page.keyboard.press('Home')]);
+	expect(toHome.postDataJSON()).toEqual({ Rating: 1 });
+	await expect(hero.getByRole('radio', { name: 'Noter 1 sur 10' })).toBeChecked();
+	await expect(group).toHaveAttribute('aria-busy', 'false');
+
+	const [cleared] = await Promise.all([ratingRequest(), page.keyboard.press('Backspace')]);
+	expect(cleared.postDataJSON()).toEqual({ Rating: 0 });
+	await expect(hero.locator('.rating-value')).toHaveText('0/10');
+});
+
 test.describe('captures visuelles', () => {
 	test('carte avec favori actif et note — 1440x900', async ({ page }) => {
 		mkdirSync(SCREENSHOTS, { recursive: true });
@@ -105,22 +181,20 @@ test.describe('captures visuelles', () => {
 		await page.goto('/web/#/details?id=' + MATRIX_ID);
 		await expect(page.getByTestId('details-page')).toBeVisible();
 
-		await page.route('**/Users/*/Items/*/Rating**', (route) =>
+		await page.route('**/UserItems/*/UserData', (route) =>
 			route.fulfill({
 				status: 200,
 				contentType: 'application/json',
-				body: JSON.stringify({ Likes: true })
+				body: JSON.stringify({ Rating: 8, Likes: true })
 			})
 		);
 		const hero = page.getByTestId('details-hero');
 		await hero.getByRole('button', { name: 'Ajouter aux favoris' }).click();
 		await expect(hero.getByRole('button', { name: 'Retirer des favoris' })).toBeVisible();
 
-		await hero.getByRole('button', { name: 'J’aime' }).click();
-		await expect(hero.getByRole('button', { name: 'J’aime' })).toHaveAttribute(
-			'aria-pressed',
-			'true'
-		);
+		const eighth = hero.getByRole('radio', { name: 'Noter 8 sur 10' });
+		await eighth.click();
+		await expect(eighth).toBeChecked();
 
 		await page.screenshot({ path: `${SCREENSHOTS}/favori-note-1440x900.png` });
 	});

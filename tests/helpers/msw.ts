@@ -225,7 +225,10 @@ export const defaultHandlers: RequestHandler[] = [
 	jellyfinHandlers.queryFiltersLegacy(),
 	jellyfinHandlers.queryFilters(),
 	jellyfinHandlers.playlistUser(),
-	jellyfinHandlers.playlistDetails()
+	jellyfinHandlers.playlistDetails(),
+	// `config.json` local (plugins internes, serveurs) : vide dans les tests pour
+	// que la page détails n'aille jamais sur le réseau réel.
+	http.get('*/config.json', () => HttpResponse.json({}))
 ];
 
 /** Serveur partagé ; démarré/arrêté par `setupJellyfinApi()`. */

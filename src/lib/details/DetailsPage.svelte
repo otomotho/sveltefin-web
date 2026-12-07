@@ -13,6 +13,7 @@
 		type StorageLike
 	} from '#lib/connection/index.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
+	import { loadConfiguredPlugins } from '#lib/plugins/runtime.svelte.js';
 	import { supportsAddingToPlaylist } from '#lib/playlists/model.js';
 	import AddToPlaylistDialog from '#lib/playlists/AddToPlaylistDialog.svelte';
 	import ConfirmDialog from '#lib/playlists/ConfirmDialog.svelte';
@@ -62,7 +63,7 @@
 
 	// Les props d'injection ne sont lues qu'au montage : le store est construit
 	// une fois pour cet item, comme la page d'accueil.
-	const { resolvedClient, store, userData } = untrack(() => {
+	const { resolvedClient, resolvedUserId, store, userData } = untrack(() => {
 		const storageLike = storage === undefined ? defaultStorage() : storage;
 
 		function resolveClient(): JellyfinApiClient | null {
@@ -97,7 +98,7 @@
 			userData
 		});
 
-		return { resolvedClient, store, userData };
+		return { resolvedClient, resolvedUserId, store, userData };
 	});
 
 	const trailerId = $derived(
@@ -201,6 +202,9 @@
 	}
 
 	onMount(() => {
+		// Plugins internes (ADR-0016) : lus à l'ouverture de la page détails, donc
+		// hors bundle initial. Absence de config = aucun plugin = cœur 1:1.
+		void loadConfiguredPlugins().catch(() => {});
 		void store.load().then(() => {
 			if (!store.item) return;
 			const loadedKind = detailsKind(store.item);
@@ -228,9 +232,9 @@
 		<DetailsHero
 			item={store.item}
 			client={resolvedClient}
+			userId={resolvedUserId}
 			favorite={store.favorite}
 			played={store.played}
-			likes={store.likes}
 			actionPending={store.actionPending}
 			{trailerId}
 			collections={canAddToCollection ? collections : []}
@@ -238,7 +242,6 @@
 			addPending={store.addPending}
 			onToggleFavorite={() => store.toggleFavorite()}
 			onTogglePlayed={() => store.togglePlayed()}
-			onToggleRating={(likes) => store.toggleRating(likes)}
 			onAddToCollection={canAddToCollection
 				? (collectionId) => store.addToCollection(collectionId)
 				: undefined}

@@ -117,18 +117,7 @@
 		<div class="rating-stars">
 			{#each RATING_STARS as star (star)}
 				<span class="star">
-					<svg class="star-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-						<path
-							d="M12 2.5l2.95 5.98 6.6.96-4.78 4.66 1.13 6.57L12 17.6l-5.9 3.1 1.13-6.57L2.45 9.44l6.6-.96z"
-						/>
-					</svg>
-					<span class="star-fill" style:--fill={`${starFill(star)}%`} aria-hidden="true">
-						<svg class="star-glyph" viewBox="0 0 24 24" focusable="false">
-							<path
-								d="M12 2.5l2.95 5.98 6.6.96-4.78 4.66 1.13 6.57L12 17.6l-5.9 3.1 1.13-6.57L2.45 9.44l6.6-.96z"
-							/>
-						</svg>
-					</span>
+					<span class="star-fill" style:--fill={`${starFill(star)}%`} aria-hidden="true"></span>
 					{#each [star * 2 - 1, star * 2] as step (step)}
 						<input
 							class="star-zone"
@@ -190,34 +179,35 @@
 	}
 
 	.star {
+		--star-mask: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20fill='white'%20d='M12%202.5l2.95%205.98%206.6.96-4.78%204.66%201.13%206.57L12%2017.6l-5.9%203.1%201.13-6.57L2.45%209.44l6.6-.96z'/%3E%3C/svg%3E");
 		position: relative;
 		display: block;
 		width: 48px;
 		height: var(--control-min);
 	}
 
-	.star-glyph {
+	/*
+	 * L'étoile est une forme masquée, pas un SVG par état : un pseudo-élément
+	 * pour le fond, un span pour le remplissage. « white » est l'alpha du
+	 * masque, pas une couleur de thème.
+	 */
+	.star::before,
+	.star-fill {
 		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		padding: 9px;
-		fill: none;
-		stroke: var(--color-text-muted);
-		stroke-width: 1.5px;
+		inset: 9px;
+		background: var(--color-text-muted);
+		-webkit-mask: var(--star-mask) center / contain no-repeat;
+		mask: var(--star-mask) center / contain no-repeat;
+	}
+
+	.star::before {
+		content: '';
 	}
 
 	.star-fill {
-		position: absolute;
-		inset: 0;
-		overflow: hidden;
+		background: var(--color-accent);
 		clip-path: inset(0 calc(100% - var(--fill, 0%)) 0 0);
 		pointer-events: none;
-	}
-
-	.star-fill .star-glyph {
-		fill: var(--color-accent);
-		stroke: var(--color-accent);
 	}
 
 	.star-zone {

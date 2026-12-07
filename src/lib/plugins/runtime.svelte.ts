@@ -8,6 +8,7 @@
  * le rendu se vérifie sans fetch.
  */
 import { loadWebConfig, type LoadConfigOptions } from '../connection/web-config.js';
+import { builtinPlugins } from './index.js';
 import { enabledPlugins, type EnabledPlugins } from './registry.js';
 import type { SveltefinPlugin } from './types.js';
 
@@ -44,9 +45,8 @@ export async function loadConfiguredPlugins(
 	if (loaded) return state;
 
 	const config = await loadWebConfig(options);
-	// Import dynamique : le code des plugins (et son CSS) reste hors du bundle
-	// initial. `index.ts` importe ses composants statiquement ; c'est ce module
-	// qui est chargé à la demande, jamais du code venu de la configuration.
-	const { builtinPlugins } = await import('./index.js');
+	// Import statique : le registre et les composants vivent dans le chunk de la
+	// route détails (déjà paresseux). Aucun chargement tardif ni injection de
+	// CSS scopé dans une tâche longue à l'ouverture de la page.
 	return setPluginConfig(config, builtinPlugins);
 }

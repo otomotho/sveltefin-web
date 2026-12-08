@@ -380,7 +380,7 @@ describe('page détails — actions', () => {
 
 		expect(await view.findByRole('heading', { level: 1, name: 'Dune: Part Two' })).toBeInTheDocument();
 		expect(view.queryByTestId('details-rating')).toBeNull();
-		expect(view.queryByRole('radio', { name: /Noter/ })).toBeNull();
+		expect(view.queryByRole('slider')).toBeNull();
 	});
 
 	it('rend le plugin rating quand la config l’active', async () => {
@@ -396,7 +396,7 @@ describe('page détails — actions', () => {
 		const view = await renderDetails('movie-1');
 
 		expect(await view.findByTestId('details-rating')).toBeInTheDocument();
-		expect(view.getByRole('radio', { name: 'Noter 7 sur 10' })).toBeChecked();
+		expect(view.getByRole('slider', { name: 'Votre note' })).toHaveAttribute('aria-valuenow', '7');
 	});
 
 	it('propose Reprendre avec la position de reprise', async () => {

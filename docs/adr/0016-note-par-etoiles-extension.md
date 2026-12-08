@@ -68,13 +68,15 @@ l'id.
   épisode, le plugin ne rend rien : Simkl ne note pas les épisodes.
 - **Seuil Jellyfin** : une note ≥ 7 est « aimée » (`Rating ≥ 6,5` ⇒
   `Likes: true`), une note ≤ 6 ne l'est pas.
-- **UI** : un `radiogroup` de dix `input type="radio"` natifs (état coché exposé
-  par la plateforme, pas un `role` simulé sur un bouton). Un seul cran au `Tab`,
-  flèches natives, `Home` = 1, `End` = 10, `Delete`/`Retour arrière` retirent.
-  Chaque cran porte `aria-label` « Noter n sur 10 » ; la valeur numérique est
-  affichée (« 7/10 ») avec un bouton « Retirer la note ». Rangée ≥ 44 px,
-  demi-étoiles de 24 px de large sur mobile. Pendant l'action, les crans sont
-  `aria-disabled` (pas `disabled`) pour ne pas perdre le focus clavier.
+- **UI** : la rangée d'étoiles est un seul `role="slider"` (`aria-label`
+  « Votre note », `aria-valuemin=1`, `aria-valuemax=10`, `aria-valuenow`,
+  `aria-valuetext` « n sur 10 »). La position X choisit le demi-cran (gauche
+  d'une étoile = `2k−1`, droite = `2k`), donc aucun nœud par valeur. Flèches =
+  ±1, `Home` = 1, `End` = 10, `Delete`/`Retour arrière` retirent. Trois nœuds
+  focusables au plus : le slider, la valeur numérique (« 7/10 », clic = retrait)
+  et le bouton « Retirer la note ». Rangée ≥ 44 px, demi-étoiles de 24 px de
+  large sur mobile. Pendant l'action, le slider est `aria-disabled` (pas
+  `disabled`) pour ne pas perdre le focus clavier.
 - **Écriture optimiste** : le cran bascule immédiatement, revient en arrière et
   affiche un message si le serveur refuse.
 

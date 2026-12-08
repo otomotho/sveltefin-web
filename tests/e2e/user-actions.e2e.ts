@@ -22,6 +22,14 @@ function matrixCard(page: import('@playwright/test').Page) {
 		.getByRole('link', { name: /the matrix/i });
 }
 
+/** Clique au centre du cran demandé (1–10) sur le slider d'étoiles. */
+async function clickRatingStep(page: import('@playwright/test').Page, step: number): Promise<void> {
+	const slider = page.getByRole('slider', { name: 'Votre note' });
+	const box = await slider.boundingBox();
+	if (!box) throw new Error('slider de note sans boîte');
+	await page.mouse.click(box.x + (box.width * (step - 0.5)) / 10, box.y + box.height / 2);
+}
+
 test('bascule le favori depuis une carte et met à jour les autres cartes', async ({ page }) => {
 	const consoleErrors: string[] = [];
 	page.on('console', (message) => {
@@ -110,13 +118,13 @@ test('plugin absent de config.json : la page détails reste sans note', async ({
 	await page.goto('/web/#/details?id=' + MATRIX_ID);
 	await expect(page.getByRole('heading', { level: 1, name: 'The Matrix' })).toBeVisible();
 	await expect(page.getByTestId('details-rating')).toHaveCount(0);
-	await expect(page.getByRole('radio', { name: /Noter/ })).toHaveCount(0);
+	await expect(page.getByRole('slider')).toHaveCount(0);
 });
 
-test('note par crans 1–10 : clic sur le cran 8 puis reclic retire la note', async ({ page }) => {
+test('note par crans 1–10 : la position X choisit le cran 8, puis le reclic retire la note', async ({ page }) => {
 	await page.goto('/web/#/details?id=' + MATRIX_ID);
 	const hero = page.getByTestId('details-hero');
-	const eighth = hero.getByRole('radio', { name: 'Noter 8 sur 10' });
+	const slider = hero.getByRole('slider', { name: 'Votre note' });
 	const group = page.getByTestId('details-rating');
 
 	const [first] = await Promise.all([
@@ -125,10 +133,10 @@ test('note par crans 1–10 : clic sur le cran 8 puis reclic retire la note', as
 				request.method() === 'POST' &&
 				new URL(request.url()).pathname === `/UserItems/${MATRIX_ID}/UserData`
 		),
-		eighth.click()
+		clickRatingStep(page, 8)
 	]);
 	expect(first.postDataJSON()).toEqual({ Rating: 8 });
-	await expect(eighth).toBeChecked();
+	await expect(slider).toHaveAttribute('aria-valuenow', '8');
 	await expect(hero.locator('.rating-value')).toHaveText('8/10');
 	await expect(group).toHaveAttribute('aria-busy', 'false');
 
@@ -138,20 +146,20 @@ test('note par crans 1–10 : clic sur le cran 8 puis reclic retire la note', as
 				request.method() === 'POST' &&
 				new URL(request.url()).pathname === `/UserItems/${MATRIX_ID}/UserData`
 		),
-		eighth.click()
+		clickRatingStep(page, 8)
 	]);
 	expect(second.postDataJSON()).toEqual({ Rating: 0 });
-	await expect(eighth).not.toBeChecked();
+	await expect(slider).toHaveAttribute('aria-valuenow', '1');
 	await expect(hero.locator('.rating-value')).toHaveText('0/10');
 });
 
 test('note au clavier : End, Home et Retour arrière changent le cran', async ({ page }) => {
 	await page.goto('/web/#/details?id=' + MATRIX_ID);
 	const hero = page.getByTestId('details-hero');
-	const eighth = hero.getByRole('radio', { name: 'Noter 8 sur 10' });
+	const slider = hero.getByRole('slider', { name: 'Votre note' });
 	const group = page.getByTestId('details-rating');
 
-	await eighth.focus();
+	await slider.focus();
 	const ratingRequest = () =>
 		page.waitForRequest(
 			(request) =>
@@ -161,12 +169,12 @@ test('note au clavier : End, Home et Retour arrière changent le cran', async ({
 
 	const [toEnd] = await Promise.all([ratingRequest(), page.keyboard.press('End')]);
 	expect(toEnd.postDataJSON()).toEqual({ Rating: 10 });
-	await expect(hero.getByRole('radio', { name: 'Noter 10 sur 10' })).toBeChecked();
+	await expect(slider).toHaveAttribute('aria-valuenow', '10');
 	await expect(group).toHaveAttribute('aria-busy', 'false');
 
 	const [toHome] = await Promise.all([ratingRequest(), page.keyboard.press('Home')]);
 	expect(toHome.postDataJSON()).toEqual({ Rating: 1 });
-	await expect(hero.getByRole('radio', { name: 'Noter 1 sur 10' })).toBeChecked();
+	await expect(slider).toHaveAttribute('aria-valuenow', '1');
 	await expect(group).toHaveAttribute('aria-busy', 'false');
 
 	const [cleared] = await Promise.all([ratingRequest(), page.keyboard.press('Backspace')]);
@@ -192,9 +200,11 @@ test.describe('captures visuelles', () => {
 		await hero.getByRole('button', { name: 'Ajouter aux favoris' }).click();
 		await expect(hero.getByRole('button', { name: 'Retirer des favoris' })).toBeVisible();
 
-		const eighth = hero.getByRole('radio', { name: 'Noter 8 sur 10' });
-		await eighth.click();
-		await expect(eighth).toBeChecked();
+		await clickRatingStep(page, 8);
+		await expect(hero.getByRole('slider', { name: 'Votre note' })).toHaveAttribute(
+			'aria-valuenow',
+			'8'
+		);
 
 		await page.screenshot({ path: `${SCREENSHOTS}/favori-note-1440x900.png` });
 	});

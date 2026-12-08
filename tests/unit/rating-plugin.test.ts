@@ -187,7 +187,7 @@ describe('plugin rating — écriture', () => {
 			})
 		);
 		const view = await renderPlugin();
-		const value = view.getByRole('button', { name: 'Retirer la note 7 sur 10' });
+		const value = view.getByRole('button', { name: '7/10 — Retirer cette note' });
 
 		await fireEvent.click(value);
 

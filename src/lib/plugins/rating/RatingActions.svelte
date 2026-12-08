@@ -54,10 +54,13 @@
 			? i18n.t('App.UserRatingEmpty')
 			: i18n.t('App.UserRatingValue', [String(rating)])
 	);
+	/*
+	 * Le bouton affiche « 8/10 » : son nom accessible doit **contenir** ce texte
+	 * visible, sinon axe signale `label-content-name-mismatch` (corrigé le 2026-12-08).
+	 */
 	const valueLabel = $derived(
-		rating === null
-			? i18n.t('App.UserRating')
-			: i18n.t('App.UserRatingRemoveValue', [String(rating)])
+		`${rating ?? 0}/10 — ` +
+			(rating === null ? i18n.t('App.UserRating') : i18n.t('App.UserRatingClearCurrent'))
 	);
 
 	/** Remplissage d'une étoile : 0, 50 ou 100 % selon la note courante. */

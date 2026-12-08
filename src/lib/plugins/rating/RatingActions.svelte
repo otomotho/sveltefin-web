@@ -6,8 +6,9 @@
 	 * (gauche = 2k−1, droite = 2k), aucune conversion. Le serveur Jellyfin
 	 * reçoit directement le cran choisi ; 0 représente « non noté ».
 	 *
-	 * Composant autonome : il ne dépend d'aucun store du cœur et ne s'affiche
-	 * que sur un film ou une série (Simkl ne note pas les épisodes).
+	 * La rangée est un seul `role="slider"` : un nœud focusable pour les dix
+	 * valeurs, pas dix radios. La position X choisit le demi-cran, les flèches
+	 * font ±1, Home/End vont aux bornes, Delete/Retour arrière retirent.
 	 */
 	import { untrack } from 'svelte';
 
@@ -26,6 +27,8 @@
 
 	const i18n = getI18nStore();
 	const RATING_STARS = [1, 2, 3, 4, 5] as const;
+	const RATING_MIN = 1;
+	const RATING_MAX = 10;
 
 	/** 0, null et l'absence sont « non noté » : une seule représentation. */
 	function normalizeRating(value: unknown): number | null {
@@ -44,7 +47,18 @@
 	let rating = $state<number | null>(untrack(() => normalizeRating(item.UserData?.Rating)));
 	let pending = $state(false);
 	let failed = $state(false);
-	let ratingGroup = $state<HTMLElement | null>(null);
+	let starsEl = $state<HTMLElement | null>(null);
+
+	const valueText = $derived(
+		rating === null
+			? i18n.t('App.UserRatingEmpty')
+			: i18n.t('App.UserRatingValue', [String(rating)])
+	);
+	const valueLabel = $derived(
+		rating === null
+			? i18n.t('App.UserRating')
+			: i18n.t('App.UserRatingRemoveValue', [String(rating)])
+	);
 
 	/** Remplissage d'une étoile : 0, 50 ou 100 % selon la note courante. */
 	function starFill(star: number): number {
@@ -53,8 +67,13 @@
 		return value === star * 2 - 1 ? 50 : 0;
 	}
 
-	function focusRatingStep(step: number): void {
-		ratingGroup?.querySelector<HTMLInputElement>(`input[data-step="${step}"]`)?.focus();
+	/** Position X dans la rangée → demi-étoile : gauche 2k−1, droite 2k. */
+	function stepFromClientX(clientX: number): number {
+		const rect = starsEl?.getBoundingClientRect();
+		if (!rect || rect.width <= 0) return RATING_MIN;
+
+		const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+		return Math.min(RATING_MAX, Math.max(RATING_MIN, Math.floor(ratio * 10) + 1));
 	}
 
 	async function setRating(value: number | null): Promise<void> {
@@ -77,72 +96,78 @@
 		}
 	}
 
-	/** Choisir le cran déjà actif le retire (envoie 0), comme le bouton. */
-	async function toggleRating(step: number): Promise<void> {
-		if (!Number.isInteger(step) || step < 1 || step > 10) return;
-		await setRating(rating === step ? null : step);
+	/** Cliquer/toucher le cran déjà actif le retire (envoie 0). */
+	async function chooseStep(step: number): Promise<void> {
+		const next = Math.min(RATING_MAX, Math.max(RATING_MIN, step));
+		await setRating(rating === next ? null : next);
 	}
 
-	/**
-	 * Les flèches sont gérées nativement par les radios ; on n'ajoute que
-	 * Home/End (sélection, pas retrait) et Delete/Retour arrière (retrait).
-	 */
-	function onRatingKeydown(event: KeyboardEvent): void {
+	function onPointerDown(event: PointerEvent): void {
+		if (pending) return;
+		event.preventDefault();
+		starsEl?.focus();
+		void chooseStep(stepFromClientX(event.clientX));
+	}
+
+	function onKeydown(event: KeyboardEvent): void {
 		if (pending) return;
 
-		if (event.key === 'Delete' || event.key === 'Backspace') {
-			event.preventDefault();
-			void setRating(null);
+		let next: number | null;
+		if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
+			next = Math.min(RATING_MAX, Math.max(RATING_MIN, (rating ?? 0) + 1));
+		} else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
+			next = Math.max(RATING_MIN, (rating ?? RATING_MIN + 1) - 1);
+		} else if (event.key === 'Home') {
+			next = RATING_MIN;
+		} else if (event.key === 'End') {
+			next = RATING_MAX;
+		} else if (event.key === 'Delete' || event.key === 'Backspace') {
+			next = null;
+		} else {
 			return;
 		}
 
-		if (event.key === 'Home' || event.key === 'End') {
-			event.preventDefault();
-			const step = event.key === 'Home' ? 1 : 10;
-			focusRatingStep(step);
-			if (rating !== step) void toggleRating(step);
-		}
+		event.preventDefault();
+		void setRating(next);
 	}
 </script>
 
 {#if visible}
-	<div
-		class="rating-group"
-		role="radiogroup"
-		aria-label={i18n.t('App.UserRating')}
-		aria-busy={pending}
-		data-testid="details-rating"
-		bind:this={ratingGroup}
-	>
-		<div class="rating-stars">
-			{#each RATING_STARS as star (star)}
-				<span class="star">
-					<span class="star-fill" style:--fill={`${starFill(star)}%`} aria-hidden="true"></span>
-					{#each [star * 2 - 1, star * 2] as step (step)}
-						<input
-							class="star-zone"
-							class:end={step % 2 === 0}
-							type="radio"
-							name="details-rating"
-							value={step}
-							data-step={step}
-							checked={rating === step}
-							aria-label={i18n.t('App.UserRatingSet', [step])}
-							aria-disabled={pending}
-							onchange={() => {
-								if (!pending) void toggleRating(step);
-							}}
-							onclick={() => {
-								// Reclic sur le cran actif : retrait explicite.
-								if (!pending && rating === step) void toggleRating(step);
-							}}
-							onkeydown={onRatingKeydown}
-						/>
-					{/each}
-				</span>
-			{/each}
+	<div class="rating-group" aria-busy={pending} data-testid="details-rating">
+		<div
+			class="rating-slider"
+			role="slider"
+			tabindex="0"
+			aria-label={i18n.t('App.UserRating')}
+			aria-valuemin={RATING_MIN}
+			aria-valuemax={RATING_MAX}
+			aria-valuenow={rating ?? RATING_MIN}
+			aria-valuetext={valueText}
+			aria-disabled={pending}
+			bind:this={starsEl}
+			onpointerdown={onPointerDown}
+			onkeydown={onKeydown}
+		>
+			<div class="rating-stars" aria-hidden="true">
+				{#each RATING_STARS as star (star)}
+					<span class="star">
+						<span class="star-fill" style:--fill={`${starFill(star)}%`}></span>
+					</span>
+				{/each}
+			</div>
 		</div>
-		<span class="rating-value" aria-live="polite">{rating ?? 0}/10</span>
+		<button
+			class="rating-value"
+			type="button"
+			aria-label={valueLabel}
+			aria-disabled={pending || rating === null}
+			onclick={() => {
+				// Cliquer la valeur active la retire.
+				if (!pending && rating !== null) void setRating(null);
+			}}
+		>
+			<span aria-live="polite">{rating ?? 0}/10</span>
+		</button>
 		<button
 			class="rating-clear"
 			type="button"
@@ -160,17 +185,31 @@
 {/if}
 
 <style>
-	/*
-	 * Cinq étoiles SVG, deux zones de 24 px chacune (10 crans). La rangée garde
-	 * la hauteur minimale de 44 px ; le focus est visible sur la demi-étoile
-	 * atteinte. Aucune cible ne dépend d'un survol.
-	 */
 	.rating-group {
 		display: inline-flex;
 		flex-wrap: wrap;
 		gap: var(--space-8);
 		align-items: center;
 		min-height: var(--control-min);
+	}
+
+	.rating-slider {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--control-min);
+		border-radius: var(--radius-sm);
+		cursor: pointer;
+		touch-action: manipulation;
+	}
+
+	.rating-slider:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
+		background: var(--color-accent-soft);
+	}
+
+	.rating-slider[aria-disabled='true'] {
+		cursor: progress;
 	}
 
 	.rating-stars {
@@ -210,50 +249,25 @@
 		pointer-events: none;
 	}
 
-	.star-zone {
-		position: absolute;
-		top: 0;
-		bottom: 0;
-		left: 0;
-		width: 50%;
-		margin: 0;
-		padding: 0;
+	.rating-value {
+		min-height: var(--control-min);
+		padding: 0 var(--space-4);
 		border: 0;
-		border-radius: var(--radius-sm);
-		appearance: none;
-		background: transparent;
+		background: none;
+		color: var(--color-text-muted);
+		font: inherit;
+		font-size: var(--font-size-14);
+		font-variant-numeric: tabular-nums;
 		cursor: pointer;
 	}
 
-	.star-zone.end {
-		left: auto;
-		right: 0;
+	.rating-value:hover:not([aria-disabled='true']) {
+		color: var(--color-text);
+		text-decoration: underline;
 	}
 
-	.star-zone:hover:not([aria-disabled='true']) {
-		/* Halo circulaire : la demi-étoile ne peint pas un rectangle plein. */
-		background: radial-gradient(
-			circle,
-			color-mix(in srgb, var(--color-accent) 24%, transparent) 0 40%,
-			transparent 72%
-		);
-	}
-
-	.star-zone:focus-visible {
-		outline: 2px solid var(--color-accent);
-		outline-offset: -2px;
-		background: var(--color-accent-soft);
-	}
-
-	.star-zone[aria-disabled='true'] {
-		cursor: progress;
-	}
-
-	.rating-value {
-		min-width: 3.5ch;
-		color: var(--color-text-muted);
-		font-size: var(--font-size-14);
-		font-variant-numeric: tabular-nums;
+	.rating-value[aria-disabled='true'] {
+		cursor: default;
 	}
 
 	.rating-clear {
@@ -290,12 +304,14 @@
 			height: var(--control-tv);
 		}
 
-		.rating-value {
-			font-size: var(--font-size-16);
-		}
-
+		.rating-slider,
+		.rating-value,
 		.rating-clear {
 			min-height: var(--control-tv);
+		}
+
+		.rating-value,
+		.rating-clear {
 			font-size: var(--font-size-16);
 		}
 	}

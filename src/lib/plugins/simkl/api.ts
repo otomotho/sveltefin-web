@@ -49,11 +49,11 @@ export type PinPollResult =
 	| { readonly status: 'ok'; readonly token: string }
 	| { readonly status: 'expired' };
 
-function appName(config: SimklClientConfig): string {
+function resolveAppName(config: SimklClientConfig): string {
 	return config.appName?.trim() || DEFAULT_APP_NAME;
 }
 
-function appVersion(config: SimklClientConfig): string {
+function resolveAppVersion(config: SimklClientConfig): string {
 	return config.appVersion?.trim() || APP_VERSION;
 }
 
@@ -65,13 +65,13 @@ function baseUrl(config: SimklClientConfig): string {
 export function simklUrl(config: SimklClientConfig, path: string): string {
 	const url = new URL(`${baseUrl(config)}${path}`);
 	url.searchParams.set('client_id', config.clientId);
-	url.searchParams.set('app-name', appName(config));
-	url.searchParams.set('app-version', appVersion(config));
+	url.searchParams.set('app-name', resolveAppName(config));
+	url.searchParams.set('app-version', resolveAppVersion(config));
 	return url.toString();
 }
 
 function userAgent(config: SimklClientConfig): string {
-	return `${appName(config)}/${appVersion(config)}`;
+	return `${resolveAppName(config)}/${resolveAppVersion(config)}`;
 }
 
 function ids(target: SimklTarget): Record<string, string> {

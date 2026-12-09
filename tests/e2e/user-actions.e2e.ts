@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
+import { DEMO_USER_ID } from '../fixtures/api';
 import { createHtmlValidator, messagesOf } from '../helpers/html';
 import { MATRIX_ID, mockDetailsRoutes, movie } from './details';
 import { signInWithFixture } from './session';
@@ -163,9 +164,10 @@ test('plugin simkl : la note est écrite dans Jellyfin puis poussée vers Simkl'
 			})
 		})
 	);
-	await page.addInitScript(() => {
-		localStorage.setItem('sveltefin.simkl.token.v1', 'e2e-token');
-	});
+	await page.addInitScript(
+		(key) => localStorage.setItem(key, 'e2e-token'),
+		`sveltefin.simkl.token.v1.${DEMO_USER_ID}`
+	);
 	// La fixture n'a pas de ProviderIds : on en ajoute un pour la preuve Simkl.
 	await page.route(
 		(url) => url.pathname === `/Items/${MATRIX_ID}`,
@@ -210,6 +212,44 @@ test('plugin simkl : la note est écrite dans Jellyfin puis poussée vers Simkl'
 		movies: [{ rating: 8, ids: { tmdb: '603' } }]
 	});
 	expect(order).toEqual([`/UserItems/${MATRIX_ID}/UserData`, '/sync/ratings']);
+});
+
+test('plugin simkl inactif : la note Jellyfin part sans aucune requête Simkl', async ({ page }) => {
+	await page.route('**/config.json', (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify({ sveltefin: { plugins: ['rating'] } })
+		})
+	);
+	// Même connecté (token présent), un plugin non activé ne doit rien appeler.
+	await page.addInitScript(
+		(key) => localStorage.setItem(key, 'e2e-token'),
+		`sveltefin.simkl.token.v1.${DEMO_USER_ID}`
+	);
+
+	const simklRequests: string[] = [];
+	await page.route('https://api.simkl.com/**', (route) => {
+		simklRequests.push(route.request().url());
+		return route.abort();
+	});
+
+	await page.goto('/web/#/details?id=' + MATRIX_ID);
+	await expect(page.getByRole('heading', { level: 1, name: 'The Matrix' })).toBeVisible();
+
+	const [written] = await Promise.all([
+		page.waitForRequest(
+			(request) =>
+				request.method() === 'POST' &&
+				new URL(request.url()).pathname === `/UserItems/${MATRIX_ID}/UserData`
+		),
+		clickRatingStep(page, 8)
+	]);
+	expect(written.postDataJSON()).toEqual({ Rating: 8 });
+
+	await expect(page.getByTestId('details-rating')).toHaveAttribute('aria-busy', 'false');
+	await page.waitForTimeout(500);
+	expect(simklRequests).toEqual([]);
 });
 
 test('note au clavier : End, Home et Retour arrière changent le cran', async ({ page }) => {

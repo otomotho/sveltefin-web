@@ -64,7 +64,7 @@
 	<section class="simkl-settings" aria-labelledby="simkl-connections-title" data-testid="simkl-settings">
 		<h2 id="simkl-connections-title" class="simkl-title">{i18n.t('App.Connections')}</h2>
 		<div class="simkl-card">
-			<p class="simkl-name">Simkl</p>
+			<p class="simkl-name">{i18n.t('App.SimklName')}</p>
 			{#if connected}
 				<p class="simkl-state" data-testid="simkl-connected">{i18n.t('App.SimklConnected')}</p>
 				<button class="simkl-action" type="button" onclick={disconnect}>
@@ -73,6 +73,7 @@
 			{:else if pin}
 				<p class="simkl-state" data-testid="simkl-pin">
 					{i18n.t('App.SimklEnterCode', [pin.userCode])}
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- URL externe fournie par l'API Simkl -->
 					<a href={pin.verificationUri} target="_blank" rel="noopener noreferrer">
 						{pin.verificationUri}
 					</a>

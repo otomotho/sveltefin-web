@@ -38,8 +38,8 @@ cd /Users/thomo/Documents/sveltefin-web.wt/12-search-hints
 
 ## 1 ter. Environnement : dev local, Docker seulement pour la QA
 
-- **Développement 100 % local** sur le Mac, dans le worktree : `npm run dev`, `npm test`,
-  `npm run check`, `npm run build`. Aucun aller-retour vers l'hôte Docker pour coder.
+- **Développement 100 % local** sur le Mac, dans le worktree : `bun run dev`, `bun run test`,
+  `bun run check`, `bun run build`. Aucun aller-retour vers l'hôte Docker pour coder.
 - **Docker ne sert qu'à la porte QA** (`parity-smoke`, `parity-full`, `dropin`) : serveur
   Jellyfin jetable + référence + notre build + Playwright. Ces conteneurs tournent sur
   `docker-hosts` (10.50.20.12), seul runtime Docker disponible, et produisent des artefacts
@@ -55,7 +55,7 @@ cd /Users/thomo/Documents/sveltefin-web.wt/12-search-hints
 >
 > - Travaille **uniquement dans ton worktree** (`scripts/wt-new.sh <n> <slug>`), sur la
 >   branche `feat/<numéro>-<slug>`. Ne touche jamais au checkout principal ni à `main`.
-> - Dev **en local** : `npm run dev` / `npm test` / `npm run check` / `npm run build` dans
+> - Dev **en local** : `bun run dev` / `bun run test` / `bun run check` / `bun run build` dans
 >   le worktree. La QA Docker (Playwright + serveur jetable) est une porte, pas une boucle
 >   de développement.
 > - **TDD strict** : commit `test: red — <comportement>` qui échoue avant toute
@@ -63,18 +63,23 @@ cd /Users/thomo/Documents/sveltefin-web.wt/12-search-hints
 >   avant un test rouge.
 > - Périmètre : uniquement les fichiers nécessaires à l'issue. Aucune refactorisation
 >   opportuniste, aucune dépendance nouvelle sans ADR.
-> - Parité : la référence est `jellyfin-web@6d967b1` ; chaque comportement est vérifié
+> - Parité : la référence est la release épinglée dans `version.json` (`jellyfin-web@v12.4` = `0a580ce`, voir `docs/COMPATIBILITY.md`) ; chaque comportement est vérifié
 >   contre son code (chemin cité dans l'issue), pas contre ton intuition.
 > - Interdits : `any` non justifié, `@ts-ignore`, `ssr`, `+server.ts`, copier-coller de
 >   code JSX/JS de la référence, secrets en clair, `localStorage` hors des clés listées.
-> - Portes à exécuter avant de pousser : `npm run check`, `npm run lint`, `npm test`,
->   `npm run build`, plus le scénario Playwright de l'issue s'il existe.
+> - Portes à exécuter avant de pousser : `bun run check`, `bun run lint`, `bun run test`,
+>   `bun run build`, plus le scénario Playwright de l'issue s'il existe.
 > - Si l'issue touche un écran : rends les captures (3 breakpoints + états), **regarde-les**,
 >   corrige les défauts visibles, joins-les à la PR. Sans images, la PR est incomplète.
 > - PR : corps avec `Closes #<n>`, *quoi / pourquoi / comment vérifié*, captures et
 >   artefacts de parité (trace API + diff), cases des critères d'acceptation cochées.
 > - Si tu es bloqué > 30 min : commente l'issue avec le blocage précis, pousse ce qui est
 >   vert, ouvre la PR en `draft`. N'improvise jamais hors périmètre.
+> - **Ne jamais laisser du travail non commité.** Un agent peut s'arrêter en plein vol (c'est
+>   arrivé : 20 h sans progression). Commite tôt, même en `wip(...)`, sur ta branche : un
+>   worktree non commité est perdu, une branche poussée se reprend.
+> - **Ne poll pas `gh run view` en boucle ouverte** : un appel peut se bloquer indéfiniment.
+>   Utilise une boucle avec timeout, et commite avant d'attendre.
 
 ## 2 bis. Porte visuelle (le frontend se juge à l'écran)
 
@@ -106,7 +111,7 @@ L'interdiction porte sur les **contournements** — SDK ou `fetch`/`axios` hors 
 
 **`PARITY.md` et `parity/*.json` sont générés, et tu DOIS les régénérer dans ta PR** dès que
 `node scripts/parity-inventory.mjs --check` échoue (méthode API nouvellement couverte,
-compte inchangé). Commande : `npm run parity:report`, puis commit des fichiers modifiés.
+compte inchangé). Commande : `bun run parity:report`, puis commit des fichiers modifiés.
 Sans ça, `main` passe au rouge juste après ton merge — et ça envoie un mail d'échec inutile. Pas besoin d'issue prérequis : #11
 (`getPublicSystemInfo`), #12 (`logoutSession`) et #19 (resume/next-up/latest) suivent ce
 chemin.

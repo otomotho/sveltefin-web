@@ -99,6 +99,8 @@ confondre) :
 
 ## Documents
 
+- [`docs/HANDOVER.md`](docs/HANDOVER.md) — **reprendre le projet** : état vérifié, architecture, portes, dettes, prochaines étapes.
+- [`docs/HISTORY.md`](docs/HISTORY.md) — les décisions et leurs raisons, dans l'ordre chronologique.
 - [`docs/INSTALL.md`](docs/INSTALL.md) — mounting the release archive in Jellyfin/Ferrofin, verification, rollback.
 - [`docs/device-matrix.md`](docs/device-matrix.md) — Chromium/Firefox/WebKit × desktop/mobile/TV, statuses, engine quirks, known gaps.
 - [`CHANGELOG.md`](CHANGELOG.md) — generated from merged PRs (conventional commits).

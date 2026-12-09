@@ -2,7 +2,7 @@
 	/**
 	 * Indicateur discret du plugin Simkl sur la page détails.
 	 *
-	 * Rien sans token utilisateur (la note reste locale, aucune UI), rien une
+	 * Rien sans session utilisateur (la note reste locale, aucune UI), rien une
 	 * fois la file vidée ; « Simkl : en attente » seulement pour un utilisateur
 	 * connecté dont une note n'est pas encore passée.
 	 */
@@ -13,7 +13,7 @@
 	import { onRatingWritten } from '../events.js';
 	import { getPluginConfig } from '../runtime.svelte.js';
 	import type { PluginSlotProps } from '../types.js';
-	import { readSimklSettings, readToken } from './model.js';
+	import { readSession, readSimklSettings } from './model.js';
 	import { createSimklSync, type SimklSync } from './sync.svelte.js';
 
 	let { userId }: PluginSlotProps = $props();
@@ -27,7 +27,7 @@
 		if (!current || !userId) return;
 
 		const storage = defaultStorage();
-		if (!readToken(storage, userId)) return;
+		if (!readSession(storage, userId)) return;
 
 		const instance = createSimklSync({ settings: current, userId, storage });
 		const unsubscribe = onRatingWritten((event) => instance.handleRating(event));

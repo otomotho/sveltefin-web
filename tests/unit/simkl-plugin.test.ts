@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 
 import { builtinPlugins } from '../../src/lib/plugins/index.js';
 import { resetPlugins, setPluginConfig } from '../../src/lib/plugins/runtime.svelte.js';
-import { queueKey, tokenKey } from '../../src/lib/plugins/simkl/model.js';
+import { queueKey, sessionKey } from '../../src/lib/plugins/simkl/model.js';
 import SimklPending from '../../src/lib/plugins/simkl/SimklPending.svelte';
 import SimklSettings from '../../src/lib/plugins/simkl/SimklSettings.svelte';
 import { makeItem } from '../factories';
@@ -35,9 +35,9 @@ describe('plugin simkl — activation', () => {
 		configure('');
 		let calls = 0;
 		server.use(
-			http.get('https://api.simkl.com/oauth/pin', () => {
+			http.post('https://api.simkl.com/oauth2/device', () => {
 				calls += 1;
-				return HttpResponse.json({ result: 'OK' });
+				return HttpResponse.json({});
 			})
 		);
 
@@ -47,7 +47,7 @@ describe('plugin simkl — activation', () => {
 
 		await new Promise((resolve) => setTimeout(resolve, 20));
 		expect(calls).toBe(0);
-		expect(view.queryByTestId('simkl-pin')).toBeNull();
+		expect(view.queryByTestId('simkl-code')).toBeNull();
 		expect(view.queryByTestId('simkl-pending')).toBeNull();
 	});
 
@@ -60,16 +60,17 @@ describe('plugin simkl — activation', () => {
 		expect(state.plugins.map((plugin) => plugin.id)).toEqual(['rating']);
 	});
 
-	it('avec clientId : démarre le PIN flow et affiche le code', async () => {
+	it('avec clientId : démarre le device flow et affiche le code', async () => {
 		configure('client-123');
 		let calls = 0;
 		server.use(
-			http.get('https://api.simkl.com/oauth/pin', () => {
+			http.post('https://api.simkl.com/oauth2/device', () => {
 				calls += 1;
 				return HttpResponse.json({
-					result: 'OK',
-					user_code: '5G6JAH',
+					device_code: 'DEVICE_CODE',
+					user_code: 'BDWP-HQPK',
 					verification_uri: 'https://simkl.com/pin',
+					verification_uri_complete: 'https://simkl.com/pin?user_code=BDWP-HQPK',
 					expires_in: 900,
 					interval: 3600
 				});
@@ -80,16 +81,23 @@ describe('plugin simkl — activation', () => {
 			props: { userId: 'user-1' }
 		});
 
-		// La connexion est un geste explicite : le PIN ne démarre pas au montage.
+		// La connexion est un geste explicite : le code ne démarre pas au montage.
 		await view.getByTestId('simkl-connect').click();
-		const pin = await view.findByTestId('simkl-pin');
-		expect(pin.textContent).toContain('5G6JAH');
+		const code = await view.findByTestId('simkl-code');
+		expect(code.textContent).toContain('BDWP-HQPK');
 		expect(calls).toBe(1);
 	});
 
 	it('une note en échec affiche « Simkl : en attente »', async () => {
 		configure('client-123');
-		localStorage.setItem(tokenKey('user-1'), 'token-abc');
+		localStorage.setItem(
+			sessionKey('user-1'),
+			JSON.stringify({
+				accessToken: 'token-abc',
+				refreshToken: 'refresh-abc',
+				expiresAt: 9_999_999_999_999
+			})
+		);
 		localStorage.setItem(
 			queueKey('user-1'),
 			JSON.stringify([

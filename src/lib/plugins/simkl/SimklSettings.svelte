@@ -1,9 +1,10 @@
 <script lang="ts">
 	/**
-	 * Bloc « Connexions » des préférences : le PIN Simkl est le login.
+	 * Bloc « Connexions » des préférences : le device flow Simkl est le login.
 	 *
-	 * Le `client_id` vient de l'instance (`config.json`) ; le token obtenu est
-	 * **propre à l'utilisateur Jellyfin** et reste dans son `localStorage`.
+	 * Le `client_id` vient de l'instance (`config.json`) ; la session obtenue
+	 * (jeton d'accès + rafraîchissement) est **propre à l'utilisateur Jellyfin**
+	 * et reste dans son `localStorage`.
 	 * Sans clientId ou sans utilisateur : aucun rendu, aucune requête.
 	 */
 	import { onMount } from 'svelte';
@@ -43,16 +44,16 @@
 		};
 	});
 
-	const connected = $derived(sync?.token !== null && sync?.token !== undefined);
-	const pin = $derived(sync?.pin ?? null);
-	const remaining = $derived(pin ? Math.max(0, Math.ceil((pin.expiresAt - now) / 1_000)) : 0);
+	const connected = $derived(sync?.connected ?? false);
+	const auth = $derived(sync?.auth ?? null);
+	const remaining = $derived(auth ? Math.max(0, Math.ceil((auth.expiresAt - now) / 1_000)) : 0);
 
 	async function connect(): Promise<void> {
-		await sync?.beginPin();
+		await sync?.beginDeviceAuth();
 	}
 
 	function cancel(): void {
-		sync?.cancelPin();
+		sync?.cancelDeviceAuth();
 	}
 
 	function disconnect(): void {
@@ -70,12 +71,12 @@
 				<button class="simkl-action" type="button" onclick={disconnect}>
 					{i18n.t('App.SimklDisconnect')}
 				</button>
-			{:else if pin}
-				<p class="simkl-state" data-testid="simkl-pin">
-					{i18n.t('App.SimklEnterCode', [pin.userCode])}
+			{:else if auth}
+				<p class="simkl-state" data-testid="simkl-code">
+					{i18n.t('App.SimklEnterCode', [auth.userCode])}
 					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- URL externe fournie par l'API Simkl -->
-					<a href={pin.verificationUri} target="_blank" rel="noopener noreferrer">
-						{pin.verificationUri}
+					<a href={auth.verificationUriComplete} target="_blank" rel="noopener noreferrer">
+						{auth.verificationUriComplete}
 					</a>
 				</p>
 				<p class="simkl-expires" data-testid="simkl-expires">

@@ -4,11 +4,18 @@ import type { RatingWrittenEvent } from '../../src/lib/plugins/events.js';
 import {
 	queueKey,
 	readQueue,
+	readSession,
 	readSimklSettings,
-	tokenKey
+	sessionKey
 } from '../../src/lib/plugins/simkl/model.js';
 import { createSimklSync } from '../../src/lib/plugins/simkl/sync.svelte.js';
 import { memoryStorage } from '../helpers/memory-storage';
+
+const SESSION = {
+	accessToken: 'token-abc',
+	refreshToken: 'refresh-abc',
+	expiresAt: 9_999_999_999_999
+};
 
 const MOVIE: RatingWrittenEvent = {
 	itemId: 'movie-1',
@@ -91,7 +98,7 @@ describe('Simkl — utilisateur non connecté', () => {
 	});
 
 	it('deux utilisateurs : le token de l’un ne déclenche rien pour l’autre', async () => {
-		const storage = memoryStorage({ [tokenKey('user-1')]: 'token-user-1' });
+		const storage = memoryStorage({ [sessionKey('user-1')]: JSON.stringify(SESSION) });
 		const user1 = makeSync({ storage, responses: [json({ added: { movies: 1 } }, 201)] });
 		const user2Http = recorder([]);
 		const user2 = createSimklSync({
@@ -117,7 +124,7 @@ describe('Simkl — utilisateur non connecté', () => {
 describe('Simkl — push des notes', () => {
 	it('pousse le corps exact après une écriture Jellyfin et vide la file', async () => {
 		const { sync, storage, calls } = makeSync({
-			storage: memoryStorage({ [tokenKey('user-1')]: 'token-abc' }),
+			storage: memoryStorage({ [sessionKey('user-1')]: JSON.stringify(SESSION) }),
 			responses: [json({ added: { movies: 1 } }, 201)]
 		});
 
@@ -132,7 +139,7 @@ describe('Simkl — push des notes', () => {
 
 	it('note retirée : POST /sync/ratings/remove avec les ids seuls', async () => {
 		const { sync, calls } = makeSync({
-			storage: memoryStorage({ [tokenKey('user-1')]: 'token-abc' }),
+			storage: memoryStorage({ [sessionKey('user-1')]: JSON.stringify(SESSION) }),
 			responses: [json({ deleted: { movies: 1 } }, 201)]
 		});
 
@@ -144,7 +151,7 @@ describe('Simkl — push des notes', () => {
 
 	it('item sans ProviderIds : aucun appel, aucune file', async () => {
 		const { sync, calls } = makeSync({
-			storage: memoryStorage({ [tokenKey('user-1')]: 'token-abc' })
+			storage: memoryStorage({ [sessionKey('user-1')]: JSON.stringify(SESSION) })
 		});
 
 		await sync.handleRating({ ...MOVIE, providerIds: {} });
@@ -155,7 +162,7 @@ describe('Simkl — push des notes', () => {
 
 	it('épisode ou type inconnu : aucun appel', async () => {
 		const { sync, calls } = makeSync({
-			storage: memoryStorage({ [tokenKey('user-1')]: 'token-abc' })
+			storage: memoryStorage({ [sessionKey('user-1')]: JSON.stringify(SESSION) })
 		});
 
 		await sync.handleRating({ ...MOVIE, type: 'Episode' });
@@ -165,7 +172,7 @@ describe('Simkl — push des notes', () => {
 
 	it.each([429, 500])('HTTP %i : la note reste en file et l’indicateur reste en attente', async (status) => {
 		const { sync, storage, calls } = makeSync({
-			storage: memoryStorage({ [tokenKey('user-1')]: 'token-abc' }),
+			storage: memoryStorage({ [sessionKey('user-1')]: JSON.stringify(SESSION) }),
 			responses: [json({ error: 'boom' }, status)]
 		});
 
@@ -187,7 +194,7 @@ describe('Simkl — retry borné au montage', () => {
 		];
 		const { sync, calls } = makeSync({
 			storage: memoryStorage({
-				[tokenKey('user-1')]: 'token-abc',
+				[sessionKey('user-1')]: JSON.stringify(SESSION),
 				[queueKey('user-1')]: JSON.stringify(queued)
 			}),
 			responses: [json({}, 500), json({}, 500), json({}, 500)]
@@ -200,57 +207,113 @@ describe('Simkl — retry borné au montage', () => {
 	});
 });
 
-describe('Simkl — PIN flow', () => {
-	it('pending puis OK stocke le token sans exposer de secret', async () => {
+describe('Simkl — device flow AUTH V2', () => {
+	const DEVICE = {
+		device_code: 'DEVICE_CODE',
+		user_code: 'BDWP-HQPK',
+		verification_uri: 'https://simkl.com/pin',
+		verification_uri_complete: 'https://simkl.com/pin?user_code=BDWP-HQPK',
+		expires_in: 900,
+		interval: 5
+	};
+
+	it('pending puis OK stocke la session sans exposer de secret', async () => {
+		const now = 1_000;
 		const storage = memoryStorage();
 		const { sync, calls } = makeSync({
 			storage,
+			now: () => now,
 			responses: [
+				json(DEVICE),
+				json({ error: 'authorization_pending' }, 400),
 				json({
-					result: 'OK',
-					user_code: '5G6JAH',
-					verification_uri: 'https://simkl.com/pin',
-					expires_in: 900,
-					interval: 5
-				}),
-				json({ result: 'KO', message: 'Authorization pending' }),
-				json({ result: 'OK', access_token: 'token-abc' })
+					access_token: 'simkl_at_abc',
+					refresh_token: 'simkl_rt_abc',
+					expires_in: 604800,
+					scope: 'media:read media:write'
+				})
 			]
 		});
 
-		await sync.beginPin();
-		expect(sync.pin).toMatchObject({ userCode: '5G6JAH' });
-		expect(calls[0].url.pathname).toBe('/oauth/pin');
+		await sync.beginDeviceAuth();
+		expect(sync.auth).toMatchObject({ userCode: 'BDWP-HQPK' });
+		expect(calls[0].url.pathname).toBe('/oauth2/device');
 
 		await expect(sync.pollNow()).resolves.toEqual({ status: 'pending' });
-		await expect(sync.pollNow()).resolves.toEqual({ status: 'ok', token: 'token-abc' });
+		await expect(sync.pollNow()).resolves.toMatchObject({ status: 'ok' });
 
-		expect(sync.token).toBe('token-abc');
-		expect(sync.pin).toBeNull();
-		expect(storage.getItem(tokenKey('user-1'))).toBe('token-abc');
-		expect(calls[2].url.pathname).toBe('/oauth/pin/5G6JAH');
+		expect(sync.connected).toBe(true);
+		expect(sync.token).toBe('simkl_at_abc');
+		expect(sync.auth).toBeNull();
+		expect(readSession(storage, 'user-1')).toEqual({
+			accessToken: 'simkl_at_abc',
+			refreshToken: 'simkl_rt_abc',
+			expiresAt: now + 604800_000
+		});
+		expect(calls[2].url.pathname).toBe('/oauth2/token');
+	});
+
+	it('slow_down ajoute 5 s à l’intervalle de poll', async () => {
+		const { sync } = makeSync({
+			responses: [json(DEVICE), json({ error: 'slow_down' }, 400)]
+		});
+
+		await sync.beginDeviceAuth();
+		await sync.pollNow();
+
+		expect(sync.auth?.intervalSeconds).toBe(10);
 	});
 
 	it('expiration : arrête le poll sans nouvel appel réseau', async () => {
 		let now = 0;
 		const { sync, calls } = makeSync({
 			now: () => now,
-			responses: [
-				json({
-					result: 'OK',
-					user_code: '5G6JAH',
-					verification_uri: 'https://simkl.com/pin',
-					expires_in: 900,
-					interval: 5
-				})
-			]
+			responses: [json(DEVICE)]
 		});
 
-		await sync.beginPin();
+		await sync.beginDeviceAuth();
 		now = 900_001;
 
 		await expect(sync.pollNow()).resolves.toEqual({ status: 'expired' });
-		expect(sync.pin).toBeNull();
+		expect(sync.auth).toBeNull();
 		expect(calls).toHaveLength(1);
+	});
+});
+
+describe('Simkl — rafraîchissement de la session', () => {
+	it('session expirée : rafraîchit avant de pousser la note', async () => {
+		const storage = memoryStorage({
+			[sessionKey('user-1')]: JSON.stringify({ ...SESSION, expiresAt: 1 })
+		});
+		const { sync, calls } = makeSync({
+			storage,
+			responses: [
+				json({ access_token: 'simkl_at_new', expires_in: 604800 }),
+				json({ added: { movies: 1 } }, 201)
+			]
+		});
+
+		await sync.handleRating(MOVIE);
+
+		expect(new URLSearchParams(String(calls[0].body)).get('grant_type')).toBe('refresh_token');
+		expect(calls[1].url.pathname).toBe('/sync/ratings');
+		expect(readSession(storage, 'user-1')?.accessToken).toBe('simkl_at_new');
+	});
+
+	it('refresh token refusé : session effacée, file vide, aucun push', async () => {
+		const storage = memoryStorage({
+			[sessionKey('user-1')]: JSON.stringify({ ...SESSION, expiresAt: 1 })
+		});
+		const { sync, calls } = makeSync({
+			storage,
+			responses: [json({ error: 'invalid_grant' }, 400)]
+		});
+
+		await sync.handleRating(MOVIE);
+
+		expect(calls).toHaveLength(1);
+		expect(sync.connected).toBe(false);
+		expect(readSession(storage, 'user-1')).toBeNull();
+		expect(sync.queue).toEqual([]);
 	});
 });

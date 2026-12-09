@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 
 import {
-	pollPin,
+	pollDeviceToken,
 	pushRating,
+	refreshTokens,
 	removeBody,
 	removeRating,
-	requestPin,
+	requestDeviceCode,
 	ratingBody,
 	simklUrl,
 	type SimklClientConfig
@@ -58,70 +59,114 @@ const showTarget = targetFromRatingEvent({
 
 describe('Simkl — URL et paramètres requis', () => {
 	it('met client_id, app-name et app-version en query', () => {
-		const url = new URL(simklUrl(CONFIG, '/oauth/pin'));
+		const url = new URL(simklUrl(CONFIG, '/sync/ratings'));
 
-		expect(url.origin + url.pathname).toBe('https://api.simkl.test/oauth/pin');
+		expect(url.origin + url.pathname).toBe('https://api.simkl.test/sync/ratings');
 		expect(url.searchParams.get('client_id')).toBe('client-123');
 		expect(url.searchParams.get('app-name')).toBe('sveltefin-web');
 		expect(url.searchParams.get('app-version')).toBe('1.2.3');
 	});
 });
 
-describe('Simkl — PIN flow', () => {
-	it('demande un code et renvoie user_code, verification_uri, expires_in et interval', async () => {
+describe('Simkl — device flow AUTH V2', () => {
+	it('demande un code et renvoie user_code, les deux URLs, expires_in et interval', async () => {
 		const { calls, fetchImpl } = recorder([
 			json({
-				result: 'OK',
 				device_code: 'DEVICE_CODE',
-				user_code: '5G6JAH',
+				user_code: 'BDWP-HQPK',
 				verification_uri: 'https://simkl.com/pin',
+				verification_uri_complete: 'https://simkl.com/pin?user_code=BDWP-HQPK',
 				expires_in: 900,
 				interval: 5
 			})
 		]);
 
-		const pin = await requestPin({ ...CONFIG, fetchImpl });
+		const code = await requestDeviceCode({ ...CONFIG, fetchImpl });
 
-		expect(pin).toEqual({
-			userCode: '5G6JAH',
+		expect(code).toEqual({
+			deviceCode: 'DEVICE_CODE',
+			userCode: 'BDWP-HQPK',
 			verificationUri: 'https://simkl.com/pin',
+			verificationUriComplete: 'https://simkl.com/pin?user_code=BDWP-HQPK',
 			expiresIn: 900,
 			interval: 5
 		});
-		expect(calls[0].init.method).toBe('GET');
-		expect(new Headers(calls[0].init.headers).get('User-Agent')).toBe('sveltefin-web/1.2.3');
-		expect(new Headers(calls[0].init.headers).has('Authorization')).toBe(false);
+		const [call] = calls;
+		expect(call.url.pathname).toBe('/oauth2/device');
+		expect(call.init.method).toBe('POST');
+		const form = new URLSearchParams(String(call.init.body));
+		expect(form.get('client_id')).toBe('client-123');
+		expect(form.get('scope')).toBe('media:read media:write');
+		expect(new Headers(call.init.headers).get('User-Agent')).toBe('sveltefin-web/1.2.3');
+		expect(new Headers(call.init.headers).has('Authorization')).toBe(false);
 	});
 
-	it('polls pending puis OK avec le token', async () => {
+	it('poll : pending, slow_down, expiré puis jetons', async () => {
 		const { calls, fetchImpl } = recorder([
-			json({ result: 'KO', message: 'Authorization pending' }),
-			json({ result: 'OK', access_token: 'token-abc' })
+			json({ error: 'authorization_pending' }, 400),
+			json({ error: 'slow_down' }, 400),
+			json({ error: 'expired_token' }, 400),
+			json({
+				access_token: 'simkl_at_abc',
+				refresh_token: 'simkl_rt_abc',
+				expires_in: 604800,
+				scope: 'media:read media:write'
+			})
 		]);
 		const config = { ...CONFIG, fetchImpl };
 
-		await expect(pollPin('5G6JAH', config)).resolves.toEqual({ status: 'pending' });
-		await expect(pollPin('5G6JAH', config)).resolves.toEqual({
-			status: 'ok',
-			token: 'token-abc'
+		await expect(pollDeviceToken('DEVICE_CODE', config)).resolves.toEqual({ status: 'pending' });
+		await expect(pollDeviceToken('DEVICE_CODE', config)).resolves.toEqual({
+			status: 'slow_down'
 		});
-		expect(calls[1].url.pathname).toBe('/oauth/pin/5G6JAH');
+		await expect(pollDeviceToken('DEVICE_CODE', config)).resolves.toEqual({ status: 'expired' });
+		await expect(pollDeviceToken('DEVICE_CODE', config)).resolves.toEqual({
+			status: 'ok',
+			grant: {
+				accessToken: 'simkl_at_abc',
+				refreshToken: 'simkl_rt_abc',
+				expiresIn: 604800,
+				scope: 'media:read media:write'
+			}
+		});
+		const form = new URLSearchParams(String(calls[3].init.body));
+		expect(form.get('grant_type')).toBe('urn:ietf:params:oauth:grant-type:device_code');
+		expect(form.get('client_id')).toBe('client-123');
+		expect(form.get('device_code')).toBe('DEVICE_CODE');
+		expect(calls[3].url.pathname).toBe('/oauth2/token');
 	});
 
-	it('un code inconnu (forme d’initialisation) est expiré', async () => {
-		const { fetchImpl } = recorder([
-			json({
-				result: 'OK',
-				device_code: 'DEVICE_CODE',
-				user_code: 'NEWCODE',
-				verification_uri: 'https://simkl.com/pin',
-				expires_in: 900,
-				interval: 5
-			})
+	it('invalid_client au poll est une erreur d’authentification', async () => {
+		const { fetchImpl } = recorder([json({ error: 'invalid_client' }, 401)]);
+
+		await expect(pollDeviceToken('DEVICE_CODE', { ...CONFIG, fetchImpl })).rejects.toMatchObject(
+			{ kind: 'auth', status: 401 }
+		);
+	});
+
+	it('refresh : garde le refresh token si la réponse n’en renvoie pas', async () => {
+		const { calls, fetchImpl } = recorder([
+			json({ access_token: 'simkl_at_new', expires_in: 604800, scope: 'media:read media:write' })
 		]);
 
-		await expect(pollPin('OLD', { ...CONFIG, fetchImpl })).resolves.toEqual({
-			status: 'expired'
+		const grant = await refreshTokens('simkl_rt_abc', { ...CONFIG, fetchImpl });
+
+		expect(grant).toEqual({
+			accessToken: 'simkl_at_new',
+			refreshToken: 'simkl_rt_abc',
+			expiresIn: 604800,
+			scope: 'media:read media:write'
+		});
+		const form = new URLSearchParams(String(calls[0].init.body));
+		expect(form.get('grant_type')).toBe('refresh_token');
+		expect(form.get('refresh_token')).toBe('simkl_rt_abc');
+	});
+
+	it('refresh refusé (invalid_grant) est une erreur d’authentification', async () => {
+		const { fetchImpl } = recorder([json({ error: 'invalid_grant' }, 400)]);
+
+		await expect(refreshTokens('mort', { ...CONFIG, fetchImpl })).rejects.toMatchObject({
+			kind: 'auth'
 		});
 	});
 });

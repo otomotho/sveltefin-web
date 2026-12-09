@@ -7,16 +7,24 @@
 import type { StorageLike } from '../../connection/index.js';
 import type { RatingWrittenEvent } from '../events.js';
 
-export const SIMKL_TOKEN_KEY = 'sveltefin.simkl.token.v1';
+export const SIMKL_SESSION_KEY = 'sveltefin.simkl.session.v1';
 export const SIMKL_QUEUE_KEY = 'sveltefin.simkl.queue.v1';
 
 /** Clés **par utilisateur** : deux comptes du même navigateur ne partagent rien. */
-export function tokenKey(userId: string): string {
-	return `${SIMKL_TOKEN_KEY}.${userId}`;
+export function sessionKey(userId: string): string {
+	return `${SIMKL_SESSION_KEY}.${userId}`;
 }
 
 export function queueKey(userId: string): string {
 	return `${SIMKL_QUEUE_KEY}.${userId}`;
+}
+
+/** Jetons AUTH V2 : accès (7 j) et rafraîchissement (180 j glissants). */
+export interface SimklSession {
+	readonly accessToken: string;
+	readonly refreshToken: string;
+	/** Expiration de l'accès en ms epoch ; `0` si inconnue. */
+	readonly expiresAt: number;
 }
 
 export interface SimklSettings {
@@ -144,26 +152,50 @@ export function writeQueue(
 	}
 }
 
-export function readToken(storage: StorageLike | null, userId: string): string | null {
-	if (!storage || !userId) return null;
+function readSessionEntry(value: unknown): SimklSession | null {
+	if (!isRecord(value)) return null;
+	const accessToken = value.accessToken;
+	const refreshToken = value.refreshToken;
+	const expiresAt = value.expiresAt;
+	if (typeof accessToken !== 'string' || !accessToken.trim()) return null;
+	if (typeof refreshToken !== 'string' || !refreshToken.trim()) return null;
+	if (typeof expiresAt !== 'number' || !Number.isFinite(expiresAt) || expiresAt < 0) return null;
+	return {
+		accessToken: accessToken.trim(),
+		refreshToken: refreshToken.trim(),
+		expiresAt
+	};
+}
+
+/** Relit la session persistée sans jamais faire confiance au JSON. */
+export function parseSession(raw: string | null): SimklSession | null {
+	if (!raw) return null;
 	try {
-		const token = storage.getItem(tokenKey(userId));
-		return token && token.trim() ? token : null;
+		return readSessionEntry(JSON.parse(raw));
 	} catch {
 		return null;
 	}
 }
 
-/** Le token vit dans `localStorage` ; il n'est jamais loggé ni commité. */
-export function writeToken(
+export function readSession(storage: StorageLike | null, userId: string): SimklSession | null {
+	if (!storage || !userId) return null;
+	try {
+		return parseSession(storage.getItem(sessionKey(userId)));
+	} catch {
+		return null;
+	}
+}
+
+/** La session vit dans `localStorage` ; elle n'est jamais loggée ni commitée. */
+export function writeSession(
 	storage: StorageLike | null,
 	userId: string,
-	token: string | null
+	session: SimklSession | null
 ): void {
 	if (!storage || !userId) return;
 	try {
-		if (token) storage.setItem(tokenKey(userId), token);
-		else storage.removeItem(tokenKey(userId));
+		if (session) storage.setItem(sessionKey(userId), JSON.stringify(session));
+		else storage.removeItem(sessionKey(userId));
 	} catch {
 		// Stockage indisponible : la session reste en mémoire.
 	}

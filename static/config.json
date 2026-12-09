@@ -63,7 +63,7 @@
 			"simkl"
 		],
 		"simkl": {
-			"clientId": "",
+			"clientId": "851945b7c49c97ea16c63560694579801ef7e2d3c16e3d1bc7ecc38546ed6691",
 			"_comment": "client_id Simkl (simkl.com/settings/developer). Vide = plugin simkl inerte : aucune requete, aucune UI."
 		}
 	}

@@ -165,8 +165,16 @@ test('plugin simkl : la note est écrite dans Jellyfin puis poussée vers Simkl'
 		})
 	);
 	await page.addInitScript(
-		(key) => localStorage.setItem(key, 'e2e-token'),
-		`sveltefin.simkl.token.v1.${DEMO_USER_ID}`
+		(key) =>
+			localStorage.setItem(
+				key,
+				JSON.stringify({
+					accessToken: 'e2e-token',
+					refreshToken: 'e2e-refresh',
+					expiresAt: Date.now() + 3_600_000
+				})
+			),
+		`sveltefin.simkl.session.v1.${DEMO_USER_ID}`
 	);
 	// La fixture n'a pas de ProviderIds : on en ajoute un pour la preuve Simkl.
 	await page.route(
@@ -224,8 +232,16 @@ test('plugin simkl inactif : la note Jellyfin part sans aucune requête Simkl', 
 	);
 	// Même connecté (token présent), un plugin non activé ne doit rien appeler.
 	await page.addInitScript(
-		(key) => localStorage.setItem(key, 'e2e-token'),
-		`sveltefin.simkl.token.v1.${DEMO_USER_ID}`
+		(key) =>
+			localStorage.setItem(
+				key,
+				JSON.stringify({
+					accessToken: 'e2e-token',
+					refreshToken: 'e2e-refresh',
+					expiresAt: Date.now() + 3_600_000
+				})
+			),
+		`sveltefin.simkl.session.v1.${DEMO_USER_ID}`
 	);
 
 	const simklRequests: string[] = [];

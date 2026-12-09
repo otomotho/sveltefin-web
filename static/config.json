@@ -59,7 +59,12 @@
 	"plugins": [],
 	"sveltefin": {
 		"plugins": [
-			"rating"
-		]
+			"rating",
+			"simkl"
+		],
+		"simkl": {
+			"clientId": "",
+			"_comment": "client_id Simkl (simkl.com/settings/developer). Vide = plugin simkl inerte : aucune requete, aucune UI."
+		}
 	}
 }

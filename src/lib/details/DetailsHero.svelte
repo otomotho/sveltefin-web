@@ -73,7 +73,10 @@
 	const i18n = getI18nStore();
 	/** Plugins internes actifs pour la rangée d'actions (aucun par défaut). */
 	const actionPlugins = $derived(
-		getPluginState().plugins.filter((plugin) => plugin.slot === 'details-actions')
+		getPluginState().plugins.flatMap((plugin) => {
+			const component = plugin.slots['details-actions'];
+			return component ? [{ id: plugin.id, component }] : [];
+		})
 	);
 
 	const baseUrl = $derived(client?.baseUrl ?? '');

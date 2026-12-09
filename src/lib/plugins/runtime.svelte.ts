@@ -13,10 +13,16 @@ import { enabledPlugins, type EnabledPlugins } from './registry.js';
 import type { SveltefinPlugin } from './types.js';
 
 let state = $state.raw<EnabledPlugins>({ plugins: [], ignored: [] });
+let webConfig = $state.raw<unknown>(null);
 let loaded = false;
 
 export function getPluginState(): EnabledPlugins {
 	return state;
+}
+
+/** Config brute déjà lue (les plugins y lisent leurs réglages). */
+export function getPluginConfig(): unknown {
+	return webConfig;
 }
 
 /** Applique une config déjà lue (tests, harnais) et marque le chargement fait. */
@@ -24,6 +30,7 @@ export function setPluginConfig(
 	config: unknown,
 	available: readonly SveltefinPlugin[]
 ): EnabledPlugins {
+	webConfig = config;
 	state = enabledPlugins(config, available);
 	loaded = true;
 	return state;
@@ -31,6 +38,7 @@ export function setPluginConfig(
 
 /** Réinitialise à « aucun plugin » (tests). */
 export function resetPlugins(): void {
+	webConfig = null;
 	state = { plugins: [], ignored: [] };
 	loaded = false;
 }

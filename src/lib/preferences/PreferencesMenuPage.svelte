@@ -4,6 +4,7 @@
 
 	import type { JellyfinApiClient, UserDto } from '#lib/api/index.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
+	import { loadConfiguredPlugins, getPluginState } from '#lib/plugins/runtime.svelte.js';
 	import { detectLayoutMode } from '#lib/layout/detect.js';
 	import type { MatchedResolution } from '#lib/router/match.js';
 	import { getSessionStore } from '#lib/session/session.svelte.js';
@@ -92,6 +93,14 @@
 		return list;
 	});
 
+	/** Plugins internes qui ajoutent un bloc dans les préférences (ex. Simkl). */
+	const sectionPlugins = $derived(
+		getPluginState().plugins.flatMap((plugin) => {
+			const component = plugin.slots['preferences-section'];
+			return component ? [{ id: plugin.id, component }] : [];
+		})
+	);
+
 	const iconPath: Record<string, string> = {
 		person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 9c0-3.9 3.6-7 8-7s8 3.1 8 7',
 		phonelink_lock:
@@ -135,6 +144,7 @@
 	let stopResize: (() => void) | undefined;
 
 	onMount(() => {
+		void loadConfiguredPlugins().catch(() => {});
 		void load();
 		const onResize = (): void => {
 			isMobile = detectLayoutMode(window.innerWidth, navigator.userAgent) === 'mobile';
@@ -185,5 +195,10 @@
 				{/each}
 			</ul>
 		</nav>
+
+		{#each sectionPlugins as plugin (plugin.id)}
+			{@const Plugin = plugin.component}
+			<Plugin userId={userId} />
+		{/each}
 	{/if}
 </div>

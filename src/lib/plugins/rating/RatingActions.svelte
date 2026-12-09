@@ -14,6 +14,7 @@
 
 	import type { BaseItemDto, JellyfinApiClient } from '../../api/index.js';
 	import { getI18nStore } from '../../i18n/runtime.js';
+	import { emitRatingWritten } from '../events.js';
 
 	let {
 		item,
@@ -91,6 +92,12 @@
 		try {
 			const result = await client.setUserItemRating(itemId, userId, value);
 			rating = normalizeRating(result.Rating);
+			// Écriture Jellyfin réussie : les plugins abonnés (Simkl) peuvent suivre.
+			const providerIds: Record<string, string> = {};
+			for (const [key, value] of Object.entries(item.ProviderIds ?? {})) {
+				if (typeof value === 'string') providerIds[key] = value;
+			}
+			emitRatingWritten({ itemId, type: item.Type, providerIds, rating });
 		} catch {
 			rating = previous;
 			failed = true;

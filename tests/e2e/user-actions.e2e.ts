@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
 import { createHtmlValidator, messagesOf } from '../helpers/html';
-import { MATRIX_ID, mockDetailsRoutes } from './details';
+import { MATRIX_ID, mockDetailsRoutes, movie } from './details';
 import { signInWithFixture } from './session';
 
 const SCREENSHOTS = 'qa/visual/user-actions';
@@ -151,6 +151,65 @@ test('note par crans 1–10 : la position X choisit le cran 8, puis le reclic re
 	expect(second.postDataJSON()).toEqual({ Rating: 0 });
 	await expect(slider).toHaveAttribute('aria-valuenow', '1');
 	await expect(hero.locator('.rating-value')).toHaveText('0/10');
+});
+
+test('plugin simkl : la note est écrite dans Jellyfin puis poussée vers Simkl', async ({ page }) => {
+	await page.route('**/config.json', (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify({
+				sveltefin: { plugins: ['rating', 'simkl'], simkl: { clientId: 'e2e-client' } }
+			})
+		})
+	);
+	await page.addInitScript(() => {
+		localStorage.setItem('sveltefin.simkl.token.v1', 'e2e-token');
+	});
+	// La fixture n'a pas de ProviderIds : on en ajoute un pour la preuve Simkl.
+	await page.route(
+		(url) => url.pathname === `/Items/${MATRIX_ID}`,
+		(route) =>
+			route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({ ...movie, ProviderIds: { Tmdb: '603' } })
+			})
+	);
+	await page.route('https://api.simkl.com/sync/ratings', (route) =>
+		route.fulfill({
+			status: 201,
+			contentType: 'application/json',
+			body: JSON.stringify({ added: { movies: 1 } })
+		})
+	);
+
+	const order: string[] = [];
+	page.on('request', (request) => {
+		if (request.method() !== 'POST') return;
+		const url = new URL(request.url());
+		if (url.pathname === `/UserItems/${MATRIX_ID}/UserData` || url.pathname === '/sync/ratings') {
+			order.push(url.pathname);
+		}
+	});
+
+	await page.goto('/web/#/details?id=' + MATRIX_ID);
+	await expect(page.getByRole('heading', { level: 1, name: 'The Matrix' })).toBeVisible();
+	await expect(page.getByTestId('details-rating')).toBeVisible();
+
+	const [simklRequest] = await Promise.all([
+		page.waitForRequest(
+			(request) =>
+				request.method() === 'POST' &&
+				request.url().startsWith('https://api.simkl.com/sync/ratings')
+		),
+		clickRatingStep(page, 8)
+	]);
+
+	expect(simklRequest.postDataJSON()).toEqual({
+		movies: [{ rating: 8, ids: { tmdb: '603' } }]
+	});
+	expect(order).toEqual([`/UserItems/${MATRIX_ID}/UserData`, '/sync/ratings']);
 });
 
 test('note au clavier : End, Home et Retour arrière changent le cran', async ({ page }) => {

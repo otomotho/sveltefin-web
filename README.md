@@ -89,13 +89,22 @@ Activation dans `static/config.json`, à côté de la clé `plugins` de la réf�
 confondre) :
 
 ```json
-{ "sveltefin": { "plugins": ["rating"] } }
+{
+	"sveltefin": {
+		"plugins": ["rating", "simkl"],
+		"simkl": { "clientId": "<client_id>" }
+	}
+}
 ```
 
 - `sveltefin.plugins` absent ou vide ⇒ aucun plugin, cœur 1:1.
 - Un id inconnu est ignoré et signalé par le registre, sans casser le rendu.
-- `rating` : note par étoiles 1–10 sur les films et séries, synchronisable avec Simkl
+- `rating` : note par étoiles 1–10 sur les films et séries
   ([ADR-0016](docs/adr/0016-note-par-etoiles-extension.md)). Désactiver = retirer l'id.
+- `simkl` : relie chaque utilisateur à Simkl (device flow AUTH V2) et pousse ses notes
+  après une écriture Jellyfin, sans jamais tirer l'historique
+  ([ADR-0017](docs/adr/0017-push-simkl-des-notes.md)). `clientId` vide ⇒ plugin inerte
+  (aucune requête, aucune UI) ; la session reste dans le `localStorage` de l'utilisateur.
 
 ## Documents
 

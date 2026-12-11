@@ -49,35 +49,25 @@
 	let root = $state<HTMLDivElement | null>(null);
 	let trigger = $state<HTMLButtonElement | null>(null);
 	let menuEl = $state<HTMLUListElement | null>(null);
+	let quickConnectChecked = false;
 
 	// Comme la référence : le lien Quick Connect n'apparaît que si le serveur
-	// l'active (`GET /QuickConnect/Enabled`). Une erreur le masque.
-	$effect(() => {
-		if (!menu) {
-			quickConnect = false;
-			return;
-		}
-		const current = connection;
-		if (current.status !== 'connected' || !current.user) {
-			quickConnect = false;
-			return;
-		}
+	// l'active (`GET /QuickConnect/Enabled`). La question est posée **à la
+	// première ouverture** : un appel sur chaque page coûterait une requête au
+	// chargement (et un 404 sur les serveurs qui ne l'exposent pas).
+	async function loadQuickConnect(): Promise<void> {
+		if (quickConnectChecked) return;
+		quickConnectChecked = true;
+
 		const client = getSessionStore().client;
 		if (!client) return;
 
-		let cancelled = false;
-		void client
-			.getQuickConnectEnabled()
-			.then((enabled) => {
-				if (!cancelled) quickConnect = enabled === true;
-			})
-			.catch(() => {
-				if (!cancelled) quickConnect = false;
-			});
-		return () => {
-			cancelled = true;
-		};
-	});
+		try {
+			quickConnect = (await client.getQuickConnectEnabled()) === true;
+		} catch {
+			quickConnect = false;
+		}
+	}
 
 	// Clic extérieur : phase de capture pour fermer avant que la page ne réagisse.
 	$effect(() => {
@@ -93,6 +83,7 @@
 	async function toggle(): Promise<void> {
 		open = !open;
 		if (!open) return;
+		if (menu) void loadQuickConnect();
 		await tick();
 		menuEl?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
 	}

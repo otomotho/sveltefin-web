@@ -11,7 +11,6 @@ quelle `jellyfin-web`, et à quel serveur Jellyfin**. Le tableau plus bas est g�
 | Version | Référence `jellyfin-web` | Version amont | Serveur Jellyfin | Sortie |
 |---|---|---|---|---|
 | `13.0.0` | `6d967b1` | `13.0.0` | `12.4.x` | 2026-12-05 |
-| `12.4.1` | `0a580ce` | `12.4.0` | `12.4.x` | 2026-12-11 |
 | `12.4.0` | `0a580ce` | `12.4.0` | `12.4.x` | 2026-12-10 |
 
 <!-- compatibility:end -->

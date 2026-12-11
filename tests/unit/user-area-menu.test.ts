@@ -17,7 +17,7 @@ function renderUserArea(isAdmin = false) {
 }
 
 async function openMenu(view: ReturnType<typeof renderUserArea>) {
-	await fireEvent.click(view.getByRole('button', { name: 'Menu utilisateur' }));
+	await fireEvent.click(view.getByRole('button', { name: /menu utilisateur/i }));
 	await tick();
 	return view.getByRole('menu');
 }
@@ -71,7 +71,7 @@ describe('UserArea — menu utilisateur', () => {
 
 	it('ferme le menu avec Échap et rend le focus au bouton', async () => {
 		const view = renderUserArea();
-		const trigger = view.getByRole('button', { name: 'Menu utilisateur' });
+		const trigger = view.getByRole('button', { name: /menu utilisateur/i });
 		await openMenu(view);
 
 		await fireEvent.keyDown(trigger, { key: 'Escape' });

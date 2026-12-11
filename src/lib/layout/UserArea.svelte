@@ -7,10 +7,13 @@
 
 	let {
 		store,
-		compact = false
+		compact = false,
+		menu = true
 	}: {
 		store: ConnectionStore;
 		compact?: boolean;
+		/** false : zone informative seule (drawer), sans bouton ni menu. */
+		menu?: boolean;
 	} = $props();
 
 	const i18n = getI18nStore();
@@ -29,12 +32,15 @@
 			: ''
 	);
 
-	// Le nom reste visible à côté de l'avatar hors mobile : il doit donc faire
-	// partie du nom accessible du bouton (règle axe `label-content-name-mismatch`).
+	// Le nom et les initiales restent visibles : ils doivent donc faire partie du
+	// nom accessible du bouton (règle axe `label-content-name-mismatch`, qui
+	// compte aussi le texte de l'avatar malgré son `aria-hidden`).
 	const triggerLabel = $derived(
-		compact || !connection.user
+		!connection.user
 			? i18n.t('UserMenu')
-			: `${i18n.t('UserMenu')} — ${connection.user.name}`
+			: [i18n.t('UserMenu'), initials, compact ? '' : connection.user.name]
+					.filter((part) => part.length > 0)
+					.join(' ')
 	);
 
 	let open = $state(false);
@@ -42,11 +48,15 @@
 	let signingOut = $state(false);
 	let root = $state<HTMLDivElement | null>(null);
 	let trigger = $state<HTMLButtonElement | null>(null);
-	let menu = $state<HTMLUListElement | null>(null);
+	let menuEl = $state<HTMLUListElement | null>(null);
 
 	// Comme la référence : le lien Quick Connect n'apparaît que si le serveur
 	// l'active (`GET /QuickConnect/Enabled`). Une erreur le masque.
 	$effect(() => {
+		if (!menu) {
+			quickConnect = false;
+			return;
+		}
 		const current = connection;
 		if (current.status !== 'connected' || !current.user) {
 			quickConnect = false;
@@ -84,7 +94,7 @@
 		open = !open;
 		if (!open) return;
 		await tick();
-		menu?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+		menuEl?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
 	}
 
 	function closeMenu(): void {
@@ -111,47 +121,55 @@
 	}
 </script>
 
+{#snippet identity(name: string)}
+	<span class="avatar" aria-hidden="true">{initials}</span>
+	{#if !compact}
+		<span class="user-name">{name}</span>
+	{/if}
+{/snippet}
+
 <div class="user-area" data-status={connection.status} bind:this={root} onkeydown={onKeydown}>
 	{#if connection.status === 'connected' && connection.user}
-		<button
-			bind:this={trigger}
-			class="user-button"
-			type="button"
-			aria-haspopup="menu"
-			aria-controls="app-user-menu"
-			aria-expanded={open}
-			aria-label={triggerLabel}
-			onclick={toggle}
-		>
-			<span class="avatar" aria-hidden="true">{initials}</span>
-			{#if !compact}
-				<span class="user-name">{connection.user.name}</span>
-			{/if}
-			<svg
-				class="chevron"
-				viewBox="0 0 24 24"
-				width="16"
-				height="16"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="2"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-				aria-hidden="true"
-				focusable="false"
+		{#if menu}
+			<button
+				bind:this={trigger}
+				class="user-button"
+				type="button"
+				aria-haspopup="menu"
+				aria-controls={open ? 'app-user-menu' : undefined}
+				aria-expanded={open}
+				aria-label={triggerLabel}
+				onclick={toggle}
 			>
-				<path d="m6 9 6 6 6-6" />
-			</svg>
-		</button>
+				{@render identity(connection.user.name)}
+				<svg
+					class="chevron"
+					viewBox="0 0 24 24"
+					width="16"
+					height="16"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+					focusable="false"
+				>
+					<path d="m6 9 6 6 6-6" />
+				</svg>
+			</button>
+		{:else}
+			{@render identity(connection.user.name)}
+		{/if}
 		<span class="visually-hidden">{i18n.t('App.SignedInAs', [connection.user.name])}</span>
 
-		{#if open}
+		{#if menu && open}
 			<ul
 				id="app-user-menu"
 				class="user-menu"
 				role="menu"
 				aria-label={i18n.t('UserMenu')}
-				bind:this={menu}
+				bind:this={menuEl}
 			>
 				<li role="none">
 					<a
@@ -252,6 +270,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: var(--space-8);
+		min-width: 0;
 		min-height: var(--control-min);
 		max-width: 100%;
 		margin: 0;

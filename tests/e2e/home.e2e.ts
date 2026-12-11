@@ -78,7 +78,7 @@ test('affiche les sections de la référence, dans l’ordre, sans erreur consol
 	expect(externalRequests).toEqual([]);
 });
 
-test('chaque carte est un lien vers #/details?id=…', async ({ page }) => {
+test('les tuiles de bibliothèque ouvrent leur vue, les médias leur fiche', async ({ page }) => {
 	await page.goto('/web/#/home');
 	await expect(page.getByTestId('home-page')).toBeVisible();
 
@@ -89,10 +89,25 @@ test('chaque carte est un lien vers #/details?id=…', async ({ page }) => {
 	);
 
 	expect(hrefs.length).toBeGreaterThan(0);
-	expect(hrefs.every((href) => /^#\/details\?id=[^&]+$/.test(href))).toBe(true);
+	// Les trois tuiles « Mes médias » des fixtures ouvrent leur vue de bibliothèque,
+	// pas la fiche du dossier (qui n'affiche aucune grille).
+	expect(hrefs).toEqual(
+		expect.arrayContaining([
+			'#/movies?topParentId=11111111111111111111111111111111&collectionType=movies',
+			'#/tv?topParentId=22222222222222222222222222222222&collectionType=tvshows',
+			'#/music?topParentId=33333333333333333333333333333333&collectionType=music'
+		])
+	);
 
-	await cards.first().click();
+	await page.locator('[data-testid="home-card"][href^="#/movies?"]').first().click();
+	await expect(page).toHaveURL(/#\/movies\?topParentId=/);
+	await expect(page.getByTestId('media-grid-page')).toBeVisible();
+
+	// Une carte de média garde la fiche détails.
+	await page.goto('/web/#/home');
+	await page.locator('[data-testid="home-card"][href^="#/details?id="]').first().click();
 	await expect(page).toHaveURL(/#\/details\?id=.+$/);
+	await expect(page.getByTestId('details-page')).toBeVisible();
 });
 
 test('une affiche en échec bascule sur le monogramme, jamais une boîte vide', async ({ page }) => {

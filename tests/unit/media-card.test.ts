@@ -143,6 +143,22 @@ describe('carte média', () => {
 		expect(view.container.querySelector('img')).toBeNull();
 		expect(view.getByTestId('library-icon')).toBeInTheDocument();
 	});
+
+	it('ouvre une tuile de bibliothèque sur la vue de sa bibliothèque', async () => {
+		const view = await renderWithProviders(MediaCard, {
+			props: {
+				item: makeLibrary({ Name: 'Films', CollectionType: 'movies', ImageTags: {} }),
+				shape: 'backdrop',
+				compact: true,
+				library: true,
+				collectionType: 'movies'
+			}
+		});
+
+		expect(view.getByTestId('home-card').getAttribute('href')).toBe(
+			'#/movies?topParentId=11111111111111111111111111111111&collectionType=movies'
+		);
+	});
 });
 
 

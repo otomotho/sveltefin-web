@@ -80,7 +80,7 @@ describe('page d’accueil', () => {
 		expect(view.queryByRole('heading', { level: 2, name: 'À suivre' })).toBeNull();
 	});
 
-	it('relie chaque carte à #/details?id=…', async () => {
+	it('relie chaque tuile de bibliothèque à sa vue (pas à la fiche du dossier)', async () => {
 		const view = await renderWithProviders(HomePage, {
 			props: {
 				client: client(),
@@ -95,9 +95,9 @@ describe('page d’accueil', () => {
 
 		const hrefs = cards.map((card) => card.getAttribute('href'));
 		expect(hrefs).toEqual([
-			'#/details?id=11111111111111111111111111111111',
-			'#/details?id=22222222222222222222222222222222',
-			'#/details?id=33333333333333333333333333333333'
+			'#/movies?topParentId=11111111111111111111111111111111&collectionType=movies',
+			'#/tv?topParentId=22222222222222222222222222222222&collectionType=tvshows',
+			'#/music?topParentId=33333333333333333333333333333333&collectionType=music'
 		]);
 	});
 

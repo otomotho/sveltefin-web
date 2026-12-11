@@ -2,6 +2,7 @@
 	/* eslint-disable svelte/no-navigation-without-resolve -- route hash de la référence (#28) */
 	import type { BaseItemDto } from '#lib/api/index.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
+	import { itemHref } from '#lib/router/item-route.js';
 	import { canMarkPlayed, canRate } from '#lib/userdata/model.js';
 	import { getUserDataStore } from '#lib/userdata/store.svelte.js';
 
@@ -91,7 +92,7 @@
 	// au monogramme (média) ou à l'icône de type (bibliothèque).
 	let failedSource = $state<string | null>(null);
 	const showImage = $derived(source !== null && source !== failedSource);
-	const href = $derived(link ?? `#/details?id=${encodeURIComponent(item?.Id ?? '')}`);
+	const href = $derived(link ?? itemHref(item));
 </script>
 
 {#if skeleton}

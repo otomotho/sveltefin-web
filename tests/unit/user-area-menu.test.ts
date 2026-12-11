@@ -1,0 +1,107 @@
+import { fireEvent, render, within } from '@testing-library/svelte';
+import { afterEach, describe, expect, it, spyOn } from 'bun:test';
+import { tick } from 'svelte';
+
+import UserArea from '#lib/layout/UserArea.svelte';
+import {
+	connectedState,
+	createConnectionStore
+} from '#lib/session/connection.svelte.js';
+import { SessionStore, setSessionStore } from '#lib/session/session.svelte.js';
+
+function renderUserArea(isAdmin = false) {
+	const store = createConnectionStore(
+		connectedState({ id: 'user-1', name: 'Ada Lovelace', isAdmin })
+	);
+	return render(UserArea, { props: { store } });
+}
+
+async function openMenu(view: ReturnType<typeof renderUserArea>) {
+	await fireEvent.click(view.getByRole('button', { name: 'Menu utilisateur' }));
+	await tick();
+	return view.getByRole('menu');
+}
+
+afterEach(() => {
+	document.body.innerHTML = '';
+	setSessionStore(null);
+});
+
+describe('UserArea — menu utilisateur', () => {
+	it('ouvre le menu et expose Profil, Paramètres et Déconnexion', async () => {
+		const view = renderUserArea();
+		const menu = await openMenu(view);
+
+		expect(menu).toBeInTheDocument();
+		expect(within(menu).getByRole('menuitem', { name: 'Profil' })).toHaveAttribute(
+			'href',
+			'#/userprofile?userId=user-1'
+		);
+		expect(within(menu).getByRole('menuitem', { name: 'Paramètres' })).toHaveAttribute(
+			'href',
+			'#/mypreferencesmenu'
+		);
+		expect(
+			within(menu).getByRole('menuitem', { name: 'Se déconnecter' })
+		).toBeInTheDocument();
+	});
+
+	it('ne rend pas les entrées admin pour un utilisateur standard', async () => {
+		const view = renderUserArea(false);
+		const menu = await openMenu(view);
+
+		expect(within(menu).queryByRole('menuitem', { name: 'Tableau de bord' })).toBeNull();
+		expect(
+			within(menu).queryByRole('menuitem', { name: 'Gestionnaire de métadonnées' })
+		).toBeNull();
+	});
+
+	it('rend Tableau de bord et Gestionnaire de métadonnées pour un admin', async () => {
+		const view = renderUserArea(true);
+		const menu = await openMenu(view);
+
+		expect(within(menu).getByRole('menuitem', { name: 'Tableau de bord' })).toHaveAttribute(
+			'href',
+			'#/dashboard'
+		);
+		expect(
+			within(menu).getByRole('menuitem', { name: 'Gestionnaire de métadonnées' })
+		).toHaveAttribute('href', '#/metadata');
+	});
+
+	it('ferme le menu avec Échap et rend le focus au bouton', async () => {
+		const view = renderUserArea();
+		const trigger = view.getByRole('button', { name: 'Menu utilisateur' });
+		await openMenu(view);
+
+		await fireEvent.keyDown(trigger, { key: 'Escape' });
+		await tick();
+
+		expect(view.queryByRole('menu')).toBeNull();
+		expect(document.activeElement).toBe(trigger);
+	});
+
+	it('ferme le menu sur un clic extérieur', async () => {
+		const view = renderUserArea();
+		await openMenu(view);
+
+		await fireEvent.pointerDown(document.body);
+		await tick();
+
+		expect(view.queryByRole('menu')).toBeNull();
+	});
+
+	it('déconnecte la session et ferme le menu', async () => {
+		const session = new SessionStore();
+		const logout = spyOn(session, 'logout').mockImplementation(async () => {});
+		setSessionStore(session);
+		const view = renderUserArea();
+		await openMenu(view);
+
+		await fireEvent.click(view.getByRole('menuitem', { name: 'Se déconnecter' }));
+		await tick();
+
+		expect(logout).toHaveBeenCalledTimes(1);
+		expect(view.queryByRole('menu')).toBeNull();
+	});
+});

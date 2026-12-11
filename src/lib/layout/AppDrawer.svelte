@@ -101,7 +101,9 @@
 			<NavLinks variant="drawer" {activePath} onNavigate={onClose} />
 
 			<div class="drawer-footer">
-				<UserArea store={connection} />
+				<!-- Zone informative : le menu utilisateur vit dans l'en-tête, et un
+				     bouton de plus ici casserait le piège de focus du tiroir. -->
+				<UserArea store={connection} menu={false} />
 			</div>
 		</div>
 	</div>

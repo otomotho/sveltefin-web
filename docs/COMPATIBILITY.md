@@ -11,7 +11,6 @@ quelle `jellyfin-web`, et à quel serveur Jellyfin**. Le tableau plus bas est g�
 | Version | Référence `jellyfin-web` | Version amont | Serveur Jellyfin | Sortie |
 |---|---|---|---|---|
 | `13.0.0` | `6d967b1` | `13.0.0` | `12.4.x` | 2026-12-05 |
-| `12.4.1` | `0a580ce` | `12.4.0` | `12.4.x` | 2026-12-11 |
 | `12.4.0` | `0a580ce` | `12.4.0` | `12.4.x` | 2026-12-10 |
 
 <!-- compatibility:end -->
@@ -34,9 +33,15 @@ Depuis le 2026-12-06, la référence est **la dernière release publiée** de
 
 Conséquences, dans l'ordre :
 
-- **Notre numéro de version suit la release épinglée** (`version.json.version` =
-  `reference.version`). Épingler `v12.4` publie `sveltefin-web 12.4.0`. Le passé `13.0.0`
-  reste dans l'historique : c'était une preview alignée sur master, pas une release amont.
+- **Notre numéro de version suit la release épinglée** : la **base** de
+  `version.json.version` est `reference.version`. Épingler `v12.4` publie
+  `sveltefin-web 12.4.0`. Un correctif de notre client sans nouvelle release amont est un
+  **build** de cette base, avec des métadonnées SemVer : `12.4.0+1`, `12.4.0+2`… (tag
+  `v12.4.0+1`). On **ne prend jamais un numéro que l'amont pourrait publier** — un `12.4.1`
+  maison est interdit, il entrerait en collision avec une future release `jellyfin-web`.
+  Quand l'amont sort `12.4.1`, la base devient `12.4.1` (et nos correctifs éventuels
+  `12.4.1+1`). Le passé `13.0.0` reste dans l'historique : c'était une preview alignée sur
+  master, pas une release amont.
 - **Le compte de membres API et le contrat HTTP se mesurent sur la release.** « API
   strictement identique » signifie identique à ce que la release amont appelle, pas à ce
   qu'un commit de master appellera un jour.

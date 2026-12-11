@@ -254,27 +254,30 @@
 		gap: var(--space-8);
 		min-height: var(--control-min);
 		max-width: 100%;
-		padding: 0 var(--space-8);
-		border: 1px solid transparent;
+		margin: 0;
+		padding: 0;
+		border: 0;
 		border-radius: var(--radius-sm);
 		background: transparent;
-		color: var(--color-text);
+		color: inherit;
 		font: inherit;
 		cursor: pointer;
-		transition:
-			background-color var(--transition-fast),
-			border-color var(--transition-fast);
 	}
 
-	.user-button:hover,
+	/* Le rendu fermé reste identique à l'ancien bandeau (baselines visuelles) :
+	 * ni marge, ni fond, ni chevron tant que le menu est fermé. */
 	.user-button[aria-expanded='true'] {
-		border-color: var(--color-border);
 		background: var(--color-surface-raised);
 	}
 
 	.chevron {
+		display: none;
 		flex: none;
 		color: var(--color-text-muted);
+	}
+
+	.user-button[aria-expanded='true'] .chevron {
+		display: block;
 	}
 
 	.user-menu {
@@ -390,12 +393,6 @@
 		.user-placeholder {
 			width: var(--control-tv);
 			height: var(--control-tv);
-		}
-
-		.user-button {
-			min-height: var(--control-tv);
-			padding: 0 var(--space-12);
-			font-size: var(--font-size-16);
 		}
 
 		.sign-in {

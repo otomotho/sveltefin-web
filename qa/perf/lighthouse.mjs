@@ -75,7 +75,10 @@ function writeConfig(profile, route, threshold) {
 		ci: {
 			collect: {
 				url: [`http://127.0.0.1:${PORT}/__perf/seed?to=${route}`],
-				numberOfRuns: 2,
+				// Trois runs et médiane : avec deux runs, un outlier (0,4 au lieu de
+				// 0,79 sur un runner chargé) fait tomber la médiane sous le seuil.
+				// Le seuil ne bouge pas ; on élimine seulement le bruit d'un run.
+				numberOfRuns: 3,
 				settings: {
 					...PROFILES[profile].settings,
 					chromeFlags: '--headless=new --no-sandbox --disable-dev-shm-usage'

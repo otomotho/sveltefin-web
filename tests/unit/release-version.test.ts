@@ -15,7 +15,10 @@ describe('version.json — source unique', () => {
 	const info = readVersion();
 
 	it('est un semver et déclare la référence exacte', () => {
-		expect(info.version).toMatch(/^\d+\.\d+\.\d+$/);
+		// La base suit la release amont ; un suffixe `+N` est une révision de
+		// notre client (build metadata), jamais un numéro que l'amont publierait.
+		expect(info.version).toMatch(/^\d+\.\d+\.\d+(?:\+[0-9A-Za-z.-]+)?$/);
+		expect(info.version.split('+')[0]).toBe(info.reference.version);
 		expect(info.reference.commit).toMatch(/^[0-9a-f]{40}$/);
 		expect(info.license).toBe('GPL-2.0-or-later');
 		expect(info.compatibility.jellyfinServer).toBe('12.4.x');

@@ -8,7 +8,8 @@
 			"group": "public",
 			"access": "public",
 			"kind": "async",
-			"title": "Mot de passe oublié"
+			"title": "Mot de passe oublié",
+			"standalone": true
 		},
 		{
 			"id": "addserver",
@@ -45,7 +46,8 @@
 			"group": "public",
 			"access": "public",
 			"kind": "legacy",
-			"title": "Réinitialisation par code PIN"
+			"title": "Réinitialisation par code PIN",
+			"standalone": true
 		},
 		{
 			"id": "home",

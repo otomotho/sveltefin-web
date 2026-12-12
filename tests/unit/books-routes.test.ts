@@ -9,12 +9,12 @@ import {
 const USER_ID = 'd0c5f3e7a1b24c6d8e0f2a4b6c8d0e1f';
 
 describe('route livres — paramètres de la référence', () => {
-	it('déclare la grille des livres avec Book et la récursivité', () => {
+	it('déclare la grille des livres avec Book et AudioBook, comme la référence', () => {
 		expect(MEDIA_GRID_ROUTES.books).toMatchObject({
 			id: 'books',
 			titleKey: 'Books',
 			viewType: 'books',
-			includeItemTypes: ['Book'],
+			includeItemTypes: ['Book', 'AudioBook'],
 			recursive: true,
 			defaultSortBy: ['SortName'],
 			shape: 'portrait'
@@ -32,7 +32,7 @@ describe('route livres — paramètres de la référence', () => {
 		expect(request).toMatchObject({
 			userId: USER_ID,
 			recursive: true,
-			includeItemTypes: ['Book'],
+			includeItemTypes: ['Book', 'AudioBook'],
 			fields: ['MediaSourceCount', 'PrimaryImageAspectRatio'],
 			imageTypeLimit: 1,
 			enableImageTypes: ['Primary', 'Backdrop'],
@@ -41,7 +41,7 @@ describe('route livres — paramètres de la référence', () => {
 			limit: GRID_PAGE_SIZE,
 			startIndex: 0
 		});
-		expect(request.includeItemTypes).not.toContain('AudioBook');
+		expect(request.includeItemTypes).toContain('AudioBook');
 		expect(request).not.toHaveProperty('parentId');
 	});
 });

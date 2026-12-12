@@ -102,6 +102,7 @@ export type {
 export {
 	ActivityLogSortBy,
 	CollectionTypeOptions,
+	ForgotPasswordAction,
 	ImageResolution,
 	LogLevel,
 	SortOrder

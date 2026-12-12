@@ -48,7 +48,8 @@
 		onEditPlaylist = undefined,
 		onDeletePlaylist = undefined,
 		onPlay,
-		onRead
+		onRead,
+		onInstantMix = undefined
 	}: {
 		item: BaseItemDto;
 		client: JellyfinApiClient | null;
@@ -73,6 +74,12 @@
 		onPlay?: () => void;
 		/** Livre : « Lire » ouvre le lecteur EPUB au lieu du lecteur vidéo. */
 		onRead?: () => void;
+		/**
+		 * Audio, album, artiste ou genre : « Mix instantané » remplace la file
+		 * audio par `GET /Items/{id}/InstantMix` (parité `btnInstantMix` de la
+		 * référence).
+		 */
+		onInstantMix?: () => void;
 	} = $props();
 
 	const i18n = getI18nStore();
@@ -249,6 +256,16 @@
 					<a class="action primary" href={playHref}>
 						{resumable ? i18n.t('ButtonResume') : i18n.t('Play')}
 					</a>
+				{/if}
+				{#if onInstantMix}
+					<button
+						class="action"
+						type="button"
+						data-testid="details-instant-mix"
+						onclick={onInstantMix}
+					>
+						{i18n.t('InstantMix')}
+					</button>
 				{/if}
 				{#if trailerHrefValue}
 					<a class="action" href={trailerHrefValue}>{i18n.t('ButtonTrailer')}</a>

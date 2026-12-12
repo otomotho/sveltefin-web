@@ -4,7 +4,9 @@
  */
 import type {
 	DisplayPreferencesDto,
+	ForgotPasswordResult,
 	NameIdPair,
+	PinRedeemResult,
 	UpdateUserPassword,
 	UserConfiguration,
 	UserDto,
@@ -79,6 +81,23 @@ export interface UsersDomain {
 	getAuthProviders(options?: ApiRequestOptions): Promise<NameIdPair[]>;
 	/** `GET /Auth/PasswordResetProviders` — fournisseurs de réinitialisation. */
 	getPasswordResetProviders(options?: ApiRequestOptions): Promise<NameIdPair[]>;
+	/**
+	 * `POST /Users/ForgotPassword` — lance la réinitialisation d'un mot de passe
+	 * (`ForgotPasswordDto.EnteredUsername`). Sans authentification : l'écran
+	 * public `#/forgotpassword` s'appuie dessus. La `ForgotPasswordAction`
+	 * retournée décide de la suite (contacter l'admin, réseau local requis ou
+	 * code PIN).
+	 */
+	forgotPassword(
+		enteredUsername: string,
+		options?: ApiRequestOptions
+	): Promise<ForgotPasswordResult>;
+	/**
+	 * `POST /Users/ForgotPassword/Pin` — échange le code PIN remis par le
+	 * serveur contre la réinitialisation effective (`ForgotPasswordPinDto.Pin`).
+	 * `PinRedeemResult.Success` faux = code invalide ou expiré.
+	 */
+	forgotPasswordPin(pin: string, options?: ApiRequestOptions): Promise<PinRedeemResult>;
 	/**
 	 * `GET /DisplayPreferences/usersettings` — préférences d'affichage et
 	 * `CustomPrefs` serveur de l'utilisateur (#46, `userSettings.setUserInfo`).
@@ -316,6 +335,36 @@ export function createUsersDomain({ api, run }: ApiContext): UsersDomain {
 			);
 		},
 
+		forgotPassword(enteredUsername, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/Users/ForgotPassword',
+					send: (signal) =>
+						getAuthenticationApi(api).forgotPassword(
+							{ forgotPasswordDto: { EnteredUsername: enteredUsername } },
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+		},
+
+		forgotPasswordPin(pin, requestOptions) {
+			return run(
+				{
+					method: 'POST',
+					path: '/Users/ForgotPassword/Pin',
+					send: (signal) =>
+						getAuthenticationApi(api).forgotPasswordPin(
+							{ forgotPasswordPinDto: { Pin: pin } },
+							{ signal }
+						)
+				},
+				requestOptions
+			);
+		},
+
 		getDisplayPreferences(userId, params = {}, requestOptions) {
 			const displayPreferencesId = params.displayPreferencesId ?? DISPLAY_PREFERENCES_ID;
 			const client = params.client ?? DISPLAY_PREFERENCES_CLIENT;
@@ -387,7 +436,9 @@ export function createUsersDomain({ api, run }: ApiContext): UsersDomain {
 }
 
 export type {
+	ForgotPasswordResult,
 	NameIdPair,
+	PinRedeemResult,
 	UpdateUserPassword,
 	UserDto,
 	UserPolicy

@@ -39,7 +39,7 @@
 	} from '../music/playback.js';
 	import DetailsHero from './DetailsHero.svelte';
 	import DetailsSection from './DetailsSection.svelte';
-	import { audioStreams, detailsKind, primaryMediaSource } from './model.js';
+	import { audioStreams, detailsKind, primaryMediaSource, subtitleStreams } from './model.js';
 	import { createDetailsStore } from './store.svelte.js';
 	import { readDetailsViewState, writeDetailsViewState } from './view-state.js';
 
@@ -157,8 +157,16 @@
 	});
 	const subtitleIndex = $derived.by(() => {
 		if (trackPreference?.subtitle !== undefined) return trackPreference.subtitle;
+
 		const serverDefault = primarySource?.DefaultSubtitleStreamIndex;
-		return typeof serverDefault === 'number' ? serverDefault : null;
+		if (typeof serverDefault === 'number') return serverDefault;
+
+		// Sans défaut serveur, le sélecteur montre la piste marquée par défaut,
+		// sinon « Off » : un `<select>` vide laissait croire à un bug.
+		const flagged = store.item
+			? subtitleStreams(store.item).find((stream) => stream.IsDefault)
+			: undefined;
+		return typeof flagged?.Index === 'number' ? flagged.Index : -1;
 	});
 
 	/** État de la fiche mémorisé par item : le synopsis déplié survit au retour. */

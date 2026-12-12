@@ -5,8 +5,9 @@
 // - une version = un nom de cache ; l'activation supprime toutes les autres versions ;
 // - le nouveau worker attend (`skipWaiting` seulement sur message explicite), donc un
 //   onglet ne mélange jamais deux builds ;
-// - toute navigation est servie par `index.html` en cache : hors ligne, on retombe sur
-//   l'app shell, jamais sur la page d'erreur du navigateur.
+// - une navigation part au réseau d'abord (le serveur fait foi : après un déploiement,
+//   l'onglet charge le nouveau build sans attendre l'activation du worker) ; hors ligne,
+//   on retombe sur le `index.html` en cache, jamais sur la page d'erreur du navigateur.
 
 const VERSION = '__SW_VERSION__';
 const PRECACHE = JSON.parse('__SW_PRECACHE__');
@@ -60,6 +61,19 @@ self.addEventListener('fetch', (event) => {
 	if (request.mode === 'navigate') {
 		event.respondWith(
 			(async () => {
+				try {
+					// Réseau d'abord : un déploiement est pris en compte au chargement
+					// suivant. Le shell mis en cache est rafraîchi pour le hors-ligne.
+					const response = await fetch(request);
+					if (response.ok) {
+						const cache = await caches.open(CACHE);
+						await cache.put(SHELL, response.clone());
+						return response;
+					}
+				} catch {
+					// Hors ligne ou serveur muet : le shell en cache prend le relais.
+				}
+
 				const shell = await caches.match(SHELL);
 				return shell || fetch(request);
 			})()

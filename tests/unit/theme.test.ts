@@ -21,10 +21,15 @@ describe('resolveTheme', () => {
 		expect(resolveTheme('light', false)).toBe('light');
 	});
 
-	it('suit prefers-color-scheme quand le choix est auto ou absent', () => {
+	it('suit prefers-color-scheme quand le choix explicite est auto', () => {
 		expect(resolveTheme(AUTO_THEME, true)).toBe('light');
 		expect(resolveTheme(AUTO_THEME, false)).toBe('dark');
-		expect(resolveTheme(null, true)).toBe('light');
+	});
+
+	it('a un défaut sombre sans choix, même si le système préfère le clair', () => {
+		// Défaut de l'expérience cinéma : le système ne l'emporte plus tant que
+		// l'utilisateur n'a pas choisi `auto` ou un thème explicite.
+		expect(resolveTheme(null, true)).toBe('dark');
 		expect(resolveTheme(null, false)).toBe('dark');
 	});
 
@@ -35,7 +40,7 @@ describe('resolveTheme', () => {
 
 	it('ignore une valeur stockée inconnue', () => {
 		expect(resolveTheme('sepia', false)).toBe('dark');
-		expect(resolveTheme('', true)).toBe('light');
+		expect(resolveTheme('', true)).toBe('dark');
 		expect(resolveTheme('sepia', null, 'purplehaze')).toBe('purplehaze');
 	});
 
@@ -48,8 +53,8 @@ describe('resolveInitialTheme', () => {
 	it('reste compatible avec l’ancienne signature', () => {
 		expect(resolveInitialTheme('light', false)).toBe('light');
 		expect(resolveInitialTheme(null, false)).toBe('dark');
-		expect(resolveInitialTheme(null, true)).toBe('light');
-		expect(resolveInitialTheme('sepia', true)).toBe('light');
+		expect(resolveInitialTheme(null, true)).toBe('dark');
+		expect(resolveInitialTheme('sepia', true)).toBe('dark');
 	});
 });
 

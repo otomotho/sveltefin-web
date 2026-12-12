@@ -82,6 +82,8 @@ describe('feuilles de thème', () => {
 			if (
 				file.includes('/src/themes/') ||
 				file.endsWith('/src/lib/styles/tokens.css') ||
+				// Couches primitive/sémantique/cinéma : ce sont des palettes.
+				file.includes('/src/lib/styles/tokens/') ||
 				file.endsWith('/src/lib/theme/themes.ts') ||
 				// Parseur de couleurs : contient la syntaxe CSS, pas des couleurs.
 				file.endsWith('/src/lib/theme/contrast.ts') ||

@@ -78,6 +78,23 @@ describe('détection de bande passante — méthode jellyfin-web', () => {
 		expect(requests).toHaveLength(4);
 	});
 
+	it('n’émet aucune requête BitrateTest en réseau local', async () => {
+		const { fetchBytes, now, requests } = transfer(1_000_000);
+
+		const bitrate = await detectBitrate({ fetchBytes, now, isInNetwork: true });
+
+		expect(bitrate).toBe(140_000_000);
+		expect(requests).toHaveLength(0);
+	});
+
+	it('force conserve la mesure explicite, même en réseau local', async () => {
+		const { fetchBytes, now, requests } = transfer(1_000_000);
+
+		await detectBitrate({ fetchBytes, now, isInNetwork: true, force: true });
+
+		expect(requests).toEqual([500_000, 1_000_000]);
+	});
+
 	it('retombe sur le plancher réseau si la mesure échoue', async () => {
 		const bitrate = await detectBitrate({
 			fetchBytes: async () => {

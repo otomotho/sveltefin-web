@@ -111,9 +111,19 @@ async function detectInternal(
 /**
  * Mesure le débit disponible. Une mesure simultanée partage la même promesse,
  * comme `pendingBitrateDetection` dans la référence.
+ *
+ * En réseau local, le résultat est de toute façon plancheré à `LAN_BITRATE` :
+ * les trois requêtes `/Playback/BitrateTest` (4,5 Mo) qui précédaient
+ * `PlaybackInfo` ne pouvaient donc pas changer la décision. On les supprime et
+ * on rend directement le plancher — `force` continue de mesurer pour les
+ * contrats d'API et les diagnostics explicites.
  */
 export function detectBitrate(options: DetectBitrateOptions): Promise<number> {
 	const now = options.now ?? Date.now;
+
+	if (options.isInNetwork && !options.force) {
+		return Promise.resolve(LAN_BITRATE);
+	}
 
 	if (
 		!options.force &&

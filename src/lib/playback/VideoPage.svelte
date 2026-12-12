@@ -76,6 +76,7 @@
 
 	import DirectPlayer from './DirectPlayer.svelte';
 	import HlsPlayer from './HlsPlayer.svelte';
+	import { preloadHlsModule } from './hls-loader.js';
 	import JmpPlayer from './JmpPlayer.svelte';
 	import { readJmpBridge, type JmpMediaElement } from './jmp.js';
 	import PlayAccessDenied from './PlayAccessDenied.svelte';
@@ -399,10 +400,29 @@
 		const quality = readPlaybackQuality(prefsStore, { mediaType: 'Video', isInNetwork: true });
 		if (!quality.enableAutomaticBitrateDetection) return quality.maxStreamingBitrate;
 
+		// En réseau local `detectBitrate` rend directement `LAN_BITRATE` : le test
+		// `/Playback/BitrateTest` ne peut pas changer le plancher et retarderait
+		// `PlaybackInfo` de 4,5 Mo de mesures inutiles.
 		return detectBitrate({
 			fetchBytes: (size) => client.getBitrateTestBytes(size),
 			isInNetwork: true
 		});
+	}
+
+	/**
+	 * Une décision `transcode` est possible avant `PlaybackInfo` si le serveur
+	 * n'a pas déjà décrit toutes les sources comme lisibles en direct (ou s'il
+	 * n'a rien décrit du tout). On lance alors le chunk hls.js en parallèle de la
+	 * négociation : sans ça ses ~178 Ko gzip se téléchargeaient entre la décision
+	 * et le premier segment. Une lecture directe ne charge rien de plus.
+	 */
+	function mayTranscode(loadedItem: BaseItemDto): boolean {
+		if (loadedItem.MediaType === 'Audio') return false;
+
+		const sources = loadedItem.MediaSources ?? [];
+		if (sources.length === 0) return true;
+
+		return sources.some((source) => !source.SupportsDirectPlay || !source.SupportsDirectStream);
 	}
 
 	function buildProfile(caps: DeclaredCapabilities): ReturnType<typeof buildDeviceProfile> {
@@ -597,6 +617,10 @@
 			// comme `jellyfin-web@6d967b1`, `UserData.PlaybackPositionTicks`).
 			initialPositionTicks =
 				positiveTicks(activeStartTicks) || positiveTicks(loadedItem.UserData?.PlaybackPositionTicks);
+
+			// Chargement spéculatif du chunk hls.js, en parallèle du débit et de
+			// `PlaybackInfo` : même chunk que celui que montera `HlsPlayer`.
+			if (mayTranscode(loadedItem)) preloadHlsModule();
 
 			const maxBitrate = await resolveBitrate(client);
 			const caps = capabilities ?? detectCapabilities();

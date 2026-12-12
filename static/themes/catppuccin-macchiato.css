@@ -9,6 +9,10 @@
 	--color-surface: #1e2030;
 	--color-surface-raised: #181926;
 	--color-border: rgba(255, 255, 255, 0.12);
+	/* Contour de contrôle : 3.07:1 sur la surface du thème.
+	 * Exigence 3:1 (WCAG 1.4.11) : une bordure qui porte l'information
+	 * « ceci est un contrôle ». Distinct de --color-border, décoratif. */
+	--color-border-control: rgba(202, 211, 245, 0.42);
 	--color-text: #cad3f5;
 	--color-text-muted: #b8c0e0;
 	--color-accent: #7dc4e4;

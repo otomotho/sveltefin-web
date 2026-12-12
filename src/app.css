@@ -40,6 +40,29 @@ a {
 }
 
 /*
+ * Couche de base des contrôles (issue 263).
+ *
+ * `:where()` donne une spécificité nulle : ce sont des défauts, pas des règles.
+ * Tout style de composant les écrase — c'est voulu. Ils garantissent les
+ * invariants HIG sur les contrôles qui n'en portent pas encore :
+ *   - bordure de contrôle à 3:1 (--color-border-control), distincte du
+ *     séparateur décoratif ;
+ *   - cible de 44 px sur les champs de saisie.
+ * En TV, `.layout-tv-styled` (spécificité supérieure) impose déjà 56 px.
+ */
+:where(input, select, textarea, button) {
+	border-color: var(--color-border-control);
+}
+
+:where(
+		input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']),
+		select,
+		textarea
+	) {
+	min-block-size: var(--control-min);
+}
+
+/*
  * Échelle TV (`layout-tv-styled`, posée sur <html> par le shell sur signal TV).
  *
  * La référence jellyfin-web monte la racine à 125 % (20 px minimum, exigence

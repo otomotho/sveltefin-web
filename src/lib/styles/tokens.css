@@ -89,6 +89,12 @@
 	--color-surface: #202020;
 	--color-surface-raised: #202020;
 	--color-border: rgba(255, 255, 255, 0.12);
+	/*
+	 * Contour de contrôle : 3,09:1 sur --color-surface. `--color-border` reste le
+	 * séparateur décoratif (1,45:1) ; une bordure de champ, de case ou de bouton
+	 * porte l'information « ceci est un contrôle » et exige 3:1 (WCAG 1.4.11).
+	 */
+	--color-border-control: rgba(255, 255, 255, 0.34);
 	--color-text: #ffffff;
 	--color-text-muted: rgba(255, 255, 255, 0.7);
 	--color-accent: #00a4dc;
@@ -129,6 +135,7 @@
 		--color-surface: #e8e8e8;
 		--color-surface-raised: #e8e8e8;
 		--color-border: rgba(0, 0, 0, 0.14);
+		--color-border-control: rgba(0, 0, 0, 0.44);
 		--color-text: #000000;
 		--color-text-muted: rgba(0, 0, 0, 0.87);
 		--color-accent: #00a4dc;

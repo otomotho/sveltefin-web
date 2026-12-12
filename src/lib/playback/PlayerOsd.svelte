@@ -145,6 +145,26 @@
 	let clickTimer: ReturnType<typeof setTimeout> | null = null;
 	let appliedVolumeFor: HTMLMediaElement | null = null;
 
+	/**
+	 * Mobile : sous 640 px, les options secondaires (vitesse, qualité, Cast,
+	 * PiP) passent derrière un seul bouton « Réglages » pour que la rangée de
+	 * transport tienne sans défilement. Le rendu est conditionnel plutôt que
+	 * masqué en CSS : un contrôle `display:none` garderait une boîte nulle et
+	 * sortirait la cible tactile de la mesure.
+	 */
+	let narrow = $state(false);
+
+	$effect(() => {
+		if (typeof window === 'undefined') return;
+		const query = window.matchMedia('(max-width: 639px)');
+		narrow = query.matches;
+		const onChange = (event: MediaQueryListEvent): void => {
+			narrow = event.matches;
+		};
+		query.addEventListener('change', onChange);
+		return () => query.removeEventListener('change', onChange);
+	});
+
 	const title = $derived(item?.Name ?? '');
 	const runtimeTicks = $derived(item?.RunTimeTicks ?? 0);
 	const chapters = $derived<readonly ChapterInfo[]>(item?.Chapters ?? []);
@@ -704,70 +724,72 @@
 
 		<div class="controls-row">
 			<div class="controls-main">
-				<button
-					type="button"
-					class="icon-button"
-					data-testid="osd-playpause"
-					aria-label={playLabel}
-					onclick={() => {
-						osd.togglePlay();
-						osd.show();
-					}}
-				>
-					{#if osd.paused}
-						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
-					{:else}
-						<svg viewBox="0 0 24 24" aria-hidden="true"
-							><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg
-						>
-					{/if}
-				</button>
-
-				<button
-					type="button"
-					class="icon-button seek-button"
-					data-testid="osd-rewind"
-					aria-label={`${i18n.t('Rewind')} ${seekBackSeconds}`}
-					onclick={() => {
-						osd.seekBy(-seekBackSeconds);
-						osd.show();
-					}}
-				>
-					<span class="seek-value" aria-hidden="true">−{seekBackSeconds}</span>
-				</button>
-
-				<button
-					type="button"
-					class="icon-button seek-button"
-					data-testid="osd-forward"
-					aria-label={`${i18n.t('FastForward')} ${seekForwardSeconds}`}
-					onclick={() => {
-						osd.seekBy(seekForwardSeconds);
-						osd.show();
-					}}
-				>
-					<span class="seek-value" aria-hidden="true">+{seekForwardSeconds}</span>
-				</button>
-
-				{#if hasNextEpisode}
+				<div class="control-group transport">
 					<button
 						type="button"
-						class="icon-button next-episode"
-						data-testid="osd-next-episode"
-						aria-label={i18n.t('App.NextEpisode')}
-						title={nextEpisodeLabel ?? i18n.t('App.NextEpisode')}
+						class="icon-button primary-control"
+						data-testid="osd-playpause"
+						aria-label={playLabel}
 						onclick={() => {
+							osd.togglePlay();
 							osd.show();
-							onNextEpisode?.();
 						}}
 					>
-						<svg viewBox="0 0 24 24" aria-hidden="true"
-							><path d="M6 5v14l9-7zM17 5h2v14h-2z" /></svg
-						>
+						{#if osd.paused}
+							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+						{:else}
+							<svg viewBox="0 0 24 24" aria-hidden="true"
+								><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg
+							>
+						{/if}
 					</button>
-				{/if}
 
-				<div class="volume-group">
+					<button
+						type="button"
+						class="icon-button seek-button"
+						data-testid="osd-rewind"
+						aria-label={`${i18n.t('Rewind')} ${seekBackSeconds}`}
+						onclick={() => {
+							osd.seekBy(-seekBackSeconds);
+							osd.show();
+						}}
+					>
+						<span class="seek-value" aria-hidden="true">−{seekBackSeconds}</span>
+					</button>
+
+					<button
+						type="button"
+						class="icon-button seek-button"
+						data-testid="osd-forward"
+						aria-label={`${i18n.t('FastForward')} ${seekForwardSeconds}`}
+						onclick={() => {
+							osd.seekBy(seekForwardSeconds);
+							osd.show();
+						}}
+					>
+						<span class="seek-value" aria-hidden="true">+{seekForwardSeconds}</span>
+					</button>
+
+					{#if hasNextEpisode}
+						<button
+							type="button"
+							class="icon-button next-episode"
+							data-testid="osd-next-episode"
+							aria-label={i18n.t('App.NextEpisode')}
+							title={nextEpisodeLabel ?? i18n.t('App.NextEpisode')}
+							onclick={() => {
+								osd.show();
+								onNextEpisode?.();
+							}}
+						>
+							<svg viewBox="0 0 24 24" aria-hidden="true"
+								><path d="M6 5v14l9-7zM17 5h2v14h-2z" /></svg
+							>
+						</button>
+					{/if}
+				</div>
+
+				<div class="control-group">
 					<button
 						type="button"
 						class="icon-button"
@@ -805,107 +827,136 @@
 					/>
 				</div>
 
-				<span class="controls-break" aria-hidden="true"></span>
+				<div class="control-group tracks">
+					{#if !narrow}
+						<button
+							type="button"
+							class="icon-button text-icon rate-button"
+							data-testid="osd-rate"
+							data-osd-menu-trigger
+							aria-haspopup="true"
+							aria-expanded={menuOpened('rate')}
+							aria-label={`${i18n.t('PlaybackRate')} ${rateLabel(osd.rate)}`}
+							onclick={() => osd.toggleMenu('rate')}
+						>
+							{rateLabel(osd.rate)}
+						</button>
+					{/if}
 
-				<button
-					type="button"
-					class="icon-button text-icon rate-button"
-					data-testid="osd-rate"
-					data-osd-menu-trigger
-					aria-haspopup="true"
-					aria-expanded={menuOpened('rate')}
-					aria-label={`${i18n.t('PlaybackRate')} ${rateLabel(osd.rate)}`}
-					onclick={() => osd.toggleMenu('rate')}
-				>
-					{rateLabel(osd.rate)}
-				</button>
+					{#if hasSubtitles}
+						<button
+							type="button"
+							class="icon-button text-icon"
+							data-testid="osd-subtitles"
+							data-osd-menu-trigger
+							aria-haspopup="true"
+							aria-expanded={menuOpened('subtitles')}
+							aria-label={`${i18n.t('Subtitles')} ${i18n.t('App.SubtitlesShort')}`}
+							onclick={() => osd.toggleMenu('subtitles')}
+						>
+							<span aria-hidden="true">{i18n.t('App.SubtitlesShort')}</span>
+						</button>
+					{/if}
 
-				{#if hasSubtitles}
-					<button
-						type="button"
-						class="icon-button text-icon"
-						data-testid="osd-subtitles"
-						data-osd-menu-trigger
-						aria-haspopup="true"
-						aria-expanded={menuOpened('subtitles')}
-						aria-label={`${i18n.t('Subtitles')} ${i18n.t('App.SubtitlesShort')}`}
-						onclick={() => osd.toggleMenu('subtitles')}
-					>
-						<span aria-hidden="true">{i18n.t('App.SubtitlesShort')}</span>
-					</button>
-				{/if}
-
-				<button
-					type="button"
-					class="icon-button"
-					data-testid="osd-audio"
-					data-osd-menu-trigger
-					aria-haspopup="true"
-					aria-expanded={menuOpened('audio')}
-					aria-label={i18n.t('Audio')}
-					onclick={() => osd.toggleMenu('audio')}
-				>
-					<svg viewBox="0 0 24 24" aria-hidden="true"
-						><circle cx="7" cy="18" r="3" /><circle cx="17" cy="16" r="3" /><path
-							d="M10 18V6l10-2v12"
-						/></svg
-					>
-				</button>
-
-				<button
-					type="button"
-					class="icon-button"
-					data-testid="osd-quality"
-					data-osd-menu-trigger
-					aria-haspopup="true"
-					aria-expanded={menuOpened('quality')}
-					aria-label={i18n.t('Quality')}
-					onclick={() => osd.toggleMenu('quality')}
-				>
-					<svg viewBox="0 0 24 24" aria-hidden="true"
-						><path
-							d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.49.49 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58ZM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2Z"
-						/></svg
-					>
-				</button>
-
-				{#if onCast}
-					<CastButton active={castActive} onclick={onCast} />
-				{/if}
-
-				{#if osd.pipAvailable}
 					<button
 						type="button"
 						class="icon-button"
-						data-testid="osd-pip"
-						aria-label={i18n.t('PictureInPicture')}
-						aria-pressed={osd.pipActive}
-						onclick={() => void osd.togglePip()}
+						data-testid="osd-audio"
+						data-osd-menu-trigger
+						aria-haspopup="true"
+						aria-expanded={menuOpened('audio')}
+						aria-label={i18n.t('Audio')}
+						onclick={() => osd.toggleMenu('audio')}
 					>
 						<svg viewBox="0 0 24 24" aria-hidden="true"
-							><path d="M3 5h18v14H3zM13 12h6v5h-6z" /></svg
+							><circle cx="7" cy="18" r="3" /><circle cx="17" cy="16" r="3" /><path
+								d="M10 18V6l10-2v12"
+							/></svg
 						>
 					</button>
+				</div>
+
+				{#if narrow}
+					<div class="control-group settings">
+						<button
+							type="button"
+							class="icon-button"
+							data-testid="osd-settings"
+							data-osd-menu-trigger
+							aria-haspopup="true"
+							aria-expanded={menuOpened('settings')}
+							aria-label={i18n.t('Settings')}
+							onclick={() => osd.toggleMenu('settings')}
+						>
+							<svg viewBox="0 0 24 24" aria-hidden="true"
+								><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle
+									cx="10"
+									cy="17"
+									r="2"
+								/></svg
+							>
+						</button>
+					</div>
 				{/if}
 
-				<button
-					type="button"
-					class="icon-button"
-					data-testid="osd-fullscreen"
-					aria-label={fullscreenLabel}
-					aria-pressed={osd.fullscreen}
-					onclick={() => void osd.toggleFullscreen(container ?? media?.parentElement ?? null)}
-				>
-					{#if osd.fullscreen}
-						<svg viewBox="0 0 24 24" aria-hidden="true"
-							><path d="M9 3H3v6M15 3h6v6M3 15v6h6M21 15v6h-6" /></svg
+				<div class="control-group display">
+					{#if !narrow}
+						<button
+							type="button"
+							class="icon-button"
+							data-testid="osd-quality"
+							data-osd-menu-trigger
+							aria-haspopup="true"
+							aria-expanded={menuOpened('quality')}
+							aria-label={i18n.t('Quality')}
+							onclick={() => osd.toggleMenu('quality')}
 						>
-					{:else}
-						<svg viewBox="0 0 24 24" aria-hidden="true"
-							><path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6" /></svg
-						>
+							<svg viewBox="0 0 24 24" aria-hidden="true"
+								><path
+									d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.49.49 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58ZM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2Z"
+								/></svg
+							>
+						</button>
+
+						{#if onCast}
+							<CastButton active={castActive} onclick={onCast} />
+						{/if}
+
+						{#if osd.pipAvailable}
+							<button
+								type="button"
+								class="icon-button"
+								data-testid="osd-pip"
+								aria-label={i18n.t('PictureInPicture')}
+								aria-pressed={osd.pipActive}
+								onclick={() => void osd.togglePip()}
+							>
+								<svg viewBox="0 0 24 24" aria-hidden="true"
+									><path d="M3 5h18v14H3zM13 12h6v5h-6z" /></svg
+								>
+							</button>
+						{/if}
 					{/if}
-				</button>
+
+					<button
+						type="button"
+						class="icon-button"
+						data-testid="osd-fullscreen"
+						aria-label={fullscreenLabel}
+						aria-pressed={osd.fullscreen}
+						onclick={() => void osd.toggleFullscreen(container ?? media?.parentElement ?? null)}
+					>
+						{#if osd.fullscreen}
+							<svg viewBox="0 0 24 24" aria-hidden="true"
+								><path d="M9 3H3v6M15 3h6v6M3 15v6h6M21 15v6h-6" /></svg
+							>
+						{:else}
+							<svg viewBox="0 0 24 24" aria-hidden="true"
+								><path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6" /></svg
+							>
+						{/if}
+					</button>
+				</div>
 			</div>
 
 			{#if hasNextEpisode && nextEpisodeLabel}
@@ -926,7 +977,9 @@
 					? i18n.t('App.SubtitlesMenuLabel')
 					: osd.menu === 'quality'
 						? i18n.t('Quality')
-						: i18n.t('PlaybackRate')}
+						: osd.menu === 'settings'
+							? i18n.t('Settings')
+							: i18n.t('PlaybackRate')}
 		>
 			{#if osd.menu === 'audio'}
 				{#each audioTracks as track (track.index)}
@@ -1037,7 +1090,7 @@
 						{option.bitrate === 0 ? i18n.t('Auto') : option.name}
 					</button>
 				{/each}
-			{:else}
+			{:else if osd.menu === 'rate'}
 				{#each PLAYBACK_RATES as rate (rate)}
 					<button
 						type="button"
@@ -1051,6 +1104,77 @@
 						{rateLabel(rate)}
 					</button>
 				{/each}
+			{:else}
+				<!--
+					Réglages mobiles : les options qui ne tiennent pas dans la rangée
+					de transport. Mêmes options et mêmes testids que les menus dédiés,
+					regroupées derrière un seul bouton.
+				-->
+				<div class="menu-section" role="group" aria-label={i18n.t('Quality')}>
+					<span class="menu-heading" aria-hidden="true">{i18n.t('Quality')}</span>
+					{#each qualityOptions as option (option.bitrate)}
+						<button
+							type="button"
+							role="menuitemradio"
+							aria-checked={option.selected === true}
+							class="menu-option"
+							class:active={option.selected === true}
+							data-testid={`osd-settings-quality-${option.bitrate}`}
+							onclick={() => chooseQuality(option.bitrate)}
+						>
+							{option.bitrate === 0 ? i18n.t('Auto') : option.name}
+						</button>
+					{/each}
+				</div>
+				<div class="menu-section" role="group" aria-label={i18n.t('PlaybackRate')}>
+					<span class="menu-heading" aria-hidden="true">{i18n.t('PlaybackRate')}</span>
+					{#each PLAYBACK_RATES as rate (rate)}
+						<button
+							type="button"
+							role="menuitemradio"
+							aria-checked={osd.rate === rate}
+							class="menu-option"
+							class:active={osd.rate === rate}
+							data-testid={`osd-settings-rate-${rate}`}
+							onclick={() => chooseRate(rate)}
+						>
+							{rateLabel(rate)}
+						</button>
+					{/each}
+				</div>
+				{#if osd.pipAvailable || onCast}
+					<div class="menu-actions">
+						{#if osd.pipAvailable}
+							<button
+								type="button"
+								role="menuitemcheckbox"
+								aria-checked={osd.pipActive}
+								class="menu-option"
+								data-testid="osd-settings-pip"
+								onclick={() => {
+									void osd.togglePip();
+									osd.show();
+								}}
+							>
+								{i18n.t('PictureInPicture')}
+							</button>
+						{/if}
+						{#if onCast}
+							<button
+								type="button"
+								role="menuitem"
+								class="menu-option"
+								data-testid="osd-settings-cast"
+								onclick={() => {
+									osd.setMenu(null);
+									onCast?.();
+								}}
+							>
+								{i18n.t('App.CastButton')}
+							</button>
+						{/if}
+					</div>
+				{/if}
 			{/if}
 			<button
 				type="button"
@@ -1263,6 +1387,11 @@
 		gap: var(--space-12);
 	}
 
+	/*
+	 * Groupes : transport, volume, pistes, affichage. Un filet vertical les
+	 * sépare plutôt qu'un espacement uniforme — l'œil distingue le transport
+	 * (à gauche) des options (à droite) sans cadre ni verre supplémentaire.
+	 */
 	.controls-main {
 		display: flex;
 		align-items: center;
@@ -1272,8 +1401,16 @@
 		width: 100%;
 	}
 
-	.controls-break {
-		display: none;
+	.control-group {
+		display: flex;
+		align-items: center;
+		gap: var(--space-4);
+	}
+
+	.control-group + .control-group {
+		margin-left: var(--space-8);
+		padding-left: var(--space-8);
+		border-left: 1px solid var(--color-osd-border);
 	}
 
 	.icon-button {
@@ -1304,6 +1441,24 @@
 	.icon-button[data-testid='osd-next-episode'] svg {
 		fill: currentColor;
 		stroke: none;
+	}
+
+	/* Lecture/pause : la commande dominante du lecteur. */
+	.icon-button.primary-control {
+		width: calc(var(--control-min) + var(--space-12));
+		height: calc(var(--control-min) + var(--space-12));
+		background: var(--color-osd-accent);
+		color: var(--color-on-accent);
+	}
+
+	.icon-button.primary-control svg {
+		width: var(--space-32);
+		height: var(--space-32);
+	}
+
+	.icon-button.primary-control:hover {
+		background: var(--color-osd-accent);
+		filter: brightness(1.1);
 	}
 
 	.seek-value {
@@ -1349,12 +1504,6 @@
 		font-variant-numeric: tabular-nums;
 	}
 
-	.volume-group {
-		display: flex;
-		align-items: center;
-		gap: var(--space-4);
-	}
-
 	.volume-slider {
 		width: 96px;
 		accent-color: var(--color-osd-accent);
@@ -1395,6 +1544,9 @@
 	}
 
 	.menu-option {
+		display: flex;
+		align-items: center;
+		min-height: var(--control-min);
 		padding: var(--space-8) var(--space-12);
 		border: 1px solid transparent;
 		border-radius: var(--radius-sm);
@@ -1403,6 +1555,36 @@
 		font: inherit;
 		text-align: left;
 		cursor: pointer;
+	}
+
+	.menu-section {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+
+	.menu-section + .menu-section {
+		margin-top: var(--space-4);
+		padding-top: var(--space-8);
+		border-top: 1px solid var(--color-osd-border);
+	}
+
+	.menu-heading {
+		padding: var(--space-4) var(--space-12) 0;
+		color: var(--color-osd-text-muted);
+		font-size: var(--font-size-12);
+		font-weight: var(--font-weight-bold);
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+	}
+
+	.menu-actions {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		margin-top: var(--space-4);
+		padding-top: var(--space-8);
+		border-top: 1px solid var(--color-osd-border);
 	}
 
 	.menu-option:hover {
@@ -1529,15 +1711,27 @@
 			display: none;
 		}
 
+		/* Un seul rang compact : 8 cibles de 44 px tiennent dans 390 px sans
+		   filet ni gouttière. Les options secondaires sont derrière « Réglages ». */
 		.controls-main {
+			gap: 0;
+			flex-wrap: wrap;
+			row-gap: var(--space-4);
+		}
+
+		.control-group {
 			gap: 0;
 		}
 
-		/* Deux rangées équilibrées : transport au-dessus, options en dessous. */
-		.controls-break {
-			display: block;
-			flex-basis: 100%;
-			height: 0;
+		.control-group + .control-group {
+			margin-left: 0;
+			padding-left: 0;
+			border-left: 0;
+		}
+
+		.icon-button.primary-control {
+			width: calc(var(--control-min) + var(--space-8));
+			height: calc(var(--control-min) + var(--space-8));
 		}
 
 		.next-label {
@@ -1546,14 +1740,31 @@
 	}
 
 	@media (min-width: 1500px) {
+		/* Cible TV : 56 px. `--tv-control-min-size` n'existe que sous
+		   `layout-tv-styled` (signal TV) ; un 1920 desktop garde `--control-tv`. */
 		.icon-button {
-			width: var(--control-tv);
-			height: var(--control-tv);
+			width: var(--tv-control-min-size, var(--control-tv));
+			height: var(--tv-control-min-size, var(--control-tv));
 		}
 
 		.icon-button svg {
 			width: var(--space-32);
 			height: var(--space-32);
+		}
+
+		.icon-button.primary-control {
+			width: calc(var(--tv-control-min-size, var(--control-tv)) + var(--space-8));
+			height: calc(var(--tv-control-min-size, var(--control-tv)) + var(--space-8));
+		}
+
+		.icon-button.primary-control svg {
+			width: calc(var(--space-32) + var(--space-8));
+			height: calc(var(--space-32) + var(--space-8));
+		}
+
+		.control-group + .control-group {
+			margin-left: var(--space-12);
+			padding-left: var(--space-12);
 		}
 
 		.title {
@@ -1582,6 +1793,11 @@
 	@media (prefers-reduced-motion: reduce) {
 		.player-osd {
 			transition: none;
+		}
+
+		/* Le grossissement du curseur au glissement est décoratif. */
+		.progress.dragging .thumb {
+			transform: translateY(-50%);
 		}
 	}
 </style>

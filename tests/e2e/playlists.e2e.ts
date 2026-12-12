@@ -66,8 +66,9 @@ test('liste → détail → retour, ordre exact et lecture indexée', async ({ p
 	await expect(page.getByRole('heading', { level: 1, name: 'Soirée mixte' })).toBeVisible();
 	await expect(page.getByRole('heading', { level: 2, name: 'Éléments' })).toBeVisible();
 
-	// Actions par type (itemHelper.canMarkPlayed) : favori oui, « vu » non,
-	// et pas de bloc synopsis quand la playlist n'en a pas.
+	// Actions par type (itemHelper.canMarkPlayed) : favori oui (dans le menu
+	// « Plus… » pour une playlist), « vu » non, et pas de bloc synopsis.
+	await page.getByTestId('details-more').click();
 	await expect(page.getByRole('button', { name: 'Ajouter aux favoris' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Marquer comme vu' })).toHaveCount(0);
 	await expect(page.getByRole('heading', { name: 'Synopsis' })).toHaveCount(0);

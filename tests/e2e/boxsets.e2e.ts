@@ -101,9 +101,7 @@ test('le retrait échoué restaure l’item (rollback)', async ({ page }) => {
 
 	// Retrait optimiste immédiat, puis restauration à la place d'origine.
 	await expect(page.getByRole('link', { name: 'The Matrix' })).toBeVisible();
-	await expect(page.getByRole('alert')).toContainText(
-		'L’action n’a pas pu être enregistrée.'
-	);
+	await expect(page.getByRole('alert')).toContainText('L’action n’a pas pu être enregistrée.');
 	const children = page.getByTestId('details-section').getByRole('link');
 	await expect(children.nth(0)).toHaveAttribute('href', `#/details?id=${BOXSET_MATRIX_ID}`);
 });
@@ -135,11 +133,21 @@ test('le bouton de retrait est visible sans survol, au tactile', async ({ page }
 	await expect(buttons.first()).toBeInViewport();
 });
 
+/**
+ * L'ajout à une collection vit dans le menu « Plus… » de la barre d'actions :
+ * on l'ouvre avant toute interaction avec le déclencheur.
+ */
+async function openMore(page: import('@playwright/test').Page): Promise<void> {
+	await page.getByTestId('details-more').click();
+	await expect(page.getByTestId('details-more-panel')).toBeVisible();
+}
+
 test('le menu pousse le synopsis sans le recouvrir', async ({ page }) => {
 	await openBoxsets(page);
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto(`/web/#/details?id=${BOXSET_MATRIX_ID}`);
 
+	await openMore(page);
 	const trigger = page.getByRole('button', { name: 'Ajouter à la collection' });
 	await trigger.click();
 
@@ -173,11 +181,14 @@ test('le DOM rendu de la grille, du détail et du menu passe html-validate', asy
 	expect(messagesOf(await validator.validateString(await page.content()))).toEqual([]);
 
 	await page.goto(`/web/#/details?id=${BOXSET_ID}`);
-	await expect(page.getByRole('button', { name: 'Supprimer de la collection' }).first()).toBeVisible();
+	await expect(
+		page.getByRole('button', { name: 'Supprimer de la collection' }).first()
+	).toBeVisible();
 	expect(messagesOf(await validator.validateString(await page.content()))).toEqual([]);
 
 	await page.goto(`/web/#/details?id=${BOXSET_MATRIX_ID}`);
 	await expect(page.getByRole('heading', { level: 1, name: 'The Matrix' })).toBeVisible();
+	await openMore(page);
 	await page.getByRole('button', { name: 'Ajouter à la collection' }).click();
 	await expect(page.getByRole('menuitemcheckbox', { name: /The Matrix Collection/ })).toBeVisible();
 	expect(messagesOf(await validator.validateString(await page.content()))).toEqual([]);
@@ -188,13 +199,12 @@ test('le focus clavier atteint le menu de collection et reste visible', async ({
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.goto(`/web/#/details?id=${BOXSET_MATRIX_ID}`);
 	await expect(page.getByRole('heading', { level: 1, name: 'The Matrix' })).toBeVisible();
+	await openMore(page);
 
 	let focusedText = '';
 	for (let index = 0; index < 120; index += 1) {
 		await page.keyboard.press('Tab');
-		focusedText = await page.evaluate(
-			() => document.activeElement?.textContent?.trim() ?? ''
-		);
+		focusedText = await page.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
 		if (/Ajouter à la collection/i.test(focusedText)) break;
 	}
 
@@ -255,7 +265,9 @@ test.describe('porte visuelle', () => {
 			await expect(
 				page.getByRole('heading', { level: 1, name: 'The Matrix Collection' })
 			).toBeVisible();
-			await expect(page.getByRole('button', { name: 'Supprimer de la collection' }).first()).toBeVisible();
+			await expect(
+				page.getByRole('button', { name: 'Supprimer de la collection' }).first()
+			).toBeVisible();
 			await page.waitForLoadState('networkidle');
 			await page.waitForTimeout(200);
 
@@ -272,8 +284,11 @@ test.describe('porte visuelle', () => {
 			await page.setViewportSize({ width: viewport.width, height: viewport.height });
 			await page.goto(`/web/#/details?id=${BOXSET_MATRIX_ID}`);
 			await expect(page.getByRole('heading', { level: 1, name: 'The Matrix' })).toBeVisible();
+			await openMore(page);
 			await page.getByRole('button', { name: 'Ajouter à la collection' }).click();
-			await expect(page.getByRole('menuitemcheckbox', { name: /The Matrix Collection/ })).toBeVisible();
+			await expect(
+				page.getByRole('menuitemcheckbox', { name: /The Matrix Collection/ })
+			).toBeVisible();
 			await page.waitForTimeout(200);
 
 			await page.screenshot({ path: `${SCREENSHOTS}/menu-${viewport.name}.png` });

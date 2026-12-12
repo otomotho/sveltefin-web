@@ -195,6 +195,7 @@ describe('page détails — rendu par type', () => {
 		expect(view.getByText('Paul Atréides affronte la conspiration.')).toBeInTheDocument();
 		expect(view.getByRole('link', { name: 'Lire' })).toHaveAttribute('href', '#/video?id=movie-1');
 		// Le hero s'affiche dès l'item ; les sections arrivent ensuite (rendu progressif).
+		await fireEvent.click(await view.findByTestId('details-more'));
 		expect(await view.findByRole('link', { name: 'Bande-annonce' })).toHaveAttribute(
 			'href',
 			'#/video?id=trailer-1'
@@ -315,6 +316,7 @@ describe('page détails — rendu par type', () => {
 
 		try {
 			const view = await renderDetails('album-1');
+			await fireEvent.click(await view.findByTestId('details-more'));
 			const button = await view.findByTestId('details-instant-mix');
 			expect(button).toHaveTextContent('Mix instantané');
 
@@ -470,6 +472,7 @@ describe('page détails — collections', () => {
 		);
 
 		const view = await renderDetails('movie-1');
+		await fireEvent.click(await view.findByTestId('details-more'));
 		const trigger = await view.findByRole('button', { name: 'Ajouter à la collection' });
 		expect(trigger).toHaveAttribute('aria-expanded', 'false');
 
@@ -498,6 +501,7 @@ describe('page détails — collections', () => {
 		await view.findByRole('heading', { level: 1, name: 'Dune: Part Two' });
 		await waitFor(() => expect(collectionsLoaded).toBe(true));
 
+		await fireEvent.click(await view.findByTestId('details-more'));
 		expect(view.queryByRole('button', { name: 'Ajouter à la collection' })).toBeNull();
 	});
 

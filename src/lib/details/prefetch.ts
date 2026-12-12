@@ -15,8 +15,8 @@
  *
  * Échec silencieux par construction : la fiche refait sa requête normale.
  */
+import { fetchItemForPrefetch } from '#lib/api/prefetch.js';
 import type { BaseItemDto } from '#lib/api/index.js';
-import { createJellyfinApiClient, type JellyfinApiClient } from '#lib/api/index.js';
 import {
 	defaultStorage,
 	getLastUsedServer,
@@ -24,7 +24,6 @@ import {
 	readCredentials,
 	type StorageLike
 } from '#lib/connection/index.js';
-import { DEVICE_NAME, readDeviceId } from '#lib/session/device.js';
 
 /** Un item préchargé est périmé au-delà : la fiche refait la requête. */
 const PREFETCH_MAX_AGE_MS = 30_000;
@@ -94,33 +93,43 @@ function preloadBackdrop(baseUrl: string, item: BaseItemDto): void {
 	document.head.append(link);
 }
 
-function createClient(storage: StorageLike | null): { client: JellyfinApiClient; userId: string | null } | null {
+interface ServerContext {
+	readonly baseUrl: string;
+	readonly token: string;
+	readonly userId: string | null;
+}
+
+/**
+ * Contexte minimal (adresse + jeton) plutôt qu'un client API complet : ce
+ * préchargement démarre au match de la route, avant le chunk de l'écran.
+ * Construire un `createJellyfinApiClient` (axios et ses ~20 domaines) doublait
+ * le coût de démarrage sur un runner lent (TBT mesuré : 291 ms contre 106 ms
+ * sur l'accueil, même machine).
+ */
+function resolveServer(storage: StorageLike | null): ServerContext | null {
 	const server = getLastUsedServer(readCredentials(storage));
 	const baseUrl = server ? getServerAddress(server) : undefined;
 	if (!server?.AccessToken || !baseUrl) return null;
 
-	const client = createJellyfinApiClient({
-		baseUrl,
-		accessToken: server.AccessToken,
-		deviceInfo: { id: readDeviceId(storage), name: DEVICE_NAME }
-	});
-
-	return { client, userId: server.UserId ?? null };
+	return { baseUrl, token: server.AccessToken, userId: server.UserId ?? null };
 }
 
 /**
  * Lance la requête de l'item d'une fiche, une fois par identifiant. Appelé par
  * `ScreenHost` avant l'import de l'écran.
  */
-export function prefetchDetailsItem(itemId: string, storage: StorageLike | null = defaultStorage()): void {
+export function prefetchDetailsItem(
+	itemId: string,
+	storage: StorageLike | null = defaultStorage()
+): void {
 	if (!itemId || pending.has(itemId)) return;
 
-	const context = createClient(storage);
+	const context = resolveServer(storage);
 	if (!context) return;
 
-	const { client, userId } = context;
-	const item = client.getItem(itemId, userId ? { userId } : undefined).then((loaded) => {
-		preloadBackdrop(client.baseUrl, loaded);
+	const { baseUrl, token, userId } = context;
+	const item = fetchItemForPrefetch(baseUrl, token, itemId, userId).then((loaded) => {
+		preloadBackdrop(baseUrl, loaded);
 		return loaded;
 	});
 

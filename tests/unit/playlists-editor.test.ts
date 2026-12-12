@@ -284,6 +284,7 @@ describe('page détails — ajout d’un média à une playlist', () => {
 			props: { itemId: 'movie-42', client: client(), userId: USER_ID }
 		});
 
+		await fireEvent.click(await view.findByTestId('details-more'));
 		await fireEvent.click(await view.findByTestId('details-add-to-playlist'));
 		const select = (await view.findByTestId('add-to-playlist-select')) as HTMLSelectElement;
 		await fireEvent.change(select, { target: { value: OTHER_PLAYLIST_ID } });

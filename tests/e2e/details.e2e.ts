@@ -122,6 +122,70 @@ test('aucun débordement horizontal à 390, 1440 et 1920', async ({ page }) => {
 	}
 });
 
+test('le menu « Plus… » s’ouvre au clavier, se ferme sur Échap et au clic extérieur', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto(`/web/#/details?id=${MATRIX_ID}`);
+	await expect(page.getByRole('heading', { level: 1, name: 'The Matrix' })).toBeVisible();
+
+	const more = page.getByTestId('details-more');
+	const panel = page.getByTestId('details-more-panel');
+	await expect(more).toBeVisible();
+	await expect(panel).toBeHidden();
+
+	// Ouverture : Entrée sur le résumé (divulgation native, focus au résumé).
+	await more.focus();
+	await page.keyboard.press('Enter');
+	await expect(panel).toBeVisible();
+	const watched = panel.getByRole('button', { name: 'Marquer comme vu' });
+	await expect(watched).toBeVisible();
+
+	// Échap referme et rend le focus au résumé, jamais au document.
+	await watched.focus();
+	await page.keyboard.press('Escape');
+	await expect(panel).toBeHidden();
+	expect(
+		await page.evaluate(() => document.activeElement?.getAttribute('data-testid') ?? null)
+	).toBe('details-more');
+
+	// Clic extérieur : refermé aussi, sans laisser le panneau flottant.
+	await more.click();
+	await expect(panel).toBeVisible();
+	// Le panneau s'ouvre au-dessus de la barre : cliquer le synopsis, plus bas,
+	// garantit un clic réellement hors du panneau.
+	await page.getByRole('heading', { level: 2, name: 'Synopsis' }).click();
+	await expect(panel).toBeHidden();
+});
+
+test('la barre d’actions tient sur une rangée, sans défilement à 390 px', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto(`/web/#/details?id=${MATRIX_ID}`);
+	await expect(page.getByRole('heading', { level: 1, name: 'The Matrix' })).toBeVisible();
+	await page.waitForLoadState('networkidle');
+
+	const bar = await page.evaluate(() => {
+		const element = document.querySelector('[data-testid="details-hero"] .actions');
+		if (!(element instanceof HTMLElement)) return null;
+		const style = getComputedStyle(element);
+		const buttons = [...element.children].map((child) =>
+			Math.round(child.getBoundingClientRect().height)
+		);
+		return {
+			scrollWidth: element.scrollWidth,
+			clientWidth: element.clientWidth,
+			flexWrap: style.flexWrap,
+			heights: buttons
+		};
+	});
+
+	expect(bar).not.toBeNull();
+	expect(bar!.scrollWidth).toBe(bar!.clientWidth);
+	expect(bar!.flexWrap).toBe('nowrap');
+	// Cibles tactiles : 44 px minimum sur chaque contrôle de la rangée.
+	for (const height of bar!.heights) expect(height).toBeGreaterThanOrEqual(44);
+});
+
 test.describe('porte visuelle', () => {
 	mkdirSync(SCREENSHOTS, { recursive: true });
 

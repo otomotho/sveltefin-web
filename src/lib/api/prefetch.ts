@@ -5,7 +5,7 @@
  * n'est **pas** un client : un seul GET, sans axios ni domaines. La fiche
  * construit ensuite son client complet pour le reste de ses appels.
  */
-import type { BaseItemDto } from './types.js';
+import type { BaseItemDto } from './sdk.js';
 
 /**
  * `GET /Items/{id}` avec l'en-tête de la référence. Le jeton identifie

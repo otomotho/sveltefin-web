@@ -235,6 +235,48 @@ TBT tombe à 0 et le CLS aussi.
    négociation `PlaybackInfo`, la référence affiche le backdrop dès le premier
    octet). Pas de régression perceptible, et le TBT est nul des deux côtés.
 
+## 5 bis. Optimisations mesurées (2026-12-12)
+
+Quatre changements de chemin critique, **sans toucher aux budgets ni aux
+seuils** de `perf/budgets.json`. Mesures locales (Mac, Chromium Playwright
+1.65.2, mêmes fixtures e2e) ; les commandes sont données avec chaque ligne.
+
+| Optimisation | Avant | Après | Preuve |
+|---|---|---|---|
+| Détection de débit LAN | 3 requêtes `/Playback/BitrateTest` (4,5 Mo) avant `PlaybackInfo` | **0 requête**, `LAN_BITRATE` direct | `tests/perf/playback-start.perf.ts` |
+| Premier segment HLS (transcode) | médiane **755 ms** | **353 ms** puis **477 ms** (2 séries de 3) | même spec, latences simulées ci-dessous |
+| Images détail, mobile | **754 Kio** | **62 Kio** | `tests/perf/detail-weight.perf.ts` |
+| Images détail, desktop | **754 Kio** | **699 Kio** | idem |
+
+- **Débit LAN** : `detectBitrate` rend `LAN_BITRATE` quand `isInNetwork` et
+  que `force` n'est pas demandé — le plancher local rendait les trois mesures
+  inutiles. `force` continue de mesurer (contrat d'API).
+- **hls.js** : le chunk (~178 Ko gzip, 588 Ko brut) est préchargé en parallèle
+  de `PlaybackInfo` quand une source n'est pas annoncée lisible en direct
+  (`hls-loader.ts`, mémorisé avec `HlsPlayer`). Une lecture directe ne charge
+  toujours rien de plus : le budget `routes.video.jsGzip` reste inchangé.
+  Le test simule **150 ms de négociation serveur** et **150 ms de
+  téléchargement du chunk** ; sans ces délais, un serveur local rend le
+  parallélisme invisible.
+- **Images** : `srcset`/`sizes` sur les cartes (qualité 80, `fetchpriority`
+  `low`) et sur le hero du détail (`high` pour l'affiche et le backdrop). Sous
+  640 px le backdrop et l'affiche ne sont **plus montés** : le CSS les cachait
+  déjà, mais l'`img` se téléchargeait quand même — c'était l'essentiel des
+  866 Kio du détail mobile. Mesure sur un corps proportionnel aux pixels
+  demandés (`0,3 o/px`, ordre de grandeur mesuré sur la stack QA) : le serveur
+  e2e renvoie sinon toujours la même affiche PNG.
+- **Préchargement** : au survol/focus d'une carte, `prefetchHref` charge le
+  chunk de l'écran via `SCREEN_REGISTRY` (`tests/e2e/navigation-prefetch.e2e.ts`
+  vérifie que le clic ne retélécharge pas le chunk). `data-sveltekit-preload-data`
+  reste inopérant en routage hash.
+
+Commandes :
+
+```sh
+bun run test:perf -- tests/perf/playback-start.perf.ts tests/perf/detail-weight.perf.ts
+node ./node_modules/@playwright/test/cli.js test --config playwright.config.ts tests/e2e/navigation-prefetch.e2e.ts
+```
+
 ## 6. Ce qui est en porte CI, ce qui est documenté seulement
 
 | Élément | En porte CI |

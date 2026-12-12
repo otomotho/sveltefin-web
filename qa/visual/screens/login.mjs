@@ -12,6 +12,15 @@ const { mobile, desktop, tv } = VIEWPORTS;
 const BAD_PASSWORD = 'mot-de-passe-invalide-visual';
 
 async function open(page, { origin }) {
+	// Quick Connect démarre tout seul en 1920 et le serveur renvoie un code
+	// aléatoire : on le fige pour que la capture soit reproductible.
+	await page.route('**/QuickConnect/Initiate', (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify({ Secret: 'visual-secret', Code: '123456', Authenticated: false })
+		})
+	);
 	await page.goto(`${origin}/web/#/login`, { waitUntil: 'domcontentloaded' });
 	await page.getByRole('heading', { level: 1, name: /merci de vous identifier/i }).waitFor();
 	await page.waitForFunction(() => document.activeElement?.id === 'login-username');
@@ -58,7 +67,8 @@ const states = {
 		await page.waitForFunction(
 			() => document.querySelector('form button[type="submit"]')?.getAttribute('aria-busy') === 'true'
 		);
-		await page.getByRole('button', { name: /connexion/i }).waitFor();
+		// La requête est retenue 3 s : la capture se fait sur l'état « occupé ».
+		// (L'ancien wait sur /connexion/ est ambigu depuis Quick Connect.)
 	},
 
 	async 'focus-clavier'(page) {

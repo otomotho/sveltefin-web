@@ -137,7 +137,7 @@ Aucune.
 
 ## Extensions additives (hors parité)
 
-158 méthodes de notre client n'ont pas d'équivalent dans les 116 de la référence. Elles sont assumées (M4/M6/M7) et ne comptent pas dans le gate.
+161 méthodes de notre client n'ont pas d'équivalent dans les 116 de la référence. Elles sont assumées (M4/M6/M7) et ne comptent pas dans le gate.
 
 | Méthode | Domaine |
 | --- | --- |
@@ -149,8 +149,10 @@ Aucune.
 | `addVirtualFolder` | libraries |
 | `applySearchCriteria` | items |
 | `authenticate` | client |
-| `authorizeQuickConnect` | client |
+| `authenticateWithQuickConnect` | quickconnect |
+| `authorizeQuickConnect` | quickconnect |
 | `completeStartup` | startup |
+| `connectQuickConnect` | quickconnect |
 | `createBackup` | system |
 | `createKey` | keys |
 | `createPlaylist` | playlists |
@@ -233,6 +235,7 @@ Aucune.
 | `getUtcTime` | system |
 | `getViews` | items |
 | `getVirtualFolders` | libraries |
+| `initiateQuickConnect` | quickconnect |
 | `installPackage` | plugins |
 | `listBackups` | system |
 | `logoutSession` | client |

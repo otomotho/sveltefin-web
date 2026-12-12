@@ -5,7 +5,12 @@
 // contrat. Tant qu'aucune session n'est fournie, l'état reste `unknown`, ce qui
 // permet d'afficher un chargement sans inventer de connexion.
 
-export type ConnectionStatus = 'unknown' | 'connected' | 'disconnected';
+/**
+ * `error` : le serveur mémorisé ne répond pas (réseau, timeout, 5xx). Distinct de
+ * `disconnected` (aucune session valide) : l'écran propose « Réessayer » et la
+ * liste des serveurs, sans redemander de mot de passe.
+ */
+export type ConnectionStatus = 'unknown' | 'connected' | 'disconnected' | 'error';
 
 export type ConnectionAccess = 'public' | 'user' | 'admin';
 
@@ -30,12 +35,22 @@ export const DISCONNECTED_CONNECTION: ConnectionState = Object.freeze({
 	user: null
 });
 
+export const UNAVAILABLE_CONNECTION: ConnectionState = Object.freeze({
+	status: 'error',
+	user: null
+});
+
 export function connectedState(user: ConnectionUser): ConnectionState {
 	return Object.freeze({ status: 'connected', user });
 }
 
 export function disconnectedState(): ConnectionState {
 	return DISCONNECTED_CONNECTION;
+}
+
+/** Serveur mémorisé injoignable : reprise sans redemander d'identifiants. */
+export function unavailableState(): ConnectionState {
+	return UNAVAILABLE_CONNECTION;
 }
 
 /** Garde d'accès : `public` passe toujours, `user` exige une session, `admin` un admin. */

@@ -5,14 +5,16 @@
 	let {
 		access,
 		store,
-		redirectTo
+		redirectTo,
+		onRetry
 	}: {
 		access: ConnectionAccess;
 		store: ConnectionStore;
 		redirectTo?: string;
+		onRetry?: () => void | Promise<void>;
 	} = $props();
 </script>
 
-<ConnectionRequired {access} {store} {redirectTo}>
+<ConnectionRequired {access} {store} {redirectTo} {onRetry}>
 	<p data-testid="guarded-content">Contenu protégé</p>
 </ConnectionRequired>

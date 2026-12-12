@@ -31,7 +31,13 @@ export {
 	type NativeShellBridge
 } from './native-shell.js';
 export { probeServer, type ServerProbeOptions } from './probe.js';
-export { resolveServers, type ResolveServersOptions } from './resolve.js';
+export {
+	resolveServers,
+	sameOriginAddress,
+	type LocationLike,
+	type ResolveServersOptions,
+	type SameOriginProvider
+} from './resolve.js';
 export {
 	ConnectionMode,
 	ServerValidationError,

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 
 	import {
 		ConnectionMode,
@@ -7,6 +7,7 @@
 		isLocalAddress,
 		probeServer,
 		readCredentials,
+		sameOriginAddress,
 		saveServer,
 		type ServerProbe,
 		type StorageLike,
@@ -27,17 +28,22 @@
 		storage = defaultStorage(),
 		navigate = defaultNavigate,
 		probe = probeServer,
-		now = Date.now
+		now = Date.now,
+		initialAddress = sameOriginAddress() ?? ''
 	}: {
 		storage?: StorageLike | null;
 		navigate?: (hash: string) => void;
 		probe?: ServerProbe;
 		now?: () => number;
+		/** Hôte proposé à l'ouverture ; par défaut le serveur qui sert le document. */
+		initialAddress?: string;
 	} = $props();
 
 	const i18n = getI18nStore();
 
-	let address = $state('');
+	// Première visite : le document est servi par un serveur (montage `/web`), son
+	// origine est donc le serveur à ajouter. Le champ reste modifiable.
+	let address = $state(untrack(() => initialAddress));
 	let submitting = $state(false);
 	let failure = $state<Failure | null>(null);
 	let addressInput = $state<HTMLInputElement | null>(null);

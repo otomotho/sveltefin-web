@@ -117,7 +117,7 @@
 				<ScrollRestore y={scrollTarget} />
 			{/if}
 		{:else}
-			<FallbackPlaceholder path={resolution.path} hash={resolution.normalizedHash} />
+			<FallbackPlaceholder />
 			<ScrollRestore y={scrollTarget} />
 		{/if}
 	</RouteBoundary>

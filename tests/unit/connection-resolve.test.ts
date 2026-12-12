@@ -9,6 +9,7 @@ import {
 	getLastUsedServer,
 	readCredentials,
 	resolveServers,
+	sameOriginAddress,
 	switchServer,
 	validateServer,
 	type ServerCandidate
@@ -86,6 +87,7 @@ describe('résolution — ordre config → NativeShell → manuel', () => {
 		expect(result.sources).toEqual({
 			config: { ok: true, count: 2 },
 			native: { ok: true, count: 1 },
+			'same-origin': { ok: true, count: 0 },
 			manual: { ok: true, count: 1 }
 		});
 	});
@@ -337,6 +339,149 @@ describe('résolution — persistance compatible jellyfin_credentials', () => {
 		const after = readCredentials().Servers.find((saved) => saved.Id === 'id-alpha');
 		expect(after).toEqual(before);
 		expect(getLastUsedServer(readCredentials())?.Id).toBe('id-beta');
+	});
+});
+
+describe('résolution — candidat same-origin (première visite)', () => {
+	const SAME = 'http://maison.test';
+	const OLD = 'https://ancien.test';
+
+	it('valide et mémorise le serveur qui sert le document', async () => {
+		server.use(serveInfo(SAME, publicInfo('id-same', 'Maison')));
+
+		const result = await resolveServers({
+			configLoader: () => [],
+			nativeCandidates: () => [],
+			sameOrigin: SAME
+		});
+
+		expect(result.servers.map((entry) => entry.address)).toEqual([SAME]);
+		expect(result.servers.map((entry) => entry.source)).toEqual(['same-origin']);
+		expect(result.failures).toEqual([]);
+		expect(result.sources['same-origin']).toEqual({ ok: true, count: 1 });
+		expect(readCredentials().Servers).toMatchObject([
+			{ Id: 'id-same', Name: 'Maison', ManualAddress: SAME }
+		]);
+	});
+
+	it('ne sonde ni ne réécrit un serveur déjà mémorisé à cette adresse', async () => {
+		let probes = 0;
+		localStorage.setItem(
+			'jellyfin_credentials',
+			JSON.stringify({
+				Servers: [
+					{
+						Id: 'id-same',
+						Name: 'Mémorisé',
+						ManualAddress: SAME,
+						AccessToken: 'jeton-conserve',
+						UserId: 'user-1',
+						DateLastAccessed: 42
+					}
+				]
+			})
+		);
+
+		const result = await resolveServers({
+			configLoader: () => [],
+			nativeCandidates: () => [],
+			sameOrigin: SAME,
+			probe: () => {
+				probes += 1;
+				return Promise.resolve(publicInfo('id-same', 'Maison'));
+			}
+		});
+
+		expect(probes).toBe(0);
+		expect(result.servers).toEqual([]);
+		expect(result.sources['same-origin']).toEqual({ ok: true, count: 1 });
+		expect(readCredentials().Servers).toMatchObject([
+			{
+				Id: 'id-same',
+				Name: 'Mémorisé',
+				ManualAddress: SAME,
+				AccessToken: 'jeton-conserve',
+				DateLastAccessed: 42
+			}
+		]);
+	});
+
+	it('conserve l’entrée existante quand le même serveur est mémorisé sous une autre adresse', async () => {
+		localStorage.setItem(
+			'jellyfin_credentials',
+			JSON.stringify({
+				Servers: [
+					{
+						Id: 'id-same',
+						Name: 'Mémorisé',
+						ManualAddress: OLD,
+						AccessToken: 'jeton-conserve',
+						UserId: 'user-1',
+						DateLastAccessed: 42
+					}
+				]
+			})
+		);
+		server.use(serveInfo(SAME, publicInfo('id-same', 'Maison')));
+
+		const result = await resolveServers({
+			configLoader: () => [],
+			nativeCandidates: () => [],
+			sameOrigin: SAME
+		});
+
+		// Le serveur est découvert, mais l'entrée mémorisée n'est ni renommée ni
+		// redatée (elle porte le jeton et reste le serveur courant).
+		expect(result.servers).toHaveLength(1);
+		expect(result.servers[0].address).toBe(SAME);
+		expect(result.servers[0].server).toMatchObject({
+			Id: 'id-same',
+			ManualAddress: OLD,
+			AccessToken: 'jeton-conserve',
+			DateLastAccessed: 42
+		});
+		expect(readCredentials().Servers).toMatchObject([
+			{ Id: 'id-same', ManualAddress: OLD, DateLastAccessed: 42 }
+		]);
+	});
+
+	it('accepte une origine explicite et ignore une origine désactivée', async () => {
+		server.use(serveInfo(SAME, publicInfo('id-same', 'Maison')));
+
+		const disabled = await resolveServers({
+			configLoader: () => [],
+			nativeCandidates: () => [],
+			sameOrigin: null
+		});
+		expect(disabled.servers).toEqual([]);
+		expect(disabled.sources['same-origin']).toEqual({ ok: true, count: 0 });
+
+		const explicit = await resolveServers({
+			configLoader: () => [],
+			nativeCandidates: () => [],
+			sameOrigin: () => SAME
+		});
+		expect(explicit.servers.map((entry) => entry.source)).toEqual(['same-origin']);
+	});
+
+	it('sameOriginAddress ne rend une origine que sous le montage /web en HTTP(S)', () => {
+		expect(
+			sameOriginAddress({ origin: 'https://maison.test', protocol: 'https:', pathname: '/web/' })
+		).toBe('https://maison.test');
+		expect(
+			sameOriginAddress({ origin: 'http://maison.test:8096', protocol: 'http:', pathname: '/web' })
+		).toBe('http://maison.test:8096');
+		expect(
+			sameOriginAddress({ origin: 'http://localhost:5173', protocol: 'http:', pathname: '/' })
+		).toBeNull();
+		expect(
+			sameOriginAddress({
+				origin: 'file://',
+				protocol: 'file:',
+				pathname: '/web/index.html'
+			})
+		).toBeNull();
+		expect(sameOriginAddress(null)).toBeNull();
 	});
 });
 

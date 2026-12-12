@@ -1,5 +1,11 @@
 <script lang="ts">
 	/* eslint-disable svelte/no-navigation-without-resolve -- routes hash de la référence (#28) */
+	// Couches 1→3 des tokens de la refonte. Importées avec l'écran (et non dans
+	// app.css) pour ne pas alourdir le CSS initial : budget mesuré dans docs/perf.md.
+	import '#lib/styles/tokens/primitive.css';
+	import '#lib/styles/tokens/semantic.css';
+	import '#lib/styles/tokens/cinema.css';
+
 	import type { BaseItemDto, JellyfinApiClient } from '#lib/api/index.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 	import { getPluginState } from '#lib/plugins/runtime.svelte.js';
@@ -15,7 +21,6 @@
 		detailsBackdrop,
 		detailsKind,
 		detailsLogo,
-		detailsPoster,
 		episodeCode,
 		isResumable,
 		mediaChapters,
@@ -81,17 +86,29 @@
 
 	const baseUrl = $derived(client?.baseUrl ?? '');
 	const accessToken = $derived(client?.accessToken);
-	const poster = $derived(detailsPoster(item));
 	const backdrop = $derived(detailsBackdrop(item));
 	const logo = $derived(detailsLogo(item));
-	const posterUrl = $derived(
-		poster && baseUrl
-			? imageUrlFor(baseUrl, accessToken, poster, { width: 400, height: 600 })
-			: null
-	);
+
+	/*
+	 * Backdrop plein écran en `srcset` : le navigateur choisit la largeur selon
+	 * le viewport et le DPR. L'ancienne fiche demandait 1920×1080 fixe, y compris
+	 * sur mobile (poids transféré signalé dans docs/perf.md §5).
+	 */
+	const BACKDROP_WIDTHS = [960, 1440, 1920] as const;
 	const backdropUrl = $derived(
 		backdrop && baseUrl
 			? imageUrlFor(baseUrl, accessToken, backdrop, { width: 1920, height: 1080 })
+			: null
+	);
+	const backdropSrcset = $derived(
+		backdrop && baseUrl
+			? BACKDROP_WIDTHS.map((width) => {
+					const url = imageUrlFor(baseUrl, accessToken, backdrop, {
+						width,
+						height: Math.round((width * 9) / 16)
+					});
+					return `${url} ${width}w`;
+				}).join(', ')
 			: null
 	);
 	const logoUrl = $derived(
@@ -146,348 +163,366 @@
 	const overviewLong = $derived(overview.length > 320);
 </script>
 
-<header class="hero" data-testid="details-hero">
+<header class="hero" data-testid="details-hero" data-has-backdrop={backdropUrl ? 'true' : 'false'}>
 	{#if backdropUrl}
-		<img class="backdrop" src={backdropUrl} alt="" width="1920" height="1080" aria-hidden="true" />
-		<span class="backdrop-scrim" aria-hidden="true"></span>
+		<img
+			class="backdrop"
+			src={backdropUrl}
+			srcset={backdropSrcset}
+			sizes="100vw"
+			alt=""
+			width="1920"
+			height="1080"
+			aria-hidden="true"
+			decoding="async"
+			fetchpriority="high"
+		/>
 	{/if}
+	<div class="scrim" aria-hidden="true"></div>
 
 	<div class="hero-inner">
 		<a class="back-link" href="#/home">{i18n.t('App.DetailsBack')}</a>
 
-		<div class="hero-main">
-			{#if posterUrl}
-				<div class="poster-frame">
-					<img class="poster" src={posterUrl} alt="" width="400" height="600" />
-				</div>
+		<div class="hero-content">
+			{#if showLogo && logoUrl}
+				<img
+					class="logo"
+					src={logoUrl}
+					alt={item.Name ?? ''}
+					width="480"
+					height="180"
+					onerror={() => (logoFailed = true)}
+				/>
+				<h1 class="visually-hidden">{item.Name}</h1>
+			{:else}
+				<h1 class="title">{item.Name}</h1>
 			{/if}
 
-			<div class="info">
-				{#if showLogo && logoUrl}
-					<img
-						class="logo"
-						src={logoUrl}
-						alt={item.Name ?? ''}
-						width="480"
-						height="180"
-						onerror={() => (logoFailed = true)}
-					/>
-					<h1 class="visually-hidden">{item.Name}</h1>
+			{#if originalTitle}
+				<p class="original-title">
+					<span class="label">{i18n.t('App.DetailsOriginalTitle')}</span>
+					<span>{originalTitle}</span>
+				</p>
+			{/if}
+
+			{#if parentLink}
+				<p class="parent-line">
+					<a class="parent-link" href={parentLink.href}>{parentLink.label}</a>
+					{#if code}<span class="episode-code">{code}</span>{/if}
+				</p>
+			{:else if code}
+				<p class="parent-line"><span class="episode-code">{code}</span></p>
+			{/if}
+
+			<ul class="fact-list">
+				{#if year}<li class="fact">{year}</li>{/if}
+				{#if runtimeMinutes}
+					<li class="fact">{i18n.t('App.DetailsRuntime', [runtimeMinutes])}</li>
+				{/if}
+				{#if officialRating}<li class="fact rating-badge">{officialRating}</li>{/if}
+				{#if communityRating !== null}
+					<li class="fact">{i18n.t('App.DetailsRating', [communityRating.toFixed(1)])}</li>
+				{/if}
+			</ul>
+
+			{#if genres.length > 0}
+				<p class="meta-line genres">{genres.join(' · ')}</p>
+			{/if}
+			{#if studios.length > 0}
+				<p class="meta-line studios">{studios.join(' · ')}</p>
+			{/if}
+
+			{#if item.Taglines?.length}
+				<p class="tagline">{item.Taglines[0]}</p>
+			{/if}
+
+			<div class="actions" role="group" aria-label={i18n.t('App.DetailsActions')}>
+				{#if isBook}
+					<button class="action primary" type="button" onclick={() => onRead?.()}>
+						{i18n.t('Play')}
+					</button>
+				{:else if isPlaylist}
+					<button class="action primary" type="button" onclick={() => onPlay?.()}>
+						{i18n.t('Play')}
+					</button>
 				{:else}
-					<h1 class="title">{item.Name}</h1>
+					<a class="action primary" href={playHref}>
+						{resumable ? i18n.t('ButtonResume') : i18n.t('Play')}
+					</a>
 				{/if}
-
-				{#if originalTitle}
-					<p class="original-title">
-						<span class="label">{i18n.t('App.DetailsOriginalTitle')}</span>
-						<span>{originalTitle}</span>
-					</p>
+				{#if trailerHrefValue}
+					<a class="action" href={trailerHrefValue}>{i18n.t('ButtonTrailer')}</a>
 				{/if}
-
-				{#if parentLink}
-					<p class="parent-line">
-						<a class="parent-link" href={parentLink.href}>{parentLink.label}</a>
-						{#if code}<span class="episode-code">{code}</span>{/if}
-					</p>
-				{:else if code}
-					<p class="parent-line"><span class="episode-code">{code}</span></p>
-				{/if}
-
-				<ul class="fact-list">
-					{#if year}<li class="fact">{year}</li>{/if}
-					{#if runtimeMinutes}
-						<li class="fact">{i18n.t('App.DetailsRuntime', [runtimeMinutes])}</li>
-					{/if}
-					{#if officialRating}<li class="fact rating-badge">{officialRating}</li>{/if}
-					{#if communityRating !== null}
-						<li class="fact">{i18n.t('App.DetailsRating', [communityRating.toFixed(1)])}</li>
-					{/if}
-				</ul>
-
-				{#if genres.length > 0}
-					<p class="meta-line genres">{genres.join(' · ')}</p>
-				{/if}
-				{#if studios.length > 0}
-					<p class="meta-line studios">{studios.join(' · ')}</p>
-				{/if}
-
-				{#if item.Taglines?.length}
-					<p class="tagline">{item.Taglines[0]}</p>
-				{/if}
-
-				<div class="actions" role="group" aria-label={i18n.t('App.DetailsActions')}>
-					{#if isBook}
-						<button class="action primary" type="button" onclick={() => onRead?.()}>
-							{i18n.t('Play')}
-						</button>
-					{:else if isPlaylist}
-						<button class="action primary" type="button" onclick={() => onPlay?.()}>
-							{i18n.t('Play')}
-						</button>
-					{:else}
-						<a class="action primary" href={playHref}>
-							{resumable ? i18n.t('ButtonResume') : i18n.t('Play')}
-						</a>
-					{/if}
-					{#if trailerHrefValue}
-						<a class="action" href={trailerHrefValue}>{i18n.t('ButtonTrailer')}</a>
-					{/if}
+				<button
+					class="action"
+					type="button"
+					aria-pressed={favorite}
+					disabled={actionPending}
+					onclick={onToggleFavorite}
+				>
+					{favorite ? i18n.t('App.DetailsFavoriteRemove') : i18n.t('App.DetailsFavoriteAdd')}
+				</button>
+				{#if canMarkPlayed(item)}
 					<button
 						class="action"
 						type="button"
-						aria-pressed={favorite}
+						aria-pressed={played}
 						disabled={actionPending}
-						onclick={onToggleFavorite}
+						onclick={onTogglePlayed}
 					>
-						{favorite ? i18n.t('App.DetailsFavoriteRemove') : i18n.t('App.DetailsFavoriteAdd')}
+						{played ? i18n.t('App.DetailsMarkUnwatched') : i18n.t('App.DetailsMarkWatched')}
 					</button>
-					{#if canMarkPlayed(item)}
-						<button
-							class="action"
-							type="button"
-							aria-pressed={played}
-							disabled={actionPending}
-							onclick={onTogglePlayed}
-						>
-							{played ? i18n.t('App.DetailsMarkUnwatched') : i18n.t('App.DetailsMarkWatched')}
-						</button>
-					{/if}
-					{#each actionPlugins as plugin (plugin.id)}
-						{@const Plugin = plugin.component}
-						<Plugin {item} {client} {userId} />
-					{/each}
-					{#if onAddToCollection && collections.length > 0}
-						<CollectionMenu
-							{collections}
-							addedIds={addedCollectionIds}
-							pending={addPending}
-							onAdd={onAddToCollection}
-						/>
-					{/if}
-					{#if onAddToPlaylist}
-						<button
-							class="action"
-							type="button"
-							data-testid="details-add-to-playlist"
-							onclick={onAddToPlaylist}
-						>
-							{i18n.t('AddToPlaylist')}
-						</button>
-					{/if}
-					{#if onEditPlaylist}
-						<button
-							class="action"
-							type="button"
-							data-testid="details-edit-playlist"
-							disabled={actionPending}
-							onclick={onEditPlaylist}
-						>
-							{i18n.t('Edit')}
-						</button>
-					{/if}
-					{#if onDeletePlaylist}
-						<button
-							class="action danger"
-							type="button"
-							data-testid="details-delete-playlist"
-							disabled={actionPending}
-							onclick={onDeletePlaylist}
-						>
-							{i18n.t('Delete')}
-						</button>
-					{/if}
-				</div>
-
-				{#if overview}
-					<section class="overview-section" aria-labelledby="details-overview-title">
-						<h2 id="details-overview-title" class="section-label">{i18n.t('Overview')}</h2>
-						<p class="overview" class:clamped={overviewLong && !overviewExpanded}>{overview}</p>
-						{#if overviewLong}
-							<button
-								class="link-button"
-								type="button"
-								onclick={() => (overviewExpanded = !overviewExpanded)}
-							>
-								{overviewExpanded ? i18n.t('ShowLess') : i18n.t('ShowMore')}
-							</button>
-						{/if}
-					</section>
 				{/if}
-
-				{#if crew.length > 0}
-					<section class="people-section" aria-labelledby="details-crew-title">
-						<h2 id="details-crew-title" class="section-label">{i18n.t('App.DetailsCrew')}</h2>
-						<ul class="credit-list">
-							{#each crew as credit, index (credit.name + index)}
-								<li class="credit">
-									<span class="credit-role">
-										{credit.type === 'Director' ? i18n.t('Director') : i18n.t('Writer')}
-									</span>
-									<span class="credit-name">{credit.name}</span>
-								</li>
-							{/each}
-						</ul>
-					</section>
+				{#each actionPlugins as plugin (plugin.id)}
+					{@const Plugin = plugin.component}
+					<Plugin {item} {client} {userId} />
+				{/each}
+				{#if onAddToCollection && collections.length > 0}
+					<CollectionMenu
+						{collections}
+						addedIds={addedCollectionIds}
+						pending={addPending}
+						onAdd={onAddToCollection}
+					/>
 				{/if}
-
-				{#if cast.length > 0}
-					<section class="people-section" aria-labelledby="details-cast-title">
-						<h2 id="details-cast-title" class="section-label">{i18n.t('App.DetailsCast')}</h2>
-						<ul class="cast-list">
-							{#each cast as person, index (person.name + index)}
-								<li class="cast">
-									<span class="cast-name">{person.name}</span>
-									{#if person.role}<span class="cast-role">{person.role}</span>{/if}
-								</li>
-							{/each}
-						</ul>
-					</section>
+				{#if onAddToPlaylist}
+					<button
+						class="action"
+						type="button"
+						data-testid="details-add-to-playlist"
+						onclick={onAddToPlaylist}
+					>
+						{i18n.t('AddToPlaylist')}
+					</button>
 				{/if}
-
-				{#if audio.length > 0 || subtitles.length > 0}
-					<div class="tracks-block">
-						<DetailsTracks {audio} {subtitles} />
-					</div>
+				{#if onEditPlaylist}
+					<button
+						class="action"
+						type="button"
+						data-testid="details-edit-playlist"
+						disabled={actionPending}
+						onclick={onEditPlaylist}
+					>
+						{i18n.t('Edit')}
+					</button>
 				{/if}
-
-				{#if chapters.length > 0}
-					<div class="chapters-block">
-						<DetailsChapters {chapters} itemId={item.Id ?? ''} />
-					</div>
+				{#if onDeletePlaylist}
+					<button
+						class="action danger"
+						type="button"
+						data-testid="details-delete-playlist"
+						disabled={actionPending}
+						onclick={onDeletePlaylist}
+					>
+						{i18n.t('Delete')}
+					</button>
 				{/if}
 			</div>
 		</div>
 	</div>
 </header>
 
+<div class="details-body">
+	{#if overview}
+		<section class="overview-section" aria-labelledby="details-overview-title">
+			<h2 id="details-overview-title" class="section-label">{i18n.t('Overview')}</h2>
+			<p class="overview" class:clamped={overviewLong && !overviewExpanded}>{overview}</p>
+			{#if overviewLong}
+				<button
+					class="link-button"
+					type="button"
+					onclick={() => (overviewExpanded = !overviewExpanded)}
+				>
+					{overviewExpanded ? i18n.t('ShowLess') : i18n.t('ShowMore')}
+				</button>
+			{/if}
+		</section>
+	{/if}
+
+	{#if crew.length > 0}
+		<section class="people-section" aria-labelledby="details-crew-title">
+			<h2 id="details-crew-title" class="section-label">{i18n.t('App.DetailsCrew')}</h2>
+			<ul class="credit-list">
+				{#each crew as credit, index (credit.name + index)}
+					<li class="credit">
+						<span class="credit-role">
+							{credit.type === 'Director' ? i18n.t('Director') : i18n.t('Writer')}
+						</span>
+						<span class="credit-name">{credit.name}</span>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+
+	{#if cast.length > 0}
+		<section class="people-section" aria-labelledby="details-cast-title">
+			<h2 id="details-cast-title" class="section-label">{i18n.t('App.DetailsCast')}</h2>
+			<ul class="cast-list">
+				{#each cast as person, index (person.name + index)}
+					<li class="cast">
+						<span class="cast-name">{person.name}</span>
+						{#if person.role}<span class="cast-role">{person.role}</span>{/if}
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+
+	{#if audio.length > 0 || subtitles.length > 0}
+		<div class="tracks-block">
+			<DetailsTracks {audio} {subtitles} />
+		</div>
+	{/if}
+
+	{#if chapters.length > 0}
+		<div class="chapters-block">
+			<DetailsChapters {chapters} itemId={item.Id ?? ''} />
+		</div>
+	{/if}
+</div>
+
 <style>
+	/*
+	 * SALLE DE PROJECTION — plein écran sous l'en-tête : backdrop, scrim, puis
+	 * titre + méta + barre d'actions. Aucun `backdrop-filter` hors de cette
+	 * barre (jamais sur la zone vidéo, jamais sur les cartes).
+	 *
+	 * Pont de thème : le hero est sombre par construction. Les composants
+	 * descendants (plugins d'actions, note, collection) lisent les tokens cinéma
+	 * au lieu de la palette claire. Les `--color-*` globaux ne sont pas touchés :
+	 * la surcharge ne vit que dans ce sous-arbre.
+	 */
 	.hero {
 		position: relative;
+		isolation: isolate;
+		display: flex;
+		min-height: clamp(420px, 62vh, 620px);
 		overflow: hidden;
-		background: var(--color-bg);
-		border-bottom: 1px solid var(--color-border);
+		background: var(--sf-scrim-bottom);
+
+		--color-bg: var(--sf-scrim-bottom);
+		--color-surface: var(--sf-cinema-surface);
+		--color-surface-raised: var(--sf-cinema-surface-raised);
+		--color-border: var(--sf-cinema-border);
+		--color-text: var(--sf-cinema-text);
+		--color-text-muted: var(--sf-cinema-muted);
+		--color-accent-text: var(--sf-cinema-accent);
+		--color-accent-soft: var(--sf-cinema-accent-soft);
+		--color-focus: var(--sf-cinema-focus);
+		--color-focus-halo: var(--sf-scrim-bottom);
+
+		--sf-text: var(--sf-cinema-text);
+		--sf-text-muted: var(--sf-cinema-muted);
+		--sf-border: var(--sf-cinema-border);
 	}
 
-	/*
-	 * Le header sticky est opaque ; le backdrop commence 80 px plus bas, sous la
-	 * barre « Retour », pour ne jamais laisser passer l'affiche derrière la nav.
-	 * Flou + opacité faible + voile qui devient solide à 60 % : le texte garde
-	 * un contraste ≥ 4,5:1 sur les thèmes clair et sombre.
-	 */
 	.backdrop {
 		position: absolute;
-		top: calc(var(--space-64) + var(--space-16));
-		left: 0;
+		inset: 0;
+		z-index: -2;
 		width: 100%;
-		height: calc(100% - var(--space-64) - var(--space-16));
+		height: 100%;
 		object-fit: cover;
-		opacity: 0.2;
-		filter: blur(10px);
-		transform: scale(1.06);
-		transform-origin: center top;
-		mask-image: linear-gradient(to bottom, transparent 0, var(--color-text) var(--space-32));
+		object-position: center 30%;
 	}
 
-	.backdrop-scrim {
+	/* Deux dégradés : vertical pour le texte, latéral pour la lisibilité desktop. */
+	.scrim {
 		position: absolute;
 		inset: 0;
-		background: linear-gradient(
-			to bottom,
-			color-mix(in srgb, var(--color-bg) 55%, transparent) 0%,
-			var(--color-bg) 60%,
-			var(--color-bg) 100%
-		);
+		z-index: -1;
+		background:
+			linear-gradient(90deg, var(--sf-scrim-side) 0%, transparent 62%),
+			linear-gradient(
+				to bottom,
+				var(--sf-scrim-top) 0%,
+				var(--sf-scrim-soft) 26%,
+				var(--sf-scrim-mid) 58%,
+				var(--sf-scrim-bottom) 76%,
+				var(--sf-scrim-bottom) 100%
+			);
 	}
 
 	.hero-inner {
 		position: relative;
 		display: flex;
+		flex: 1;
 		flex-direction: column;
-		gap: var(--space-16);
+		justify-content: space-between;
+		gap: var(--space-24);
 		width: 100%;
 		max-width: var(--content-max);
+		min-width: 0;
 		margin: 0 auto;
-		padding: var(--space-16) var(--space-16) var(--space-32);
+		padding: var(--space-16) var(--space-16) var(--space-24);
 	}
 
+	/* Contrôle opaque : au-dessus du backdrop, aucune image ne doit traverser. */
 	.back-link {
 		align-self: flex-start;
 		min-height: var(--control-min);
-		padding: 0 var(--space-12);
-		border: 1px solid var(--color-border);
+		padding: 0 var(--space-16);
+		border: 1px solid var(--sf-glass-border);
 		border-radius: var(--radius-sm);
-		background: var(--color-surface);
-		color: var(--color-text);
+		background: var(--sf-glass-fallback);
+		color: var(--sf-cinema-text);
 		font-size: var(--font-size-14);
 		font-weight: var(--font-weight-medium);
 		line-height: var(--control-min);
 		text-decoration: none;
+		transition:
+			background-color var(--sf-dur-fast) var(--sf-ease-out),
+			border-color var(--sf-dur-fast) var(--sf-ease-out);
 	}
 
 	.back-link:hover {
-		border-color: var(--color-accent);
-		background: var(--color-surface-raised);
+		border-color: var(--sf-cinema-accent);
+		background: var(--sf-cinema-surface-raised);
 	}
 
-	.hero-main {
-		display: grid;
-		grid-template-columns: 1fr;
-		gap: var(--space-24);
-		align-items: start;
-	}
-
-	.poster-frame {
-		display: none;
+	.hero-content {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
 		width: 100%;
-		max-width: 220px;
-		aspect-ratio: 2 / 3;
-		overflow: hidden;
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-md);
-		background: var(--color-surface);
-		box-shadow: var(--shadow-card);
-	}
-
-	.poster {
-		display: block;
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-
-	.info {
+		max-width: 68ch;
 		min-width: 0;
 	}
 
 	.logo {
 		display: block;
-		width: min(100%, 320px);
+		width: min(62vw, 320px);
 		height: auto;
+		max-height: 180px;
 		margin-bottom: var(--space-8);
 		object-fit: contain;
 		object-position: left center;
+		filter: drop-shadow(0 4px 24px var(--sf-scrim-bottom));
 	}
 
 	.title {
 		margin: 0;
+		color: var(--sf-cinema-text);
 		font-size: var(--font-size-32);
+		font-weight: var(--font-weight-bold);
 		line-height: var(--line-height-tight);
 		letter-spacing: -0.02em;
 		text-wrap: balance;
 		overflow-wrap: anywhere;
+		text-shadow: 0 2px 24px var(--sf-scrim-bottom);
 	}
 
 	.original-title {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-8);
-		margin: var(--space-4) 0 0;
-		color: var(--color-text-muted);
+		margin: var(--space-8) 0 0;
+		color: var(--sf-cinema-muted);
 		font-size: var(--font-size-14);
 	}
 
 	.original-title .label {
-		color: var(--color-text-muted);
 		font-size: var(--font-size-12);
 		font-weight: var(--font-weight-bold);
 		letter-spacing: 0.08em;
@@ -504,16 +539,18 @@
 	}
 
 	.parent-link {
-		color: var(--color-accent-text);
-		text-decoration: none;
+		color: var(--sf-cinema-accent);
+		font-weight: var(--font-weight-medium);
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
 	}
 
 	.parent-link:hover {
-		text-decoration: underline;
+		color: var(--sf-cinema-text);
 	}
 
 	.episode-code {
-		color: var(--color-text-muted);
+		color: var(--sf-cinema-muted);
 		font-size: var(--font-size-14);
 		font-variant-numeric: tabular-nums;
 	}
@@ -526,7 +563,7 @@
 		margin: var(--space-12) 0 0;
 		padding: 0;
 		list-style: none;
-		color: var(--color-text-muted);
+		color: var(--sf-cinema-muted);
 		font-size: var(--font-size-14);
 		font-variant-numeric: tabular-nums;
 	}
@@ -535,37 +572,77 @@
 		display: inline-flex;
 		align-items: center;
 		min-height: var(--space-24);
-		padding: 0 var(--space-8);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-sm);
-		background: var(--color-surface);
+	}
+
+	/* Séparateur typographique, pas une pastille de verre. */
+	.fact + .fact::before {
+		margin-right: var(--space-8);
+		color: var(--sf-cinema-muted);
+		content: '·';
 	}
 
 	.rating-badge {
-		border-color: var(--color-accent);
-		color: var(--color-text);
+		padding: 0 var(--space-8);
+		border: 1px solid var(--sf-cinema-border);
+		border-radius: var(--radius-sm);
+		color: var(--sf-cinema-text);
 		font-weight: var(--font-weight-bold);
 	}
 
 	.meta-line {
 		margin: var(--space-8) 0 0;
-		color: var(--color-text-muted);
+		color: var(--sf-cinema-muted);
 		font-size: var(--font-size-14);
 		overflow-wrap: anywhere;
 	}
 
 	.tagline {
-		margin: var(--space-16) 0 0;
-		color: var(--color-text);
+		max-width: 60ch;
+		margin: var(--space-12) 0 0;
+		color: var(--sf-cinema-text);
 		font-size: var(--font-size-16);
 		font-style: italic;
+		text-shadow: 0 2px 16px var(--sf-scrim-bottom);
 	}
 
+	/*
+	 * Barre d'actions flottante : le seul verre de l'écran. Le fond reste à 82 %
+	 * d'encre, donc le pire backdrop (blanc pur) laisse encore 4,5:1 au texte
+	 * (vérifié dans theme-contrast.test.ts).
+	 */
 	.actions {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--space-8);
+		gap: var(--space-4);
+		align-items: center;
+		width: fit-content;
+		max-width: 100%;
 		margin-top: var(--space-16);
+		padding: var(--space-8);
+		border: 1px solid var(--sf-glass-border);
+		border-radius: var(--radius-md);
+		background: var(--sf-glass-tint);
+		box-shadow: var(--sf-elev-2);
+	}
+
+	@supports (backdrop-filter: blur(1px)) {
+		.actions {
+			backdrop-filter: blur(var(--sf-glass-blur)) saturate(var(--sf-glass-sat));
+		}
+	}
+
+	/* Pas de flou : on retombe sur un aplat opaque, jamais sur un texte illisible. */
+	@supports not (backdrop-filter: blur(1px)) {
+		.actions {
+			background: var(--sf-glass-fallback);
+		}
+	}
+
+	@media (prefers-reduced-transparency: reduce) {
+		.actions {
+			background: var(--sf-glass-fallback);
+			backdrop-filter: none;
+		}
 	}
 
 	.action {
@@ -573,21 +650,25 @@
 		align-items: center;
 		justify-content: center;
 		min-height: var(--control-min);
-		padding: 0 var(--space-24);
-		border: 1px solid var(--color-border);
+		padding: 0 var(--space-16);
+		border: 1px solid var(--sf-cinema-border);
 		border-radius: var(--radius-sm);
-		background: var(--color-surface);
-		color: var(--color-text);
+		background: transparent;
+		color: var(--sf-cinema-text);
 		font: inherit;
 		font-size: var(--font-size-14);
 		font-weight: var(--font-weight-bold);
 		text-decoration: none;
+		white-space: nowrap;
 		cursor: pointer;
+		transition:
+			background-color var(--sf-dur-fast) var(--sf-ease-out),
+			border-color var(--sf-dur-fast) var(--sf-ease-out);
 	}
 
 	.action:hover:not(:disabled) {
-		border-color: var(--color-accent);
-		background: var(--color-surface-raised);
+		border-color: var(--sf-cinema-text);
+		background: var(--sf-cinema-hover);
 	}
 
 	.action:disabled {
@@ -599,11 +680,33 @@
 		border-color: var(--color-accent);
 		background: var(--color-accent);
 		color: var(--color-on-accent);
+		box-shadow: var(--sf-elev-1);
+	}
+
+	.action.primary:hover:not(:disabled) {
+		border-color: var(--color-accent);
+		background: var(--color-accent);
+		filter: brightness(1.1);
 	}
 
 	.action.danger {
-		border-color: var(--color-accent);
-		color: var(--color-accent-text);
+		color: var(--sf-cinema-danger);
+	}
+
+	.action.danger:hover:not(:disabled) {
+		border-color: var(--sf-cinema-danger);
+		background: var(--sf-cinema-hover);
+	}
+
+	/* --- Sections sous la salle de projection : surfaces thémées, pas de verre. --- */
+	.details-body {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		max-width: var(--content-max);
+		min-width: 0;
+		margin: 0 auto;
+		padding: var(--space-32) var(--space-16) 0;
 	}
 
 	.section-label {
@@ -618,6 +721,11 @@
 	.overview-section,
 	.people-section {
 		margin-top: var(--space-24);
+	}
+
+	.overview-section:first-child,
+	.people-section:first-child {
+		margin-top: 0;
 	}
 
 	.overview {
@@ -687,50 +795,97 @@
 		overflow-wrap: anywhere;
 	}
 
-	@media (max-width: 639px) {
-		/* Mobile : pas de backdrop, la lisibilité prime sur l'effet. */
-		.backdrop,
-		.backdrop-scrim {
+	.tracks-block,
+	.chapters-block {
+		margin-top: var(--space-24);
+	}
+
+	/* --- Paliers --------------------------------------------------------- */
+
+	@media (max-width: 767px) {
+		/* Une seule rangée de commandes, défilable horizontalement : aucune
+		   hauteur supplémentaire et aucun débordement de page. */
+		.actions {
+			flex-wrap: nowrap;
+			width: 100%;
+			overflow-x: auto;
+			overscroll-behavior-x: contain;
+			scrollbar-width: none;
+		}
+
+		.actions::-webkit-scrollbar {
 			display: none;
+		}
+
+		.action {
+			flex: none;
 		}
 	}
 
 	@media (min-width: 640px) {
+		.hero {
+			min-height: clamp(460px, 64vh, 700px);
+		}
+
 		.hero-inner {
+			gap: var(--space-32);
 			padding-right: var(--space-24);
 			padding-left: var(--space-24);
 		}
 
-		.hero-main {
-			grid-template-columns: minmax(140px, 220px) 1fr;
-		}
-
-		.poster-frame {
-			display: block;
+		.logo {
+			width: min(48vw, 400px);
 		}
 
 		.title {
 			font-size: var(--font-size-40);
 		}
+
+		.details-body {
+			padding-right: var(--space-24);
+			padding-left: var(--space-24);
+		}
 	}
 
 	@media (min-width: 1024px) {
-		.hero-inner {
+		.hero {
+			min-height: clamp(520px, 70vh, 780px);
+		}
+
+		.hero-inner,
+		.details-body {
 			padding-right: var(--space-32);
 			padding-left: var(--space-32);
 		}
 
-		.hero-main {
-			grid-template-columns: minmax(180px, 260px) 1fr;
+		.hero-inner {
+			padding-bottom: var(--space-32);
+		}
+
+		.logo {
+			width: min(36vw, 460px);
+			max-height: 220px;
 		}
 	}
 
 	@media (min-width: 1920px) {
+		.hero {
+			min-height: clamp(600px, 76vh, 900px);
+		}
+
+		.hero-content {
+			max-width: 76ch;
+		}
+
 		.action,
 		.back-link {
 			min-height: var(--control-tv);
 			font-size: var(--font-size-16);
 			line-height: var(--control-tv);
+		}
+
+		.action {
+			padding: 0 var(--space-24);
 		}
 
 		.title {

@@ -53,8 +53,13 @@ export interface PublicServerInfo {
 	LocalAddress?: string;
 }
 
-/** Origine d'un serveur, dans l'ordre de résolution de l'issue. */
-export type ServerSource = 'config' | 'native' | 'manual';
+/**
+ * Origine d'un serveur, dans l'ordre de résolution de l'issue.
+ *
+ * `same-origin` couvre le client servi par le serveur lui-même (`/web`) : un
+ * premier visiteur n'a alors aucune URL à saisir.
+ */
+export type ServerSource = 'config' | 'same-origin' | 'native' | 'manual';
 
 /** URL proposée par une source, avant validation. */
 export interface ServerCandidate {

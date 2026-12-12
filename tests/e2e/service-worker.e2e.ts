@@ -22,7 +22,7 @@ test('la route de démonstration #/_states n’existe pas en production', async 
 	await page.goto('/web/#/_states');
 
 	// `_states` retombe sur le fallback normal des routes inconnues.
-	await expect(page.getByRole('heading', { level: 1, name: 'Route introuvable' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Page introuvable' })).toBeVisible();
 	await expect(
 		page.getByRole('heading', { level: 1, name: 'États d’écran' })
 	).toHaveCount(0);
@@ -47,7 +47,7 @@ test('hors ligne : bandeau visible et app shell toujours servi au rechargement',
 	// Le service worker répond avec l'app shell en cache ; pas de page d'erreur navigateur.
 	await expect(page.getByRole('banner')).toBeVisible();
 	await expect(page.locator('#main-content')).toBeVisible();
-	await expect(page.getByRole('heading', { level: 1, name: 'Route introuvable' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Page introuvable' })).toBeVisible();
 	await expect(page.getByTestId('offline-banner')).toBeVisible();
 });
 

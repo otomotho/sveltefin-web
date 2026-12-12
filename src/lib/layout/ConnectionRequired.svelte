@@ -12,11 +12,13 @@
 	import ConnectionForbidden from './states/ConnectionForbidden.svelte';
 	import ConnectionLoading from './states/ConnectionLoading.svelte';
 	import ConnectionSignedOut from './states/ConnectionSignedOut.svelte';
+	import ConnectionUnavailable from './states/ConnectionUnavailable.svelte';
 
 	let {
 		access,
 		store = getConnectionStore(),
 		redirectTo,
+		onRetry,
 		children
 	}: {
 		access: ConnectionAccess;
@@ -27,6 +29,8 @@
 		 * le shell conserve l'écran « accès réservé ».
 		 */
 		redirectTo?: string;
+		/** Relance la session quand le serveur mémorisé est injoignable. */
+		onRetry?: () => void | Promise<void>;
 		children: Snippet;
 	} = $props();
 
@@ -57,6 +61,8 @@
 	</div>
 {:else if state.status === 'unknown'}
 	<ConnectionLoading />
+{:else if state.status === 'error'}
+	<ConnectionUnavailable {onRetry} />
 {:else if state.status === 'disconnected'}
 	<ConnectionSignedOut />
 {:else}

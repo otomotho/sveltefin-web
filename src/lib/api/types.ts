@@ -31,6 +31,8 @@ export type ApiRun = <T>(operation: ApiOperation<T>, options?: ApiRequestOptions
 export interface ApiContext {
 	readonly api: Api;
 	readonly run: ApiRun;
+	/** Adopte un jeton pour les requêtes suivantes (connexion rapide). */
+	readonly setAccessToken: (token: string | null | undefined) => void;
 }
 
 /** Encode un segment de chemin (`userId`, `taskId`, `key`…). */

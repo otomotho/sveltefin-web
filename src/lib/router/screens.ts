@@ -15,6 +15,7 @@
 // le registre sans l'exiger.
 import type { Component } from 'svelte';
 
+import { prefetchDetailsItem } from '#lib/details/prefetch.js';
 import type { MediaGridRouteId } from '#lib/media-grid/routes.js';
 
 import type { MatchedResolution } from './match.js';
@@ -40,6 +41,12 @@ export interface ScreenEntry {
 	readonly load: () => Promise<ScreenModule>;
 	/** Props de l'écran, dérivées de la résolution ; aucune par défaut. */
 	readonly props?: (context: ScreenContext) => Record<string, unknown>;
+	/**
+	 * Requêtes de données lancées au match de la route, en parallèle du
+	 * téléchargement du chunk : les écrans les consomment ensuite (voir
+	 * `details/prefetch.ts`). Jamais attendu, jamais bloquant.
+	 */
+	readonly prefetch?: (context: ScreenContext) => void;
 }
 
 /**
@@ -166,6 +173,7 @@ export const SCREEN_REGISTRY = {
 	},
 	details: {
 		load: () => import('#lib/details/DetailsPage.svelte'),
+		prefetch: ({ resolution }) => prefetchDetailsItem(String(resolution.query.id ?? '')),
 		props: ({ resolution }) => ({
 			itemId: String(resolution.query.id ?? ''),
 			// Déclencheur DEV-only du lecteur audio (#38), jamais livré en prod.

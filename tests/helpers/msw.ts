@@ -28,6 +28,7 @@ import {
 	studiosResponse,
 	userResponse
 } from '../fixtures/api';
+import { resetDetailsPrefetch } from '../../src/lib/details/prefetch.js';
 import type {
 	BaseItemDto,
 	BaseItemDtoQueryResult,
@@ -254,6 +255,9 @@ export function setupJellyfinApi(): void {
 
 	afterEach(() => {
 		server.resetHandlers();
+		// Les préchargements de fiche sont un cache de module : une entrée qui
+		// survit à son test ferait consommer la fixture du test précédent.
+		resetDetailsPrefetch();
 	});
 
 	afterAll(() => {

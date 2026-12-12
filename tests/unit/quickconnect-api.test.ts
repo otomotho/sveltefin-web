@@ -117,6 +117,92 @@ describe('client API — autorisation QuickConnect', () => {
 	});
 });
 
+describe('client API — appareil à connecter (Initiate → Connect → jeton)', () => {
+	const SECRET = 'secret-connexion-rapide';
+
+	it('POST /QuickConnect/Initiate rend le code et le secret', async () => {
+		server.use(
+			http.post(`${JELLYFIN_ORIGIN}/QuickConnect/Initiate`, () =>
+				HttpResponse.json({ Code: CODE, Secret: SECRET, Authenticated: false })
+			)
+		);
+
+		const { client, traces } = createHarness({ accessToken: undefined });
+		const result = await client.initiateQuickConnect();
+
+		expect(result).toMatchObject({ Code: CODE, Secret: SECRET, Authenticated: false });
+		expect(traces).toMatchObject([
+			{ method: 'POST', path: '/QuickConnect/Initiate', status: 200 }
+		]);
+	});
+
+	it('GET /QuickConnect/Connect porte le secret et rend l’état d’approbation', async () => {
+		const received: { secret: string | null } = { secret: null };
+
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/QuickConnect/Connect`, ({ request }) => {
+				received.secret = new URL(request.url).searchParams.get('secret');
+				return HttpResponse.json({ Code: CODE, Secret: SECRET, Authenticated: true });
+			})
+		);
+
+		const { client, traces } = createHarness({ accessToken: undefined });
+		const state = await client.connectQuickConnect(SECRET);
+
+		expect(state.Authenticated).toBe(true);
+		expect(received.secret).toBe(SECRET);
+		// La trace ne doit jamais porter le secret (nettoyage commun des queries).
+		expect(traces).toMatchObject([
+			{ method: 'GET', path: '/QuickConnect/Connect', query: {}, status: 200 }
+		]);
+	});
+
+	it('un code inconnu est un 404 distinct d’un serveur indisponible', async () => {
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/QuickConnect/Connect`, () =>
+				HttpResponse.json({ message: 'Unknown request' }, { status: 404 })
+			)
+		);
+
+		const { client } = createHarness({ accessToken: undefined });
+		const error = await captureError(client.connectQuickConnect('inconnu'));
+
+		expect(error.kind).toBe('notFound');
+		expect(error.path).toBe('/QuickConnect/Connect');
+	});
+
+	it('POST /Users/AuthenticateWithQuickConnect échange le secret contre un jeton adopté', async () => {
+		let body: unknown = null;
+		let tokenHeader: string | null = null;
+
+		server.use(
+			http.post(
+				`${JELLYFIN_ORIGIN}/Users/AuthenticateWithQuickConnect`,
+				async ({ request }) => {
+					body = await request.json();
+					tokenHeader = request.headers.get('x-emby-token');
+					return HttpResponse.json({
+						User: userResponse,
+						AccessToken: 'jeton-echange',
+						ServerId: 'server-1'
+					});
+				}
+			)
+		);
+
+		const { client, traces } = createHarness({ accessToken: undefined });
+		const result = await client.authenticateWithQuickConnect(SECRET);
+
+		expect(result.AccessToken).toBe('jeton-echange');
+		expect(client.accessToken).toBe('jeton-echange');
+		expect(tokenHeader).toBeNull();
+		expect(traces).toMatchObject([
+			{ method: 'POST', path: '/Users/AuthenticateWithQuickConnect', status: 200 }
+		]);
+		expect(body).toEqual({ Secret: SECRET });
+	});
+});
+
 describe('client API — utilisateurs de l’autoriseur', () => {
 	it('GET /Users rend la liste des comptes', async () => {
 		const otherUser = { ...userResponse, Id: OTHER_USER_ID, Name: 'invité' };

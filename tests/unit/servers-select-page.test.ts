@@ -99,6 +99,23 @@ describe('sélection de serveur — liste', () => {
 		expect(readCredentials(storage).Servers).toEqual([]);
 	});
 
+	it('liste le serveur qui sert le document quand le client est monté sous /web', async () => {
+		const origin = 'http://maison.test';
+		server.use(
+			http.get(`${origin}/System/Info/Public`, () =>
+				HttpResponse.json({ Id: 'id-origin', ServerName: 'Maison', Version: '10.11.6' })
+			)
+		);
+
+		const { view, storage } = await renderSelectServer([], {
+			resolveOptions: { ...NO_DISCOVERY, sameOrigin: origin }
+		});
+
+		expect(await view.findByText('Maison')).toBeInTheDocument();
+		// La découverte ne mémorise pas : c'est un candidat, pas une sélection.
+		expect(readCredentials(storage).Servers).toEqual([]);
+	});
+
 	it('affiche un état vide explicite avec l’action d’ajout', async () => {
 		const { view } = await renderSelectServer([]);
 

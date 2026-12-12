@@ -68,6 +68,7 @@ async function renderLogin(
 		session?: ReturnType<typeof createSession>;
 		query?: Record<string, string>;
 		storage?: Storage;
+		sameOrigin?: string | null | (() => string | null);
 	} = {}
 ) {
 	const navigations: Navigation[] = [];
@@ -76,6 +77,7 @@ async function renderLogin(
 		props: {
 			session,
 			query: options.query ?? {},
+			...(options.sameOrigin ? { sameOrigin: options.sameOrigin } : {}),
 			navigate: (hash: string, navigationOptions?: { replace?: boolean }) => {
 				navigations.push({ hash, replace: navigationOptions?.replace });
 			}
@@ -126,6 +128,27 @@ describe('login — état initial', () => {
 
 		expect(usernameField(view)).toHaveFocus();
 		expect(view.getByRole('checkbox', { name: /se souvenir de moi/i })).toBeChecked();
+	});
+
+	it('découvre le serveur qui sert le document quand aucun serveur n’est mémorisé', async () => {
+		const origin = 'http://maison.test';
+		server.use(
+			http.get(`${origin}/System/Info/Public`, () =>
+				HttpResponse.json({ Id: 'id-origin', ServerName: 'Maison', Version: '10.11.6' })
+			),
+			http.get(`${origin}/Branding/Configuration`, () =>
+				HttpResponse.json({ LoginDisclaimer: '', CustomCss: '', SplashscreenEnabled: false })
+			)
+		);
+
+		localStorage.clear();
+		const { view } = await renderLogin({ storage: localStorage, sameOrigin: origin });
+
+		expect(await view.findByText('Maison')).toBeInTheDocument();
+		expect(view.queryByText(/aucun serveur n’est configuré/i)).not.toBeInTheDocument();
+		expect(readCredentials(localStorage).Servers).toMatchObject([
+			{ Id: 'id-origin', Name: 'Maison', ManualAddress: origin }
+		]);
 	});
 
 	it('signale l’absence de serveur configuré', async () => {

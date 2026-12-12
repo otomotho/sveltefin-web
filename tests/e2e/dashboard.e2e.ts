@@ -112,7 +112,7 @@ test.describe('dashboard administrateur', () => {
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await page.goto('/web/#/dashboard/inconnu');
 
-		await expect(page.getByRole('heading', { level: 1, name: 'Route introuvable' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 1, name: 'Page introuvable' })).toBeVisible();
 		await expect(page.getByRole('navigation', { name: /navigation de l’administration/i })).toHaveCount(0);
 	});
 

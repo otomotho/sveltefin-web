@@ -5,15 +5,22 @@ import {
 	UNKNOWN_CONNECTION,
 	connectedState,
 	createConnectionStore,
-	disconnectedState
+	disconnectedState,
+	unavailableState
 } from '#lib/session/connection.svelte.js';
 import GuardHarness from '../fixtures/GuardHarness.svelte';
 
 const USER = { id: 'user-1', name: 'Ada', isAdmin: false };
 const ADMIN = { id: 'admin-1', name: 'Grace', isAdmin: true };
 
-function renderGuard(access: 'public' | 'user' | 'admin', state = UNKNOWN_CONNECTION) {
-	return render(GuardHarness, { props: { access, store: createConnectionStore(state) } });
+function renderGuard(
+	access: 'public' | 'user' | 'admin',
+	state = UNKNOWN_CONNECTION,
+	onRetry?: () => void | Promise<void>
+) {
+	return render(GuardHarness, {
+		props: { access, store: createConnectionStore(state), onRetry }
+	});
 }
 
 describe('ConnectionRequired — accès public', () => {
@@ -49,6 +56,37 @@ describe('ConnectionRequired — non connecté', () => {
 			expect(view.queryByTestId('guarded-content')).not.toBeInTheDocument();
 			view.unmount();
 		}
+	});
+});
+
+describe('ConnectionRequired — serveur indisponible', () => {
+	it('affiche un écran traduit avec reprise et choix d’un autre serveur', () => {
+		for (const access of ['user', 'admin'] as const) {
+			const view = renderGuard(access, unavailableState(), () => {});
+
+			expect(
+				view.getByRole('heading', { level: 1, name: /serveur indisponible/i })
+			).toBeInTheDocument();
+			expect(view.getByRole('button', { name: /réessayer/i })).toBeInTheDocument();
+			expect(view.getByRole('link', { name: /choisir un autre serveur/i })).toHaveAttribute(
+				'href',
+				'#/selectserver'
+			);
+			expect(view.queryByTestId('guarded-content')).not.toBeInTheDocument();
+			expect(view.queryByText(/connexion requise/i)).not.toBeInTheDocument();
+			view.unmount();
+		}
+	});
+
+	it('le bouton « Réessayer » relance la session', async () => {
+		let retries = 0;
+		const view = renderGuard('user', unavailableState(), () => {
+			retries += 1;
+		});
+
+		view.getByRole('button', { name: /réessayer/i }).click();
+
+		expect(retries).toBe(1);
 	});
 });
 

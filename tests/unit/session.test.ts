@@ -346,7 +346,30 @@ describe('session — restauration', () => {
 
 		expect(session.status).toBe('error');
 		expect(session.error?.kind).toBe('unreachable');
+		// La garde distingue « serveur injoignable » (reprise) de « non connecté ».
+		expect(session.connection.state.status).toBe('error');
 		expect(readCredentials(storage).Servers[0].AccessToken).toBe(TOKEN);
+	});
+
+	it('garde l’écran d’indisponibilité pendant une reprise, puis reconnecte', async () => {
+		let failing = true;
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/Users/Me`, () =>
+				failing ? HttpResponse.error() : HttpResponse.json(userResponse)
+			)
+		);
+
+		const { session } = createSession(seededStorage({ AccessToken: TOKEN }));
+		await session.restore();
+		expect(session.connection.state.status).toBe('error');
+
+		const pending = session.restore();
+		// Pas de retour à `unknown` : l'écran et son backoff restent en place.
+		expect(session.connection.state.status).toBe('error');
+
+		failing = false;
+		await pending;
+		expect(session.connection.state.status).toBe('connected');
 	});
 
 	it('n’enchaîne pas de boucle après un 401 en cours de session', async () => {

@@ -1,17 +1,26 @@
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte';
 
-	import { createJellyfinApiClient } from '#lib/api/index.js';
+	import {
+		createJellyfinApiClient,
+		isApiError,
+		type CreateApiClientOptions,
+		type JellyfinApiClient
+	} from '#lib/api/index.js';
 	import { readBrandingSettings, splashscreenUrl } from '#lib/branding/model.js';
 	import {
 		defaultStorage,
 		getLastUsedServer,
 		getServerAddress,
 		readCredentials,
+		resolveServers,
+		sameOriginAddress,
+		type SameOriginProvider,
 		type StorageLike
 	} from '#lib/connection/index.js';
 	import type { StoredServer } from '#lib/connection/types.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
+	import { detectLayoutMode } from '#lib/layout/detect.js';
 	import {
 		getSessionStore,
 		isSessionError,
@@ -37,16 +46,37 @@
 		readonly replace?: boolean;
 	}
 
+	type QuickConnectPhase = 'idle' | 'starting' | 'waiting' | 'authorizing' | 'error';
+	type QuickConnectErrorKind = 'disabled' | 'expired' | 'unreachable' | 'unknown';
+
+	/** TV ou grand écran : la connexion rapide arrive avant le mot de passe. */
+	function isQuickConnectPriority(): boolean {
+		if (typeof window === 'undefined') return false;
+		return detectLayoutMode(window.innerWidth, navigator.userAgent) === 'tv';
+	}
+
 	let {
 		session = getSessionStore(),
 		query = readLoginQuery(),
 		navigate = defaultNavigate,
-		storage = defaultStorage()
+		storage = defaultStorage(),
+		sameOrigin = sameOriginAddress,
+		createClient = createJellyfinApiClient,
+		preferQuickConnect = isQuickConnectPriority(),
+		quickConnectPollMs = 2_500
 	}: {
 		session?: SessionStore;
 		query?: Readonly<Record<string, unknown>>;
 		navigate?: (hash: string, options?: LoginNavigateOptions) => void;
 		storage?: StorageLike | null;
+		/** Découverte de première visite (tests, aperçu) ; lire `window.location` par défaut. */
+		sameOrigin?: SameOriginProvider;
+		/** Fabrique de client API (tests) ; le client réel par défaut. */
+		createClient?: (options: CreateApiClientOptions) => JellyfinApiClient;
+		/** Force la priorité de la connexion rapide (TV / grands écrans). */
+		preferQuickConnect?: boolean;
+		/** Intervalle de polling de `/QuickConnect/Connect` (tests). */
+		quickConnectPollMs?: number;
 	} = $props();
 
 	const i18n = getI18nStore();
@@ -65,14 +95,46 @@
 		return getLastUsedServer(readCredentials(storage));
 	}
 
-	const server = resolveServer();
-	let serverName = $state<string | null>(server?.Name ?? null);
+	// Repli de première visite : quand le client est servi par le serveur (`/web`),
+	// `resolveServers` valide l'origine et la mémorise — l'utilisateur n'a aucune
+	// URL à saisir. Un serveur déjà mémorisé garde la main.
+	const initialServer = untrack(resolveServer);
+	let server = $state<StoredServer | null>(initialServer);
+	let bootstrapping = $state(false);
+	let bootstrapPromise: Promise<void> | null = null;
+	let serverName = $state<string | null>(initialServer?.Name ?? null);
 	let splashUrl = $state<string | null>(null);
 	let loginDisclaimer = $state('');
 	let recent = $state<readonly { readonly Id: string; readonly Name: string }[]>([]);
 
 	const hasServer = $derived(server !== null);
 	const signedIn = $derived(session.status === 'signedIn');
+
+	// Connexion rapide (TV, console) : un code à six chiffres approuvé depuis un
+	// téléphone déjà connecté, sans saisir de mot de passe à la télécommande.
+	let quickConnectPhase = $state<QuickConnectPhase>('idle');
+	let quickConnectCode = $state('');
+	let quickConnectError = $state<QuickConnectErrorKind | null>(null);
+	let quickConnectBusy = $derived(
+		quickConnectPhase === 'starting' || quickConnectPhase === 'authorizing'
+	);
+	let quickConnectTimer: ReturnType<typeof setTimeout> | null = null;
+	// Une annulation (ou un redémarrage) invalide les réponses/pollings en vol.
+	let quickConnectGeneration = 0;
+
+	const quickConnectErrorView = $derived.by(() => {
+		switch (quickConnectError) {
+			case 'disabled':
+				return i18n.t('App.QuickConnectLoginDisabled');
+			case 'expired':
+				return i18n.t('App.QuickConnectLoginExpired');
+			case 'unreachable':
+				return i18n.t('App.QuickConnectLoginUnreachable');
+			case 'unknown':
+			default:
+				return i18n.t('App.QuickConnectLoginError');
+		}
+	});
 
 	const errorView = $derived.by(() => {
 		switch (errorKind) {
@@ -141,7 +203,7 @@
 		if (!address) return;
 
 		try {
-			const client = createJellyfinApiClient({
+			const client = createClient({
 				baseUrl: address,
 				deviceInfo: { id: readDeviceId(storage), name: DEVICE_NAME },
 				retry: { maxRetries: 0, delayMs: 0 },
@@ -179,9 +241,173 @@
 		passwordInput?.focus();
 	}
 
+	function quickConnectClient(target: StoredServer): JellyfinApiClient | null {
+		const address = getServerAddress(target);
+		if (!address) return null;
+
+		return createClient({
+			baseUrl: address,
+			deviceInfo: { id: readDeviceId(storage), name: DEVICE_NAME },
+			retry: { maxRetries: 0, delayMs: 0 },
+			timeoutMs: 8_000
+		});
+	}
+
+	function classifyQuickConnectError(caught: unknown): QuickConnectErrorKind {
+		if (!isApiError(caught)) return 'unknown';
+
+		switch (caught.kind) {
+			case 'unauthorized':
+				// Connexion rapide désactivée côté serveur (`QuickConnectNotActive`).
+				return 'disabled';
+			case 'notFound':
+				return 'expired';
+			case 'network':
+			case 'timeout':
+				return 'unreachable';
+			case 'server':
+				return (caught.status ?? 0) >= 500 ? 'unreachable' : 'unknown';
+			default:
+				return 'unknown';
+		}
+	}
+
+	function clearQuickConnectTimer(): void {
+		if (quickConnectTimer !== null) clearTimeout(quickConnectTimer);
+		quickConnectTimer = null;
+	}
+
+	function scheduleQuickConnectPoll(
+		client: JellyfinApiClient,
+		secret: string,
+		generation: number
+	): void {
+		clearQuickConnectTimer();
+		quickConnectTimer = setTimeout(
+			() => void pollQuickConnect(client, secret, generation),
+			quickConnectPollMs
+		);
+	}
+
+	async function finishQuickConnect(secret: string, generation: number): Promise<void> {
+		quickConnectPhase = 'authorizing';
+
+		try {
+			const user = await session.loginWithQuickConnect(secret);
+			if (generation !== quickConnectGeneration) return;
+
+			const serverId = session.serverId ?? server?.Id;
+			writeRememberMe(remember, storage);
+			rememberRecentUser(serverId, { Id: user.id, Name: user.name || username }, storage);
+			if (!remember) clearPersistedToken(serverId, storage);
+
+			navigate(resolveLoginTarget(query) ?? LOGIN_HOME);
+		} catch (caught) {
+			if (generation !== quickConnectGeneration) return;
+
+			quickConnectError =
+				isSessionError(caught) && caught.kind === 'unreachable' ? 'unreachable' : 'unknown';
+			quickConnectPhase = 'error';
+		}
+	}
+
+	async function pollQuickConnect(
+		client: JellyfinApiClient,
+		secret: string,
+		generation: number
+	): Promise<void> {
+		if (generation !== quickConnectGeneration) return;
+
+		try {
+			const state = await client.connectQuickConnect(secret);
+			if (generation !== quickConnectGeneration) return;
+
+			if (state.Authenticated === true) {
+				await finishQuickConnect(secret, generation);
+				return;
+			}
+
+			scheduleQuickConnectPoll(client, secret, generation);
+		} catch (caught) {
+			if (generation !== quickConnectGeneration) return;
+
+			quickConnectError = classifyQuickConnectError(caught);
+			quickConnectPhase = 'error';
+		}
+	}
+
+	async function startQuickConnect(): Promise<void> {
+		if (!server || quickConnectBusy || quickConnectPhase === 'waiting') return;
+
+		const client = quickConnectClient(server);
+		if (!client) {
+			quickConnectError = 'unreachable';
+			quickConnectPhase = 'error';
+			return;
+		}
+
+		const generation = ++quickConnectGeneration;
+		clearQuickConnectTimer();
+		quickConnectError = null;
+		quickConnectCode = '';
+		quickConnectPhase = 'starting';
+
+		try {
+			const result = await client.initiateQuickConnect();
+			if (generation !== quickConnectGeneration) return;
+			if (!result.Secret || !result.Code) throw new Error('Quick Connect incomplet.');
+
+			quickConnectCode = result.Code;
+			quickConnectPhase = 'waiting';
+			scheduleQuickConnectPoll(client, result.Secret, generation);
+		} catch (caught) {
+			if (generation !== quickConnectGeneration) return;
+
+			quickConnectError = classifyQuickConnectError(caught);
+			quickConnectPhase = 'error';
+		}
+	}
+
+	function cancelQuickConnect(): void {
+		quickConnectGeneration += 1;
+		clearQuickConnectTimer();
+		quickConnectPhase = 'idle';
+		quickConnectCode = '';
+		quickConnectError = null;
+	}
+
+	/**
+	 * Découvre le serveur qui sert ce document (`/web`) et le mémorise. Sans
+	 * candidat, l'écran garde l'invite « aucun serveur configuré ».
+	 */
+	async function bootstrapServer(): Promise<void> {
+		if (server) return;
+
+		bootstrapping = true;
+		try {
+			await resolveServers({ storage, persist: true, sameOrigin });
+		} catch {
+			// Une découverte en échec n'empêche pas la saisie manuelle.
+		} finally {
+			bootstrapping = false;
+		}
+
+		const discovered = getLastUsedServer(readCredentials(storage));
+		if (!discovered || server) return;
+
+		server = discovered;
+		serverName = discovered.Name ?? serverName;
+		recent = readRecentUsers(discovered.Id, storage);
+		void loadBranding(discovered);
+		if (preferQuickConnect) void startQuickConnect();
+	}
+
 	async function onSubmit(event: Event): Promise<void> {
 		event.preventDefault();
 		if (submitting) return;
+
+		// Un formulaire très rapide ne doit pas perdre la découverte en cours.
+		if (!server && bootstrapPromise) await bootstrapPromise;
 
 		const name = username.trim();
 		if (name.length === 0) {
@@ -218,9 +444,17 @@
 		if (server) {
 			recent = readRecentUsers(server.Id, storage);
 			void loadBranding(server);
+			if (preferQuickConnect) void startQuickConnect();
+		} else {
+			bootstrapPromise = bootstrapServer();
 		}
 
 		void redirectIfSignedIn();
+
+		return () => {
+			quickConnectGeneration += 1;
+			clearQuickConnectTimer();
+		};
 	});
 </script>
 
@@ -243,7 +477,10 @@
 				<span class="brand-name">{BRAND_NAME}</span>
 				<p class="server-line">
 					<span class="visually-hidden">{i18n.t('App.LoginServerLabel')} : </span>
-					<span class="server-name">{serverName ?? i18n.t('App.LoginServerFallback')}</span>
+					<span class="server-name">
+						{serverName ??
+							(bootstrapping ? i18n.t('App.SelectServerDiscovering') : i18n.t('App.LoginServerFallback'))}
+					</span>
 				</p>
 			</div>
 		</header>
@@ -253,11 +490,74 @@
 		{:else}
 			<h1 id="login-title">{i18n.t('HeaderPleaseSignIn')}</h1>
 
-			{#if !hasServer}
+			{#if !hasServer && !bootstrapping}
 				<div class="notice" role="status">
 					<p>{i18n.t('App.LoginNoServer')}</p>
 					<a class="text-link" href="#/selectserver">{i18n.t('App.LoginAddServer')}</a>
 				</div>
+			{/if}
+
+			{#if hasServer}
+				{#if quickConnectPhase === 'idle'}
+					<button
+						type="button"
+						class="quick-connect"
+						data-testid="quick-connect-start"
+						onclick={() => void startQuickConnect()}
+					>
+						<svg
+							viewBox="0 0 24 24"
+							width="18"
+							height="18"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.8"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+							focusable="false"
+						>
+							<rect x="4" y="3" width="16" height="18" rx="3" />
+							<path d="M9 8h6M9 12h6M9 16h3" />
+						</svg>
+						{i18n.t('App.QuickConnectLoginButton')}
+					</button>
+				{:else}
+					<section class="quick-panel" aria-labelledby="quick-connect-title">
+						<h2 id="quick-connect-title">{i18n.t('App.QuickConnectLoginHeading')}</h2>
+
+						{#if quickConnectPhase === 'error'}
+							<p class="quick-error" role="alert">{quickConnectErrorView}</p>
+							<div class="quick-actions">
+								<button
+									type="button"
+									class="quick-primary"
+									onclick={() => void startQuickConnect()}
+								>
+									{i18n.t('App.Retry')}
+								</button>
+								<button type="button" class="quick-secondary" onclick={cancelQuickConnect}>
+									{i18n.t('ButtonCancel')}
+								</button>
+							</div>
+						{:else}
+							<p class="quick-hint">{i18n.t('App.QuickConnectLoginHint')}</p>
+
+							{#if quickConnectPhase === 'waiting'}
+								<p class="quick-code-label">{i18n.t('App.QuickConnectLoginCodeLabel')}</p>
+								<p class="quick-code" data-testid="quick-connect-code">{quickConnectCode}</p>
+								<p class="quick-status" role="status">{i18n.t('App.QuickConnectLoginWaiting')}</p>
+								<button type="button" class="quick-secondary" onclick={cancelQuickConnect}>
+									{i18n.t('App.QuickConnectLoginCancel')}
+								</button>
+							{:else if quickConnectPhase === 'authorizing'}
+								<p class="quick-status" role="status">{i18n.t('App.QuickConnectLoginAuthorized')}</p>
+							{:else}
+								<p class="quick-status" role="status">{i18n.t('App.QuickConnectLoginStarting')}</p>
+							{/if}
+						{/if}
+					</section>
+				{/if}
 			{/if}
 
 			{#if recent.length > 0}
@@ -583,6 +883,129 @@
 		color: var(--color-text-muted);
 	}
 
+	.quick-connect {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--space-8);
+		width: 100%;
+		min-height: var(--control-min);
+		margin-bottom: var(--space-24);
+		padding: 0 var(--space-16);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-sm);
+		background: var(--color-surface-raised);
+		color: var(--color-text);
+		font: inherit;
+		font-size: var(--font-size-14);
+		font-weight: var(--font-weight-bold);
+		cursor: pointer;
+		transition:
+			border-color var(--transition-fast),
+			background-color var(--transition-fast);
+	}
+
+	.quick-connect:hover {
+		border-color: var(--color-accent);
+		background: var(--color-accent-soft);
+	}
+
+	.quick-panel {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--space-8);
+		margin-bottom: var(--space-24);
+		padding: var(--space-16);
+		border: 1px solid var(--color-accent);
+		border-radius: var(--radius-md);
+		background: var(--color-surface-raised);
+	}
+
+	.quick-panel h2 {
+		margin: 0;
+		font-size: var(--font-size-16);
+		font-weight: var(--font-weight-bold);
+		text-transform: none;
+		letter-spacing: 0;
+	}
+
+	.quick-hint,
+	.quick-code-label {
+		margin: 0;
+		color: var(--color-text-muted);
+		font-size: var(--font-size-14);
+	}
+
+	.quick-code {
+		margin: var(--space-4) 0;
+		color: var(--color-text);
+		font-size: var(--font-size-40);
+		font-weight: var(--font-weight-bold);
+		font-variant-numeric: tabular-nums;
+		letter-spacing: 0.24em;
+		line-height: 1.1;
+	}
+
+	.quick-status {
+		margin: 0;
+		color: var(--color-text-muted);
+		font-size: var(--font-size-14);
+	}
+
+	.quick-error {
+		margin: 0;
+		padding: var(--space-8) var(--space-12);
+		border: 1px solid var(--color-accent);
+		border-left-width: var(--space-4);
+		border-radius: var(--radius-sm);
+		background: var(--color-surface);
+		font-size: var(--font-size-14);
+	}
+
+	.quick-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-8);
+		margin-top: var(--space-8);
+	}
+
+	.quick-primary,
+	.quick-secondary {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-height: var(--control-min);
+		padding: 0 var(--space-16);
+		border-radius: var(--radius-sm);
+		font: inherit;
+		font-size: var(--font-size-14);
+		font-weight: var(--font-weight-bold);
+		cursor: pointer;
+	}
+
+	.quick-primary {
+		border: 1px solid var(--color-accent);
+		background: var(--color-accent);
+		color: var(--color-on-accent);
+	}
+
+	.quick-primary:hover {
+		background: var(--color-accent-soft);
+		color: var(--color-text);
+	}
+
+	.quick-secondary {
+		border: 1px solid var(--color-border);
+		background: var(--color-surface);
+		color: var(--color-text);
+	}
+
+	.quick-secondary:hover {
+		border-color: var(--color-accent);
+		background: var(--color-surface-raised);
+	}
+
 	.notice {
 		margin-bottom: var(--space-24);
 		padding: var(--space-12);
@@ -757,6 +1180,19 @@
 	@media (min-width: 1024px) {
 		.login-page {
 			padding: var(--space-64) var(--space-32);
+		}
+	}
+
+	@media (min-width: 1920px) {
+		.quick-connect,
+		.quick-primary,
+		.quick-secondary {
+			min-height: var(--control-tv);
+			font-size: var(--font-size-20);
+		}
+
+		.quick-code {
+			font-size: var(--font-size-40);
 		}
 	}
 </style>

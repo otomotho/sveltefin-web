@@ -51,6 +51,7 @@ export * from './domains/networking.js';
 export * from './domains/playback.js';
 export * from './domains/playlists.js';
 export * from './domains/plugins.js';
+export * from './domains/quickconnect.js';
 export * from './domains/sessions.js';
 export * from './domains/shows.js';
 export * from './domains/startup.js';

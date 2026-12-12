@@ -229,6 +229,40 @@ describe('store détails', () => {
 		]);
 	});
 
+	it('rend le hero dès l’item, sans attendre les sections', async () => {
+		serveItem(movie);
+		let release = () => {};
+		const gate = new Promise<void>((resolve) => (release = resolve));
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/Users/${USER_ID}/Items/movie-1/LocalTrailers`, async () => {
+				await gate;
+				return HttpResponse.json([]);
+			}),
+			http.get(`${JELLYFIN_ORIGIN}/Items/movie-1/Similar`, () =>
+				HttpResponse.json({ Items: [series], TotalRecordCount: 1, StartIndex: 0 })
+			)
+		);
+		const store = createDetailsStore({
+			client: client([]),
+			userId: USER_ID,
+			itemId: 'movie-1'
+		});
+
+		const loaded = store.load();
+
+		// L'item est arrivé, les sections non : le hero doit déjà être rendu.
+		for (let attempt = 0; attempt < 100 && !store.item; attempt += 1) {
+			await new Promise((resolve) => setTimeout(resolve, 5));
+		}
+		expect(store.item?.Name).toBe('Dune: Part Two');
+		expect(store.status).toBe('ready');
+		expect(store.sections.some((section) => section.status !== 'ready')).toBe(true);
+
+		release();
+		await loaded;
+		expect(store.sections.every((section) => section.status === 'ready')).toBe(true);
+	});
+
 	it('charge une série avec saisons, à suivre et similaires', async () => {
 		serveItem(series);
 		let seasonsUrl = '';

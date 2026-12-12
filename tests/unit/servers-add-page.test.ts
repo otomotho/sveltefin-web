@@ -119,6 +119,18 @@ describe('ajout de serveur — succès', () => {
 
 		expect(navigations).toEqual(['#/selectserver']);
 	});
+
+	it('préremplit l’hôte avec l’origine quand le client est servi sous /web', async () => {
+		const storage = memoryStorage();
+		writeCredentials({ Servers: [] }, storage);
+		const origin = 'http://127.0.0.1:4173';
+
+		const view = await renderWithProviders(AddServerPage, {
+			props: { storage, navigate: () => {}, initialAddress: origin }
+		});
+
+		expect(view.getByLabelText(/^nom d’hôte$|^nom d'hôte$/i)).toHaveValue(origin);
+	});
 });
 
 describe('ajout de serveur — erreurs distinctes', () => {

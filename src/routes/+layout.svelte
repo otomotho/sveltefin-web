@@ -89,6 +89,7 @@
 		{access}
 		store={session.connection}
 		redirectTo={dashboardRoute ? DASHBOARD_REDIRECT : undefined}
+		onRetry={() => void session.restore()}
 	>
 		{@render children()}
 		<!-- Moteur audio global (#38) : survit aux navigations, sans UI (barre #47). -->

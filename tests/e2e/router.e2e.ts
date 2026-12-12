@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -362,12 +363,32 @@ test.describe('routeur hash', () => {
 		).toBeVisible();
 	});
 
-	test('affiche un fallback explicite pour une route inconnue', async ({ page }) => {
+	test('affiche une 404 utilisateur pour une route inconnue, sans dump d’URL', async ({ page }) => {
 		await page.goto('/web/#/inconnue');
 
-		await expect(page.getByTestId('route-fallback')).toBeVisible();
-		await expect(page.getByRole('heading', { level: 1, name: 'Route introuvable' })).toBeVisible();
-		await expect(page.getByTestId('route-fallback').getByText('#/inconnue').first()).toBeVisible();
+		const fallback = page.getByTestId('route-fallback');
+		await expect(fallback).toBeVisible();
+		await expect(page.getByRole('heading', { level: 1, name: 'Page introuvable' })).toBeVisible();
+		await expect(fallback.getByRole('link', { name: /retour à l.accueil/i })).toHaveAttribute(
+			'href',
+			'#/home'
+		);
+		// Plus de page de debug : ni hash ni chemin normalisé dans le contenu.
+		await expect(fallback).not.toContainText('#/inconnue');
+		await expect(fallback).not.toContainText(/hash demandé|chemin normalisé/i);
+
+		// Un seul landmark `main`, et aucune violation axe critique ou sérieuse.
+		await expect(page.getByRole('main')).toHaveCount(1);
+		const report = await new AxeBuilder({ page })
+			.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+			.analyze();
+		const blocking = report.violations.filter(
+			(violation) => violation.impact === 'critical' || violation.impact === 'serious'
+		);
+		expect(
+			blocking.map((violation) => `${violation.id} ${violation.help}`),
+			'violations axe critiques ou sérieuses'
+		).toEqual([]);
 	});
 
 	test('navigue en arrière et en avant avec le bouton du navigateur', async ({ page }) => {

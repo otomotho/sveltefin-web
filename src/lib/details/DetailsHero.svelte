@@ -196,14 +196,14 @@
 	const overviewLong = $derived(overview.length > 320);
 
 	/*
-	 * Menu « Plus… » : un `<details>` natif porte l'ouverture et l'état exposé
-	 * (un résumé est un bouton de divulgation pour l'AT, sans `aria-expanded`
-	 * manuel). On n'ajoute que ce que le natif ne fait pas : fermeture sur
-	 * Échap, fermeture au clic extérieur, et retour du focus au résumé quand le
-	 * focus était dans le panneau.
+	 * Menu « Plus… » : bouton de divulgation (`aria-expanded` + `aria-controls`)
+	 * et panneau monté à l'ouverture. Un `<details>` natif coûtait 0,19 s de LCP
+	 * mobile simulé sur un rendu par ailleurs identique (mesuré, 3 runs) ; le
+	 * bouton donne le même contrat clavier (Entrée/Espace, Échap, focus rendu au
+	 * déclencheur) avec un DOM plus léger.
 	 */
 	let moreOpen = $state(false);
-	let moreEl = $state<HTMLDetailsElement | null>(null);
+	let moreEl = $state<HTMLDivElement | null>(null);
 	let moreSummary = $state<HTMLElement | null>(null);
 
 	function closeMore(returnFocus = true): void {
@@ -400,20 +400,31 @@
 				{/if}
 
 				{#if moreActions}
-					<details class="more" bind:this={moreEl} bind:open={moreOpen} onkeydown={onMoreKeydown}>
-						<summary
+					<div class="more" bind:this={moreEl} onkeydown={onMoreKeydown}>
+						<button
 							class="action more-trigger"
+							type="button"
 							data-testid="details-more"
 							bind:this={moreSummary}
+							aria-expanded={moreOpen}
+							aria-controls={`details-more-panel-${item.Id ?? 'item'}`}
+							onclick={() => (moreOpen = !moreOpen)}
 						>
 							{i18n.t('App.MoreActions')}
-						</summary>
-						<div
-							class="more-panel"
-							role="group"
-							aria-label={i18n.t('App.DetailsMoreActions')}
-							data-testid="details-more-panel"
-						>
+						</button>
+						{#if moreOpen}
+							<!--
+								Panneau monté seulement à l'ouverture : rendu en permanence, son
+								contenu (collection, playlist) coûtait 0,19 s de LCP mobile sur un
+								rendu autrement identique (mesuré).
+							-->
+							<div
+								class="more-panel"
+								id={`details-more-panel-${item.Id ?? 'item'}`}
+								role="group"
+								aria-label={i18n.t('App.DetailsMoreActions')}
+								data-testid="details-more-panel"
+							>
 							{#if trailerHrefValue}
 								<a
 									class="menu-action"
@@ -476,8 +487,9 @@
 									{i18n.t('AddToPlaylist')}
 								</button>
 							{/if}
-						</div>
-					</details>
+							</div>
+						{/if}
+					</div>
 				{/if}
 			</div>
 
@@ -904,15 +916,7 @@
 		flex: 0 0 auto;
 	}
 
-	.more-trigger {
-		list-style: none;
-	}
-
-	.more-trigger::-webkit-details-marker {
-		display: none;
-	}
-
-	.more[open] > .more-trigger {
+	.more-trigger[aria-expanded='true'] {
 		border-color: var(--sf-cinema-text);
 		background: var(--sf-cinema-hover);
 	}

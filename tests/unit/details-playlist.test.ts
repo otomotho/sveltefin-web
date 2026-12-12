@@ -230,6 +230,7 @@ describe('page détails — playlist', () => {
 		const view = await renderDetails();
 
 		await view.findAllByTestId('playlist-item');
+		await fireEvent.click(view.getByTestId('details-more'));
 
 		expect(view.getByRole('button', { name: 'Ajouter aux favoris' })).toBeInTheDocument();
 		expect(view.queryByRole('button', { name: 'Marquer comme vu' })).not.toBeInTheDocument();

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+
 	import type { ConnectionStore } from '#lib/session/connection.svelte.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 
@@ -28,9 +30,35 @@
 	} = $props();
 
 	const i18n = getI18nStore();
+
+	/*
+	 * Bandeau cinéma : transparent au repos (le fond de page sert de scrim), puis
+	 * voile translucide + flou dès que le contenu défile sous lui. Le seuil évite
+	 * de basculer sur un rebond de 1 px en haut de page.
+	 */
+	let scrolled = $state(false);
+
+	onMount(() => {
+		let frame = 0;
+		const update = (): void => {
+			frame = 0;
+			scrolled = window.scrollY > 8;
+		};
+		const onScroll = (): void => {
+			if (frame) return;
+			frame = requestAnimationFrame(update);
+		};
+
+		update();
+		window.addEventListener('scroll', onScroll, { passive: true });
+		return () => {
+			window.removeEventListener('scroll', onScroll);
+			if (frame) cancelAnimationFrame(frame);
+		};
+	});
 </script>
 
-<header class="header" data-layout={mode}>
+<header class="header" data-layout={mode} data-scrolled={scrolled}>
 	<div class="header-inner">
 		{#if mode === 'mobile'}
 			<button
@@ -81,8 +109,35 @@
 		top: 0;
 		z-index: 20;
 		padding-top: var(--safe-area-top);
-		border-bottom: 1px solid var(--color-border);
-		background: var(--color-surface);
+		border-bottom: 1px solid transparent;
+		background: transparent;
+		transition:
+			background-color var(--transition-fast),
+			border-color var(--transition-fast);
+	}
+
+	/*
+	 * Voile au défilement : le seul verre de la coquille (jamais les cartes). Le
+	 * repli sans `backdrop-filter` reste un aplat suffisamment opaque pour le
+	 * contraste du texte.
+	 */
+	.header[data-scrolled='true'] {
+		border-bottom-color: var(--color-border);
+		background: color-mix(in srgb, var(--color-bg) 76%, transparent);
+	}
+
+	@supports (backdrop-filter: blur(1px)) {
+		.header[data-scrolled='true'] {
+			background: color-mix(in srgb, var(--color-bg) 62%, transparent);
+			backdrop-filter: blur(16px) saturate(140%);
+		}
+	}
+
+	@media (prefers-reduced-transparency: reduce) {
+		.header[data-scrolled='true'] {
+			background: var(--color-bg);
+			backdrop-filter: none;
+		}
 	}
 
 	.header-inner {
@@ -93,8 +148,8 @@
 		max-width: var(--content-max);
 		min-height: var(--header-height);
 		margin: 0 auto;
-		padding-right: max(var(--space-16), var(--safe-area-right));
-		padding-left: max(var(--space-16), var(--safe-area-left));
+		padding-right: max(var(--content-gutter), var(--safe-area-right));
+		padding-left: max(var(--content-gutter), var(--safe-area-left));
 	}
 
 	.icon-button {
@@ -160,8 +215,6 @@
 	@media (min-width: 768px) {
 		.header-inner {
 			gap: var(--space-16);
-			padding-right: max(var(--space-32), var(--safe-area-right));
-			padding-left: max(var(--space-32), var(--safe-area-left));
 		}
 
 		.brand {

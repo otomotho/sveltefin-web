@@ -36,13 +36,20 @@
 	--header-height: 64px;
 	--header-height-tv: 72px;
 	--drawer-width: 320px;
-	--content-max: 1120px;
+	/*
+	 * Coquille responsive : les gouttières suivent le palier (16 mobile, 24
+	 * tablette/desktop, 48 TV) et le contenu peut monter jusqu'à 1800 px sur
+	 * grand écran. Le texte long reste borné (~68ch) dans chaque surface, donc
+	 * élargir la coquille ne produit pas de lignes illisibles.
+	 */
+	--content-gutter: var(--space-16);
+	--content-max: 1800px;
 	--transition-fast: 160ms ease;
 
 	/* Cartes de l'accueil : largeurs sur l'échelle 4 px, par palier. */
 	--home-card-width: 152px;
-	--home-card-width-md: 176px;
-	--home-card-width-tv: 224px;
+	--home-card-width-md: clamp(160px, 12vw, 200px);
+	--home-card-width-wide: clamp(190px, 10.5vw, 260px);
 
 	/* Zones sûres iOS : encoches, barre d’état, indicateur d’accueil. */
 	--safe-area-top: env(safe-area-inset-top, 0px);
@@ -99,6 +106,19 @@
 	--color-warning: #f0b429;
 	--color-warning-soft: rgba(240, 180, 41, 0.18);
 	--shadow-card: 0 18px 40px rgb(0 0 0 / 35%);
+}
+
+/* Gouttières de la coquille : 16 / 24 / 48 selon le palier. */
+@media (min-width: 768px) {
+	:root {
+		--content-gutter: var(--space-24);
+	}
+}
+
+@media (min-width: 1600px) {
+	:root {
+		--content-gutter: var(--space-48);
+	}
 }
 
 /*

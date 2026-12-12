@@ -15,6 +15,7 @@
  *
  * Échec silencieux par construction : la fiche refait sa requête normale.
  */
+import { fetchItemForPrefetch } from '#lib/api/prefetch.js';
 import type { BaseItemDto } from '#lib/api/index.js';
 import {
 	defaultStorage,
@@ -117,24 +118,20 @@ function resolveServer(storage: StorageLike | null): ServerContext | null {
  * Lance la requête de l'item d'une fiche, une fois par identifiant. Appelé par
  * `ScreenHost` avant l'import de l'écran.
  */
-export function prefetchDetailsItem(itemId: string, storage: StorageLike | null = defaultStorage()): void {
+export function prefetchDetailsItem(
+	itemId: string,
+	storage: StorageLike | null = defaultStorage()
+): void {
 	if (!itemId || pending.has(itemId)) return;
 
 	const context = resolveServer(storage);
 	if (!context) return;
 
 	const { baseUrl, token, userId } = context;
-	const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
-	const item = fetch(`${baseUrl}/Items/${encodeURIComponent(itemId)}${query}`, {
-		headers: { Authorization: `MediaBrowser Token="${token}"` },
-		credentials: 'omit'
-	})
-		.then((response) => (response.ok ? ((response.json() as Promise<BaseItemDto>)) : null))
-		.then((loaded) => {
-			if (!loaded) throw new Error('préchargement refusé');
-			preloadBackdrop(baseUrl, loaded);
-			return loaded;
-		});
+	const item = fetchItemForPrefetch(baseUrl, token, itemId, userId).then((loaded) => {
+		preloadBackdrop(baseUrl, loaded);
+		return loaded;
+	});
 
 	pending.set(itemId, { userId, at: Date.now(), item });
 	item.catch(() => {

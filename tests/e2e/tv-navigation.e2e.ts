@@ -276,8 +276,11 @@ test('parcours TV aux flèches : accueil → grille → détail → lecture → 
 	await expectVisibleFocus(page, 'détails');
 	await page.screenshot({ path: `${SCREENSHOTS}/details-1920x1080.png` });
 
-	// Flèches dans la fiche détail jusqu’au bouton de lecture, puis Entrée.
-	await walkCards(page, 'détails', (info) => info.href.includes(`/video?id=${MATRIX_ID}`));
+	// Sur TV, la fiche pose le focus sur « Lire » : Entrée lance directement.
+	// (Depuis la refonte, les actions vivent dans le hero, au-dessus des
+	// rangées ; le parcours de cartes ne les atteint plus.)
+	const play = page.getByTestId('details-play');
+	await expect(play).toBeFocused();
 	await page.keyboard.press('Enter');
 	await page.getByTestId('player-shell').waitFor();
 	await page.getByTestId('player-osd').waitFor();

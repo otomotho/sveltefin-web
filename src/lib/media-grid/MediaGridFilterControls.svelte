@@ -219,6 +219,101 @@
 		return list;
 	});
 
+	/** Nombre de valeurs montées par défaut dans un groupe volumineux. */
+	const OPTION_PAGE = 50;
+	/** Budget d'options montées à l'ouverture : au-delà, la section reste repliée. */
+	const DEFAULT_MOUNTED_BUDGET = 100;
+	/** Seuil au-delà duquel un groupe reçoit son champ de recherche local. */
+	const SEARCH_THRESHOLD = OPTION_PAGE;
+
+	let sectionOverrides = $state<Record<string, boolean>>({});
+	let searchQueries = $state<Record<string, string>>({});
+	let groupLimits = $state<Record<string, number>>({});
+
+	function optionCount(section: FilterSection): number {
+		return section.groups.reduce((total, group) => total + group.options.length, 0);
+	}
+
+	/**
+	 * Sections ouvertes à l'ouverture du panneau, dans l'ordre : tant que le
+	 * budget d'options montées le permet. Les groupes volumineux (Étiquettes,
+	 * Studios, Personnes) restent repliés : leur contenu n'entre pas dans le DOM
+	 * avant un clic, ce qui garde l'ouverture sous quelques centaines de nœuds
+	 * quel que soit le catalogue.
+	 */
+	const defaultOpenSections = $derived.by((): readonly string[] => {
+		const open: string[] = [];
+		let mounted = 0;
+
+		for (const section of sections) {
+			const count = optionCount(section);
+			// Un groupe volumineux reste replié et ne consomme pas le budget :
+			// les petites sections qui suivent s'ouvrent quand même.
+			if (count > OPTION_PAGE) continue;
+			if (mounted + count > DEFAULT_MOUNTED_BUDGET) break;
+			open.push(section.id);
+			mounted += count;
+		}
+
+		return open;
+	});
+
+	function isSectionOpen(section: FilterSection): boolean {
+		return sectionOverrides[section.id] ?? defaultOpenSections.includes(section.id);
+	}
+
+	function toggleSection(section: FilterSection): void {
+		sectionOverrides = { ...sectionOverrides, [section.id]: !isSectionOpen(section) };
+	}
+
+	function groupQuery(filterKey: MediaGridFilterKey): string {
+		return searchQueries[filterKey] ?? '';
+	}
+
+	/** Valeurs du groupe correspondant à la recherche locale (aucune requête). */
+	function matchingOptions(group: FilterGroup): readonly FilterOptionItem[] {
+		const query = groupQuery(group.filterKey).trim().toLocaleLowerCase();
+		if (!query) return group.options;
+		return group.options.filter((option) => option.label.toLocaleLowerCase().includes(query));
+	}
+
+	/**
+	 * Valeurs montées dans la liste : les `OPTION_PAGE` premières, plus les
+	 * valeurs déjà sélectionnées qui tomberaient au-delà du plafond (sinon elles
+	 * resteraient actives dans l’URL sans pouvoir être décochées).
+	 */
+	function visibleOptions(group: FilterGroup): readonly FilterOptionItem[] {
+		const matching = matchingOptions(group);
+		const limit = groupLimits[group.filterKey] ?? OPTION_PAGE;
+		if (matching.length <= limit) return matching;
+
+		const head = matching.slice(0, limit);
+		const checked = matching.filter((option) => {
+			if (isChecked(group.filterKey, option.value)) {
+				return !head.some((candidate) => candidate.value === option.value);
+			}
+			return false;
+		});
+
+		return checked.length > 0 ? [...head, ...checked] : head;
+	}
+
+	function hasMoreOptions(group: FilterGroup): boolean {
+		return matchingOptions(group).length > visibleOptions(group).length;
+	}
+
+	function showMoreOptions(group: FilterGroup): void {
+		groupLimits = {
+			...groupLimits,
+			[group.filterKey]: (groupLimits[group.filterKey] ?? OPTION_PAGE) + OPTION_PAGE
+		};
+	}
+
+	function updateSearch(filterKey: MediaGridFilterKey, query: string): void {
+		searchQueries = { ...searchQueries, [filterKey]: query };
+		groupLimits = { ...groupLimits, [filterKey]: OPTION_PAGE };
+	}
+
 	const activeFilterCount = $derived(countActiveFilters(store.filters));
 	const showFilterBar = $derived(filterOptionsStatus === 'ready' && sections.length > 0);
 
@@ -383,26 +478,72 @@
 					</button>
 
 					{#each sections as section (section.id)}
-						<section class="filter-section" aria-labelledby={`${idPrefix}-filter-${section.id}`}>
-							<h2 id={`${idPrefix}-filter-${section.id}`} class="filter-section-title">
-								{i18n.t(section.titleKey)}
+						{@const sectionOpen = isSectionOpen(section)}
+						<section class="filter-section">
+							<h2 id={`${idPrefix}-filter-${section.id}`} class="filter-section-heading">
+								<button
+									class="filter-section-toggle"
+									type="button"
+									aria-expanded={sectionOpen}
+									aria-controls={`${idPrefix}-filter-${section.id}-body`}
+									onclick={() => toggleSection(section)}
+								>
+									<span class="filter-section-title">{i18n.t(section.titleKey)}</span>
+									<span class="filter-section-count" aria-hidden="true">
+										{optionCount(section)}
+									</span>
+								</button>
 							</h2>
-							{#each section.groups as group (group.filterKey)}
-								<ul class="filter-options">
-									{#each group.options as option (option.value)}
-										<li>
-											<label class="filter-option">
+							{#if sectionOpen}
+								<div
+									id={`${idPrefix}-filter-${section.id}-body`}
+									class="filter-section-body"
+									role="group"
+									aria-labelledby={`${idPrefix}-filter-${section.id}`}
+								>
+									{#each section.groups as group (group.filterKey)}
+										{@const options = visibleOptions(group)}
+										<div class="filter-group">
+											{#if group.options.length > SEARCH_THRESHOLD}
 												<input
-													type="checkbox"
-													checked={isChecked(group.filterKey, option.value)}
-													onchange={() => toggleFilter(group.filterKey, option.value)}
+													class="filter-search"
+													type="search"
+													value={groupQuery(group.filterKey)}
+													placeholder={i18n.t('Search')}
+													aria-label={i18n.t('App.FilterSearchValues', [i18n.t(section.titleKey)])}
+													oninput={(event) =>
+														updateSearch(group.filterKey, event.currentTarget.value)}
 												/>
-												<span>{option.label}</span>
-											</label>
-										</li>
+											{/if}
+											<div class="filter-options">
+												{#each options as option (option.value)}
+													<label class="filter-option">
+														<input
+															type="checkbox"
+															checked={isChecked(group.filterKey, option.value)}
+															onchange={() => toggleFilter(group.filterKey, option.value)}
+														/>
+														{option.label}
+													</label>
+												{/each}
+											</div>
+											{#if group.options.length > SEARCH_THRESHOLD}
+												{#if options.length === 0}
+													<p class="filter-empty">{i18n.t('App.FilterNoResults')}</p>
+												{:else if hasMoreOptions(group)}
+													<button
+														class="filter-show-more"
+														type="button"
+														onclick={() => showMoreOptions(group)}
+													>
+														{i18n.t('ShowMore')}
+													</button>
+												{/if}
+											{/if}
+										</div>
 									{/each}
-								</ul>
-							{/each}
+								</div>
+							{/if}
 						</section>
 					{/each}
 				</div>
@@ -520,7 +661,9 @@
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		gap: var(--space-16);
-		padding: var(--space-24);
+		/* Réserve la zone du bouton de fermeture (8 + 32 px) : sans elle, le
+		   compteur et le chevron de la première section passent dessous. */
+		padding: var(--space-48) var(--space-24) var(--space-24);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: var(--color-surface-raised);
@@ -568,11 +711,93 @@
 		min-width: 0;
 	}
 
-	.filter-section-title {
-		margin: 0 0 var(--space-8);
+	.filter-section-heading {
+		margin: 0;
+	}
+
+	.filter-section-toggle {
+		display: flex;
+		align-items: center;
+		gap: var(--space-8);
+		width: 100%;
+		min-height: var(--control-min);
+		padding: 0;
+		border: 0;
+		background: transparent;
 		color: var(--color-text-muted);
+		font-family: var(--font-sans);
 		font-size: var(--font-size-14);
 		font-weight: var(--font-weight-bold);
+		text-align: start;
+		cursor: pointer;
+	}
+
+	.filter-section-toggle::after {
+		content: '';
+		flex: none;
+		width: 8px;
+		height: 8px;
+		border-right: 2px solid currentColor;
+		border-bottom: 2px solid currentColor;
+		transform: rotate(45deg);
+		transition: transform 120ms ease-out;
+	}
+
+	.filter-section-toggle[aria-expanded='true']::after {
+		transform: rotate(225deg);
+	}
+
+	.filter-section-toggle:hover {
+		color: var(--color-text);
+	}
+
+	.filter-section-toggle:focus-visible {
+		outline: 2px solid var(--color-focus);
+		outline-offset: 2px;
+		border-radius: var(--radius-sm);
+	}
+
+	.filter-section-title {
+		min-width: 0;
+	}
+
+	.filter-section-count {
+		margin-inline-start: auto;
+		color: var(--color-text-muted);
+		font-size: var(--font-size-12);
+		font-weight: var(--font-weight-normal);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.filter-section-body {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-8);
+		padding: var(--space-4) 0 var(--space-8);
+	}
+
+	.filter-group {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
+		min-width: 0;
+	}
+
+	.filter-search {
+		width: 100%;
+		min-height: var(--control-min);
+		padding: 0 var(--space-12);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-sm);
+		background: var(--color-surface);
+		color: var(--color-text);
+		font-family: var(--font-sans);
+		font-size: var(--font-size-14);
+	}
+
+	.filter-search:focus-visible {
+		outline: 2px solid var(--color-focus);
+		outline-offset: 2px;
 	}
 
 	.filter-options {
@@ -581,7 +806,6 @@
 		gap: var(--space-4) var(--space-12);
 		margin: 0;
 		padding: 0;
-		list-style: none;
 	}
 
 	.filter-option {
@@ -590,10 +814,12 @@
 		gap: var(--space-8);
 		min-height: var(--control-min);
 		font-size: var(--font-size-14);
+		overflow-wrap: anywhere;
 		cursor: pointer;
 	}
 
 	.filter-option input {
+		flex: none;
 		width: 16px;
 		height: 16px;
 		accent-color: var(--color-accent);
@@ -602,6 +828,34 @@
 	.filter-option input:focus-visible {
 		outline: 2px solid var(--color-focus);
 		outline-offset: 2px;
+	}
+
+	.filter-show-more {
+		align-self: flex-start;
+		min-height: var(--control-min);
+		padding: 0 var(--space-8);
+		border: 0;
+		background: transparent;
+		color: var(--color-accent-text);
+		font-family: var(--font-sans);
+		font-size: var(--font-size-14);
+		font-weight: var(--font-weight-bold);
+		cursor: pointer;
+	}
+
+	.filter-show-more:hover {
+		text-decoration: underline;
+	}
+
+	.filter-show-more:focus-visible {
+		outline: 2px solid var(--color-focus);
+		outline-offset: 2px;
+	}
+
+	.filter-empty {
+		margin: 0;
+		color: var(--color-text-muted);
+		font-size: var(--font-size-14);
 	}
 
 	.filter-chips {
@@ -659,7 +913,6 @@
 	@media (min-width: 640px) {
 		.filter-panel {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
-			padding: var(--space-24);
 		}
 	}
 
@@ -674,6 +927,19 @@
 		.clear-filters {
 			min-height: var(--control-tv);
 			font-size: var(--font-size-20);
+		}
+
+		.filter-section-toggle,
+		.filter-option,
+		.filter-search,
+		.filter-show-more {
+			min-height: var(--control-tv);
+			font-size: var(--font-size-20);
+		}
+
+		.filter-option input {
+			width: 20px;
+			height: 20px;
 		}
 
 		.filter-panel {

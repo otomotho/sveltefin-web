@@ -239,4 +239,46 @@ describe('page de grille — barre de filtres', () => {
 		expect(view.queryByTestId('media-grid-filter-bar')).toBeNull();
 		expect(view.queryByRole('button', { name: /filtrer/i })).toBeNull();
 	});
+
+	it('monte les facettes volumineuses à la demande et filtre localement', async () => {
+		const tags = Array.from({ length: 300 }, (_, index) => `tag-${index}`);
+		const requests: URL[] = [];
+		serve(items(10), requests);
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/Items/Filters`, () =>
+				HttpResponse.json({ ...LEGACY_FILTERS, Tags: tags })
+			)
+		);
+
+		const { view, url } = await renderPage();
+		await view.findAllByTestId('home-card');
+
+		const bar = await view.findByTestId('media-grid-filter-bar');
+		await fireEvent.click(within(bar).getByRole('button', { name: /filtrer/i }));
+		const panel = await view.findByTestId('media-grid-filter-panel');
+
+		// Étiquettes reste replié : moins d'une centaine de cases montées, et
+		// aucune valeur du groupe volumineux n'entre dans le DOM.
+		const mounted = panel.querySelectorAll('input[type="checkbox"]').length;
+		expect(mounted).toBeLessThan(100);
+		expect(within(panel).queryByRole('checkbox', { name: 'tag-150' })).toBeNull();
+
+		await fireEvent.click(within(panel).getByRole('button', { name: /étiquettes/i }));
+		expect(panel.querySelectorAll('input[type="checkbox"]').length).toBeGreaterThan(mounted);
+		// Plafond de montage : la liste n'ajoute pas les 300 valeurs d'un coup.
+		expect(within(panel).queryByRole('checkbox', { name: 'tag-150' })).toBeNull();
+
+		// La recherche locale atteint une valeur au-delà du plafond, sans requête.
+		const search = within(panel).getByRole('searchbox');
+		await fireEvent.input(search, { target: { value: 'tag-150' } });
+		const option = await within(panel).findByRole('checkbox', { name: 'tag-150' });
+		await fireEvent.click(option);
+
+		await waitFor(() =>
+			expect(
+				requests.some((request) => request.searchParams.getAll('tags').join(',') === 'tag-150')
+			).toBe(true)
+		);
+		expect(urlState(url.hash).getAll('filters')).toContain('tags:tag-150');
+	});
 });

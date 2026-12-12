@@ -47,6 +47,7 @@ export const SCREEN_ROUTES = [
 		group: "public",
 		access: "public",
 		kind: "async",
+		standalone: true,
 		title: "Mot de passe oublié",
 		params: [],
 		query: {}
@@ -91,6 +92,7 @@ export const SCREEN_ROUTES = [
 		group: "public",
 		access: "public",
 		kind: "legacy",
+		standalone: true,
 		title: "Réinitialisation par code PIN",
 		params: [],
 		query: {}

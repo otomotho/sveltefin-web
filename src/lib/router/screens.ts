@@ -120,6 +120,10 @@ export const SCREEN_REGISTRY = {
 		load: () => import('#lib/login/LoginPage.svelte'),
 		props: ({ resolution }) => ({ query: Object.fromEntries(resolution.rawQuery.entries()) })
 	},
+	// Récupération de mot de passe (public) : deux écrans de la référence,
+	// `POST /Users/ForgotPassword` puis `/Users/ForgotPassword/Pin`.
+	forgotpassword: { load: () => import('#lib/forgot-password/ForgotPasswordPage.svelte') },
+	forgotpasswordpin: { load: () => import('#lib/forgot-password/ForgotPasswordPinPage.svelte') },
 	addserver: { load: () => import('#lib/servers/AddServerPage.svelte') },
 	selectserver: { load: () => import('#lib/servers/SelectServerPage.svelte') },
 	quickconnect: {
@@ -358,10 +362,7 @@ export const SCREEN_REGISTRY = {
  * typée de la route. Déplacer un identifiant d'ici vers `SCREEN_REGISTRY` suffit à
  * livrer l'écran.
  */
-export const SCREEN_PLACEHOLDERS = [
-	'forgotpassword',
-	'forgotpasswordpin'
-] as const satisfies readonly ScreenRouteId[];
+export const SCREEN_PLACEHOLDERS = [] as const satisfies readonly ScreenRouteId[];
 
 /**
  * Garde de compilation : chaque route d'écran est soit enregistrée, soit déclarée en

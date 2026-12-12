@@ -8,10 +8,10 @@ Une méthode de notre client peut ajouter une surface (helper, wrapper) seulemen
 
 ## Chiffre
 
-- **214 méthodes** portent 216 appels HTTP (sur 217 méthodes publiques) ;
-- **209 conformes** : tous leurs endpoints existent dans la référence ;
+- **216 méthodes** portent 218 appels HTTP (sur 219 méthodes publiques) ;
+- **211 conformes** : tous leurs endpoints existent dans la référence ;
 - **5 écarts justifiés** (0 non justifiés) : endpoints absents de la référence, déclarés dans `parity/api-extensions.json` ;
-- **48 manques** : endpoints de la référence que nous ne couvrons pas encore.
+- **46 manques** : endpoints de la référence que nous ne couvrons pas encore.
 - 3 méthodes sans appel HTTP (WebSocket ou construction d’URL) : `getUserImageUrl`, `subscribeSessionCommands`, `subscribeSyncPlay`.
 
 ## Conformes
@@ -53,6 +53,8 @@ Une méthode de notre client peut ajouter une surface (helper, wrapper) seulemen
 | `downloadLogFile` | `GET /system/logs/log` |
 | `downloadRemoteImage` | `POST /items/{}/remoteimages/download` |
 | `enablePlugin` | `POST /plugins/{}/{}/enable` |
+| `forgotPassword` | `POST /users/forgotpassword` |
+| `forgotPasswordPin` | `POST /users/forgotpassword/pin` |
 | `getAlbums` | `GET /items` |
 | `getArtists` | `GET /persons` |
 | `getAuthProviders` | `GET /auth/providers` |
@@ -286,8 +288,6 @@ Une méthode de notre client peut ajouter une surface (helper, wrapper) seulemen
 | `POST /livetv/programs` | `getLiveTvPrograms` | — |
 | `POST /users/{}/favoriteitems/{}` | `updateFavoriteStatus` | — |
 | `POST /users/{}/playeditems/{}` | `markPlayed` | — |
-| `POST /users/forgotpassword` | `forgotPassword` | — |
-| `POST /users/forgotpassword/pin` | — | — |
 | `POST /videos/{}/subtitles` | `uploadSubtitle` | — |
 | `POST /videos/mergeversions` | — | — |
 

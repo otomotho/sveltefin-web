@@ -137,7 +137,7 @@ Aucune.
 
 ## Extensions additives (hors parité)
 
-159 méthodes de notre client n'ont pas d'équivalent dans les 116 de la référence. Elles sont assumées (M4/M6/M7) et ne comptent pas dans le gate.
+161 méthodes de notre client n'ont pas d'équivalent dans les 116 de la référence. Elles sont assumées (M4/M6/M7) et ne comptent pas dans le gate.
 
 | Méthode | Domaine |
 | --- | --- |
@@ -168,6 +168,8 @@ Aucune.
 | `discoverTuners` | livestream |
 | `downloadLogFile` | logs |
 | `enablePlugin` | plugins |
+| `forgotPassword` | users |
+| `forgotPasswordPin` | users |
 | `getAlbums` | music |
 | `getAuthProviders` | users |
 | `getBitrateTestBytes` | playback |

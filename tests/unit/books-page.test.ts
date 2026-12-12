@@ -73,7 +73,9 @@ describe('page de bibliothèque des livres', () => {
 		expect(view.getByText('Le Petit Serveur')).toBeInTheDocument();
 
 		expect(requests).toHaveLength(1);
-		expect(requests[0]!.searchParams.getAll('includeItemTypes').join(',')).toBe('Book');
+		expect(requests[0]!.searchParams.getAll('includeItemTypes').join(',')).toBe(
+			'Book,AudioBook'
+		);
 		expect(requests[0]!.searchParams.get('recursive')).toBe('true');
 		expect(requests[0]!.searchParams.get('limit')).toBe('100');
 	});

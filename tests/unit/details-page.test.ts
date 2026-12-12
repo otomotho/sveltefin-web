@@ -1,10 +1,11 @@
-import { afterEach, describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it, spyOn } from 'bun:test';
 import { fireEvent, waitFor } from '@testing-library/svelte';
 import { http, HttpResponse } from 'msw';
 
 import type { BaseItemDto } from '../../src/lib/api/index.js';
 import { createJellyfinApiClient } from '../../src/lib/api/index.js';
 import DetailsPage from '../../src/lib/details/DetailsPage.svelte';
+import { getAudioEngine } from '../../src/lib/playback/audio-engine.svelte.js';
 import { builtinPlugins } from '../../src/lib/plugins/index.js';
 import { setPluginConfig, resetPlugins } from '../../src/lib/plugins/runtime.svelte.js';
 import { makeItem, makePlaybackInfo } from '../factories';
@@ -299,6 +300,35 @@ describe('page détails — rendu par type', () => {
 			'href',
 			'#/video?id=track-1'
 		);
+	});
+
+	it('lance un mix instantané depuis la fiche album', async () => {
+		serveItem(album);
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/Items`, () => HttpResponse.json(query([track]))),
+			http.get(`${JELLYFIN_ORIGIN}/Items/album-1/Similar`, () => HttpResponse.json(empty()))
+		);
+
+		const engine = getAudioEngine();
+		const mix = spyOn(engine, 'instantMix').mockResolvedValue(true);
+
+		try {
+			const view = await renderDetails('album-1');
+			const button = await view.findByTestId('details-instant-mix');
+			expect(button).toHaveTextContent('Mix instantané');
+
+			await fireEvent.click(button);
+
+			await waitFor(() => {
+				expect(view.getByTestId('details-instant-mix-message')).toHaveAttribute(
+					'data-kind',
+					'success'
+				);
+			});
+			expect(mix).toHaveBeenCalledWith('album-1');
+		} finally {
+			mix.mockRestore();
+		}
 	});
 
 	it('rend une personne avec sa filmographie', async () => {

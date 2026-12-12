@@ -122,6 +122,7 @@
 
 	let queueMessage = $state('');
 	let queueStartIndex = $state(0);
+	let instantMixMessage = $state<{ kind: 'success' | 'error'; text: string } | null>(null);
 	let readerOpen = $state(false);
 
 	let playlistEditorOpen = $state(false);
@@ -133,6 +134,12 @@
 
 	const canAddToPlaylist = $derived(store.item ? supportsAddingToPlaylist(store.item) : false);
 	const canEditPlaylist = $derived(kind === 'playlist' && store.playlistCanEdit);
+	/** Types où la référence affiche `btnInstantMix` (`itemDetails/index.js:346`). */
+	const canInstantMix = $derived(
+		store.item
+			? ['Audio', 'MusicAlbum', 'MusicGenre', 'MusicArtist'].includes(store.item.Type ?? '')
+			: false
+	);
 
 	const isBook = $derived(store.item ? detailsKind(store.item) === 'book' : false);
 	const bookFormat = $derived(store.item ? detectBookFormat(store.item) : null);
@@ -158,6 +165,27 @@
 
 		// Les DTO permettent à la barre now-playing (#49) d'afficher album et pochette.
 		getAudioEngine().playRequest(request, tracksSection?.items ?? []);
+	}
+
+	/**
+	 * Mix instantané (#38) : la référence appelle `playbackManager.instantMix`
+	 * sur l'id de l'item affiché. Le moteur remplace la file par le mix et
+	 * démarre la lecture ; on ne duplique pas la requête ici.
+	 */
+	async function startInstantMix(): Promise<void> {
+		const itemId = store.item?.Id;
+		if (!itemId) return;
+
+		instantMixMessage = null;
+		try {
+			const started = await getAudioEngine().instantMix(itemId);
+			instantMixMessage = {
+				kind: started ? 'success' : 'error',
+				text: i18n.t(started ? 'App.InstantMixStarted' : 'App.InstantMixEmpty')
+			};
+		} catch {
+			instantMixMessage = { kind: 'error', text: i18n.t('App.InstantMixEmpty') };
+		}
 	}
 
 	async function openPlaylistEditor(): Promise<void> {
@@ -252,10 +280,22 @@
 				: undefined}
 			onPlay={() => playPlaylist(0)}
 			onRead={isBook ? () => (readerOpen = true) : undefined}
+			onInstantMix={canInstantMix ? () => void startInstantMix() : undefined}
 		/>
 
 		{#if store.actionError && !userData.error && !store.playlistOrderError}
 			<p class="action-error" role="alert">{i18n.t('App.DetailsActionError')}</p>
+		{/if}
+
+		{#if instantMixMessage}
+			<p
+				class="queue-message"
+				role={instantMixMessage.kind === 'error' ? 'alert' : 'status'}
+				data-testid="details-instant-mix-message"
+				data-kind={instantMixMessage.kind}
+			>
+				{instantMixMessage.text}
+			</p>
 		{/if}
 
 		{#if store.playlistOrderError}

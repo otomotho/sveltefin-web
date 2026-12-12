@@ -278,4 +278,48 @@ describe('client API — utilisateurs', () => {
 		const { client } = createHarness();
 		expect(client.getUserImageUrl({ Name: 'Sans id' })).toBeUndefined();
 	});
+
+	it('forgotPassword envoie POST /Users/ForgotPassword avec le nom saisi', async () => {
+		let body: unknown = null;
+		server.use(
+			http.post(`${JELLYFIN_ORIGIN}/Users/ForgotPassword`, async ({ request }) => {
+				body = await request.json();
+				return HttpResponse.json({ Action: 'PinCode', PinFile: 'pin.txt' });
+			})
+		);
+
+		const { client, traces } = createHarness();
+		const result = await client.forgotPassword('Camille');
+
+		expect(body).toEqual({ EnteredUsername: 'Camille' });
+		expect(result.Action).toBe('PinCode');
+		expect(result.PinFile).toBe('pin.txt');
+		expect(traces.at(-1)).toMatchObject({
+			method: 'POST',
+			path: '/Users/ForgotPassword',
+			status: 200
+		});
+	});
+
+	it('forgotPasswordPin envoie POST /Users/ForgotPassword/Pin avec le code', async () => {
+		let body: unknown = null;
+		server.use(
+			http.post(`${JELLYFIN_ORIGIN}/Users/ForgotPassword/Pin`, async ({ request }) => {
+				body = await request.json();
+				return HttpResponse.json({ Success: true, UsersReset: ['Camille'] });
+			})
+		);
+
+		const { client, traces } = createHarness();
+		const result = await client.forgotPasswordPin('1234');
+
+		expect(body).toEqual({ Pin: '1234' });
+		expect(result.Success).toBe(true);
+		expect(result.UsersReset).toEqual(['Camille']);
+		expect(traces.at(-1)).toMatchObject({
+			method: 'POST',
+			path: '/Users/ForgotPassword/Pin',
+			status: 200
+		});
+	});
 });

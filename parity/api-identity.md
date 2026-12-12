@@ -8,10 +8,10 @@ Une méthode de notre client peut ajouter une surface (helper, wrapper) seulemen
 
 ## Chiffre
 
-- **211 méthodes** portent 213 appels HTTP (sur 214 méthodes publiques) ;
-- **206 conformes** : tous leurs endpoints existent dans la référence ;
+- **213 méthodes** portent 215 appels HTTP (sur 216 méthodes publiques) ;
+- **208 conformes** : tous leurs endpoints existent dans la référence ;
 - **5 écarts justifiés** (0 non justifiés) : endpoints absents de la référence, déclarés dans `parity/api-extensions.json` ;
-- **51 manques** : endpoints de la référence que nous ne couvrons pas encore.
+- **49 manques** : endpoints de la référence que nous ne couvrons pas encore.
 - 3 méthodes sans appel HTTP (WebSocket ou construction d’URL) : `getUserImageUrl`, `subscribeSessionCommands`, `subscribeSyncPlay`.
 
 ## Conformes
@@ -51,6 +51,8 @@ Une méthode de notre client peut ajouter une surface (helper, wrapper) seulemen
 | `downloadLogFile` | `GET /system/logs/log` |
 | `downloadRemoteImage` | `POST /items/{}/remoteimages/download` |
 | `enablePlugin` | `POST /plugins/{}/{}/enable` |
+| `forgotPassword` | `POST /users/forgotpassword` |
+| `forgotPasswordPin` | `POST /users/forgotpassword/pin` |
 | `getAlbums` | `GET /items` |
 | `getArtists` | `GET /persons` |
 | `getAuthProviders` | `GET /auth/providers` |
@@ -286,8 +288,6 @@ Une méthode de notre client peut ajouter une surface (helper, wrapper) seulemen
 | `POST /users/{}/favoriteitems/{}` | `updateFavoriteStatus` | — |
 | `POST /users/{}/playeditems/{}` | `markPlayed` | — |
 | `POST /users/authenticatewithquickconnect` | `quickConnect` | quickConnect : nous n’initions pas de connexion QuickConnect ; nous exposons l’approbation (POST /QuickConnect/Authorize) et l’activation (GET /QuickConnect/Enabled) |
-| `POST /users/forgotpassword` | `forgotPassword` | — |
-| `POST /users/forgotpassword/pin` | — | — |
 | `POST /videos/{}/subtitles` | `uploadSubtitle` | — |
 | `POST /videos/mergeversions` | — | — |
 

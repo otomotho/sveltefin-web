@@ -10,9 +10,10 @@
  * - `playlists` → `playlistsViews[0]` (`LibraryTab.Playlists`) ;
  * - `books` → `booksViews[1]` (`LibraryTab.Books`, onglet « Livres »).
  *
- * La référence liste `AudioBook` et `Book` dans l'onglet livres ; notre lecteur
- * ne traite que l'EPUB (les livres audio restent des médias audio), donc la
- * grille ne demande que `Book`.
+ * La référence liste `AudioBook` et `Book` dans l'onglet livres
+ * (`booksViews[1]`) : la grille demande les deux types. Un livre audio s'ouvre
+ * sur sa fiche comme un livre ; c'est la fiche qui choisit le lecteur (EPUB,
+ * PDF, comics, ou fichier audio pour un livre audio).
  *
  * Les routes nues `#/tv`, `#/movies`, `#/mixed`, `#/homevideos`, `#/musicvideos`,
  * `#/playlists` n'ont pas de `topParentId` : le périmètre est donc l'ensemble des
@@ -187,7 +188,7 @@ export const MEDIA_GRID_ROUTES = {
 		id: 'books',
 		titleKey: 'Books',
 		viewType: 'books',
-		includeItemTypes: ['Book'],
+		includeItemTypes: ['Book', 'AudioBook'],
 		recursive: true,
 		defaultSortBy: ['SortName'],
 		shape: 'portrait'

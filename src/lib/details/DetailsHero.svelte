@@ -194,6 +194,65 @@
 	let overviewExpanded = $state(false);
 	const overview = $derived(item.Overview ?? '');
 	const overviewLong = $derived(overview.length > 320);
+
+	/*
+	 * Menu « Plus… » : un `<details>` natif porte l'ouverture et l'état exposé
+	 * (un résumé est un bouton de divulgation pour l'AT, sans `aria-expanded`
+	 * manuel). On n'ajoute que ce que le natif ne fait pas : fermeture sur
+	 * Échap, fermeture au clic extérieur, et retour du focus au résumé quand le
+	 * focus était dans le panneau.
+	 */
+	let moreOpen = $state(false);
+	let moreEl = $state<HTMLDetailsElement | null>(null);
+	let moreSummary = $state<HTMLElement | null>(null);
+
+	function closeMore(returnFocus = true): void {
+		if (!moreOpen) return;
+		const active = typeof document === 'undefined' ? null : document.activeElement;
+		moreOpen = false;
+		if (returnFocus && active instanceof Node && moreEl?.contains(active)) {
+			moreSummary?.focus({ preventScroll: true });
+		}
+	}
+
+	function onMoreKeydown(event: KeyboardEvent): void {
+		if (event.key !== 'Escape' || !moreOpen) return;
+		event.preventDefault();
+		event.stopPropagation();
+		closeMore();
+	}
+
+	// Ouvert : un pointerdown hors du panneau referme. En capture, pour voir le
+	// clic même si un autre gestionnaire l'arrête au passage.
+	$effect(() => {
+		if (!moreOpen || typeof window === 'undefined') return;
+		const onPointerDown = (event: PointerEvent): void => {
+			const target = event.target;
+			if (target instanceof Node && moreEl?.contains(target)) return;
+			closeMore();
+		};
+		window.addEventListener('pointerdown', onPointerDown, true);
+		return () => window.removeEventListener('pointerdown', onPointerDown, true);
+	});
+
+	/**
+	 * Actions du menu : ce qui n'est pas la lecture ni le favori. Sur une
+	 * playlist, le favori n'est plus visible dans la barre (Éditer/Supprimer y
+	 * prennent la place) et rejoint le menu.
+	 */
+	const moreActions = $derived(
+		Boolean(
+			trailerHrefValue ||
+				canMarkPlayed(item) ||
+				onInstantMix ||
+				onAddToPlaylist ||
+				(onAddToCollection && collections.length > 0) ||
+				isPlaylist
+		)
+	);
+	const favoriteLabel = $derived(
+		favorite ? i18n.t('App.DetailsFavoriteRemove') : i18n.t('App.DetailsFavoriteAdd')
+	);
 </script>
 
 <header class="hero" data-testid="details-hero" data-has-backdrop={backdropUrl ? 'true' : 'false'}>
@@ -292,84 +351,149 @@
 						{resumable ? i18n.t('ButtonResume') : i18n.t('Play')}
 					</a>
 				{/if}
-				{#if onInstantMix}
+
+				{#if isPlaylist}
+					{#if onEditPlaylist}
+						<button
+							class="action"
+							type="button"
+							data-testid="details-edit-playlist"
+							disabled={actionPending}
+							onclick={onEditPlaylist}
+						>
+							{i18n.t('Edit')}
+						</button>
+					{/if}
+					{#if onDeletePlaylist}
+						<button
+							class="action danger"
+							type="button"
+							data-testid="details-delete-playlist"
+							disabled={actionPending}
+							onclick={onDeletePlaylist}
+						>
+							{i18n.t('Delete')}
+						</button>
+					{/if}
+				{:else}
+					<!--
+						Secondaire visible : le favori. À 390 px le libellé complet
+						(« Ajouter aux favoris ») ne tient pas à côté de « Reprendre » et
+						du menu ; le bouton devient une icône de 44 px, dont le nom
+						accessible reste le libellé complet.
+					-->
 					<button
-						class="action"
+						class="action favorite"
 						type="button"
-						data-testid="details-instant-mix"
-						onclick={onInstantMix}
-					>
-						{i18n.t('InstantMix')}
-					</button>
-				{/if}
-				{#if trailerHrefValue}
-					<a class="action" href={trailerHrefValue}>{i18n.t('ButtonTrailer')}</a>
-				{/if}
-				<button
-					class="action"
-					type="button"
-					aria-pressed={favorite}
-					disabled={actionPending}
-					onclick={onToggleFavorite}
-				>
-					{favorite ? i18n.t('App.DetailsFavoriteRemove') : i18n.t('App.DetailsFavoriteAdd')}
-				</button>
-				{#if canMarkPlayed(item)}
-					<button
-						class="action"
-						type="button"
-						aria-pressed={played}
+						aria-pressed={favorite}
+						aria-label={favoriteLabel}
 						disabled={actionPending}
-						onclick={onTogglePlayed}
+						onclick={onToggleFavorite}
 					>
-						{played ? i18n.t('App.DetailsMarkUnwatched') : i18n.t('App.DetailsMarkWatched')}
+						<span class="action-label">{favoriteLabel}</span>
+						<svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true">
+							<path
+								d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 5 6.3 5c2 0 3.3 1.1 4.2 2.4C11.4 6.1 12.7 5 14.7 5 18 5 20 8.6 18.6 11.8 16.5 16.4 12 21 12 21z"
+							/>
+						</svg>
 					</button>
 				{/if}
-				{#each actionPlugins as plugin (plugin.id)}
-					{@const Plugin = plugin.component}
-					<Plugin {item} {client} {userId} />
-				{/each}
-				{#if onAddToCollection && collections.length > 0}
-					<CollectionMenu
-						{collections}
-						addedIds={addedCollectionIds}
-						pending={addPending}
-						onAdd={onAddToCollection}
-					/>
-				{/if}
-				{#if onAddToPlaylist}
-					<button
-						class="action"
-						type="button"
-						data-testid="details-add-to-playlist"
-						onclick={onAddToPlaylist}
-					>
-						{i18n.t('AddToPlaylist')}
-					</button>
-				{/if}
-				{#if onEditPlaylist}
-					<button
-						class="action"
-						type="button"
-						data-testid="details-edit-playlist"
-						disabled={actionPending}
-						onclick={onEditPlaylist}
-					>
-						{i18n.t('Edit')}
-					</button>
-				{/if}
-				{#if onDeletePlaylist}
-					<button
-						class="action danger"
-						type="button"
-						data-testid="details-delete-playlist"
-						disabled={actionPending}
-						onclick={onDeletePlaylist}
-					>
-						{i18n.t('Delete')}
-					</button>
+
+				{#if moreActions}
+					<details class="more" bind:this={moreEl} bind:open={moreOpen} onkeydown={onMoreKeydown}>
+						<summary
+							class="action more-trigger"
+							data-testid="details-more"
+							bind:this={moreSummary}
+						>
+							{i18n.t('App.MoreActions')}
+						</summary>
+						<div
+							class="more-panel"
+							role="group"
+							aria-label={i18n.t('App.DetailsMoreActions')}
+							data-testid="details-more-panel"
+						>
+							{#if trailerHrefValue}
+								<a
+									class="menu-action"
+									href={trailerHrefValue}
+									onclick={() => closeMore(false)}
+								>
+									{i18n.t('ButtonTrailer')}
+								</a>
+							{/if}
+							{#if isPlaylist}
+								<button
+									class="menu-action"
+									type="button"
+									aria-pressed={favorite}
+									disabled={actionPending}
+									onclick={onToggleFavorite}
+								>
+									{favoriteLabel}
+								</button>
+							{/if}
+							{#if canMarkPlayed(item)}
+								<button
+									class="menu-action"
+									type="button"
+									aria-pressed={played}
+									disabled={actionPending}
+									onclick={onTogglePlayed}
+								>
+									{played ? i18n.t('App.DetailsMarkUnwatched') : i18n.t('App.DetailsMarkWatched')}
+								</button>
+							{/if}
+							{#if onInstantMix}
+								<button
+									class="menu-action"
+									type="button"
+									data-testid="details-instant-mix"
+									onclick={onInstantMix}
+								>
+									{i18n.t('InstantMix')}
+								</button>
+							{/if}
+							{#if onAddToCollection && collections.length > 0}
+								<CollectionMenu
+									{collections}
+									addedIds={addedCollectionIds}
+									pending={addPending}
+									onAdd={onAddToCollection}
+								/>
+							{/if}
+							{#if onAddToPlaylist}
+								<button
+									class="menu-action"
+									type="button"
+									data-testid="details-add-to-playlist"
+									onclick={() => {
+										closeMore(false);
+										onAddToPlaylist?.();
+									}}
+								>
+									{i18n.t('AddToPlaylist')}
+								</button>
+							{/if}
+						</div>
+					</details>
 				{/if}
 			</div>
+
+			<!--
+				Plugins internes (note 0-10, indicateur Simkl) : hors de la barre,
+				leur propre rangée sous le verre. Ils gardent leur rendu et leurs
+				testids ; seule leur place change.
+			-->
+			{#if actionPlugins.length > 0}
+				<div class="action-plugins" data-testid="details-action-plugins">
+					{#each actionPlugins as plugin (plugin.id)}
+						{@const Plugin = plugin.component}
+						<Plugin {item} {client} {userId} />
+					{/each}
+				</div>
+			{/if}
 		</div>
 	</div>
 </header>
@@ -658,14 +782,16 @@
 	}
 
 	/*
-	 * Barre d'actions flottante : le seul verre de l'écran. Le fond reste à 82 %
-	 * d'encre, donc le pire backdrop (blanc pur) laisse encore 4,5:1 au texte
-	 * (vérifié dans theme-contrast.test.ts).
+	 * Barre d'actions : UNE rangée. L'action primaire domine (plus haute, texte
+	 * 16, aplat accent), une secondeaire visible au plus (le favori), et le
+	 * reste vit dans le menu « Plus… » — jamais un défilement horizontal.
+	 * Le verre reste le seul de l'écran ; le panneau du menu est opaque.
 	 */
 	.actions {
+		position: relative;
 		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-4);
+		flex-wrap: nowrap;
+		gap: var(--space-8);
 		align-items: center;
 		width: fit-content;
 		max-width: 100%;
@@ -699,8 +825,10 @@
 
 	.action {
 		display: inline-flex;
+		flex: 0 0 auto;
 		align-items: center;
 		justify-content: center;
+		gap: var(--space-8);
 		min-height: var(--control-min);
 		padding: 0 var(--space-16);
 		border: 1px solid var(--sf-cinema-border);
@@ -728,10 +856,14 @@
 		opacity: 0.6;
 	}
 
+	/* Action primaire : plus haute, plus grande, aplat accent. */
 	.action.primary {
+		min-height: calc(var(--control-min) + var(--space-8));
+		padding: 0 var(--space-24);
 		border-color: var(--color-accent);
 		background: var(--color-accent);
 		color: var(--color-on-accent);
+		font-size: var(--font-size-16);
 		box-shadow: var(--sf-elev-1);
 	}
 
@@ -748,6 +880,96 @@
 	.action.danger:hover:not(:disabled) {
 		border-color: var(--sf-cinema-danger);
 		background: var(--sf-cinema-hover);
+	}
+
+	/* Icône du favori : seulement en mobile, où le libellé complet ne tient pas. */
+	.action-icon {
+		display: none;
+		width: var(--space-24);
+		height: var(--space-24);
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.action.favorite[aria-pressed='true'] .action-icon {
+		fill: currentColor;
+	}
+
+	/* --- Menu « Plus… » (divulgation native) --- */
+	.more {
+		position: relative;
+		flex: 0 0 auto;
+	}
+
+	.more-trigger {
+		list-style: none;
+	}
+
+	.more-trigger::-webkit-details-marker {
+		display: none;
+	}
+
+	.more[open] > .more-trigger {
+		border-color: var(--sf-cinema-text);
+		background: var(--sf-cinema-hover);
+	}
+
+	.more-panel {
+		position: absolute;
+		right: 0;
+		bottom: calc(100% + var(--space-8));
+		z-index: 3;
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
+		width: min(20rem, calc(100vw - var(--space-32)));
+		max-height: min(60vh, 420px);
+		overflow-y: auto;
+		padding: var(--space-8);
+		border: 1px solid var(--sf-cinema-border);
+		border-radius: var(--radius-md);
+		background: var(--sf-cinema-surface-raised);
+		color: var(--sf-cinema-text);
+		box-shadow: var(--sf-elev-2);
+	}
+
+	.menu-action {
+		display: flex;
+		align-items: center;
+		width: 100%;
+		min-height: var(--control-min);
+		padding: 0 var(--space-12);
+		border: 1px solid transparent;
+		border-radius: var(--radius-sm);
+		background: transparent;
+		color: var(--sf-cinema-text);
+		font: inherit;
+		font-size: var(--font-size-14);
+		font-weight: var(--font-weight-medium);
+		text-align: left;
+		text-decoration: none;
+		cursor: pointer;
+	}
+
+	.menu-action:hover:not(:disabled) {
+		background: var(--sf-cinema-hover);
+	}
+
+	.menu-action:disabled {
+		cursor: progress;
+		opacity: 0.6;
+	}
+
+	/* Rangée des plugins (note 0-10, état Simkl) : visible, hors du verre. */
+	.action-plugins {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-12);
+		align-items: center;
+		margin-top: var(--space-12);
 	}
 
 	/* --- Sections sous la salle de projection : surfaces thémées, pas de verre. --- */
@@ -854,23 +1076,51 @@
 
 	/* --- Paliers --------------------------------------------------------- */
 
-	@media (max-width: 767px) {
-		/* Une seule rangée de commandes, défilable horizontalement : aucune
-		   hauteur supplémentaire et aucun débordement de page. */
+	@media (max-width: 639px) {
+		/* Une seule rangée : primaire + favori (icône) + « Plus… ». Aucun
+		   défilement horizontal, donc aucun contrôle hors d'atteinte. */
 		.actions {
-			flex-wrap: nowrap;
 			width: 100%;
-			overflow-x: auto;
-			overscroll-behavior-x: contain;
-			scrollbar-width: none;
-		}
-
-		.actions::-webkit-scrollbar {
-			display: none;
+			gap: var(--space-8);
 		}
 
 		.action {
-			flex: none;
+			padding: 0 var(--space-12);
+		}
+
+		.action.primary {
+			padding: 0 var(--space-16);
+		}
+
+		.action-label {
+			display: none;
+		}
+
+		.action-icon {
+			display: block;
+		}
+
+		.action.favorite {
+			width: var(--control-min);
+			padding: 0;
+		}
+
+		/* Panneau ancré à la barre, pas au bouton : à 390 px une largeur calée
+		   sur la droite de « Plus… » sortait par la gauche du hero. */
+		.more {
+			position: static;
+		}
+
+		.more-panel {
+			right: 0;
+			left: auto;
+			width: min(20rem, 100%);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.action {
+			transition: none;
 		}
 	}
 
@@ -930,14 +1180,24 @@
 		}
 
 		.action,
-		.back-link {
+		.back-link,
+		.menu-action {
 			min-height: var(--control-tv);
 			font-size: var(--font-size-16);
 			line-height: var(--control-tv);
 		}
 
-		.action {
+		.action,
+		.more-trigger {
 			padding: 0 var(--space-24);
+		}
+
+		.action.primary {
+			min-height: calc(var(--control-tv) + var(--space-8));
+		}
+
+		.menu-action {
+			padding: 0 var(--space-16);
 		}
 
 		.title {

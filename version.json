@@ -1,6 +1,6 @@
 {
 	"name": "sveltefin-web",
-	"version": "12.4.0+3",
+	"version": "12.4.0+4",
 	"license": "GPL-2.0-or-later",
 	"reference": {
 		"project": "jellyfin/jellyfin-web",

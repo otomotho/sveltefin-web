@@ -346,3 +346,104 @@ test.describe('porte visuelle OSD', () => {
 		});
 	}
 });
+
+test('JMP : profil mpv pour la négociation et lecture par le lecteur natif', async ({ page }) => {
+	// Reproduit ce que Jellyfin Media Player injecte avant le chargement du
+	// client : `NativeShell.AppHost` (profil mpv) et le pont QWebChannel
+	// `api.player`. Le client doit négocier avec ce profil et charger le flux
+	// dans mpv, pas monter un `<video>` QtWebEngine.
+	await page.addInitScript(() => {
+		const signal = () => {
+			return {
+				connect: () => undefined,
+				disconnect: () => undefined
+			};
+		};
+		const loads: unknown[][] = [];
+		const api = {
+			player: {
+				load: (...args: unknown[]) => loads.push(args),
+				stop: () => undefined,
+				play: () => undefined,
+				pause: () => undefined,
+				seekTo: () => undefined,
+				getPosition: () => undefined,
+				getDuration: () => undefined,
+				setVolume: () => undefined,
+				setMuted: () => undefined,
+				setPlaybackRate: () => undefined,
+				setVideoRectangle: () => undefined,
+				setSubtitleStream: () => undefined,
+				setAudioStream: () => undefined,
+				playing: signal(),
+				paused: signal(),
+				positionUpdate: signal(),
+				updateDuration: signal(),
+				finished: signal(),
+				error: signal(),
+				buffering: signal(),
+				bufferedRangesUpdated: signal()
+			},
+			input: {
+				executeActions: (actions: string[]) => {
+					(window as unknown as { __jmpFullscreen?: string[] }).__jmpFullscreen = actions;
+				}
+			}
+		};
+		(window as unknown as { __jmp: { loads: unknown[][] } }).__jmp = { loads };
+		(window as unknown as { apiPromise: Promise<unknown> }).apiPromise = Promise.resolve(api);
+		(window as unknown as { NativeShell: unknown }).NativeShell = {
+			AppHost: {
+				getDeviceProfile: () => ({
+					Name: 'Jellyfin Desktop',
+					MaxStaticBitrate: 1000000000,
+					DirectPlayProfiles: [{ Type: 'Video' }, { Type: 'Audio' }],
+					TranscodingProfiles: [
+						{ Container: 'ts', Type: 'Video', Protocol: 'hls', VideoCodec: 'h264' }
+					],
+					SubtitleProfiles: [{ Format: 'srt', Method: 'Embed' }]
+				}),
+				supports: () => true
+			}
+		};
+		(window as unknown as { jmpInfo: unknown }).jmpInfo = {
+			settings: { main: { fullscreen: false } }
+		};
+	});
+
+	const bodies: Array<Record<string, unknown>> = [];
+	page.on('request', (request) => {
+		if (request.method() === 'POST' && request.url().includes('/PlaybackInfo')) {
+			bodies.push(request.postDataJSON() as Record<string, unknown>);
+		}
+	});
+
+	await page.goto(`/web/#/video?id=${OSD_ITEM_ID}`);
+	await expect(page.getByTestId('jmp-player')).toBeVisible();
+	await expect
+		.poll(() => page.evaluate(() => (window as unknown as { __jmp: { loads: unknown[] } }).__jmp.loads.length))
+		.toBe(1);
+
+	// La négociation part du profil mpv fourni par JMP.
+	const profile = bodies[0]?.DeviceProfile as { DirectPlayProfiles?: unknown[] } | undefined;
+	expect(profile?.DirectPlayProfiles).toEqual(
+		expect.arrayContaining([{ Type: 'Video' }])
+	);
+
+	// Le flux direct est chargé dans mpv, avec la classe de transparence.
+	const loaded = await page.evaluate(
+		() => (window as unknown as { __jmp: { loads: unknown[][] } }).__jmp.loads[0]
+	);
+	expect(String(loaded?.[0])).toContain('/Videos/');
+	expect(String(loaded?.[0])).toContain('Static=true');
+	expect(await page.evaluate(() => document.documentElement.classList.contains('jmp-video'))).toBe(
+		true
+	);
+
+	// Plein écran délégué à la fenêtre native.
+	await revealOsd(page);
+	await page.getByTestId('osd-fullscreen').click();
+	expect(
+		await page.evaluate(() => (window as unknown as { __jmpFullscreen?: string[] }).__jmpFullscreen)
+	).toEqual(['host:fullscreen']);
+});

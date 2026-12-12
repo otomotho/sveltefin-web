@@ -40,12 +40,24 @@ export const defaultOsdScheduler: OsdScheduler = {
 	}
 };
 
+export interface NativeFullscreenHandler {
+	/** Bascule le plein écran géré par l'hôte (Jellyfin Media Player). */
+	toggle(): void;
+	/** État courant, quand l'hôte peut le relire. */
+	isFullscreen?(): boolean;
+}
+
 export interface PlayerOsdOptions {
 	/** Délai d'auto-masquage ; `OSD_HIDE_DELAY_MS` par défaut. */
 	readonly hideDelayMs?: number;
 	readonly scheduler?: OsdScheduler;
 	/** Mémorise le volume natif (0-1) quand il change. */
 	readonly onVolumeChange?: (volume: number) => void;
+	/**
+	 * Plein écran délégué à l'hôte (JMP) : la fenêtre native passe en plein
+	 * écran, l'API Fullscreen du navigateur ne s'applique pas.
+	 */
+	readonly nativeFullscreen?: NativeFullscreenHandler;
 }
 
 function finiteOr(value: number, fallback: number): number {
@@ -56,6 +68,7 @@ export class PlayerOsdController {
 	readonly #scheduler: OsdScheduler;
 	readonly #hideDelayMs: number;
 	readonly #onVolumeChange: (volume: number) => void;
+	readonly #nativeFullscreen: NativeFullscreenHandler | undefined;
 
 	#media: HTMLMediaElement | null = null;
 	#timer: unknown = null;
@@ -92,6 +105,7 @@ export class PlayerOsdController {
 		this.#scheduler = options.scheduler ?? defaultOsdScheduler;
 		this.#hideDelayMs = options.hideDelayMs ?? OSD_HIDE_DELAY_MS;
 		this.#onVolumeChange = options.onVolumeChange ?? (() => undefined);
+		this.#nativeFullscreen = options.nativeFullscreen;
 	}
 
 	get hideDelayMs(): number {
@@ -154,6 +168,7 @@ export class PlayerOsdController {
 			this.fullscreen = Boolean(document.fullscreenElement) || this.#pseudoContainer !== null;
 		}
 		this.pipAvailable =
+			!this.#nativeFullscreen &&
 			typeof document !== 'undefined' &&
 			Boolean(
 				(document as Document & { pictureInPictureEnabled?: boolean }).pictureInPictureEnabled ??
@@ -374,6 +389,14 @@ export class PlayerOsdController {
 
 	async toggleFullscreen(container?: HTMLElement | null): Promise<void> {
 		if (typeof document === 'undefined') return;
+
+		// Hôte natif (JMP) : c'est la fenêtre qui passe en plein écran.
+		if (this.#nativeFullscreen) {
+			this.#nativeFullscreen.toggle();
+			// La fenêtre native ne publie pas d'événement DOM : on suit le clic.
+			this.fullscreen = !this.fullscreen;
+			return;
+		}
 
 		const fullscreenDocument = document as Document & {
 			exitFullscreen?: () => Promise<void>;

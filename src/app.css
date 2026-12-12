@@ -126,3 +126,15 @@ html.layout-tv-styled .home-page {
 		transition-duration: 0.01ms !important;
 	}
 }
+
+/*
+ * Jellyfin Media Player : mpv compose la vidéo derrière le webview, qui doit
+ * donc laisser passer la lumière. La classe n'est posée sur <html> que le
+ * temps de la lecture (JmpPlayer.svelte) ; l'OSD reste opaque par-dessus.
+ */
+html.jmp-video,
+html.jmp-video body,
+html.jmp-video .video-page,
+html.jmp-video .player-shell {
+	background: transparent;
+}

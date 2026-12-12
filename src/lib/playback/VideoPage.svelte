@@ -76,6 +76,8 @@
 
 	import DirectPlayer from './DirectPlayer.svelte';
 	import HlsPlayer from './HlsPlayer.svelte';
+	import JmpPlayer from './JmpPlayer.svelte';
+	import { readJmpBridge, type JmpMediaElement } from './jmp.js';
 	import PlayAccessDenied from './PlayAccessDenied.svelte';
 	import PlayerOsd from './PlayerOsd.svelte';
 	import SyncPlayMenu from './SyncPlayMenu.svelte';
@@ -195,8 +197,10 @@
 		});
 	});
 
+	/** Pont JMP : profil mpv + lecteur natif, `null` dans un navigateur. */
+	const jmpBridge = untrack(() => readJmpBridge());
 	/** Élément média exposé par le lecteur monté, piloté par l'OSD (#37). */
-	let mediaElement = $state<HTMLMediaElement | null>(null);
+	let mediaElement = $state<HTMLMediaElement | JmpMediaElement | null>(null);
 	/** Session SyncPlay de la page (#41), `null` sans client API. */
 	let syncPlay = $state<SyncPlayMachine | null>(null);
 	let syncPlayOpen = $state(false);
@@ -394,6 +398,9 @@
 	}
 
 	function buildProfile(caps: DeclaredCapabilities): ReturnType<typeof buildDeviceProfile> {
+		// JMP décrit mpv (direct play de tout) : c'est lui qui décide des
+		// capacités, pas QtWebEngine qui n'annonce aucun codec.
+		if (jmpBridge) return jmpBridge.deviceProfile;
 		return buildDeviceProfile(caps, {
 			settings: {
 				enableDts: prefsStore.get(prefs.enableDts),
@@ -1173,7 +1180,21 @@
 		</div>
 	{:else if decision && item}
 		<div class="player-shell" bind:this={playerShell} data-testid="player-shell">
-			{#if decision.mode === 'transcode'}
+			{#if jmpBridge}
+				{#key decision.url}
+					<JmpPlayer
+						{decision}
+						{item}
+						{autoplay}
+						startPositionTicks={initialPositionTicks}
+						{subtitleOffset}
+						{reporting}
+						bridge={jmpBridge}
+						onPlaybackStart={claimVideoSession}
+						onMediaElement={(element) => (mediaElement = element)}
+					/>
+				{/key}
+			{:else if decision.mode === 'transcode'}
 				<HlsPlayer
 					{decision}
 					kind={item.MediaType === 'Audio' ? 'audio' : 'video'}
@@ -1213,7 +1234,7 @@
 
 			{#if item.MediaType !== 'Audio'}
 				<PlayerOsd
-					media={mediaElement}
+					media={mediaElement as HTMLMediaElement | null}
 					container={playerShell}
 					{item}
 					mediaSourceId={decision.mediaSourceId}
@@ -1236,6 +1257,12 @@
 					onSelectSubtitle={(index) => void changeSubtitle(index)}
 					{qualityOptions}
 					onSelectQuality={(bitrate) => void changeQuality(bitrate)}
+					nativeFullscreen={jmpBridge
+						? {
+								toggle: () => jmpBridge.toggleFullscreen(),
+								isFullscreen: () => jmpBridge.isFullscreen()
+							}
+						: undefined}
 					onNextEpisode={startNextEpisode}
 					castActive={casting || castConnected}
 					onCast={() => (castMenuOpen = true)}

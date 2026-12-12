@@ -49,6 +49,13 @@ export {
 } from './quality.js';
 
 export {
+	VIDEO_BITRATE_CONFIGURATIONS,
+	getVideoQualityOptions,
+	type VideoQualityOption,
+	type VideoQualityOptionsInput
+} from './quality-options.js';
+
+export {
 	PlaybackNegotiationError,
 	appendQuery,
 	buildPlaybackDecision,

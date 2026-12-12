@@ -33,6 +33,7 @@
 		nextEpisodePlaybackRequest,
 		nextSubtitleIndex,
 		readPlaybackQuality,
+		getVideoQualityOptions,
 		resolveNextEpisode,
 		selectAudioTrack,
 		selectSubtitleTrack,
@@ -182,6 +183,17 @@
 	/** Capacités et débit utilisés pour la négociation, réutilisés par HlsPlayer. */
 	let activeCapabilities = $state<DeclaredCapabilities | null>(null);
 	let effectiveBitrate = $state<number | undefined>(undefined);
+	/** Options du menu Qualité : débit source, plafond courant et mode auto. */
+	const qualityOptions = $derived.by(() => {
+		const streams = decision?.mediaSource?.MediaStreams ?? [];
+		const video = streams.find((stream) => stream.Type === 'Video');
+		return getVideoQualityOptions({
+			currentMaxBitrate: effectiveBitrate ?? 0,
+			isAutomaticBitrateEnabled: prefsStore.get(prefs.automaticBitrate('Video', true)),
+			videoBitRate: video?.BitRate ?? null,
+			videoCodec: video?.Codec ?? null
+		});
+	});
 
 	/** Élément média exposé par le lecteur monté, piloté par l'OSD (#37). */
 	let mediaElement = $state<HTMLMediaElement | null>(null);
@@ -721,6 +733,59 @@
 	}
 
 	/**
+	 * Change la qualité de lecture : persiste le choix (comme
+	 * `setMaxStreamingBitrate` de la référence) puis renégocie au même endroit
+	 * sans démonter la scène — le plein écran survit au changement.
+	 */
+	async function changeQuality(bitrate: number): Promise<void> {
+		const client = resolvedClient;
+		const currentItem = item;
+		const currentDecision = decision;
+		if (!client || !currentItem || !currentDecision || !resolvedUserId || !resolvedDeviceId) {
+			return;
+		}
+
+		const automatic = bitrate <= 0;
+		prefsStore.set(prefs.automaticBitrate('Video', true), automatic);
+		if (!automatic) prefsStore.set(prefs.streamingBitrate('Video', true), bitrate);
+
+		const positionTicks = currentPositionTicks();
+		const maxBitrate = automatic ? await resolveBitrate(client) : bitrate;
+
+		try {
+			const nextDecision = await negotiatePlayback({
+				client,
+				item: currentItem,
+				userId: resolvedUserId,
+				deviceId: resolvedDeviceId,
+				profile: buildProfile(activeCapabilities ?? detectCapabilities()),
+				maxStreamingBitrate: maxBitrate,
+				startTimeTicks: positionTicks,
+				audioStreamIndex: currentDecision.audioIndex,
+				subtitleStreamIndex: currentDecision.subtitleIndex,
+				mediaSourceId: currentDecision.mediaSourceId ?? null,
+				isPlayback: true,
+				enableDirectPlay: true,
+				enableDirectStream: true,
+				allowVideoStreamCopy: true,
+				allowAudioStreamCopy: true
+			});
+
+			effectiveBitrate = maxBitrate;
+			initialPositionTicks = positionTicks;
+			currentReporter?.setStream({
+				mediaSourceId: nextDecision.mediaSourceId,
+				playSessionId: nextDecision.playSessionId ?? null,
+				playMethod: playMethodOf(nextDecision)
+			});
+			currentReporter?.setPosition(positionTicks);
+			decision = nextDecision;
+		} catch {
+			// Négociation refusée : garder le flux courant plutôt que couper.
+		}
+	}
+
+	/**
 	 * API exposée de la page (#35) : l'OSD #37 branchera ses menus dessus.
 	 * Ne fait rien sans décision (avant la première négociation).
 	 */
@@ -1169,6 +1234,8 @@
 					onSubtitleSizeChange={changeSubtitleSize}
 					onSelectAudio={(index) => void changeAudio(index)}
 					onSelectSubtitle={(index) => void changeSubtitle(index)}
+					{qualityOptions}
+					onSelectQuality={(bitrate) => void changeQuality(bitrate)}
 					onNextEpisode={startNextEpisode}
 					castActive={casting || castConnected}
 					onCast={() => (castMenuOpen = true)}
@@ -1302,6 +1369,45 @@
 		max-width: 100%;
 		min-height: calc(100vh - var(--app-header-offset, var(--header-height)));
 		background: var(--color-bg);
+	}
+
+	/* Plein écran natif : plus de header ni de réserve de 48 px, le média peut
+	   occuper toute la hauteur. Sans ces règles, le `max-height: calc(100vh -
+	   header - 48px)` du média gardait une bande noire en haut et en bas : le
+	   lecteur ne remplissait jamais l'écran. */
+	.player-shell:fullscreen,
+	.player-shell:-webkit-full-screen {
+		width: 100vw;
+		height: 100vh;
+		min-height: 0;
+		border-radius: 0;
+		background: var(--color-bg);
+	}
+
+	.player-shell:fullscreen :global(.media),
+	.player-shell:-webkit-full-screen :global(.media) {
+		max-height: 100vh;
+		max-width: 100vw;
+		border-radius: 0;
+	}
+
+	/* Repli quand l'API Fullscreen est indisponible ou refusée (iOS, permission
+	   navigateur) : la scène couvre la fenêtre, au-dessus du header. */
+	:global(.player-shell.pseudo-fullscreen) {
+		position: fixed;
+		inset: 0;
+		z-index: 300;
+		width: 100vw;
+		height: 100vh;
+		min-height: 0;
+		border-radius: 0;
+		background: var(--color-bg);
+	}
+
+	:global(.player-shell.pseudo-fullscreen .media) {
+		max-height: 100vh;
+		max-width: 100vw;
+		border-radius: 0;
 	}
 
 	.track-test-controls {

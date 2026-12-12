@@ -146,3 +146,40 @@ Trois réflexes ont émergé et doivent survivre au changement de main :
    jamais la barre.
 3. **Le cœur reste 1:1** — les besoins produit passent par des plugins ; un écart de contrat
    se déclare (avec preuve serveur) ou se corrige, il ne se subit pas.
+
+## 2026-12-12 — lecture : plein écran réel et qualité HDR
+
+Deux défauts signalés après la bascule en production : « pas un vrai plein écran » et « la
+qualité est dégueulasse ». Mesuré sur le serveur réel plutôt que supposé :
+
+- **Qualité** : la commande ffmpeg du transcode HLS relabellisait un source HDR
+  (`DOVIWithHDR10Plus`, BT.2020/PQ) en BT.709 **sans conversion**
+  (`setparams=color_primaries=bt709:…`) parce que `<EnableTonemapping>` valait `false` dans
+  `encoding.xml` : image délavée, contrastes écrasés. Et le preset NVENC `auto` produisait
+  `-preset p1`, le plus rapide et le plus flou, à 25 Mbit/s sur du 4K. Mesures : p1 ≈ 113 fps
+  et p4 ≈ 76 fps sur un extrait 4K24 (3,2× le temps réel), donc p4 est tenable. Retenu :
+  `EnableTonemapping=true` (`bt2390`, mode/range `auto`) et `EncoderPreset=medium` → `p4`.
+  La case vit dans les données du serveur (PVC), pas dans git : la commande API de
+  réapplication est documentée dans le README du cluster.
+- **Plein écran** : l'API Fullscreen était bien appelée sur la scène, mais `:fullscreen`
+  n'avait aucun style : le média restait borné par `max-height: calc(100vh - header - 48px)`,
+  d'où des bandes noires et un lecteur qui ne remplissait jamais l'écran. Ajout des règles
+  `:fullscreen`/`:-webkit-full-screen` (scène 100 vw × 100 vh, média `max-height: 100vh`),
+  plus un **repli CSS** (`pseudo-fullscreen`, sortie par Échap) quand l'API est absente ou
+  refusée — iOS, permission navigateur, iframe — au lieu d'un `requestFullscreen` silencieux
+  sans effet. Deux tests e2e vérifient que la hauteur maximale du média devient la hauteur de
+  la fenêtre, avec et sans l'API. Piège payé : **Svelte élague les sélecteurs CSS dont la
+  classe n'apparaît pas dans le template** ; `.pseudo-fullscreen` (ajoutée par JS) a disparu
+  du CSS compilé jusqu'à passer la règle en `:global(...)`.
+
+### Menu Qualité dans le lecteur
+
+Le réglage existait seulement dans Paramètres → Lecture ; en cours de film, aucun moyen de
+brider ou d'augmenter la qualité sans quitter le lecteur. Le menu est un portage de
+`qualityOptions.js` de la référence (`0a580ce`) : « Auto » (détection) plus les 14 paliers
+120 Mbps → 420 kbps, filtrés par le débit de la source et complétés par **un** palier
+au-dessus d'elle (pour lire sans bridage). Les codecs efficaces (HEVC/AV1/VP9 ≤ 20 Mbit/s)
+majorent le débit de référence de 1,5×, comme l'amont. Le choix écrit les mêmes préférences
+que l'écran Paramètres (`enableautobitrate…` / `maxbitrate…`), donc il est visible des deux
+côtés, puis **renégocie au même endroit** sans démonter la scène : le plein écran survit au
+changement (contrairement à un `load()` complet). `0` réactive la détection automatique.

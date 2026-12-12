@@ -160,8 +160,87 @@ test('OSD : plein écran Chromium puis sortie', async ({ page }) => {
 	await page.getByTestId('osd-fullscreen').click();
 	await expect.poll(() => page.evaluate(() => document.fullscreenElement !== null)).toBe(true);
 
+	// Le média n'est plus borné par la réserve du header : il peut occuper
+	// toute la hauteur de l'écran (le bug « pas un vrai plein écran »).
+	const metrics = await page.evaluate(() => {
+		const video = document.querySelector('video');
+		const shell = document.querySelector('[data-testid="player-shell"]');
+		return {
+			viewport: window.innerHeight,
+			shell: Math.round(shell?.getBoundingClientRect().height ?? 0),
+			maxHeight: video ? getComputedStyle(video).maxHeight : ''
+		};
+	});
+	expect(metrics.shell).toBe(metrics.viewport);
+	expect(metrics.maxHeight).toBe(`${metrics.viewport}px`);
+
 	await page.getByTestId('osd-fullscreen').click();
 	await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
+});
+
+test('OSD : le menu Qualité renégocie au débit choisi', async ({ page }) => {
+	const bodies: Array<Record<string, unknown>> = [];
+	page.on('request', (request) => {
+		if (request.method() === 'POST' && request.url().includes('/PlaybackInfo')) {
+			bodies.push(request.postDataJSON() as Record<string, unknown>);
+		}
+	});
+
+	await page.goto(`/web/#/video?id=${OSD_ITEM_ID}`);
+	await waitForPlayback(page);
+	await revealOsd(page);
+
+	await page.getByTestId('osd-quality').click();
+	// Le film de test est en H.264 : les paliers de la référence sont listés.
+	await page.getByTestId('osd-quality-option-4000000').click();
+
+	await expect.poll(() => bodies.length).toBe(2);
+	expect(bodies[1]?.MaxStreamingBitrate).toBe(4_000_000);
+
+	// Le lecteur reste monté et repart à la position courante.
+	await waitForPlayback(page);
+	await revealOsd(page);
+	await page.getByTestId('osd-quality').click();
+	expect(
+		await page.getByTestId('osd-quality-option-4000000').getAttribute('aria-checked')
+	).toBe('true');
+});
+
+test('OSD : repli CSS plein écran quand l’API est absente, sortie par Échap', async ({ page }) => {
+	// Simule les navigateurs sans aucune API plein écran (permission refusée,
+	// iframe) : le clic doit quand même produire un lecteur plein écran.
+	await page.addInitScript(() => {
+		for (const [proto, name] of [
+			[Element.prototype, 'requestFullscreen'],
+			[Element.prototype, 'webkitRequestFullscreen'],
+			[HTMLVideoElement.prototype, 'webkitEnterFullscreen']
+		] as const) {
+			Object.defineProperty(proto, name, { configurable: true, value: undefined });
+		}
+	});
+
+	await page.goto(`/web/#/video?id=${OSD_ITEM_ID}`);
+	await waitForPlayback(page);
+	await revealOsd(page);
+
+	await page.getByTestId('osd-fullscreen').click();
+	const shell = page.getByTestId('player-shell');
+	await expect(shell).toHaveClass(/pseudo-fullscreen/);
+
+	const metrics = await page.evaluate(() => {
+		const video = document.querySelector('video');
+		const element = document.querySelector('[data-testid="player-shell"]');
+		return {
+			viewport: window.innerHeight,
+			shell: Math.round(element?.getBoundingClientRect().height ?? 0),
+			maxHeight: video ? getComputedStyle(video).maxHeight : ''
+		};
+	});
+	expect(metrics.shell).toBe(metrics.viewport);
+	expect(metrics.maxHeight).toBe(`${metrics.viewport}px`);
+
+	await page.keyboard.press('Escape');
+	await expect(shell).not.toHaveClass(/pseudo-fullscreen/);
 });
 
 test('OSD : PiP Chromium entre et sort de l’incrustation', async ({ page }) => {

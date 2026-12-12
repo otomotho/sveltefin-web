@@ -16,7 +16,14 @@
  */
 import { OSD_HIDE_DELAY_MS, volumeToSlider } from './osd.js';
 
-export type OsdMenu = 'audio' | 'subtitles' | 'rate' | null;
+export type OsdMenu = 'audio' | 'subtitles' | 'rate' | 'quality' | null;
+
+/**
+ * Classe posée sur la scène quand l'API Fullscreen est indisponible ou refusée
+ * (iOS, permission navigateur, iframe) : le lecteur occupe tout l'écran en CSS.
+ * Elle est retirée en quittant le plein écran.
+ */
+export const PSEUDO_FULLSCREEN_CLASS = 'pseudo-fullscreen';
 
 export interface OsdScheduler {
 	set(callback: () => void, delayMs: number): unknown;
@@ -53,6 +60,13 @@ export class PlayerOsdController {
 	#media: HTMLMediaElement | null = null;
 	#timer: unknown = null;
 	#cleanup: (() => void) | null = null;
+	/** Scène passée en plein écran CSS (repli quand l'API Fullscreen échoue). */
+	#pseudoContainer: HTMLElement | null = null;
+	#onPseudoKeydown = (event: KeyboardEvent): void => {
+		if (event.key !== 'Escape') return;
+		event.preventDefault();
+		this.exitPseudoFullscreen();
+	};
 
 	/** Position et durée en secondes. */
 	position = $state(0);
@@ -109,7 +123,9 @@ export class PlayerOsdController {
 		};
 		const onFullscreen = (): void => {
 			const target = typeof document === 'undefined' ? null : document.fullscreenElement;
-			this.fullscreen = target !== null;
+			// Une entrée en plein écran natif remplace le repli CSS.
+			if (target && this.#pseudoContainer) this.clearPseudoFullscreen();
+			this.fullscreen = Boolean(target) || this.#pseudoContainer !== null;
 		};
 		const onEnterPip = (): void => {
 			this.pipActive = true;
@@ -135,7 +151,7 @@ export class PlayerOsdController {
 
 		if (typeof document !== 'undefined') {
 			document.addEventListener('fullscreenchange', onFullscreen);
-			this.fullscreen = document.fullscreenElement !== null;
+			this.fullscreen = Boolean(document.fullscreenElement) || this.#pseudoContainer !== null;
 		}
 		this.pipAvailable =
 			typeof document !== 'undefined' &&
@@ -363,21 +379,82 @@ export class PlayerOsdController {
 			exitFullscreen?: () => Promise<void>;
 		};
 
-		try {
-			if (document.fullscreenElement) {
+		if (document.fullscreenElement) {
+			try {
 				await fullscreenDocument.exitFullscreen?.();
+			} catch {
+				// Refus de sortie : l'état reste celui du navigateur.
+			}
+			return;
+		}
+
+		if (this.#pseudoContainer) {
+			this.exitPseudoFullscreen();
+			return;
+		}
+
+		const target = (container ?? this.#media?.parentElement ?? this.#media) as
+			| (HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void })
+			| null;
+
+		// L'API standard d'abord, puis la variante WebKit (Safari/iPadOS), puis
+		// le plein écran natif de la balise vidéo (iPhone, où seul le média peut
+		// passer en plein écran), enfin le repli CSS : sur ces navigateurs, un
+		// `requestFullscreen` absent laissait le bouton sans effet.
+		try {
+			if (target && typeof target.requestFullscreen === 'function') {
+				await target.requestFullscreen();
 				return;
 			}
-			const target = container ?? this.#media?.parentElement ?? this.#media;
-			await target?.requestFullscreen?.();
+			if (target && typeof target.webkitRequestFullscreen === 'function') {
+				await target.webkitRequestFullscreen();
+				return;
+			}
+			const video = this.#media as
+				| (HTMLVideoElement & { webkitEnterFullscreen?: () => void })
+				| null;
+			if (video && typeof video.webkitEnterFullscreen === 'function') {
+				video.webkitEnterFullscreen();
+				return;
+			}
 		} catch {
-			// Plein écran refusé : l'OSD reste utilisable.
+			// Permission refusée (iframe, réglage navigateur) : repli CSS.
+		}
+
+		this.enterPseudoFullscreen(target);
+	}
+
+	/** Plein écran CSS : la scène couvre la fenêtre sans l'API Fullscreen. */
+	enterPseudoFullscreen(container: HTMLElement | null): void {
+		if (!container || typeof document === 'undefined') return;
+
+		this.clearPseudoFullscreen();
+		this.#pseudoContainer = container;
+		container.classList.add(PSEUDO_FULLSCREEN_CLASS);
+		this.fullscreen = true;
+		window.addEventListener('keydown', this.#onPseudoKeydown);
+	}
+
+	/** Sort du plein écran CSS (le bouton et Échap l'utilisent). */
+	exitPseudoFullscreen(): void {
+		if (!this.#pseudoContainer) return;
+
+		this.clearPseudoFullscreen();
+		this.fullscreen = Boolean(document.fullscreenElement);
+	}
+
+	clearPseudoFullscreen(): void {
+		this.#pseudoContainer?.classList.remove(PSEUDO_FULLSCREEN_CLASS);
+		this.#pseudoContainer = null;
+		if (typeof window !== 'undefined') {
+			window.removeEventListener('keydown', this.#onPseudoKeydown);
 		}
 	}
 
 	/** Détache les écouteurs et la minuterie ; idempotent. */
 	dispose(): void {
 		this.cancelHide();
+		this.clearPseudoFullscreen();
 		this.#cleanup?.();
 		this.#cleanup = null;
 		this.#media = null;

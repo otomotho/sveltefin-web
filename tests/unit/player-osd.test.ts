@@ -4,7 +4,7 @@ import { tick } from 'svelte';
 
 import type { BaseItemDto } from '../../src/lib/api/index.js';
 import PlayerOsd from '../../src/lib/playback/PlayerOsd.svelte';
-import { PlayerOsdController } from '../../src/lib/playback/osd.svelte.js';
+import { PlayerOsdController, PSEUDO_FULLSCREEN_CLASS } from '../../src/lib/playback/osd.svelte.js';
 import {
 	OSD_HIDE_DELAY_MS,
 	chapterMarkers,
@@ -165,6 +165,8 @@ interface RenderedOptions {
 	item?: BaseItemDto | null;
 	onSelectAudio?: (index: number) => void;
 	onSelectSubtitle?: (index: number) => void;
+	qualityOptions?: readonly { name: string; bitrate: number; selected?: boolean }[];
+	onSelectQuality?: (bitrate: number) => void;
 	onSubtitleOffsetChange?: (delta: number) => void;
 	onSubtitleSizeChange?: (direction: -1 | 1) => void;
 	subtitleOffset?: number;
@@ -202,6 +204,8 @@ async function renderOsd(options: RenderedOptions = {}) {
 			scheduler: scheduler as never,
 			onSelectAudio: options.onSelectAudio,
 			onSelectSubtitle: options.onSelectSubtitle,
+			qualityOptions: options.qualityOptions,
+			onSelectQuality: options.onSelectQuality,
 			onSubtitleOffsetChange: options.onSubtitleOffsetChange,
 			onSubtitleSizeChange: options.onSubtitleSizeChange,
 			subtitleOffset: options.subtitleOffset ?? 0,
@@ -398,6 +402,72 @@ describe('OSD — contrôles', () => {
 
 		await fireEvent.click(view.getByTestId('osd-fullscreen'));
 		expect(request).toHaveBeenCalledTimes(1);
+	});
+
+	it('replie sur un plein écran CSS quand l’API manque, Échap en sort', async () => {
+		const { view, container } = await renderOsd();
+
+		await fireEvent.click(view.getByTestId('osd-fullscreen'));
+
+		expect(container.classList.contains(PSEUDO_FULLSCREEN_CLASS)).toBe(true);
+		expect(view.getByTestId('osd-fullscreen').getAttribute('aria-pressed')).toBe('true');
+
+		await fireEvent.keyDown(window, { key: 'Escape' });
+		await tick();
+		await tick();
+
+		expect(container.classList.contains(PSEUDO_FULLSCREEN_CLASS)).toBe(false);
+		expect(view.getByTestId('osd-fullscreen').getAttribute('aria-pressed')).toBe('false');
+	});
+
+	it('replie aussi quand requestFullscreen est refusé', async () => {
+		const { view, container } = await renderOsd();
+		(
+			container as HTMLDivElement & { requestFullscreen: () => Promise<void> }
+		).requestFullscreen = mock(() => Promise.reject(new Error('denied')));
+
+		await fireEvent.click(view.getByTestId('osd-fullscreen'));
+		// Le gestionnaire est asynchrone : laisser le rejet être rattrapé.
+		await new Promise((resolve) => setTimeout(resolve, 0));
+
+		expect(container.classList.contains(PSEUDO_FULLSCREEN_CLASS)).toBe(true);
+	});
+
+	it('préfère la variante WebKit quand elle seule existe (Safari/iPadOS)', async () => {
+		const { view, container } = await renderOsd();
+		const request = mock(() => Promise.resolve());
+		(
+			container as HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> }
+		).webkitRequestFullscreen = request;
+
+		await fireEvent.click(view.getByTestId('osd-fullscreen'));
+
+		expect(request).toHaveBeenCalledTimes(1);
+		expect(container.classList.contains(PSEUDO_FULLSCREEN_CLASS)).toBe(false);
+	});
+
+	it('affiche le menu Qualité et remonte le débit choisi', async () => {
+		const onSelectQuality = mock((bitrate: number) => bitrate);
+		const { view } = await renderOsd({
+			onSelectQuality,
+			qualityOptions: [
+				{ name: 'Auto', bitrate: 0, selected: true },
+				{ name: '10 Mbps', bitrate: 10_000_000 },
+				{ name: '4 Mbps', bitrate: 4_000_000 }
+			]
+		});
+
+		await fireEvent.click(view.getByTestId('osd-quality'));
+
+		const menu = view.getByTestId('osd-quality-menu');
+		expect(menu.getAttribute('aria-label')).toBe('Qualité');
+		expect(view.getByTestId('osd-quality-option-0').getAttribute('aria-checked')).toBe('true');
+		expect(view.getByTestId('osd-quality-option-0').textContent?.trim()).toBe('Auto');
+
+		await fireEvent.click(view.getByTestId('osd-quality-option-4000000'));
+
+		expect(onSelectQuality).toHaveBeenCalledWith(4_000_000);
+		expect(view.queryByTestId('osd-quality-menu')).not.toBeInTheDocument();
 	});
 
 	it('propose PiP seulement quand le navigateur le supporte', async () => {

@@ -44,8 +44,10 @@ describe('page d’accueil', () => {
 			props: { client: client(), userId: USER_ID, prefs: prefs(), layout: 'desktop' }
 		});
 
+		// Le billboard ouvre la page : l'item mis en avant est un titre de section.
 		const headings = await view.findAllByRole('heading', { level: 2 });
 		expect(headings.map((heading) => heading.textContent?.trim())).toEqual([
+			'The Matrix',
 			'Mes médias',
 			'Continuer de regarder',
 			'À suivre',

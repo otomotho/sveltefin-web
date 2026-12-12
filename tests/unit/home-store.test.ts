@@ -151,6 +151,52 @@ describe('store de l’accueil', () => {
 		expect(store.sections).toHaveLength(1);
 	});
 
+	it('met le premier item de reprise en billboard', async () => {
+		server.use(...captureHandlers([]));
+
+		const store = createHomeStore({
+			client: realClient(),
+			userId: USER_ID,
+			prefs: prefs(onlySections('resume', 'latestmedia'))
+		});
+		await store.load();
+
+		expect(store.status).toBe('ready');
+		expect(store.billboard?.Name).toBe('The Matrix');
+	});
+
+	it('retombe sur le dernier film quand aucune reprise n’existe', async () => {
+		server.use(...captureHandlers([]));
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/UserItems/Resume`, () => HttpResponse.json(emptyQueryResult))
+		);
+
+		const store = createHomeStore({
+			client: realClient(),
+			userId: USER_ID,
+			prefs: prefs(onlySections('resume', 'latestmedia'))
+		});
+		await store.load();
+
+		expect(store.billboard?.Name).toBe('Dune: Part Two');
+	});
+
+	it('n’a pas de billboard sans reprise ni film', async () => {
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/UserItems/Resume`, () => HttpResponse.json(emptyQueryResult)),
+			http.get(`${JELLYFIN_ORIGIN}/Items/Latest`, () => HttpResponse.json([]))
+		);
+
+		const store = createHomeStore({
+			client: realClient(),
+			userId: USER_ID,
+			prefs: prefs(onlySections('resume', 'latestmedia'))
+		});
+		await store.load();
+
+		expect(store.billboard).toBeNull();
+	});
+
 	it('masque une section vide en la laissant chargée sans éléments', async () => {
 		server.use(
 			http.get(`${JELLYFIN_ORIGIN}/UserItems/Resume`, () => HttpResponse.json(emptyQueryResult)),

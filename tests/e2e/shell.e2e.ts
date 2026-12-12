@@ -138,10 +138,11 @@ test('le DOM rendu avec drawer ouvert passe html-validate sans erreur', async ({
 test('le bandeau s’aligne exactement sur la colonne de contenu', async ({ page }) => {
 	for (const viewport of [
 		{ width: 390, height: 844, left: 16 },
-		{ width: 1440, height: 900, left: 192 },
-		// Bords du conteneur border-box : (1920 − 1120) / 2 + 32 px de gouttière = 432.
-		// Un scrollbar classique de 8 px décale les deux colonnes ensemble à 428.
-		{ width: 1920, height: 1080, left: 432 }
+		{ width: 1440, height: 900, left: 24 },
+		// Conteneur plafonné à 1800 px : (1920 − 1800) / 2 + 48 px de gouttière = 108.
+		// Un scrollbar classique de 8 px décale les deux colonnes ensemble.
+		{ width: 1920, height: 1080, left: 108 },
+		{ width: 2560, height: 1440, left: 428 }
 	]) {
 		await page.setViewportSize({ width: viewport.width, height: viewport.height });
 		await page.goto('/web/');

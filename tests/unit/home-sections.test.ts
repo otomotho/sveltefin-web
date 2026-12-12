@@ -142,7 +142,7 @@ describe('paramètres des appels de section', () => {
 		expect(resumeRequest(USER_ID, 'Video')).toEqual({
 			userId: USER_ID,
 			limit: 12,
-			fields: ['PrimaryImageAspectRatio'],
+			fields: ['PrimaryImageAspectRatio', 'Overview'],
 			imageTypeLimit: 1,
 			enableImageTypes: ['Primary', 'Backdrop', 'Thumb'],
 			enableTotalRecordCount: false,
@@ -157,7 +157,7 @@ describe('paramètres des appels de section', () => {
 		expect(request).toEqual({
 			userId: USER_ID,
 			limit: 24,
-			fields: ['PrimaryImageAspectRatio', 'DateCreated', 'Path', 'MediaSourceCount'],
+			fields: ['PrimaryImageAspectRatio', 'DateCreated', 'Path', 'MediaSourceCount', 'Overview'],
 			imageTypeLimit: 1,
 			enableImageTypes: ['Primary', 'Backdrop', 'Thumb'],
 			enableTotalRecordCount: false,
@@ -189,7 +189,7 @@ describe('paramètres des appels de section', () => {
 			userId: USER_ID,
 			parentId: HOME_VIEW_IDS.music,
 			limit: 30,
-			fields: ['PrimaryImageAspectRatio', 'Path'],
+			fields: ['PrimaryImageAspectRatio', 'Path', 'Overview'],
 			imageTypeLimit: 1,
 			enableImageTypes: ['Primary', 'Backdrop', 'Thumb']
 		});

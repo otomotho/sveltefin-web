@@ -53,9 +53,9 @@ export const HOME_LIMITS = {
 } as const;
 
 export const HOME_FIELDS = {
-	resume: ['PrimaryImageAspectRatio'],
-	nextUp: ['PrimaryImageAspectRatio', 'DateCreated', 'Path', 'MediaSourceCount'],
-	latest: ['PrimaryImageAspectRatio', 'Path']
+	resume: ['PrimaryImageAspectRatio', 'Overview'],
+	nextUp: ['PrimaryImageAspectRatio', 'DateCreated', 'Path', 'MediaSourceCount', 'Overview'],
+	latest: ['PrimaryImageAspectRatio', 'Path', 'Overview']
 } as const;
 
 export const HOME_IMAGE_TYPES = ['Primary', 'Backdrop', 'Thumb'] as const;

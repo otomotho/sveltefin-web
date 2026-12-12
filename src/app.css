@@ -68,24 +68,18 @@ a {
 	--font-size-40: 50px;
 	--tv-control-min-size: 56px;
 	/*
-	 * En TV le contenu n'est pas plafonné à la largeur desktop : la grille
-	 * remplit l'écran (la référence fait grandir les cartes en `em` et pose des
-	 * marges en pourcentage). La largeur maximale devient « écran moins deux
-	 * gouttières proportionnelles » : chaque page, le bandeau et les grilles
-	 * partagent le même bord, avec des marges qui suivent la largeur du TV.
+	 * Largeur de contenu : les tokens de `tokens.css` s'appliquent aussi en TV
+	 * (gouttière 48 px, plafond 1800 px). Plus de plafond « écran moins gouttières »
+	 * qui laissait les rangées se comprimer sur un 1920 : la coquille partage le
+	 * même bord sur tous les écrans, et le texte est borné dans chaque surface.
 	 */
-	--content-gutter: clamp(var(--space-24), 3.3vw, calc(var(--space-64) * 1.5));
-	--content-max: calc(100% - 2 * var(--content-gutter));
 	font-size: 20px;
 }
 
 /*
  * `html` devant le sélecteur : le style de composant (même spécificité,
- * injecté après `app.css`) garderait sinon son padding desktop.
+ * injecté après `app.css`) garderait sinon sa mise en page desktop.
  */
-html.layout-tv-styled .home-page {
-	--home-padding: var(--space-16);
-}
 
 .layout-tv-styled :where(button, [role='button'], summary) {
 	min-width: var(--tv-control-min-size);

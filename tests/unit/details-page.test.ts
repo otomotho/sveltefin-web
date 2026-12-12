@@ -194,7 +194,8 @@ describe('page détails — rendu par type', () => {
 		expect(view.getByText(/Science Fiction/)).toBeInTheDocument();
 		expect(view.getByText('Paul Atréides affronte la conspiration.')).toBeInTheDocument();
 		expect(view.getByRole('link', { name: 'Lire' })).toHaveAttribute('href', '#/video?id=movie-1');
-		expect(view.getByRole('link', { name: 'Bande-annonce' })).toHaveAttribute(
+		// Le hero s'affiche dès l'item ; les sections arrivent ensuite (rendu progressif).
+		expect(await view.findByRole('link', { name: 'Bande-annonce' })).toHaveAttribute(
 			'href',
 			'#/video?id=trailer-1'
 		);
@@ -211,7 +212,7 @@ describe('page détails — rendu par type', () => {
 
 		expect(view.getByRole('heading', { level: 2, name: 'Bande-annonce' })).toBeInTheDocument();
 		expect(view.getByRole('heading', { level: 2, name: 'Plus de ce genre' })).toBeInTheDocument();
-		expect(view.getByRole('link', { name: /Severance/ })).toHaveAttribute(
+		expect(await view.findByRole('link', { name: /Severance/ })).toHaveAttribute(
 			'href',
 			'#/details?id=series-1'
 		);
@@ -230,7 +231,7 @@ describe('page détails — rendu par type', () => {
 		expect(await view.findByRole('heading', { level: 1, name: 'Severance' })).toBeInTheDocument();
 		expect(view.getByRole('heading', { level: 2, name: 'Saisons' })).toBeInTheDocument();
 		expect(view.getByRole('heading', { level: 2, name: 'À suivre' })).toBeInTheDocument();
-		expect(view.getAllByText('Saison 1').length).toBeGreaterThan(0);
+		expect((await view.findAllByText('Saison 1')).length).toBeGreaterThan(0);
 	});
 
 	it('sans synopsis, le bloc overview disparaît (comme la référence)', async () => {
@@ -260,7 +261,7 @@ describe('page détails — rendu par type', () => {
 
 		expect(await view.findByRole('heading', { level: 1, name: 'Saison 1' })).toBeInTheDocument();
 		expect(view.getByRole('heading', { level: 2, name: 'Épisodes' })).toBeInTheDocument();
-		expect(view.getByText('Good News About Hell')).toBeInTheDocument();
+		expect(await view.findByText('Good News About Hell')).toBeInTheDocument();
 	});
 
 	it('rend un épisode avec le lien vers la série parente', async () => {
@@ -296,7 +297,7 @@ describe('page détails — rendu par type', () => {
 			await view.findByRole('heading', { level: 1, name: 'Random Access Memories' })
 		).toBeInTheDocument();
 		expect(view.getByRole('heading', { level: 2, name: 'Pistes' })).toBeInTheDocument();
-		expect(view.getByRole('link', { name: /Give Life Back to Music/ })).toHaveAttribute(
+		expect(await view.findByRole('link', { name: /Give Life Back to Music/ })).toHaveAttribute(
 			'href',
 			'#/video?id=track-1'
 		);
@@ -341,7 +342,7 @@ describe('page détails — rendu par type', () => {
 			await view.findByRole('heading', { level: 1, name: 'Denis Villeneuve' })
 		).toBeInTheDocument();
 		expect(view.getByRole('heading', { level: 2, name: 'Filmographie' })).toBeInTheDocument();
-		expect(view.getByRole('link', { name: /Dune: Part Two/ })).toBeInTheDocument();
+		expect(await view.findByRole('link', { name: /Dune: Part Two/ })).toBeInTheDocument();
 	});
 
 	it('affiche une erreur propre pour un item supprimé', async () => {

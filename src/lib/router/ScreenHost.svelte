@@ -19,6 +19,10 @@
 	// Un `import()` peut échouer (réseau, déploiement partiel, cache corrompu) :
 	// `svelte:boundary` n'attrape pas les rejets d'un `{#await}`, donc l'erreur est
 	// gérée ici et « Réessayer » relance le téléchargement du chunk.
+	// Requêtes de données lancées avant l'import : elles chevauchent le
+	// téléchargement du chunk de l'écran (voir `screens.ts`).
+	entry.prefetch?.({ resolution });
+
 	let attempt = $state(0);
 
 	function retry(): void {

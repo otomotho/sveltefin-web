@@ -126,7 +126,8 @@ describe('navigation séries — grille → série → saison → épisode', () 
 		expect(
 			await view.findByRole('heading', { level: 1, name: 'Saison 1' })
 		).toBeInTheDocument();
-		expect(view.getByRole('link', { name: 'Good News About Hell' })).toHaveAttribute(
+		// Le hero s'affiche dès l'item ; les épisodes arrivent ensuite.
+		expect(await view.findByRole('link', { name: 'Good News About Hell' })).toHaveAttribute(
 			'href',
 			`#/details?id=${EPISODE_ID}`
 		);

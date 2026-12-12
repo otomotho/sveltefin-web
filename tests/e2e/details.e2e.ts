@@ -45,7 +45,9 @@ test('navigation accueil → détails, retour, zéro erreur console', async ({ p
 	const { consoleErrors, pageErrors, externalRequests } = watchConsole(page);
 
 	await page.goto('/web/#/home');
-	const matrix = page.locator('[data-section-id="resume"]').getByRole('link', { name: /the matrix/i });
+	const matrix = page
+		.locator('[data-section-id="resume"]')
+		.getByRole('link', { name: /the matrix/i });
 	await expect(matrix).toBeVisible();
 	await matrix.click();
 
@@ -91,9 +93,7 @@ test('le focus clavier atteint les actions et reste visible', async ({ page }) =
 	let focusedText = '';
 	for (let index = 0; index < 80; index += 1) {
 		await page.keyboard.press('Tab');
-		focusedText = await page.evaluate(
-			() => document.activeElement?.textContent?.trim() ?? ''
-		);
+		focusedText = await page.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
 		if (/favoris/i.test(focusedText)) break;
 	}
 
@@ -120,6 +120,35 @@ test('aucun débordement horizontal à 390, 1440 et 1920', async ({ page }) => {
 		);
 		expect(overflow, `débordement à ${width}px`).toBe(0);
 	}
+});
+
+test('deux colonnes ≥ 1024 px : affiche 2:3 à gauche, absente sur mobile', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto(`/web/#/details?id=${MATRIX_ID}`);
+	await expect(page.getByRole('heading', { level: 1, name: 'The Matrix' })).toBeVisible();
+
+	const poster = page.getByTestId('details-poster');
+	await expect(poster).toBeVisible();
+	const geometry = await page.evaluate(() => {
+		const element = document.querySelector('[data-testid="details-poster"]');
+		const title = document.querySelector('h1');
+		if (!(element instanceof HTMLElement) || !(title instanceof HTMLElement)) return null;
+		const box = element.getBoundingClientRect();
+		return {
+			width: Math.round(box.width),
+			height: Math.round(box.height),
+			posterLeft: Math.round(box.left),
+			titleLeft: Math.round(title.getBoundingClientRect().left)
+		};
+	});
+	expect(geometry).not.toBeNull();
+	expect(geometry!.width).toBeGreaterThanOrEqual(220);
+	expect(geometry!.height / geometry!.width).toBeCloseTo(1.5, 1);
+	// L'affiche ouvre la colonne de gauche ; la meta commence à sa droite.
+	expect(geometry!.posterLeft).toBeLessThan(geometry!.titleLeft);
+
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect(poster).toHaveCount(0);
 });
 
 test('le menu « Plus… » s’ouvre au clavier, se ferme sur Échap et au clic extérieur', async ({
@@ -214,9 +243,7 @@ test.describe('porte visuelle', () => {
 		test(`capture ${capture.name}`, async ({ page }) => {
 			await page.setViewportSize({ width: capture.width, height: capture.height });
 			await page.goto(`/web/#/details?id=${capture.id}`);
-			await expect(
-				page.getByRole('heading', { level: 1, name: capture.heading })
-			).toBeVisible();
+			await expect(page.getByRole('heading', { level: 1, name: capture.heading })).toBeVisible();
 			await page.waitForLoadState('networkidle');
 			await page.waitForTimeout(200);
 
@@ -250,9 +277,7 @@ test.describe('porte visuelle', () => {
 
 		for (let index = 0; index < 80; index += 1) {
 			await page.keyboard.press('Tab');
-			const focused = await page.evaluate(
-				() => document.activeElement?.textContent?.trim() ?? ''
-			);
+			const focused = await page.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
 			if (/favoris/i.test(focused)) break;
 		}
 

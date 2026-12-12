@@ -227,13 +227,13 @@ describe('service worker généré — installation, activation, mise à jour pr
 		worker.skipWaiting();
 	});
 
-	it('sert l’app shell en navigation, y compris hors ligne', async () => {
+	it('sert la navigation par le réseau d’abord, et rafraîchit le shell en cache', async () => {
 		const root = makeBuild('v1');
 		const result = generateServiceWorker({ buildDir: root });
 		const shell = { body: 'index.html' };
-		let cachedAt: string | null = null;		const listeners = new Map<string, (event: unknown) => void>();
+		const listeners = new Map<string, (event: unknown) => void>();
+		const put: string[] = [];
 
-		// Le shell en cache est répondu sans toucher au réseau.
 		const self = {
 			location: { origin: 'http://127.0.0.1:4173' },
 			addEventListener(type: string, listener: (event: unknown) => void) {
@@ -244,13 +244,17 @@ describe('service worker généré — installation, activation, mise à jour pr
 		};
 		const caches = {
 			async open() {
-				return { async addAll() {}, async put() {} };
+				return {
+					async addAll() {},
+					async put(request: unknown) {
+						put.push(String(request));
+					}
+				};
 			},
 			async keys() {
 				return [cacheNameFor(result.version)];
 			},
-			async match(request: unknown) {
-				cachedAt = String(request);
+			async match() {
 				return shell;
 			},
 			async delete() {
@@ -258,9 +262,10 @@ describe('service worker généré — installation, activation, mise à jour pr
 			}
 		};
 		let networkCalls = 0;
+		const network = new Response('réseau');
 		const fetch = async () => {
 			networkCalls += 1;
-			return new Response('réseau');
+			return network;
 		};
 
 		new Function('self', 'caches', 'fetch', readFileSync(join(root, 'sw.js'), 'utf8'))(
@@ -282,9 +287,63 @@ describe('service worker généré — installation, activation, mise à jour pr
 			waitUntil() {}
 		});
 
-		const resolved = await response;
-		expect(resolved).toBe(shell);
-		expect(String(cachedAt)).toBe('./index.html');
-		expect(networkCalls).toBe(0);
+		// Réseau d'abord : un déploiement est pris en compte au chargement suivant.
+		expect(await response).toBe(network);
+		expect(networkCalls).toBe(1);
+		expect(put).toEqual(['./index.html']);
+	});
+
+	it('retombe sur le shell en cache quand le réseau échoue', async () => {
+		const root = makeBuild('v1');
+		const result = generateServiceWorker({ buildDir: root });
+		const shell = { body: 'index.html' };
+		const listeners = new Map<string, (event: unknown) => void>();
+
+		const self = {
+			location: { origin: 'http://127.0.0.1:4173' },
+			addEventListener(type: string, listener: (event: unknown) => void) {
+				listeners.set(type, listener);
+			},
+			skipWaiting() {},
+			clients: { async claim() {} }
+		};
+		const caches = {
+			async open() {
+				return { async addAll() {}, async put() {} };
+			},
+			async keys() {
+				return [cacheNameFor(result.version)];
+			},
+			async match() {
+				return shell;
+			},
+			async delete() {
+				return true;
+			}
+		};
+		const fetch = async () => {
+			throw new Error('hors ligne');
+		};
+
+		new Function('self', 'caches', 'fetch', readFileSync(join(root, 'sw.js'), 'utf8'))(
+			self,
+			caches,
+			fetch
+		);
+
+		let response: Promise<unknown> | undefined;
+		listeners.get('fetch')!({
+			request: {
+				method: 'GET',
+				mode: 'navigate',
+				url: 'http://127.0.0.1:4173/web/#/movies'
+			},
+			respondWith(promise: Promise<unknown>) {
+				response = promise;
+			},
+			waitUntil() {}
+		});
+
+		expect(await response).toBe(shell);
 	});
 });

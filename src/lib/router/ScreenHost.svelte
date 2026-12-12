@@ -1,6 +1,10 @@
 <script lang="ts">
 	import ErrorState from '#lib/ui/states/ErrorState.svelte';
 	import Loading from '#lib/ui/states/Loading.svelte';
+	import {
+		isStaleChunkError,
+		scheduleReloadAfterStaleBuild
+	} from '#lib/ui/states/stale-build.js';
 
 	import type { MatchedResolution } from './match.js';
 	import { renderScreen, type ScreenEntry } from './screens.js';
@@ -42,10 +46,17 @@
 		<Screen {...screenProps} />
 		<ScrollRestore y={scrollTarget} />
 	{:catch error}
-		<div class="screen-error">
-			<ErrorState {error} headingLevel={1} onRetry={retry} />
-			<ScrollRestore y={scrollTarget} />
-		</div>
+		{#if isStaleChunkError(error) && scheduleReloadAfterStaleBuild()}
+			<!-- Chunk de l'ancien build : rechargement programmé. -->
+			<div class="screen-pending" data-testid="screen-reloading">
+				<Loading />
+			</div>
+		{:else}
+			<div class="screen-error">
+				<ErrorState {error} headingLevel={1} onRetry={retry} />
+				<ScrollRestore y={scrollTarget} />
+			</div>
+		{/if}
 	{/await}
 {/key}
 

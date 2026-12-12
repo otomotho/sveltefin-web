@@ -5,7 +5,8 @@ test('bascule fr → en-us : les libellés réels du shell changent', async ({ p
 	await page.goto('/web/');
 
 	await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-	await expect(page).toHaveTitle('Sveltefin — Squelette');
+	// Titre par écran : route traduite + nom du client.
+	await expect(page).toHaveTitle('Accueil — Sveltefin');
 	await expect(page.getByRole('link', { name: 'Accueil', exact: true })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Films', exact: true })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Séries', exact: true })).toBeVisible();
@@ -15,7 +16,7 @@ test('bascule fr → en-us : les libellés réels du shell changent', async ({ p
 	await page.reload();
 
 	await expect(page.locator('html')).toHaveAttribute('lang', 'en-us');
-	await expect(page).toHaveTitle('Sveltefin — Skeleton');
+	await expect(page).toHaveTitle('Home — Sveltefin');
 	for (const name of ['Home', 'Movies', 'Shows', 'Music', 'Search']) {
 		await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
 	}

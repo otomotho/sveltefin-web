@@ -4,7 +4,7 @@ import { tick } from 'svelte';
 
 import type { BaseItemDto } from '../../src/lib/api/index.js';
 import PlayerOsd from '../../src/lib/playback/PlayerOsd.svelte';
-import { PlayerOsdController } from '../../src/lib/playback/osd.svelte.js';
+import { PlayerOsdController, PSEUDO_FULLSCREEN_CLASS } from '../../src/lib/playback/osd.svelte.js';
 import {
 	OSD_HIDE_DELAY_MS,
 	chapterMarkers,
@@ -398,6 +398,48 @@ describe('OSD — contrôles', () => {
 
 		await fireEvent.click(view.getByTestId('osd-fullscreen'));
 		expect(request).toHaveBeenCalledTimes(1);
+	});
+
+	it('replie sur un plein écran CSS quand l’API manque, Échap en sort', async () => {
+		const { view, container } = await renderOsd();
+
+		await fireEvent.click(view.getByTestId('osd-fullscreen'));
+
+		expect(container.classList.contains(PSEUDO_FULLSCREEN_CLASS)).toBe(true);
+		expect(view.getByTestId('osd-fullscreen').getAttribute('aria-pressed')).toBe('true');
+
+		await fireEvent.keyDown(window, { key: 'Escape' });
+		await tick();
+		await tick();
+
+		expect(container.classList.contains(PSEUDO_FULLSCREEN_CLASS)).toBe(false);
+		expect(view.getByTestId('osd-fullscreen').getAttribute('aria-pressed')).toBe('false');
+	});
+
+	it('replie aussi quand requestFullscreen est refusé', async () => {
+		const { view, container } = await renderOsd();
+		(
+			container as HTMLDivElement & { requestFullscreen: () => Promise<void> }
+		).requestFullscreen = mock(() => Promise.reject(new Error('denied')));
+
+		await fireEvent.click(view.getByTestId('osd-fullscreen'));
+		// Le gestionnaire est asynchrone : laisser le rejet être rattrapé.
+		await new Promise((resolve) => setTimeout(resolve, 0));
+
+		expect(container.classList.contains(PSEUDO_FULLSCREEN_CLASS)).toBe(true);
+	});
+
+	it('préfère la variante WebKit quand elle seule existe (Safari/iPadOS)', async () => {
+		const { view, container } = await renderOsd();
+		const request = mock(() => Promise.resolve());
+		(
+			container as HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> }
+		).webkitRequestFullscreen = request;
+
+		await fireEvent.click(view.getByTestId('osd-fullscreen'));
+
+		expect(request).toHaveBeenCalledTimes(1);
+		expect(container.classList.contains(PSEUDO_FULLSCREEN_CLASS)).toBe(false);
 	});
 
 	it('propose PiP seulement quand le navigateur le supporte', async () => {

@@ -1304,6 +1304,45 @@
 		background: var(--color-bg);
 	}
 
+	/* Plein écran natif : plus de header ni de réserve de 48 px, le média peut
+	   occuper toute la hauteur. Sans ces règles, le `max-height: calc(100vh -
+	   header - 48px)` du média gardait une bande noire en haut et en bas : le
+	   lecteur ne remplissait jamais l'écran. */
+	.player-shell:fullscreen,
+	.player-shell:-webkit-full-screen {
+		width: 100vw;
+		height: 100vh;
+		min-height: 0;
+		border-radius: 0;
+		background: var(--color-bg);
+	}
+
+	.player-shell:fullscreen :global(.media),
+	.player-shell:-webkit-full-screen :global(.media) {
+		max-height: 100vh;
+		max-width: 100vw;
+		border-radius: 0;
+	}
+
+	/* Repli quand l'API Fullscreen est indisponible ou refusée (iOS, permission
+	   navigateur) : la scène couvre la fenêtre, au-dessus du header. */
+	.player-shell.pseudo-fullscreen {
+		position: fixed;
+		inset: 0;
+		z-index: 300;
+		width: 100vw;
+		height: 100vh;
+		min-height: 0;
+		border-radius: 0;
+		background: var(--color-bg);
+	}
+
+	.player-shell.pseudo-fullscreen :global(.media) {
+		max-height: 100vh;
+		max-width: 100vw;
+		border-radius: 0;
+	}
+
 	.track-test-controls {
 		display: flex;
 		gap: var(--space-8);

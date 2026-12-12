@@ -160,6 +160,20 @@ test('OSD : plein écran Chromium puis sortie', async ({ page }) => {
 	await page.getByTestId('osd-fullscreen').click();
 	await expect.poll(() => page.evaluate(() => document.fullscreenElement !== null)).toBe(true);
 
+	// Le média n'est plus borné par la réserve du header : il peut occuper
+	// toute la hauteur de l'écran (le bug « pas un vrai plein écran »).
+	const metrics = await page.evaluate(() => {
+		const video = document.querySelector('video');
+		const shell = document.querySelector('[data-testid="player-shell"]');
+		return {
+			viewport: window.innerHeight,
+			shell: Math.round(shell?.getBoundingClientRect().height ?? 0),
+			maxHeight: video ? getComputedStyle(video).maxHeight : ''
+		};
+	});
+	expect(metrics.shell).toBe(metrics.viewport);
+	expect(metrics.maxHeight).toBe(`${metrics.viewport}px`);
+
 	await page.getByTestId('osd-fullscreen').click();
 	await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
 });

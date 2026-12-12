@@ -198,6 +198,13 @@
 
 <style>
 	.home-page {
+		/*
+		 * Largeurs de carte de l'accueil, définies ici et non dans le CSS
+		 * initial : seules les rangées les lisent (palier → `--home-card-size`).
+		 */
+		--home-card-width: 152px;
+		--home-card-width-md: clamp(160px, 12vw, 200px);
+		--home-card-width-wide: clamp(190px, 10.5vw, 260px);
 		--home-card-size: var(--home-card-width);
 		display: flex;
 		flex-direction: column;

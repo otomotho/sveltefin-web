@@ -46,10 +46,6 @@
 	--content-max: 1800px;
 	--transition-fast: 160ms ease;
 
-	/* Cartes de l'accueil : largeurs sur l'échelle 4 px, par palier. */
-	--home-card-width: 152px;
-	--home-card-width-md: clamp(160px, 12vw, 200px);
-	--home-card-width-wide: clamp(190px, 10.5vw, 260px);
 
 	/* Zones sûres iOS : encoches, barre d’état, indicateur d’accueil. */
 	--safe-area-top: env(safe-area-inset-top, 0px);

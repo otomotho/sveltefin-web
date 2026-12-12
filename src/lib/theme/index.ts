@@ -30,8 +30,14 @@ export function isThemePreference(value: unknown): value is ThemePreference {
 }
 
 /**
- * Résout le thème à appliquer : choix explicite, sinon préférence système,
- * sinon défaut du serveur (`static/config.json`, `dark` à défaut).
+ * Résout le thème à appliquer.
+ *
+ * - choix explicite d'un thème → ce thème ;
+ * - choix `auto` → préférence système ;
+ * - aucun choix (session neuve) → `serverDefault` (dark), quel que soit le
+ *   système : la refonte « salle de projection » a un défaut sombre pour que la
+ *   fiche détail soit cinéma dès la première visite. Le suivi du système reste
+ *   disponible en choisissant explicitement `auto`.
  */
 export function resolveTheme(
 	stored: string | null | undefined,
@@ -39,8 +45,10 @@ export function resolveTheme(
 	serverDefault: ThemeId = DEFAULT_THEME_ID
 ): ThemeId {
 	if (isThemeId(stored)) return stored;
-	if (systemPrefersLight === true) return 'light';
-	if (systemPrefersLight === false) return 'dark';
+	if (stored === AUTO_THEME) {
+		if (systemPrefersLight === true) return 'light';
+		if (systemPrefersLight === false) return 'dark';
+	}
 	return serverDefault;
 }
 

@@ -8,7 +8,8 @@
 		<script>
 			try {
 				// Même clé et même résolution que src/lib/theme : évite le flash avant
-				// l'hydratation. `auto` (ou absence de choix) suit prefers-color-scheme.
+				// l'hydratation. Session neuve = thème sombre (expérience cinéma) ;
+				// `auto` (choix explicite) suit prefers-color-scheme.
 				const themes = [
 					'appletv',
 					'blueradiance',
@@ -25,7 +26,13 @@
 				const prefersLight =
 					typeof window.matchMedia === 'function' &&
 					window.matchMedia('(prefers-color-scheme: light)').matches;
-				const theme = themes.includes(stored) ? stored : prefersLight ? 'light' : 'dark';
+				const theme = themes.includes(stored)
+					? stored
+					: stored === 'auto'
+						? prefersLight
+							? 'light'
+							: 'dark'
+						: 'dark';
 				document.documentElement.dataset.theme = theme;
 			} catch {
 				// Stockage indisponible (mode privé) : on garde le thème système.

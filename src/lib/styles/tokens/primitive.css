@@ -1,0 +1,19 @@
+/*
+ * Couche 1 — primitives de la refonte « salle de projection ».
+ *
+ * Ce sont les seules valeurs colorimétriques inventées : une rampe d'encre
+ * (neutres froids) et l'accent de la marque, toutes en oklch. Aucun composant
+ * ne les consomme directement : la couche sémantique (`semantic.css`) et la
+ * couche cinéma (`cinema.css`) les exposent sous des noms d'usage.
+ *
+ * Additif : ce fichier ne redéfinit AUCUN `--color-*`. Les dix thèmes de
+ * `src/themes/*.css` continuent de piloter l'application ; voir le pont
+ * documenté dans `semantic.css` et `docs/THEMES.md`.
+ */
+:root {
+	--sf-ink-1000: oklch(0.135 0.008 264);
+	--sf-ink-900: oklch(0.18 0.01 264);
+	--sf-ink-800: oklch(0.235 0.012 264);
+	--sf-paper: oklch(0.985 0.002 264);
+	--sf-accent: oklch(0.679 0.131 232);
+}

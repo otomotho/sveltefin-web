@@ -102,8 +102,8 @@
 }
 
 /*
- * Sans JavaScript (ou avant l'application du thème), on suit le système.
- * Dès qu'un thème explicite est posé sur <html>, ce bloc ne s'applique plus.
+ * Sans JavaScript (aucun `data-theme` posé par l'amorce de `app.html`), on suit
+ * le système. Le défaut avec JavaScript est sombre : voir docs/THEMES.md.
  */
 @media (prefers-color-scheme: light) {
 	:root:not([data-theme]) {

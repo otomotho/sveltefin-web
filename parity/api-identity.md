@@ -8,10 +8,10 @@ Une méthode de notre client peut ajouter une surface (helper, wrapper) seulemen
 
 ## Chiffre
 
-- **211 méthodes** portent 213 appels HTTP (sur 214 méthodes publiques) ;
-- **206 conformes** : tous leurs endpoints existent dans la référence ;
+- **214 méthodes** portent 216 appels HTTP (sur 217 méthodes publiques) ;
+- **209 conformes** : tous leurs endpoints existent dans la référence ;
 - **5 écarts justifiés** (0 non justifiés) : endpoints absents de la référence, déclarés dans `parity/api-extensions.json` ;
-- **51 manques** : endpoints de la référence que nous ne couvrons pas encore.
+- **48 manques** : endpoints de la référence que nous ne couvrons pas encore.
 - 3 méthodes sans appel HTTP (WebSocket ou construction d’URL) : `getUserImageUrl`, `subscribeSessionCommands`, `subscribeSyncPlay`.
 
 ## Conformes
@@ -26,10 +26,12 @@ Une méthode de notre client peut ajouter une surface (helper, wrapper) seulemen
 | `addVirtualFolder` | `POST /library/virtualfolders` |
 | `applySearchCriteria` | `POST /items/remotesearch/apply/{}` |
 | `authenticate` | `POST /users/authenticatebyname` |
+| `authenticateWithQuickConnect` | `POST /users/authenticatewithquickconnect` |
 | `authorizeQuickConnect` | `POST /quickconnect/authorize` |
 | `cancelLiveTvSeriesTimer` | `DELETE /livetv/seriestimers/{}` |
 | `cancelLiveTvTimer` | `DELETE /livetv/timers/{}` |
 | `completeStartup` | `POST /startup/complete` |
+| `connectQuickConnect` | `GET /quickconnect/connect` |
 | `createBackup` | `POST /backup/create` |
 | `createKey` | `POST /auth/keys` |
 | `createLiveTvSeriesTimer` | `POST /livetv/seriestimers` |
@@ -149,6 +151,7 @@ Une méthode de notre client peut ajouter une surface (helper, wrapper) seulemen
 | `getUtcTime` | `GET /getutctime` |
 | `getViews` | `GET /userviews` |
 | `getVirtualFolders` | `GET /library/virtualfolders` |
+| `initiateQuickConnect` | `POST /quickconnect/initiate` |
 | `installPackage` | `POST /packages/installed/{}` |
 | `joinSyncPlayGroup` | `POST /syncplay/join` |
 | `leaveSyncPlayGroup` | `POST /syncplay/leave` |
@@ -245,8 +248,6 @@ Une méthode de notre client peut ajouter une surface (helper, wrapper) seulemen
 | `* /items/{}/images/{}/{}` | `getScaledImageUrl` | getScaledImageUrl : helper local src/lib/ui/media-card/image.ts (vérifié par un GET réel) |
 | `* /items/{}/remotesearch/subtitles/{}` | — | — |
 | `* /movies/recommendations` | — | — |
-| `* /quickconnect/connect` | — | — |
-| `* /quickconnect/initiate` | — | — |
 | `* /users/{}/images/{}/{}` | `getUserImageUrl` | getUserImageUrl : helper local src/lib/api/domains/users.ts (vérifié par un GET réel) |
 | `DELETE /audio/{}/lyrics` | — | — |
 | `DELETE /items/{}/images` | `deleteItemImage` | — |
@@ -285,7 +286,6 @@ Une méthode de notre client peut ajouter une surface (helper, wrapper) seulemen
 | `POST /livetv/programs` | `getLiveTvPrograms` | — |
 | `POST /users/{}/favoriteitems/{}` | `updateFavoriteStatus` | — |
 | `POST /users/{}/playeditems/{}` | `markPlayed` | — |
-| `POST /users/authenticatewithquickconnect` | `quickConnect` | quickConnect : nous n’initions pas de connexion QuickConnect ; nous exposons l’approbation (POST /QuickConnect/Authorize) et l’activation (GET /QuickConnect/Enabled) |
 | `POST /users/forgotpassword` | `forgotPassword` | — |
 | `POST /users/forgotpassword/pin` | — | — |
 | `POST /videos/{}/subtitles` | `uploadSubtitle` | — |

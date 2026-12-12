@@ -23,6 +23,7 @@ import {
 	connectedState,
 	createConnectionStore,
 	disconnectedState,
+	unavailableState,
 	type ConnectionStore
 } from './connection.svelte.js';
 import { DEVICE_NAME, readDeviceId, resetStoredDeviceId } from './device.js';
@@ -336,44 +337,7 @@ export class SessionStore {
 
 		try {
 			const result = (await client.authenticate(username, password)) as AuthenticationResultLike;
-			const user = readUser(result.User);
-			const token = result.AccessToken;
-			if (!user || !token) {
-				throw new SessionError('unknown', 'Réponse d’authentification incomplète.');
-			}
-
-			const saved = saveServer(
-				{
-					...server,
-					Id: result.ServerId || server.Id,
-					AccessToken: token,
-					UserId: user.id
-				},
-				this.#storage,
-				this.#now()
-			);
-
-			// `saveServer` efface le jeton quand l'Id change (serveur réinstallé,
-			// même adresse). Une authentification qui vient de réussir est
-			// autoritaire : on réécrit le jeton sur l'entrée fusionnée.
-			if (saved.AccessToken !== token || saved.UserId !== user.id) {
-				const credentials = readCredentials(this.#storage);
-				addOrUpdateServer(credentials.Servers, {
-					Id: saved.Id,
-					AccessToken: token,
-					UserId: user.id,
-					DateLastAccessed: saved.DateLastAccessed
-				});
-				writeCredentials(credentials, this.#storage);
-			}
-
-			this.#serverId = saved.Id;
-			this.#client = client;
-			this.#user = user;
-			this.#error = null;
-			this.#status = 'signedIn';
-			this.#syncConnection();
-			return user;
+			return this.#completeLogin(server, result, client);
 		} catch (caught) {
 			const error = toSessionError(caught);
 			// Un échec de login ne doit pas laisser un ancien jeton restaurer
@@ -385,6 +349,90 @@ export class SessionStore {
 			this.#setSignedOut();
 			throw error;
 		}
+	}
+
+	/**
+	 * Connexion rapide : échange le `secret` approuvé sur un autre appareil
+	 * (`POST /Users/AuthenticateWithQuickConnect`) contre un jeton de session.
+	 * Sans serveur mémorisé, lève `no-server` comme `login()`.
+	 */
+	async loginWithQuickConnect(secret: string): Promise<SessionUser> {
+		const server = this.#findServer();
+		if (!server) {
+			const error = new SessionError('no-server');
+			this.#error = error;
+			this.#setSignedOut();
+			throw error;
+		}
+
+		const client = this.#makeClient(server);
+		if (!client) {
+			const error = new SessionError('no-server');
+			this.#error = error;
+			this.#setSignedOut();
+			throw error;
+		}
+
+		try {
+			const result = (await client.authenticateWithQuickConnect(
+				secret
+			)) as AuthenticationResultLike;
+			return this.#completeLogin(server, result, client);
+		} catch (caught) {
+			const error = toSessionError(caught);
+			this.#forgetToken(this.#serverId ?? server.Id);
+			this.#client = null;
+			this.#user = null;
+			this.#error = error;
+			this.#setSignedOut();
+			throw error;
+		}
+	}
+
+	/** Mémorise l'authentification réussie et bascule la session en `signedIn`. */
+	#completeLogin(
+		server: StoredServer,
+		result: AuthenticationResultLike,
+		client: JellyfinApiClient
+	): SessionUser {
+		const user = readUser(result.User);
+		const token = result.AccessToken;
+		if (!user || !token) {
+			throw new SessionError('unknown', 'Réponse d’authentification incomplète.');
+		}
+
+		const saved = saveServer(
+			{
+				...server,
+				Id: result.ServerId || server.Id,
+				AccessToken: token,
+				UserId: user.id
+			},
+			this.#storage,
+			this.#now()
+		);
+
+		// `saveServer` efface le jeton quand l'Id change (serveur réinstallé,
+		// même adresse). Une authentification qui vient de réussir est
+		// autoritaire : on réécrit le jeton sur l'entrée fusionnée.
+		if (saved.AccessToken !== token || saved.UserId !== user.id) {
+			const credentials = readCredentials(this.#storage);
+			addOrUpdateServer(credentials.Servers, {
+				Id: saved.Id,
+				AccessToken: token,
+				UserId: user.id,
+				DateLastAccessed: saved.DateLastAccessed
+			});
+			writeCredentials(credentials, this.#storage);
+		}
+
+		this.#serverId = saved.Id;
+		this.#client = client;
+		this.#user = user;
+		this.#error = null;
+		this.#status = 'signedIn';
+		this.#syncConnection();
+		return user;
 	}
 
 	/**
@@ -554,10 +602,19 @@ export class SessionStore {
 			return;
 		}
 
-		if (this.#status === 'signedOut' || this.#status === 'error') {
+		if (this.#status === 'error') {
+			this.#connection.set(unavailableState());
+			return;
+		}
+
+		if (this.#status === 'signedOut') {
 			this.#connection.set(disconnectedState());
 			return;
 		}
+
+		// Une reprise partie de l'écran « serveur indisponible » garde cet écran
+		// pendant la tentative : ni clignotement, ni remise à zéro du backoff.
+		if (this.#status === 'restoring' && this.#connection.state.status === 'error') return;
 
 		this.#connection.set(UNKNOWN_CONNECTION);
 	}

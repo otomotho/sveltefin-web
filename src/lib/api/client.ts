@@ -43,6 +43,7 @@ import { createNetworkingDomain } from './domains/networking.js';
 import { createPlaybackDomain } from './domains/playback.js';
 import { createPlaylistsDomain } from './domains/playlists.js';
 import { createPluginsDomain } from './domains/plugins.js';
+import { createQuickConnectDomain } from './domains/quickconnect.js';
 import { createSessionsDomain } from './domains/sessions.js';
 import { createShowsDomain } from './domains/shows.js';
 import { createStartupDomain } from './domains/startup.js';
@@ -64,6 +65,7 @@ import type { NetworkingDomain } from './domains/networking.js';
 import type { PlaybackDomain } from './domains/playback.js';
 import type { PlaylistsDomain } from './domains/playlists.js';
 import type { PluginsDomain } from './domains/plugins.js';
+import type { QuickConnectDomain } from './domains/quickconnect.js';
 import type { SessionsDomain } from './domains/sessions.js';
 import type { ShowsDomain } from './domains/shows.js';
 import type { StartupDomain } from './domains/startup.js';
@@ -135,7 +137,8 @@ export interface JellyfinApiClient
 		ShowsDomain,
 		StartupDomain,
 		LocalizationDomain,
-		BrandingDomain {
+		BrandingDomain,
+		QuickConnectDomain {
 	readonly baseUrl: string;
 	readonly accessToken: string | undefined;
 	setAccessToken(token: string | null | undefined): void;
@@ -152,17 +155,6 @@ export interface JellyfinApiClient
 		password: string,
 		options?: ApiRequestOptions
 	): Promise<AuthenticationResult>;
-	/**
-	 * `POST /QuickConnect/Authorize?code=…&userId=…` — approuve une demande
-	 * initiée par un autre appareil (TV, application). `userId` désigne le
-	 * compte sous lequel cet appareil sera connecté ; absent, le serveur prend
-	 * l'utilisateur du jeton.
-	 */
-	authorizeQuickConnect(
-		code: string,
-		userId?: string,
-		options?: ApiRequestOptions
-	): Promise<boolean>;
 }
 
 function createHttpClient(
@@ -300,7 +292,7 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 		}
 	}
 
-	const context: ApiContext = { api, run };
+	const context: ApiContext = { api, run, setAccessToken };
 
 	return {
 		baseUrl: options.baseUrl,
@@ -360,21 +352,7 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 			return result;
 		},
 
-		authorizeQuickConnect(code, userId, requestOptions) {
-			const query = userId ? { code, userId } : { code };
-
-			return run(
-				{
-					method: 'POST',
-					path: '/QuickConnect/Authorize',
-					query,
-					send: (signal) =>
-						getAuthenticationApi(api).authorizeQuickConnect({ code, userId }, { signal })
-				},
-				requestOptions
-			);
-		},
-
+		...createQuickConnectDomain(context),
 		...createUsersDomain(context),
 		...createDevicesDomain(context),
 		...createKeysDomain(context),

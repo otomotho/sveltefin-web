@@ -1,5 +1,5 @@
 import { candidateUrls, classifyAddress, normalizeAddress } from './address.js';
-import { defaultStorage, saveServer, type StorageLike } from './credentials.js';
+import { defaultStorage, readCredentials, saveServer, type StorageLike } from './credentials.js';
 import { findNativeCandidates, readNativeShellBridge } from './native-shell.js';
 import { probeServer } from './probe.js';
 import type {
@@ -15,6 +15,42 @@ import { ConnectionMode, ServerValidationError } from './types.js';
 import { loadConfigCandidates } from './web-config.js';
 import { validateServer, type ServerProbe } from './validate.js';
 
+/**
+ * Origine du document quand le client est servi par le serveur lui-même.
+ * `null` hors navigateur, hors HTTP(S), ou hors du montage `/web` (Vite, fichier local).
+ */
+export interface LocationLike {
+	readonly origin: string;
+	readonly protocol: string;
+	readonly pathname: string;
+}
+
+/** Le client est monté sous `/web` par Jellyfin (ADR-0001) : ailleurs, l'origine n'est pas un serveur. */
+const CLIENT_BASE_PATH = '/web';
+
+/**
+ * Adresse du serveur qui sert ce document, si l'application est bien servie depuis
+ * le montage `/web` de Jellyfin.
+ *
+ * C'est le candidat de première visite : `window.location.origin` est par
+ * définition joignable, sans saisie d'URL. La validation reste faite par
+ * `/System/Info/Public` (le même serveur peut servir un autre site).
+ */
+export function sameOriginAddress(
+	location: LocationLike | null = typeof window === 'undefined' ? null : window.location
+): string | null {
+	if (!location) return null;
+	if (location.protocol !== 'http:' && location.protocol !== 'https:') return null;
+	if (location.pathname !== CLIENT_BASE_PATH && !location.pathname.startsWith(`${CLIENT_BASE_PATH}/`))
+		return null;
+
+	const origin = location.origin.replace(/\/+$/, '');
+	return origin.length > 0 && origin !== 'null' ? origin : null;
+}
+
+/** Origine fournie par l'appelant (`null` : pas de candidat same-origin à essayer). */
+export type SameOriginProvider = string | null | (() => string | null);
+
 export interface ResolveServersOptions {
 	/** URL saisie par l'utilisateur, essayée en dernier. */
 	readonly manualUrls?: readonly string[];
@@ -26,6 +62,11 @@ export interface ResolveServersOptions {
 	/** Remplace le pont `window.NativeShell.findServers()`. */
 	readonly nativeCandidates?: () =>
 		Promise<readonly ServerCandidate[]> | readonly ServerCandidate[];
+	/**
+	 * Candidat same-origin, essayé après les sources de découverte. Par défaut
+	 * `sameOriginAddress()` : `null` en test ou hors montage `/web`.
+	 */
+	readonly sameOrigin?: SameOriginProvider;
 	/** `false` : résout sans écrire dans `jellyfin_credentials` (tests, aperçu). */
 	readonly persist?: boolean;
 }
@@ -70,6 +111,43 @@ async function collectSource(
 	}
 }
 
+function resolveSameOrigin(provider: SameOriginProvider | undefined): string | null {
+	const value = typeof provider === 'function' ? provider() : (provider ?? sameOriginAddress());
+
+	return typeof value === 'string' && value.trim().length > 0 ? normalizeAddress(value) : null;
+}
+
+function sameOriginSource(url: string | null): {
+	candidates: ServerCandidate[];
+	outcome: SourceOutcome;
+} {
+	if (!url) return { candidates: [], outcome: { ok: true, count: 0 } };
+
+	return {
+		candidates: [{ source: 'same-origin', url, mode: ConnectionMode.Manual }],
+		outcome: { ok: true, count: 1 }
+	};
+}
+
+function addressKey(address: string | undefined): string | null {
+	return address ? normalizeAddress(address).toLowerCase() : null;
+}
+
+/**
+ * Un serveur déjà mémorisé est laissé intact : le candidat same-origin ne doit
+ * ni changer son adresse ni faire reculer le serveur courant (`DateLastAccessed`).
+ */
+function isMemorized(servers: readonly StoredServer[], url: string): boolean {
+	const key = addressKey(url);
+	if (!key) return false;
+
+	return servers.some((server) =>
+		[server.ManualAddress, server.LocalAddress, server.RemoteAddress].some(
+			(address) => addressKey(address) === key
+		)
+	);
+}
+
 function manualSource(urls: readonly string[]): {
 	candidates: ServerCandidate[];
 	outcome: SourceOutcome;
@@ -107,12 +185,13 @@ function dedupeByUrl(candidates: readonly ServerCandidate[]): ServerCandidate[] 
 }
 
 /**
- * Résout les serveurs dans l'ordre de la référence : `config.json`, pont
- * `NativeShell.findServers()` s'il existe, puis adresses manuelles.
+ * Résout les serveurs dans l'ordre : `config.json`, pont `NativeShell.findServers()`,
+ * origine qui sert le document, puis adresses manuelles.
  *
  * Chaque candidat est validé indépendamment : un serveur injoignable produit une
  * entrée dans `failures` mais n'empêche ni les suivants ni une autre source.
- * Par défaut, chaque serveur validé est mémorisé dans `jellyfin_credentials`.
+ * Par défaut, chaque serveur validé est mémorisé dans `jellyfin_credentials` —
+ * sauf le candidat same-origin, qui ne réécrit jamais un serveur déjà mémorisé.
  */
 export async function resolveServers(
 	options: ResolveServersOptions = {}
@@ -128,19 +207,25 @@ export async function resolveServers(
 		options.nativeCandidates ??
 			(async () => withSource('native', await findNativeCandidates(readNativeShellBridge())))
 	);
+	const sameOrigin = sameOriginSource(resolveSameOrigin(options.sameOrigin));
 	const manual = manualSource(options.manualUrls ?? []);
 
 	const candidates = dedupeByUrl([
 		...config.candidates,
 		...native.candidates,
+		...sameOrigin.candidates,
 		...manual.candidates
 	]);
+	const memorized = readCredentials(storage).Servers;
 
 	const servers: ResolvedServer[] = [];
 	const failures: ResolutionFailure[] = [];
 	const resolvedIds = new Set<string>();
 
 	for (const candidate of candidates) {
+		// Le serveur qui sert le document est déjà connu : ne rien réécrire.
+		if (candidate.source === 'same-origin' && isMemorized(memorized, candidate.url)) continue;
+
 		try {
 			const info = await validateServer(candidate.url, probe, candidate.id);
 			if (resolvedIds.has(info.Id)) continue;
@@ -162,10 +247,17 @@ export async function resolveServers(
 			if (mode === ConnectionMode.Remote && !record.RemoteAddress) record.RemoteAddress = address;
 			if (candidate.manualAddressOnly) record.manualAddressOnly = true;
 
+			// Même serveur mémorisé sous une autre adresse : on garde son entrée
+			// (et sa date d'accès) au lieu de renommer le serveur courant.
+			const knownById =
+				candidate.source === 'same-origin'
+					? memorized.find((entry) => entry.Id === info.Id)
+					: undefined;
+
 			const saved =
 				options.persist === false
 					? { ...record, DateLastAccessed: now() }
-					: saveServer(record, storage, now());
+					: (knownById ?? saveServer(record, storage, now()));
 
 			resolvedIds.add(info.Id);
 			servers.push({
@@ -187,6 +279,7 @@ export async function resolveServers(
 		sources: {
 			config: config.outcome,
 			native: native.outcome,
+			'same-origin': sameOrigin.outcome,
 			manual: manual.outcome
 		}
 	};

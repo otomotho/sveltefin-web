@@ -220,6 +220,21 @@ describe('façade média mpv', () => {
 		expect(durationchange).toHaveBeenCalledTimes(1);
 	});
 
+	it('ramène les plages de buffer (ticks Jellyfin) en secondes', () => {
+		const api = player();
+		const element = new JmpMediaElement(api);
+
+		api.signals.bufferedRangesUpdated.emit([
+			{ start: 0, end: 120_000_000 },
+			{ start: 300_000_000, end: 360_000_000 }
+		]);
+
+		expect(element.buffered.length).toBe(2);
+		expect(element.buffered.end(0)).toBe(12);
+		expect(element.buffered.start(1)).toBe(30);
+		expect(element.buffered.end(1)).toBe(36);
+	});
+
 	it('convertit les commandes DOM vers les unités mpv', () => {
 		const api = player();
 		const element = new JmpMediaElement(api);

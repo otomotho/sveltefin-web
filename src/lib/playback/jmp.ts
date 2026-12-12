@@ -272,11 +272,13 @@ export class JmpMediaElement extends EventTarget {
 
 	#onBuffered = (ranges: unknown): void => {
 		const parsed = rangesFrom(ranges);
-		// Les plages natives sont en millisecondes : on les ramène en secondes.
+		// `bufferedRangesUpdated` émet des **ticks Jellyfin** (100 ns), pas des
+		// millisecondes comme le reste du pont.
+		const ticksPerSecond = 10_000_000;
 		this.#buffered = {
 			length: parsed.length,
-			start: (index) => parsed.start(index) / 1000,
-			end: (index) => parsed.end(index) / 1000
+			start: (index) => parsed.start(index) / ticksPerSecond,
+			end: (index) => parsed.end(index) / ticksPerSecond
 		};
 		this.#emit('progress');
 	};

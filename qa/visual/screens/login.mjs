@@ -58,7 +58,8 @@ const states = {
 		await page.waitForFunction(
 			() => document.querySelector('form button[type="submit"]')?.getAttribute('aria-busy') === 'true'
 		);
-		await page.getByRole('button', { name: /connexion/i }).waitFor();
+		// La requête est retenue 3 s : la capture se fait sur l'état « occupé ».
+		// (L'ancien wait sur /connexion/ est ambigu depuis Quick Connect.)
 	},
 
 	async 'focus-clavier'(page) {

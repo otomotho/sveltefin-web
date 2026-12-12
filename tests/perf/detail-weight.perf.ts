@@ -23,6 +23,12 @@ import { signInWithFixture } from '../e2e/session';
  */
 const BYTES_PER_PIXEL = 0.3;
 
+/** PNG 1×1 valide : le corps réel n'a pas d'importance, seule l'URL demandée compte. */
+const TINY_PNG = Buffer.from(
+	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=',
+	'base64'
+);
+
 // Sans cela le service worker sert les images (`destination: image`) et
 // `page.route` ne les voit jamais (même contrainte que `home.e2e.ts`).
 test.use({ serviceWorkers: 'block' });
@@ -61,8 +67,8 @@ async function mockSizedImages(
 
 			return route.fulfill({
 				status: 200,
-				contentType: 'image/jpeg',
-				body: Buffer.alloc(Math.max(1, bytes))
+				contentType: 'image/png',
+				body: TINY_PNG
 			});
 		}
 	);

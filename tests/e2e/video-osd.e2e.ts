@@ -305,6 +305,18 @@ test('OSD mobile 390 : cibles ≥ 44 px, pas de débordement, tap bascule l’OS
 	);
 	expect(overflow).toBe(0);
 
+	// Un seul rang : la rangée de transport ne défile pas et les options
+	// secondaires sont derrière « Réglages » (pas de menu perdu hors écran).
+	const controls = await page.evaluate(() => {
+		const main = document.querySelector('.controls-main');
+		return main
+			? { scrollWidth: main.scrollWidth, clientWidth: main.clientWidth }
+			: { scrollWidth: -1, clientWidth: -2 };
+	});
+	expect(controls.scrollWidth).toBe(controls.clientWidth);
+	await expect(page.getByTestId('osd-settings')).toBeVisible();
+	await expect(page.getByTestId('osd-quality')).toHaveCount(0);
+
 	const shell = page.getByTestId('player-shell');
 	await shell.dispatchEvent('pointerdown', { pointerType: 'touch', bubbles: true });
 	await expect(osd).toHaveAttribute('data-visible', 'false');

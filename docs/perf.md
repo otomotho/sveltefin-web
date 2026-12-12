@@ -89,6 +89,30 @@ seule image de fond en `srcset` **960/1440/1920 w** — aucune image au-delà de
 rangées hors viewport sont en `content-visibility: auto` avec `contain-intrinsic-size`.
 Le verre reste réservé au bandeau et au billboard ; les cartes n'en portent pas.
 
+### Barre d'actions et OSD (M1b, mesure du 2026-12-12)
+
+La hiérarchie d'actions de la fiche (primaire + favori + menu « Plus… ») et le regroupement
+des contrôles de l'OSD n'ajoutent **aucune règle au CSS initial** : le menu et le panneau
+vivent dans le chunk de la fiche, les groupes de l'OSD dans celui du lecteur. Mesuré sur la
+même machine, avant (HEAD `e93961f`) et après :
+
+| Mesure | Avant | Après | Budget |
+|---|---|---|---|
+| CSS initial gzip | 5 751 o | 5 751 o | 5 781 o |
+| JS initial gzip | 167 197 o | 167 395 o | 177 264 o |
+| `DetailsPage.<hash>.css` gzip | 4 908 o | 5 259 o | — (documenté) |
+| `VideoPage.<hash>.css` gzip | 4 345 o | 4 575 o | — (documenté) |
+| Lighthouse mobile détail (4 runs) | 0,77 / 0,78 | 0,76 / 0,77 / 0,77 / 0,77 | 0,72 (runner) |
+| Lighthouse mobile lecture (2 runs) | 0,80 / 0,80 | 0,80 / 0,80 | 0,75 (runner) |
+| LCP mobile détail | 4 611–4 655 ms | 4 758–4 788 ms | — |
+| LCP mobile lecture | 4 104–4 107 ms | 4 104–4 107 ms | — |
+
+Le +199 o de JS initial vient des deux clés i18n du menu ; le détail de la route prend
++351 o de CSS (panneau, groupes, paliers) et la lecture +230 o (groupes, bouton primaire,
+menu Réglages mobile). Les scores restent dans le bruit de mesure local : l'écart de LCP du
+détail (~+130 ms) est du même ordre que celui déjà documenté au §5 entre deux rendus de la
+même page.
+
 ## 3. Runtime (Playwright)
 
 Mesures du 2026-12-04 : poste macOS, image Playwright sur l'hôte QA (machine

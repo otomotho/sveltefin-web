@@ -12,15 +12,19 @@ import type {
 	UserDto,
 	UserPolicy
 } from '@jellyfin/sdk/lib/generated-client/models';
-import {
-	getAuthenticationApi,
-	getDisplayPreferenceApi,
-	getImageApi,
-	getUserApi
-} from '@jellyfin/sdk/lib/utils/api/index.js';
 import type { AxiosResponse } from 'axios';
 import type { ApiContext, ApiRequestOptions } from '../types.js';
 import { encodeSegment } from '../types.js';
+
+import { lazyImport } from '../lazy-sdk.js';
+
+const authenticationApiSdk = lazyImport(
+	() => import('@jellyfin/sdk/lib/utils/api/authentication-api.js')
+);
+const displayPreferenceApiSdk = lazyImport(
+	() => import('@jellyfin/sdk/lib/utils/api/display-preference-api.js')
+);
+const userApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/user-api.js'));
 
 export interface CreateUserRequest {
 	/** Nom du compte (`CreateUserByName.Name`). */
@@ -167,7 +171,7 @@ export function createUsersDomain({ api, run }: ApiContext): UsersDomain {
 				{
 					method: 'GET',
 					path: '/Users',
-					send: (signal) => getUserApi(api).getUsers({}, { signal })
+					send: async (signal) => (await userApiSdk()).getUserApi(api).getUsers({}, { signal })
 				},
 				requestOptions
 			);
@@ -178,7 +182,8 @@ export function createUsersDomain({ api, run }: ApiContext): UsersDomain {
 				{
 					method: 'GET',
 					path: `/Users/${encodeSegment(userId)}`,
-					send: (signal) => getUserApi(api).getUserById({ userId }, { signal })
+					send: async (signal) =>
+						(await userApiSdk()).getUserApi(api).getUserById({ userId }, { signal })
 				},
 				requestOptions
 			);
@@ -189,8 +194,8 @@ export function createUsersDomain({ api, run }: ApiContext): UsersDomain {
 				{
 					method: 'POST',
 					path: '/Users/New',
-					send: (signal) =>
-						getUserApi(api).createUserByName(
+					send: async (signal) =>
+						(await userApiSdk()).getUserApi(api).createUserByName(
 							{
 								createUserByName: {
 									Name: request.name,
@@ -209,7 +214,8 @@ export function createUsersDomain({ api, run }: ApiContext): UsersDomain {
 				{
 					method: 'DELETE',
 					path: `/Users/${encodeSegment(userId)}`,
-					send: (signal) => getUserApi(api).deleteUser({ userId }, { signal })
+					send: async (signal) =>
+						(await userApiSdk()).getUserApi(api).deleteUser({ userId }, { signal })
 				},
 				requestOptions
 			);
@@ -225,7 +231,8 @@ export function createUsersDomain({ api, run }: ApiContext): UsersDomain {
 					// comme la référence) et non `POST /Users/{id}`.
 					path: '/Users',
 					query,
-					send: (signal) => getUserApi(api).updateUser({ userId, userDto }, { signal })
+					send: async (signal) =>
+						(await userApiSdk()).getUserApi(api).updateUser({ userId, userDto }, { signal })
 				},
 				requestOptions
 			);
@@ -236,7 +243,10 @@ export function createUsersDomain({ api, run }: ApiContext): UsersDomain {
 				{
 					method: 'POST',
 					path: `/Users/${encodeSegment(userId)}/Policy`,
-					send: (signal) => getUserApi(api).updateUserPolicy({ userId, userPolicy }, { signal })
+					send: async (signal) =>
+						(await userApiSdk())
+							.getUserApi(api)
+							.updateUserPolicy({ userId, userPolicy }, { signal })
 				},
 				requestOptions
 			);
@@ -310,7 +320,16 @@ export function createUsersDomain({ api, run }: ApiContext): UsersDomain {
 		},
 
 		getUserImageUrl(user, params = {}) {
-			return getImageApi(api).getUserImageUrl(user, params);
+			// Même URL que `ImageUrlsApi.getUserImageUrl` du SDK (avatar primaire,
+			// `tag` = `PrimaryImageTag`, `undefined` sans identifiant) : la calculer
+			// ici garde ce helper synchrone et sort `image-api` (~52 Ko) du shell.
+			if (!user?.Id) return;
+
+			return api.axiosInstance.getUri({
+				baseURL: api.basePath,
+				url: `/Users/${user.Id}/Images/Primary`,
+				params: { ...params, tag: user.PrimaryImageTag }
+			});
 		},
 
 		getAuthProviders(requestOptions) {
@@ -318,7 +337,8 @@ export function createUsersDomain({ api, run }: ApiContext): UsersDomain {
 				{
 					method: 'GET',
 					path: '/Auth/Providers',
-					send: (signal) => getAuthenticationApi(api).getAuthProviders({ signal })
+					send: async (signal) =>
+						(await authenticationApiSdk()).getAuthenticationApi(api).getAuthProviders({ signal })
 				},
 				requestOptions
 			);
@@ -329,7 +349,10 @@ export function createUsersDomain({ api, run }: ApiContext): UsersDomain {
 				{
 					method: 'GET',
 					path: '/Auth/PasswordResetProviders',
-					send: (signal) => getAuthenticationApi(api).getPasswordResetProviders({ signal })
+					send: async (signal) =>
+						(await authenticationApiSdk())
+							.getAuthenticationApi(api)
+							.getPasswordResetProviders({ signal })
 				},
 				requestOptions
 			);
@@ -340,11 +363,13 @@ export function createUsersDomain({ api, run }: ApiContext): UsersDomain {
 				{
 					method: 'POST',
 					path: '/Users/ForgotPassword',
-					send: (signal) =>
-						getAuthenticationApi(api).forgotPassword(
-							{ forgotPasswordDto: { EnteredUsername: enteredUsername } },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await authenticationApiSdk())
+							.getAuthenticationApi(api)
+							.forgotPassword(
+								{ forgotPasswordDto: { EnteredUsername: enteredUsername } },
+								{ signal }
+							)
 				},
 				requestOptions
 			);
@@ -355,11 +380,10 @@ export function createUsersDomain({ api, run }: ApiContext): UsersDomain {
 				{
 					method: 'POST',
 					path: '/Users/ForgotPassword/Pin',
-					send: (signal) =>
-						getAuthenticationApi(api).forgotPasswordPin(
-							{ forgotPasswordPinDto: { Pin: pin } },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await authenticationApiSdk())
+							.getAuthenticationApi(api)
+							.forgotPasswordPin({ forgotPasswordPinDto: { Pin: pin } }, { signal })
 				},
 				requestOptions
 			);
@@ -374,11 +398,10 @@ export function createUsersDomain({ api, run }: ApiContext): UsersDomain {
 					method: 'GET',
 					path: `/DisplayPreferences/${encodeSegment(displayPreferencesId)}`,
 					query: { userId, client },
-					send: (signal) =>
-						getDisplayPreferenceApi(api).getDisplayPreferences(
-							{ userId, client, displayPreferencesId },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await displayPreferenceApiSdk())
+							.getDisplayPreferenceApi(api)
+							.getDisplayPreferences({ userId, client, displayPreferencesId }, { signal })
 				},
 				requestOptions
 			);
@@ -393,11 +416,13 @@ export function createUsersDomain({ api, run }: ApiContext): UsersDomain {
 					method: 'POST',
 					path: `/DisplayPreferences/${encodeSegment(displayPreferencesId)}`,
 					query: { userId, client },
-					send: (signal) =>
-						getDisplayPreferenceApi(api).updateDisplayPreferences(
-							{ userId, client, displayPreferencesId, displayPreferencesDto },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await displayPreferenceApiSdk())
+							.getDisplayPreferenceApi(api)
+							.updateDisplayPreferences(
+								{ userId, client, displayPreferencesId, displayPreferencesDto },
+								{ signal }
+							)
 				},
 				requestOptions
 			);
@@ -427,7 +452,10 @@ export function createUsersDomain({ api, run }: ApiContext): UsersDomain {
 				{
 					method: 'GET',
 					path: '/QuickConnect/Enabled',
-					send: (signal) => getAuthenticationApi(api).getQuickConnectEnabled({ signal })
+					send: async (signal) =>
+						(await authenticationApiSdk())
+							.getAuthenticationApi(api)
+							.getQuickConnectEnabled({ signal })
 				},
 				requestOptions
 			);

@@ -18,9 +18,13 @@ import type {
 	PlaylistUserPermissions,
 	UpdatePlaylistDto
 } from '@jellyfin/sdk/lib/generated-client/models';
-import { getLibraryApi, getPlaylistApi } from '@jellyfin/sdk/lib/utils/api/index.js';
 import type { ApiContext, ApiRequestOptions } from '../types.js';
 import { encodeSegment } from '../types.js';
+
+import { lazyImport } from '../lazy-sdk.js';
+
+const libraryApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/library-api.js'));
+const playlistApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/playlist-api.js'));
 
 export interface CreatePlaylistInput {
 	readonly name: string;
@@ -111,8 +115,10 @@ export function createPlaylistsDomain({ api, run }: ApiContext): PlaylistsDomain
 				{
 					method: 'POST',
 					path: '/Playlists',
-					send: (signal) =>
-						getPlaylistApi(api).createPlaylist({ createPlaylistDto: dto }, { signal })
+					send: async (signal) =>
+						(await playlistApiSdk())
+							.getPlaylistApi(api)
+							.createPlaylist({ createPlaylistDto: dto }, { signal })
 				},
 				requestOptions
 			);
@@ -123,7 +129,8 @@ export function createPlaylistsDomain({ api, run }: ApiContext): PlaylistsDomain
 				{
 					method: 'GET',
 					path: `/Playlists/${encodeSegment(playlistId)}`,
-					send: (signal) => getPlaylistApi(api).getPlaylist({ playlistId }, { signal })
+					send: async (signal) =>
+						(await playlistApiSdk()).getPlaylistApi(api).getPlaylist({ playlistId }, { signal })
 				},
 				requestOptions
 			);
@@ -134,7 +141,10 @@ export function createPlaylistsDomain({ api, run }: ApiContext): PlaylistsDomain
 				{
 					method: 'GET',
 					path: `/Playlists/${encodeSegment(playlistId)}/Users/${encodeSegment(userId)}`,
-					send: (signal) => getPlaylistApi(api).getPlaylistUser({ playlistId, userId }, { signal })
+					send: async (signal) =>
+						(await playlistApiSdk())
+							.getPlaylistApi(api)
+							.getPlaylistUser({ playlistId, userId }, { signal })
 				},
 				requestOptions
 			);
@@ -152,8 +162,10 @@ export function createPlaylistsDomain({ api, run }: ApiContext): PlaylistsDomain
 				{
 					method: 'POST',
 					path: `/Playlists/${encodeSegment(playlistId)}`,
-					send: (signal) =>
-						getPlaylistApi(api).updatePlaylist({ playlistId, updatePlaylistDto: dto }, { signal })
+					send: async (signal) =>
+						(await playlistApiSdk())
+							.getPlaylistApi(api)
+							.updatePlaylist({ playlistId, updatePlaylistDto: dto }, { signal })
 				},
 				requestOptions
 			);
@@ -164,7 +176,10 @@ export function createPlaylistsDomain({ api, run }: ApiContext): PlaylistsDomain
 				{
 					method: 'DELETE',
 					path: `/Items/${encodeSegment(playlistId)}`,
-					send: (signal) => getLibraryApi(api).deleteItem({ itemId: playlistId }, { signal })
+					send: async (signal) =>
+						(await libraryApiSdk())
+							.getLibraryApi(api)
+							.deleteItem({ itemId: playlistId }, { signal })
 				},
 				requestOptions
 			);
@@ -183,7 +198,8 @@ export function createPlaylistsDomain({ api, run }: ApiContext): PlaylistsDomain
 					method: 'POST',
 					path: `/Playlists/${encodeSegment(playlistId)}/Items`,
 					query: { ids: [...ids], userId: addOptions?.userId, position: addOptions?.position },
-					send: (signal) => getPlaylistApi(api).addItemToPlaylist(request, { signal })
+					send: async (signal) =>
+						(await playlistApiSdk()).getPlaylistApi(api).addItemToPlaylist(request, { signal })
 				},
 				addOptions
 			);
@@ -195,11 +211,10 @@ export function createPlaylistsDomain({ api, run }: ApiContext): PlaylistsDomain
 					method: 'DELETE',
 					path: `/Playlists/${encodeSegment(playlistId)}/Items`,
 					query: { entryIds: [...entryIds] },
-					send: (signal) =>
-						getPlaylistApi(api).removeItemFromPlaylist(
-							{ playlistId, entryIds: [...entryIds] },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await playlistApiSdk())
+							.getPlaylistApi(api)
+							.removeItemFromPlaylist({ playlistId, entryIds: [...entryIds] }, { signal })
 				},
 				requestOptions
 			);
@@ -210,11 +225,10 @@ export function createPlaylistsDomain({ api, run }: ApiContext): PlaylistsDomain
 				{
 					method: 'POST',
 					path: `/Playlists/${encodeSegment(playlistId)}/Items/${encodeSegment(playlistItemId)}/Move/${newIndex}`,
-					send: (signal) =>
-						getPlaylistApi(api).moveItem(
-							{ playlistId, itemId: playlistItemId, newIndex },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await playlistApiSdk())
+							.getPlaylistApi(api)
+							.moveItem({ playlistId, itemId: playlistItemId, newIndex }, { signal })
 				},
 				requestOptions
 			);

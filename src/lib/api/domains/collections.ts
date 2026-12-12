@@ -9,13 +9,14 @@ import type {
 } from '@jellyfin/sdk/lib/generated-client/models';
 import type { LibraryApiGetItemsRequest } from '@jellyfin/sdk/lib/generated-client/api/library-api';
 import type { PlaylistApiGetPlaylistItemsRequest } from '@jellyfin/sdk/lib/generated-client/api/playlist-api';
-import {
-	getCollectionApi,
-	getLibraryApi,
-	getPlaylistApi
-} from '@jellyfin/sdk/lib/utils/api/index.js';
 import type { ApiContext, ApiRequestOptions } from '../types.js';
 import { encodeSegment } from '../types.js';
+
+import { lazyImport } from '../lazy-sdk.js';
+
+const collectionApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/collection-api.js'));
+const libraryApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/library-api.js'));
+const playlistApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/playlist-api.js'));
 
 export interface CollectionsDomain {
 	/**
@@ -67,7 +68,8 @@ export function createCollectionsDomain({ api, run }: ApiContext): CollectionsDo
 					method: 'GET',
 					path: '/Items',
 					query: request,
-					send: (signal) => getLibraryApi(api).getItems(request, { signal })
+					send: async (signal) =>
+						(await libraryApiSdk()).getLibraryApi(api).getItems(request, { signal })
 				},
 				requestOptions
 			);
@@ -81,8 +83,10 @@ export function createCollectionsDomain({ api, run }: ApiContext): CollectionsDo
 					method: 'POST',
 					path: `/Collections/${encodeSegment(collectionId)}/Items`,
 					query,
-					send: (signal) =>
-						getCollectionApi(api).addToCollection({ collectionId, ids: [...ids] }, { signal })
+					send: async (signal) =>
+						(await collectionApiSdk())
+							.getCollectionApi(api)
+							.addToCollection({ collectionId, ids: [...ids] }, { signal })
 				},
 				requestOptions
 			);
@@ -96,8 +100,10 @@ export function createCollectionsDomain({ api, run }: ApiContext): CollectionsDo
 					method: 'DELETE',
 					path: `/Collections/${encodeSegment(collectionId)}/Items`,
 					query,
-					send: (signal) =>
-						getCollectionApi(api).removeFromCollection({ collectionId, ids: [...ids] }, { signal })
+					send: async (signal) =>
+						(await collectionApiSdk())
+							.getCollectionApi(api)
+							.removeFromCollection({ collectionId, ids: [...ids] }, { signal })
 				},
 				requestOptions
 			);
@@ -115,7 +121,8 @@ export function createCollectionsDomain({ api, run }: ApiContext): CollectionsDo
 					method: 'GET',
 					path: '/Items',
 					query: request,
-					send: (signal) => getLibraryApi(api).getItems(request, { signal })
+					send: async (signal) =>
+						(await libraryApiSdk()).getLibraryApi(api).getItems(request, { signal })
 				},
 				requestOptions
 			);
@@ -127,8 +134,10 @@ export function createCollectionsDomain({ api, run }: ApiContext): CollectionsDo
 					method: 'GET',
 					path: `/Playlists/${encodeSegment(playlistId)}/Items`,
 					query: params,
-					send: (signal) =>
-						getPlaylistApi(api).getPlaylistItems({ playlistId, ...params }, { signal })
+					send: async (signal) =>
+						(await playlistApiSdk())
+							.getPlaylistApi(api)
+							.getPlaylistItems({ playlistId, ...params }, { signal })
 				},
 				requestOptions
 			);

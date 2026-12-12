@@ -11,8 +11,14 @@
  * transversal (contexte HTTP, auth/session, `run`, erreurs) et compose les
  * modules de `src/lib/api/domains/`. Ajouter un écran admin ne touche donc plus
  * ce fichier : il ajoute ses méthodes dans son domaine.
+ *
+ * Les getters du client généré (`getUserApi`, `getSystemApi`…) ne sont importés
+ * qu'au premier appel, par `lazyImport` (voir `lazy-sdk.ts`) : chargés
+ * statiquement, ils entraient le client généré entier (~50 Ko gzip) dans le
+ * shell initial alors qu'aucun appel d'API n'a lieu avant l'hydratation.
  */
-import { Jellyfin, type ClientInfo, type DeviceInfo } from '@jellyfin/sdk';
+import { Api } from '@jellyfin/sdk/lib/api.js';
+import type { ClientInfo, DeviceInfo } from '@jellyfin/sdk';
 import type { AxiosInstance } from 'axios';
 import axios from 'axios';
 import type {
@@ -20,12 +26,6 @@ import type {
 	PublicSystemInfo,
 	UserDto
 } from '@jellyfin/sdk/lib/generated-client/models';
-import {
-	getAuthenticationApi,
-	getSessionApi,
-	getSystemApi,
-	getUserApi
-} from '@jellyfin/sdk/lib/utils/api/index.js';
 import { ApiRequestError, normalizeApiError } from './errors.js';
 import { sanitizeQuery, type ApiTraceEntry, type ApiTraceSink } from './trace.js';
 import type { ApiContext, ApiOperation, ApiRequestOptions } from './types.js';
@@ -73,6 +73,15 @@ import type { SystemDomain } from './domains/system.js';
 import type { TasksDomain } from './domains/tasks.js';
 import type { UsersDomain } from './domains/users.js';
 
+import { lazyImport } from './lazy-sdk.js';
+
+const authenticationApiSdk = lazyImport(
+	() => import('@jellyfin/sdk/lib/utils/api/authentication-api.js')
+);
+const sessionApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/session-api.js'));
+const systemApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/system-api.js'));
+const userApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/user-api.js'));
+
 export type { ApiErrorKind, ApiRequestError } from './errors.js';
 export { isApiError } from './errors.js';
 export type { ApiTraceEntry, ApiTraceQueryValue, ApiTraceSink } from './trace.js';
@@ -118,7 +127,8 @@ export interface CreateApiClientOptions {
  * dans `src/lib/api/domains/`.
  */
 export interface JellyfinApiClient
-	extends UsersDomain,
+	extends
+		UsersDomain,
 		DevicesDomain,
 		KeysDomain,
 		PluginsDomain,
@@ -194,7 +204,6 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 	const trace = options.trace;
 
 	const http = createHttpClient(clientInfo, deviceInfo, timeoutMs);
-	const jellyfin = new Jellyfin({ clientInfo, deviceInfo });
 	let accessToken = options.accessToken ?? '';
 
 	function updateTokenHeader(): void {
@@ -205,7 +214,10 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 
 	updateTokenHeader();
 
-	const api = jellyfin.createApi(options.baseUrl, accessToken, http);
+	// `new Api(…)` plutôt que `new Jellyfin(…).createApi(…)` : même instance, mais
+	// le constructeur `Jellyfin` instancie en plus un `DiscoveryService` qui tire
+	// `system-api` (~14 Ko) dans le shell alors que la découverte n'est pas utilisée.
+	const api = new Api(options.baseUrl, clientInfo, deviceInfo, accessToken, http);
 
 	function setAccessToken(token: string | null | undefined): void {
 		accessToken = token ?? '';
@@ -306,7 +318,7 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 				{
 					method: 'GET',
 					path: '/Users/Me',
-					send: (signal) => getUserApi(api).getCurrentUser({ signal })
+					send: async (signal) => (await userApiSdk()).getUserApi(api).getCurrentUser({ signal })
 				},
 				requestOptions
 			);
@@ -317,7 +329,8 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 				{
 					method: 'GET',
 					path: '/System/Info/Public',
-					send: (signal) => getSystemApi(api).getPublicSystemInfo({ signal })
+					send: async (signal) =>
+						(await systemApiSdk()).getSystemApi(api).getPublicSystemInfo({ signal })
 				},
 				requestOptions
 			);
@@ -328,7 +341,8 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 				{
 					method: 'POST',
 					path: '/Sessions/Logout',
-					send: (signal) => getSessionApi(api).reportSessionEnded({ signal })
+					send: async (signal) =>
+						(await sessionApiSdk()).getSessionApi(api).reportSessionEnded({ signal })
 				},
 				requestOptions
 			);
@@ -339,11 +353,13 @@ export function createJellyfinApiClient(options: CreateApiClientOptions): Jellyf
 				{
 					method: 'POST',
 					path: '/Users/AuthenticateByName',
-					send: (signal) =>
-						getAuthenticationApi(api).authenticateUserByName(
-							{ authenticateUserByName: { Username: username, Pw: password } },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await authenticationApiSdk())
+							.getAuthenticationApi(api)
+							.authenticateUserByName(
+								{ authenticateUserByName: { Username: username, Pw: password } },
+								{ signal }
+							)
 				},
 				requestOptions
 			);

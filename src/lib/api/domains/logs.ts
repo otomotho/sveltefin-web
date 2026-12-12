@@ -7,9 +7,12 @@ import type {
 	LogFile
 } from '@jellyfin/sdk/lib/generated-client/models';
 import type { SystemApiGetLogEntriesRequest } from '@jellyfin/sdk/lib/generated-client/api/system-api';
-import { getSystemApi } from '@jellyfin/sdk/lib/utils/api/index.js';
 import type { AxiosResponse } from 'axios';
 import type { ApiContext, ApiRequestOptions } from '../types.js';
+
+import { lazyImport } from '../lazy-sdk.js';
+
+const systemApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/system-api.js'));
 
 export interface LogsDomain {
 	/**
@@ -48,7 +51,8 @@ export function createLogsDomain({ api, run }: ApiContext): LogsDomain {
 					method: 'GET',
 					path: '/System/ActivityLog/Entries',
 					query: params,
-					send: (signal) => getSystemApi(api).getLogEntries(params, { signal })
+					send: async (signal) =>
+						(await systemApiSdk()).getSystemApi(api).getLogEntries(params, { signal })
 				},
 				requestOptions
 			);
@@ -59,7 +63,7 @@ export function createLogsDomain({ api, run }: ApiContext): LogsDomain {
 				{
 					method: 'GET',
 					path: '/System/Logs',
-					send: (signal) => getSystemApi(api).getServerLogs({ signal })
+					send: async (signal) => (await systemApiSdk()).getSystemApi(api).getServerLogs({ signal })
 				},
 				requestOptions
 			);
@@ -72,11 +76,12 @@ export function createLogsDomain({ api, run }: ApiContext): LogsDomain {
 					path: '/System/Logs/Log',
 					query: { name },
 					// Le SDK type la réponse en `File` ; le serveur rend du texte brut.
-					send: (signal) =>
-						getSystemApi(api).getLogFile(
-							{ name },
-							{ signal, responseType: 'text' }
-						) as unknown as Promise<AxiosResponse<string>>
+					send: async (signal) =>
+						(await systemApiSdk())
+							.getSystemApi(api)
+							.getLogFile({ name }, { signal, responseType: 'text' }) as unknown as Promise<
+							AxiosResponse<string>
+						>
 				},
 				requestOptions
 			);
@@ -89,11 +94,12 @@ export function createLogsDomain({ api, run }: ApiContext): LogsDomain {
 					path: '/System/Logs/Log',
 					query: { name },
 					// `arraybuffer` conserve les octets exacts du fichier serveur.
-					send: (signal) =>
-						getSystemApi(api).getLogFile(
-							{ name },
-							{ signal, responseType: 'arraybuffer' }
-						) as unknown as Promise<AxiosResponse<ArrayBuffer>>
+					send: async (signal) =>
+						(await systemApiSdk())
+							.getSystemApi(api)
+							.getLogFile({ name }, { signal, responseType: 'arraybuffer' }) as unknown as Promise<
+							AxiosResponse<ArrayBuffer>
+						>
 				},
 				requestOptions
 			);

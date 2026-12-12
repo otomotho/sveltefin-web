@@ -7,8 +7,11 @@ import type {
 	DeviceOptionsDto
 } from '@jellyfin/sdk/lib/generated-client/models';
 import type { DeviceApiGetDevicesRequest } from '@jellyfin/sdk/lib/generated-client/api/device-api';
-import { getDeviceApi } from '@jellyfin/sdk/lib/utils/api/index.js';
 import type { ApiContext, ApiRequestOptions } from '../types.js';
+
+import { lazyImport } from '../lazy-sdk.js';
+
+const deviceApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/device-api.js'));
 
 export interface DevicesDomain {
 	/**
@@ -43,7 +46,8 @@ export function createDevicesDomain({ api, run }: ApiContext): DevicesDomain {
 					method: 'GET',
 					path: '/Devices',
 					query: params,
-					send: (signal) => getDeviceApi(api).getDevices(params, { signal })
+					send: async (signal) =>
+						(await deviceApiSdk()).getDeviceApi(api).getDevices(params, { signal })
 				},
 				requestOptions
 			);
@@ -55,8 +59,10 @@ export function createDevicesDomain({ api, run }: ApiContext): DevicesDomain {
 					method: 'POST',
 					path: '/Devices/Options',
 					query: { id },
-					send: (signal) =>
-						getDeviceApi(api).updateDeviceOptions({ id, deviceOptionsDto: deviceOptions }, { signal })
+					send: async (signal) =>
+						(await deviceApiSdk())
+							.getDeviceApi(api)
+							.updateDeviceOptions({ id, deviceOptionsDto: deviceOptions }, { signal })
 				},
 				requestOptions
 			);
@@ -70,7 +76,8 @@ export function createDevicesDomain({ api, run }: ApiContext): DevicesDomain {
 					method: 'DELETE',
 					path: '/Devices',
 					query: { id },
-					send: (signal) => getDeviceApi(api).deleteDevice({ id }, { signal })
+					send: async (signal) =>
+						(await deviceApiSdk()).getDeviceApi(api).deleteDevice({ id }, { signal })
 				},
 				requestOptions
 			);
@@ -78,5 +85,8 @@ export function createDevicesDomain({ api, run }: ApiContext): DevicesDomain {
 	};
 }
 
-export type { DeviceInfoDtoQueryResult, DeviceOptionsDto } from '@jellyfin/sdk/lib/generated-client/models';
+export type {
+	DeviceInfoDtoQueryResult,
+	DeviceOptionsDto
+} from '@jellyfin/sdk/lib/generated-client/models';
 export type { DeviceApiGetDevicesRequest } from '@jellyfin/sdk/lib/generated-client/api/device-api';

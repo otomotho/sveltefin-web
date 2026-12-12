@@ -15,8 +15,13 @@ import type {
 	AuthenticationResult,
 	QuickConnectResult
 } from '@jellyfin/sdk/lib/generated-client/models';
-import { getAuthenticationApi } from '@jellyfin/sdk/lib/utils/api/index.js';
 import type { ApiContext, ApiRequestOptions } from '../types.js';
+
+import { lazyImport } from '../lazy-sdk.js';
+
+const authenticationApiSdk = lazyImport(
+	() => import('@jellyfin/sdk/lib/utils/api/authentication-api.js')
+);
 
 export interface QuickConnectDomain {
 	/** `POST /QuickConnect/Initiate` — démarre une demande, rend code + secret. */
@@ -53,7 +58,10 @@ export function createQuickConnectDomain({
 				{
 					method: 'POST',
 					path: '/QuickConnect/Initiate',
-					send: (signal) => getAuthenticationApi(api).initiateQuickConnect({ signal })
+					send: async (signal) =>
+						(await authenticationApiSdk())
+							.getAuthenticationApi(api)
+							.initiateQuickConnect({ signal })
 				},
 				requestOptions
 			);
@@ -65,7 +73,10 @@ export function createQuickConnectDomain({
 					method: 'GET',
 					path: '/QuickConnect/Connect',
 					query: { secret },
-					send: (signal) => getAuthenticationApi(api).getQuickConnectState({ secret }, { signal })
+					send: async (signal) =>
+						(await authenticationApiSdk())
+							.getAuthenticationApi(api)
+							.getQuickConnectState({ secret }, { signal })
 				},
 				requestOptions
 			);
@@ -76,11 +87,10 @@ export function createQuickConnectDomain({
 				{
 					method: 'POST',
 					path: '/Users/AuthenticateWithQuickConnect',
-					send: (signal) =>
-						getAuthenticationApi(api).authenticateWithQuickConnect(
-							{ quickConnectDto: { Secret: secret } },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await authenticationApiSdk())
+							.getAuthenticationApi(api)
+							.authenticateWithQuickConnect({ quickConnectDto: { Secret: secret } }, { signal })
 				},
 				requestOptions
 			);
@@ -97,8 +107,10 @@ export function createQuickConnectDomain({
 					method: 'POST',
 					path: '/QuickConnect/Authorize',
 					query,
-					send: (signal) =>
-						getAuthenticationApi(api).authorizeQuickConnect({ code, userId }, { signal })
+					send: async (signal) =>
+						(await authenticationApiSdk())
+							.getAuthenticationApi(api)
+							.authorizeQuickConnect({ code, userId }, { signal })
 				},
 				requestOptions
 			);

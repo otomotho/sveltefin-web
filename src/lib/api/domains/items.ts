@@ -42,27 +42,33 @@ import type {
 } from '@jellyfin/sdk/lib/generated-client/api/filter-api';
 import type { GenreApiGetGenreRequest } from '@jellyfin/sdk/lib/generated-client/api/genre-api';
 import type { MusicGenreApiGetMusicGenreRequest } from '@jellyfin/sdk/lib/generated-client/api/music-genre-api';
-import type { PersonApiGetPersonRequest, PersonApiGetPersonsRequest } from '@jellyfin/sdk/lib/generated-client/api/person-api';
+import type {
+	PersonApiGetPersonRequest,
+	PersonApiGetPersonsRequest
+} from '@jellyfin/sdk/lib/generated-client/api/person-api';
 import type { StudioApiGetStudiosRequest } from '@jellyfin/sdk/lib/generated-client/api/studio-api';
 import type { RemoteImageApiGetRemoteImagesRequest } from '@jellyfin/sdk/lib/generated-client/api/remote-image-api';
 import type { UserViewApiGetUserViewsRequest } from '@jellyfin/sdk/lib/generated-client/api/user-view-api';
-import {
-	getFilterApi,
-	getGenreApi,
-	getImageApi,
-	getItemLookupApi,
-	getItemUpdateApi,
-	getLibraryApi,
-	getMusicGenreApi,
-	getPersonApi,
-	getRemoteImageApi,
-	getStudioApi,
-	getUserDataApi,
-	getUserViewApi
-} from '@jellyfin/sdk/lib/utils/api/index.js';
 import type { AxiosResponse } from 'axios';
 import type { ApiContext, ApiRequestOptions } from '../types.js';
 import { encodeSegment } from '../types.js';
+
+import { lazyImport } from '../lazy-sdk.js';
+
+const filterApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/filter-api.js'));
+const genreApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/genre-api.js'));
+const imageApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/image-api.js'));
+const itemLookupApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/item-lookup-api.js'));
+const itemUpdateApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/item-update-api.js'));
+const libraryApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/library-api.js'));
+const musicGenreApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/music-genre-api.js'));
+const personApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/person-api.js'));
+const remoteImageApiSdk = lazyImport(
+	() => import('@jellyfin/sdk/lib/utils/api/remote-image-api.js')
+);
+const studioApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/studio-api.js'));
+const userDataApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/user-data-api.js'));
+const userViewApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/user-view-api.js'));
 
 /** Champs de recherche de l'identification, communs aux types d'élément. */
 export interface RemoteSearchInfo {
@@ -356,7 +362,8 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					method: 'GET',
 					path: '/Items',
 					query: params,
-					send: (signal) => getLibraryApi(api).getItems(params, { signal })
+					send: async (signal) =>
+						(await libraryApiSdk()).getLibraryApi(api).getItems(params, { signal })
 				},
 				requestOptions
 			);
@@ -370,7 +377,8 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					method: 'GET',
 					path: '/Items',
 					query: request,
-					send: (signal) => getLibraryApi(api).getItems(request, { signal })
+					send: async (signal) =>
+						(await libraryApiSdk()).getLibraryApi(api).getItems(request, { signal })
 				},
 				requestOptions
 			);
@@ -382,7 +390,8 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					method: 'GET',
 					path: '/Items/Filters',
 					query: params,
-					send: (signal) => getFilterApi(api).getQueryFiltersLegacy(params, { signal })
+					send: async (signal) =>
+						(await filterApiSdk()).getFilterApi(api).getQueryFiltersLegacy(params, { signal })
 				},
 				requestOptions
 			);
@@ -394,7 +403,8 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					method: 'GET',
 					path: '/Items/Filters2',
 					query: params,
-					send: (signal) => getFilterApi(api).getQueryFilters(params, { signal })
+					send: async (signal) =>
+						(await filterApiSdk()).getFilterApi(api).getQueryFilters(params, { signal })
 				},
 				requestOptions
 			);
@@ -406,7 +416,8 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					method: 'GET',
 					path: `/Items/${encodeSegment(itemId)}`,
 					query: params,
-					send: (signal) => getLibraryApi(api).getItem({ itemId, ...params }, { signal })
+					send: async (signal) =>
+						(await libraryApiSdk()).getLibraryApi(api).getItem({ itemId, ...params }, { signal })
 				},
 				requestOptions
 			);
@@ -417,7 +428,8 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 				{
 					method: 'DELETE',
 					path: `/Items/${encodeSegment(itemId)}`,
-					send: (signal) => getLibraryApi(api).deleteItem({ itemId }, { signal })
+					send: async (signal) =>
+						(await libraryApiSdk()).getLibraryApi(api).deleteItem({ itemId }, { signal })
 				},
 				requestOptions
 			);
@@ -429,7 +441,8 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					method: 'GET',
 					path: '/UserViews',
 					query: params,
-					send: (signal) => getUserViewApi(api).getUserViews(params, { signal })
+					send: async (signal) =>
+						(await userViewApiSdk()).getUserViewApi(api).getUserViews(params, { signal })
 				},
 				requestOptions
 			);
@@ -460,7 +473,8 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					method: 'GET',
 					path: '/Persons',
 					query: params,
-					send: (signal) => getPersonApi(api).getPersons(params, { signal })
+					send: async (signal) =>
+						(await personApiSdk()).getPersonApi(api).getPersons(params, { signal })
 				},
 				requestOptions
 			);
@@ -472,7 +486,8 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					method: 'GET',
 					path: `/Persons/${encodeSegment(name)}`,
 					query: params,
-					send: (signal) => getPersonApi(api).getPerson({ name, ...params }, { signal })
+					send: async (signal) =>
+						(await personApiSdk()).getPersonApi(api).getPerson({ name, ...params }, { signal })
 				},
 				requestOptions
 			);
@@ -484,7 +499,10 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					method: 'GET',
 					path: `/Genres/${encodeSegment(name)}`,
 					query: params,
-					send: (signal) => getGenreApi(api).getGenre({ genreName: name, ...params }, { signal })
+					send: async (signal) =>
+						(await genreApiSdk())
+							.getGenreApi(api)
+							.getGenre({ genreName: name, ...params }, { signal })
 				},
 				requestOptions
 			);
@@ -496,8 +514,10 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					method: 'GET',
 					path: `/MusicGenres/${encodeSegment(name)}`,
 					query: params,
-					send: (signal) =>
-						getMusicGenreApi(api).getMusicGenre({ genreName: name, ...params }, { signal })
+					send: async (signal) =>
+						(await musicGenreApiSdk())
+							.getMusicGenreApi(api)
+							.getMusicGenre({ genreName: name, ...params }, { signal })
 				},
 				requestOptions
 			);
@@ -509,7 +529,8 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					method: 'GET',
 					path: '/Studios',
 					query: params,
-					send: (signal) => getStudioApi(api).getStudios(params, { signal })
+					send: async (signal) =>
+						(await studioApiSdk()).getStudioApi(api).getStudios(params, { signal })
 				},
 				requestOptions
 			);
@@ -521,7 +542,8 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					method: 'GET',
 					path: '/UserItems/Resume',
 					query: params,
-					send: (signal) => getLibraryApi(api).getResumeItems(params, { signal })
+					send: async (signal) =>
+						(await libraryApiSdk()).getLibraryApi(api).getResumeItems(params, { signal })
 				},
 				requestOptions
 			);
@@ -533,7 +555,8 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					method: 'GET',
 					path: '/Items/Latest',
 					query: params,
-					send: (signal) => getLibraryApi(api).getLatestMedia(params, { signal })
+					send: async (signal) =>
+						(await libraryApiSdk()).getLibraryApi(api).getLatestMedia(params, { signal })
 				},
 				requestOptions
 			);
@@ -545,7 +568,10 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					method: 'GET',
 					path: `/Items/${encodeSegment(itemId)}/Similar`,
 					query: params,
-					send: (signal) => getLibraryApi(api).getSimilarItems({ itemId, ...params }, { signal })
+					send: async (signal) =>
+						(await libraryApiSdk())
+							.getLibraryApi(api)
+							.getSimilarItems({ itemId, ...params }, { signal })
 				},
 				requestOptions
 			);
@@ -557,7 +583,8 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					method: 'GET',
 					path: `/Items/${encodeSegment(itemId)}/Ancestors`,
 					query: userId ? { userId } : undefined,
-					send: (signal) => getLibraryApi(api).getAncestors({ itemId, userId }, { signal })
+					send: async (signal) =>
+						(await libraryApiSdk()).getLibraryApi(api).getAncestors({ itemId, userId }, { signal })
 				},
 				requestOptions
 			);
@@ -570,11 +597,13 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					path: `/Items/${encodeSegment(itemId)}/Download`,
 					// Le SDK type ce endpoint en `File` ; en `arraybuffer`, Axios rend
 					// directement les octets du livre, sans décodage JSON.
-					send: (signal) =>
-						getLibraryApi(api).getDownload(
-							{ itemId },
-							{ signal, responseType: 'arraybuffer' }
-						) as unknown as Promise<AxiosResponse<ArrayBuffer>>
+					send: async (signal) =>
+						(await libraryApiSdk())
+							.getLibraryApi(api)
+							.getDownload(
+								{ itemId },
+								{ signal, responseType: 'arraybuffer' }
+							) as unknown as Promise<AxiosResponse<ArrayBuffer>>
 				},
 				requestOptions
 			);
@@ -611,7 +640,8 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					method: 'GET',
 					path: `/Items/${encodeSegment(itemId)}/Intros`,
 					query: params,
-					send: (signal) => getLibraryApi(api).getIntros({ itemId, ...params }, { signal })
+					send: async (signal) =>
+						(await libraryApiSdk()).getLibraryApi(api).getIntros({ itemId, ...params }, { signal })
 				},
 				requestOptions
 			);
@@ -623,10 +653,14 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					method: favorite ? 'POST' : 'DELETE',
 					path: `/UserFavoriteItems/${encodeSegment(itemId)}`,
 					query: { userId },
-					send: (signal) =>
+					send: async (signal) =>
 						favorite
-							? getUserDataApi(api).markFavoriteItem({ itemId, userId }, { signal })
-							: getUserDataApi(api).unmarkFavoriteItem({ itemId, userId }, { signal })
+							? (await userDataApiSdk())
+									.getUserDataApi(api)
+									.markFavoriteItem({ itemId, userId }, { signal })
+							: (await userDataApiSdk())
+									.getUserDataApi(api)
+									.unmarkFavoriteItem({ itemId, userId }, { signal })
 				},
 				requestOptions
 			);
@@ -640,10 +674,14 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					method: played ? 'POST' : 'DELETE',
 					path: `/UserPlayedItems/${encodeSegment(itemId)}`,
 					query,
-					send: (signal) =>
+					send: async (signal) =>
 						played
-							? getUserDataApi(api).markPlayedItem({ itemId, userId, datePlayed }, { signal })
-							: getUserDataApi(api).markUnplayedItem({ itemId, userId }, { signal })
+							? (await userDataApiSdk())
+									.getUserDataApi(api)
+									.markPlayedItem({ itemId, userId, datePlayed }, { signal })
+							: (await userDataApiSdk())
+									.getUserDataApi(api)
+									.markUnplayedItem({ itemId, userId }, { signal })
 				},
 				requestOptions
 			);
@@ -679,11 +717,13 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					query: { userId },
 					// `Rating` absent de l'API de la release : note 0–10 mesurée sur
 					// 12.4. `null` vaut 0 côté serveur (retrait de la note).
-					send: (signal) =>
-						getUserDataApi(api).updateItemUserData(
-							{ itemId, updateUserItemDataDto: { Rating: rating ?? 0 }, userId },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await userDataApiSdk())
+							.getUserDataApi(api)
+							.updateItemUserData(
+								{ itemId, updateUserItemDataDto: { Rating: rating ?? 0 }, userId },
+								{ signal }
+							)
 				},
 				requestOptions
 			);
@@ -694,7 +734,10 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 				{
 					method: 'GET',
 					path: `/Items/${encodeSegment(itemId)}/MetadataEditor`,
-					send: (signal) => getItemUpdateApi(api).getMetadataEditorInfo({ itemId }, { signal })
+					send: async (signal) =>
+						(await itemUpdateApiSdk())
+							.getItemUpdateApi(api)
+							.getMetadataEditorInfo({ itemId }, { signal })
 				},
 				requestOptions
 			);
@@ -705,8 +748,10 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 				{
 					method: 'POST',
 					path: `/Items/${encodeSegment(itemId)}`,
-					send: (signal) =>
-						getItemUpdateApi(api).updateItem({ itemId, baseItemDto: item }, { signal })
+					send: async (signal) =>
+						(await itemUpdateApiSdk())
+							.getItemUpdateApi(api)
+							.updateItem({ itemId, baseItemDto: item }, { signal })
 				},
 				requestOptions
 			);
@@ -718,8 +763,10 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					method: 'POST',
 					path: `/Items/${encodeSegment(itemId)}/ContentType`,
 					query: { contentType },
-					send: (signal) =>
-						getItemUpdateApi(api).updateItemContentType({ itemId, contentType }, { signal })
+					send: async (signal) =>
+						(await itemUpdateApiSdk())
+							.getItemUpdateApi(api)
+							.updateItemContentType({ itemId, contentType }, { signal })
 				},
 				requestOptions
 			);
@@ -733,7 +780,8 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					method: 'POST',
 					path: `/Items/${encodeSegment(itemId)}/Refresh`,
 					query: { ...params },
-					send: (signal) => getLibraryApi(api).refreshItem(request, { signal })
+					send: async (signal) =>
+						(await libraryApiSdk()).getLibraryApi(api).refreshItem(request, { signal })
 				},
 				requestOptions
 			);
@@ -744,7 +792,8 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 				{
 					method: 'GET',
 					path: `/Items/${encodeSegment(itemId)}/Images`,
-					send: (signal) => getImageApi(api).getItemImageInfos({ itemId }, { signal })
+					send: async (signal) =>
+						(await imageApiSdk()).getImageApi(api).getItemImageInfos({ itemId }, { signal })
 				},
 				requestOptions
 			);
@@ -759,13 +808,17 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					path: `/Items/${encodeSegment(itemId)}/Images/${encodeSegment(imageType)}${
 						hasIndex ? `/${imageIndex}` : ''
 					}`,
-					send: (signal) =>
+					send: async (signal) =>
 						hasIndex
-							? getImageApi(api).deleteItemImageByIndex(
-									{ itemId, imageType, imageIndex: imageIndex as number },
-									{ signal }
-								)
-							: getImageApi(api).deleteItemImage({ itemId, imageType }, { signal })
+							? (await imageApiSdk())
+									.getImageApi(api)
+									.deleteItemImageByIndex(
+										{ itemId, imageType, imageIndex: imageIndex as number },
+										{ signal }
+									)
+							: (await imageApiSdk())
+									.getImageApi(api)
+									.deleteItemImage({ itemId, imageType }, { signal })
 				},
 				requestOptions
 			);
@@ -777,11 +830,10 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					method: 'POST',
 					path: `/Items/${encodeSegment(itemId)}/Images/${encodeSegment(imageType)}/${imageIndex}/Index`,
 					query: { newIndex },
-					send: (signal) =>
-						getImageApi(api).updateItemImageIndex(
-							{ itemId, imageType, imageIndex, newIndex },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await imageApiSdk())
+							.getImageApi(api)
+							.updateItemImageIndex({ itemId, imageType, imageIndex, newIndex }, { signal })
 				},
 				requestOptions
 			);
@@ -794,11 +846,10 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					path: `/Items/${encodeSegment(itemId)}/Images/${encodeSegment(imageType)}`,
 					// Le SDK type le corps en `File` (navigateur) ; le domaine expose
 					// `Blob` pour que les tests puissent fournir un corps synthétique.
-					send: (signal) =>
-						getImageApi(api).setItemImage(
-							{ itemId, imageType, body: body as unknown as File },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await imageApiSdk())
+							.getImageApi(api)
+							.setItemImage({ itemId, imageType, body: body as unknown as File }, { signal })
 				},
 				requestOptions
 			);
@@ -809,7 +860,10 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 				{
 					method: 'GET',
 					path: `/Items/${encodeSegment(itemId)}/RemoteImages/Providers`,
-					send: (signal) => getRemoteImageApi(api).getRemoteImageProviders({ itemId }, { signal })
+					send: async (signal) =>
+						(await remoteImageApiSdk())
+							.getRemoteImageApi(api)
+							.getRemoteImageProviders({ itemId }, { signal })
 				},
 				requestOptions
 			);
@@ -821,8 +875,10 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					method: 'GET',
 					path: `/Items/${encodeSegment(itemId)}/RemoteImages`,
 					query: { ...params },
-					send: (signal) =>
-						getRemoteImageApi(api).getRemoteImages({ itemId, ...params }, { signal })
+					send: async (signal) =>
+						(await remoteImageApiSdk())
+							.getRemoteImageApi(api)
+							.getRemoteImages({ itemId, ...params }, { signal })
 				},
 				requestOptions
 			);
@@ -834,8 +890,10 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					method: 'POST',
 					path: `/Items/${encodeSegment(itemId)}/RemoteImages/Download`,
 					query: { type, imageUrl },
-					send: (signal) =>
-						getRemoteImageApi(api).downloadRemoteImage({ itemId, type, imageUrl }, { signal })
+					send: async (signal) =>
+						(await remoteImageApiSdk())
+							.getRemoteImageApi(api)
+							.downloadRemoteImage({ itemId, type, imageUrl }, { signal })
 				},
 				requestOptions
 			);
@@ -846,13 +904,13 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 				throw new Error(`Aucune route de recherche distante pour le type « ${itemType} ».`);
 			}
 
-			const lookup = getItemLookupApi(api);
-
 			return run(
 				{
 					method: 'POST',
 					path: `/Items/RemoteSearch/${encodeSegment(itemType)}`,
-					send: (signal) => {
+					send: async (signal) => {
+						const lookup = (await itemLookupApiSdk()).getItemLookupApi(api);
+
 						switch (itemType) {
 							case 'Book':
 								return lookup.getBookRemoteSearchResults(
@@ -920,11 +978,13 @@ export function createItemsDomain({ api, run }: ApiContext): ItemsDomain {
 					method: 'POST',
 					path: `/Items/RemoteSearch/Apply/${encodeSegment(itemId)}`,
 					query: { replaceAllImages },
-					send: (signal) =>
-						getItemLookupApi(api).applySearchCriteria(
-							{ itemId, remoteSearchResult: result, replaceAllImages },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await itemLookupApiSdk())
+							.getItemLookupApi(api)
+							.applySearchCriteria(
+								{ itemId, remoteSearchResult: result, replaceAllImages },
+								{ signal }
+							)
 				},
 				requestOptions
 			);
@@ -958,7 +1018,10 @@ export type {
 	FilterApiGetQueryFiltersLegacyRequest,
 	FilterApiGetQueryFiltersRequest
 } from '@jellyfin/sdk/lib/generated-client/api/filter-api';
-export type { PersonApiGetPersonRequest, PersonApiGetPersonsRequest } from '@jellyfin/sdk/lib/generated-client/api/person-api';
+export type {
+	PersonApiGetPersonRequest,
+	PersonApiGetPersonsRequest
+} from '@jellyfin/sdk/lib/generated-client/api/person-api';
 export type { GenreApiGetGenreRequest } from '@jellyfin/sdk/lib/generated-client/api/genre-api';
 export type { MusicGenreApiGetMusicGenreRequest } from '@jellyfin/sdk/lib/generated-client/api/music-genre-api';
 export type { StudioApiGetStudiosRequest } from '@jellyfin/sdk/lib/generated-client/api/studio-api';

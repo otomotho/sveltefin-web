@@ -9,14 +9,15 @@ import type { LibraryApiGetItemsRequest } from '@jellyfin/sdk/lib/generated-clie
 import type { PersonApiGetPersonsRequest } from '@jellyfin/sdk/lib/generated-client/api/person-api';
 import type { GenreApiGetGenresRequest } from '@jellyfin/sdk/lib/generated-client/api/genre-api';
 import type { InstantMixApiGetInstantMixFromItemRequest } from '@jellyfin/sdk/lib/generated-client/api/instant-mix-api';
-import {
-	getGenreApi,
-	getInstantMixApi,
-	getLibraryApi,
-	getPersonApi
-} from '@jellyfin/sdk/lib/utils/api/index.js';
 import type { ApiContext, ApiRequestOptions } from '../types.js';
 import { encodeSegment } from '../types.js';
+
+import { lazyImport } from '../lazy-sdk.js';
+
+const genreApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/genre-api.js'));
+const instantMixApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/instant-mix-api.js'));
+const libraryApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/library-api.js'));
+const personApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/person-api.js'));
 
 export interface MusicDomain {
 	/**
@@ -64,7 +65,8 @@ export function createMusicDomain({ api, run }: ApiContext): MusicDomain {
 					method: 'GET',
 					path: '/Items',
 					query: request,
-					send: (signal) => getLibraryApi(api).getItems(request, { signal })
+					send: async (signal) =>
+						(await libraryApiSdk()).getLibraryApi(api).getItems(request, { signal })
 				},
 				requestOptions
 			);
@@ -82,7 +84,8 @@ export function createMusicDomain({ api, run }: ApiContext): MusicDomain {
 					method: 'GET',
 					path: '/Items',
 					query: request,
-					send: (signal) => getLibraryApi(api).getItems(request, { signal })
+					send: async (signal) =>
+						(await libraryApiSdk()).getLibraryApi(api).getItems(request, { signal })
 				},
 				requestOptions
 			);
@@ -94,7 +97,8 @@ export function createMusicDomain({ api, run }: ApiContext): MusicDomain {
 					method: 'GET',
 					path: '/Persons',
 					query: params,
-					send: (signal) => getPersonApi(api).getPersons(params, { signal })
+					send: async (signal) =>
+						(await personApiSdk()).getPersonApi(api).getPersons(params, { signal })
 				},
 				requestOptions
 			);
@@ -106,7 +110,8 @@ export function createMusicDomain({ api, run }: ApiContext): MusicDomain {
 					method: 'GET',
 					path: '/Genres',
 					query: params,
-					send: (signal) => getGenreApi(api).getGenres(params, { signal })
+					send: async (signal) =>
+						(await genreApiSdk()).getGenreApi(api).getGenres(params, { signal })
 				},
 				requestOptions
 			);
@@ -118,8 +123,10 @@ export function createMusicDomain({ api, run }: ApiContext): MusicDomain {
 					method: 'GET',
 					path: `/Items/${encodeSegment(itemId)}/InstantMix`,
 					query: params,
-					send: (signal) =>
-						getInstantMixApi(api).getInstantMixFromItem({ itemId, ...params }, { signal })
+					send: async (signal) =>
+						(await instantMixApiSdk())
+							.getInstantMixApi(api)
+							.getInstantMixFromItem({ itemId, ...params }, { signal })
 				},
 				requestOptions
 			);

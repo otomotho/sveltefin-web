@@ -3,9 +3,14 @@
  * déclencheurs (`/ScheduledTasks`).
  */
 import type { TaskInfo, TaskTriggerInfo } from '@jellyfin/sdk/lib/generated-client/models';
-import { getScheduledTaskApi } from '@jellyfin/sdk/lib/utils/api/index.js';
 import type { ApiContext, ApiRequestOptions } from '../types.js';
 import { encodeSegment } from '../types.js';
+
+import { lazyImport } from '../lazy-sdk.js';
+
+const scheduledTaskApiSdk = lazyImport(
+	() => import('@jellyfin/sdk/lib/utils/api/scheduled-task-api.js')
+);
 
 export interface TasksDomain {
 	/**
@@ -40,7 +45,8 @@ export function createTasksDomain({ api, run }: ApiContext): TasksDomain {
 					method: 'GET',
 					path: '/ScheduledTasks',
 					query: params,
-					send: (signal) => getScheduledTaskApi(api).getTasks(params, { signal })
+					send: async (signal) =>
+						(await scheduledTaskApiSdk()).getScheduledTaskApi(api).getTasks(params, { signal })
 				},
 				requestOptions
 			);
@@ -51,7 +57,8 @@ export function createTasksDomain({ api, run }: ApiContext): TasksDomain {
 				{
 					method: 'GET',
 					path: `/ScheduledTasks/${encodeSegment(taskId)}`,
-					send: (signal) => getScheduledTaskApi(api).getTask({ taskId }, { signal })
+					send: async (signal) =>
+						(await scheduledTaskApiSdk()).getScheduledTaskApi(api).getTask({ taskId }, { signal })
 				},
 				requestOptions
 			);
@@ -62,7 +69,8 @@ export function createTasksDomain({ api, run }: ApiContext): TasksDomain {
 				{
 					method: 'POST',
 					path: `/ScheduledTasks/Running/${encodeSegment(taskId)}`,
-					send: (signal) => getScheduledTaskApi(api).startTask({ taskId }, { signal })
+					send: async (signal) =>
+						(await scheduledTaskApiSdk()).getScheduledTaskApi(api).startTask({ taskId }, { signal })
 				},
 				requestOptions
 			);
@@ -73,7 +81,8 @@ export function createTasksDomain({ api, run }: ApiContext): TasksDomain {
 				{
 					method: 'DELETE',
 					path: `/ScheduledTasks/Running/${encodeSegment(taskId)}`,
-					send: (signal) => getScheduledTaskApi(api).stopTask({ taskId }, { signal })
+					send: async (signal) =>
+						(await scheduledTaskApiSdk()).getScheduledTaskApi(api).stopTask({ taskId }, { signal })
 				},
 				requestOptions
 			);
@@ -86,8 +95,10 @@ export function createTasksDomain({ api, run }: ApiContext): TasksDomain {
 				{
 					method: 'POST',
 					path: `/ScheduledTasks/${encodeSegment(taskId)}/Triggers`,
-					send: (signal) =>
-						getScheduledTaskApi(api).updateTask({ taskId, taskTriggerInfo }, { signal })
+					send: async (signal) =>
+						(await scheduledTaskApiSdk())
+							.getScheduledTaskApi(api)
+							.updateTask({ taskId, taskTriggerInfo }, { signal })
 				},
 				requestOptions
 			);

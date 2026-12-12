@@ -46,13 +46,9 @@ describe('page d’accueil', () => {
 
 		// Le billboard ouvre la page : l'item mis en avant est un titre de section.
 		const headings = await view.findAllByRole('heading', { level: 2 });
-		// Les titres de sections portent un lien « tout voir » (chevron décoratif) :
-		// on compare le libellé, pas la décoration.
-		expect(
-			headings.map((heading) =>
-				(heading.textContent ?? '').replace('›', '').replace(/\s+/g, ' ').trim()
-			)
-		).toEqual([
+		// Les titres de sections portent un lien « tout voir » ; le chevron est un
+		// pseudo-élément CSS, hors du texte lu.
+		expect(headings.map((heading) => heading.textContent?.trim())).toEqual([
 			'The Matrix',
 			'Mes médias',
 			'Continuer de regarder',

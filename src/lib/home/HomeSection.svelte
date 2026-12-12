@@ -153,10 +153,7 @@
 	>
 		<h2 id={titleId} class="section-title">
 			{#if moreHref}
-				<a class="section-more" href={moreHref} data-testid="home-section-more">
-					{title}
-					<span class="section-chevron" aria-hidden="true">›</span>
-				</a>
+				<a class="section-more" href={moreHref} data-testid="home-section-more">{title}</a>
 			{:else}
 				{title}
 			{/if}
@@ -270,7 +267,9 @@
 		color: var(--color-accent-text);
 	}
 
-	.section-chevron {
+	/* Chevron décoratif en pseudo-élément : hors du texte lu (parité, AT). */
+	.section-more::after {
+		content: '›';
 		color: var(--color-text-muted);
 		font-size: 0.8em;
 	}

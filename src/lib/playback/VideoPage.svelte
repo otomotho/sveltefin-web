@@ -1326,7 +1326,7 @@
 
 	/* Repli quand l'API Fullscreen est indisponible ou refusée (iOS, permission
 	   navigateur) : la scène couvre la fenêtre, au-dessus du header. */
-	.player-shell.pseudo-fullscreen {
+	:global(.player-shell.pseudo-fullscreen) {
 		position: fixed;
 		inset: 0;
 		z-index: 300;
@@ -1337,7 +1337,7 @@
 		background: var(--color-bg);
 	}
 
-	.player-shell.pseudo-fullscreen :global(.media) {
+	:global(.player-shell.pseudo-fullscreen .media) {
 		max-height: 100vh;
 		max-width: 100vw;
 		border-radius: 0;

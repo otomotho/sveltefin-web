@@ -167,5 +167,7 @@ qualité est dégueulasse ». Mesuré sur le serveur réel plutôt que supposé 
   `:fullscreen`/`:-webkit-full-screen` (scène 100 vw × 100 vh, média `max-height: 100vh`),
   plus un **repli CSS** (`pseudo-fullscreen`, sortie par Échap) quand l'API est absente ou
   refusée — iOS, permission navigateur, iframe — au lieu d'un `requestFullscreen` silencieux
-  sans effet. Un test e2e vérifie que la hauteur maximale du média devient la hauteur de la
-  fenêtre en plein écran.
+  sans effet. Deux tests e2e vérifient que la hauteur maximale du média devient la hauteur de
+  la fenêtre, avec et sans l'API. Piège payé : **Svelte élague les sélecteurs CSS dont la
+  classe n'apparaît pas dans le template** ; `.pseudo-fullscreen` (ajoutée par JS) a disparu
+  du CSS compilé jusqu'à passer la règle en `:global(...)`.

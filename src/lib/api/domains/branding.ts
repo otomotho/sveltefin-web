@@ -9,8 +9,13 @@
  * l'API du serveur (SDK 1.0.2).
  */
 import type { BrandingOptionsDto } from '@jellyfin/sdk/lib/generated-client/models';
-import { getBrandingApi, getImageApi, getSystemApi } from '@jellyfin/sdk/lib/utils/api/index.js';
 import type { ApiContext, ApiRequestOptions } from '../types.js';
+
+import { lazyImport } from '../lazy-sdk.js';
+
+const brandingApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/branding-api.js'));
+const imageApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/image-api.js'));
+const systemApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/system-api.js'));
 
 /** Clé de la configuration nommée utilisée par la page de la référence. */
 export const BRANDING_CONFIG_KEY = 'branding';
@@ -47,7 +52,8 @@ export function createBrandingDomain({ api, run }: ApiContext): BrandingDomain {
 				{
 					method: 'GET',
 					path: '/Branding/Configuration',
-					send: (signal) => getBrandingApi(api).getBrandingOptions({ signal })
+					send: async (signal) =>
+						(await brandingApiSdk()).getBrandingApi(api).getBrandingOptions({ signal })
 				},
 				requestOptions
 			);
@@ -58,11 +64,13 @@ export function createBrandingDomain({ api, run }: ApiContext): BrandingDomain {
 				{
 					method: 'POST',
 					path: `/System/Configuration/${BRANDING_CONFIG_KEY}`,
-					send: (signal) =>
-						getSystemApi(api).updateNamedConfiguration(
-							{ key: BRANDING_CONFIG_KEY, body: brandingOptions },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await systemApiSdk())
+							.getSystemApi(api)
+							.updateNamedConfiguration(
+								{ key: BRANDING_CONFIG_KEY, body: brandingOptions },
+								{ signal }
+							)
 				},
 				requestOptions
 			);
@@ -73,11 +81,13 @@ export function createBrandingDomain({ api, run }: ApiContext): BrandingDomain {
 				{
 					method: 'POST',
 					path: '/Branding/Splashscreen',
-					send: (signal) =>
-						getImageApi(api).uploadCustomSplashscreen(
-							{ body: base64 as never },
-							{ headers: { 'Content-Type': contentType }, signal }
-						)
+					send: async (signal) =>
+						(await imageApiSdk())
+							.getImageApi(api)
+							.uploadCustomSplashscreen(
+								{ body: base64 as never },
+								{ headers: { 'Content-Type': contentType }, signal }
+							)
 				},
 				requestOptions
 			);
@@ -88,7 +98,8 @@ export function createBrandingDomain({ api, run }: ApiContext): BrandingDomain {
 				{
 					method: 'DELETE',
 					path: '/Branding/Splashscreen',
-					send: (signal) => getImageApi(api).deleteCustomSplashscreen({ signal })
+					send: async (signal) =>
+						(await imageApiSdk()).getImageApi(api).deleteCustomSplashscreen({ signal })
 				},
 				requestOptions
 			);

@@ -13,9 +13,12 @@ import type {
 	PluginApiGetPackageInfoRequest,
 	PluginApiInstallPackageRequest
 } from '@jellyfin/sdk/lib/generated-client/api/plugin-api';
-import { getPluginApi } from '@jellyfin/sdk/lib/utils/api/index.js';
 import type { ApiContext, ApiRequestOptions } from '../types.js';
 import { encodeSegment } from '../types.js';
+
+import { lazyImport } from '../lazy-sdk.js';
+
+const pluginApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/plugin-api.js'));
 
 export interface PluginsDomain {
 	/**
@@ -55,11 +58,7 @@ export interface PluginsDomain {
 		options?: ApiRequestOptions
 	): Promise<void>;
 	/** `DELETE /Plugins/{pluginId}/{version}` — désinstalle une version installée. */
-	uninstallPlugin(
-		pluginId: string,
-		version: string,
-		options?: ApiRequestOptions
-	): Promise<void>;
+	uninstallPlugin(pluginId: string, version: string, options?: ApiRequestOptions): Promise<void>;
 	/** `POST /Plugins/{pluginId}/{version}/Enable` — réactive sans redémarrage. */
 	enablePlugin(pluginId: string, version: string, options?: ApiRequestOptions): Promise<void>;
 	/** `POST /Plugins/{pluginId}/{version}/Disable` — désactive sans redémarrage. */
@@ -73,7 +72,7 @@ export function createPluginsDomain({ api, run }: ApiContext): PluginsDomain {
 				{
 					method: 'GET',
 					path: '/Plugins',
-					send: (signal) => getPluginApi(api).getPlugins({ signal })
+					send: async (signal) => (await pluginApiSdk()).getPluginApi(api).getPlugins({ signal })
 				},
 				requestOptions
 			);
@@ -84,7 +83,7 @@ export function createPluginsDomain({ api, run }: ApiContext): PluginsDomain {
 				{
 					method: 'GET',
 					path: '/Packages',
-					send: (signal) => getPluginApi(api).getPackages({ signal })
+					send: async (signal) => (await pluginApiSdk()).getPluginApi(api).getPackages({ signal })
 				},
 				requestOptions
 			);
@@ -98,7 +97,8 @@ export function createPluginsDomain({ api, run }: ApiContext): PluginsDomain {
 					method: 'GET',
 					path,
 					query: params,
-					send: (signal) => getPluginApi(api).getPackageInfo(params, { signal })
+					send: async (signal) =>
+						(await pluginApiSdk()).getPluginApi(api).getPackageInfo(params, { signal })
 				},
 				requestOptions
 			);
@@ -109,7 +109,8 @@ export function createPluginsDomain({ api, run }: ApiContext): PluginsDomain {
 				{
 					method: 'GET',
 					path: '/Repositories',
-					send: (signal) => getPluginApi(api).getRepositories({ signal })
+					send: async (signal) =>
+						(await pluginApiSdk()).getPluginApi(api).getRepositories({ signal })
 				},
 				requestOptions
 			);
@@ -124,8 +125,10 @@ export function createPluginsDomain({ api, run }: ApiContext): PluginsDomain {
 					method: 'POST',
 					path: '/Repositories',
 					query: {},
-					send: (signal) =>
-						getPluginApi(api).setRepositories({ repositoryInfo: body }, { signal })
+					send: async (signal) =>
+						(await pluginApiSdk())
+							.getPluginApi(api)
+							.setRepositories({ repositoryInfo: body }, { signal })
 				},
 				requestOptions
 			);
@@ -139,7 +142,8 @@ export function createPluginsDomain({ api, run }: ApiContext): PluginsDomain {
 					// le montage web du serveur), comme la référence.
 					path: '/web/ConfigurationPages',
 					query: params,
-					send: (signal) => getPluginApi(api).getConfigurationPages(params, { signal })
+					send: async (signal) =>
+						(await pluginApiSdk()).getPluginApi(api).getConfigurationPages(params, { signal })
 				},
 				requestOptions
 			);
@@ -157,7 +161,8 @@ export function createPluginsDomain({ api, run }: ApiContext): PluginsDomain {
 					method: 'POST',
 					path: `/Packages/Installed/${encodeSegment(request.name)}`,
 					query,
-					send: (signal) => getPluginApi(api).installPackage(request, { signal })
+					send: async (signal) =>
+						(await pluginApiSdk()).getPluginApi(api).installPackage(request, { signal })
 				},
 				requestOptions
 			);
@@ -168,8 +173,10 @@ export function createPluginsDomain({ api, run }: ApiContext): PluginsDomain {
 				{
 					method: 'DELETE',
 					path: `/Plugins/${encodeSegment(pluginId)}/${encodeSegment(version)}`,
-					send: (signal) =>
-						getPluginApi(api).uninstallPluginByVersion({ pluginId, version }, { signal })
+					send: async (signal) =>
+						(await pluginApiSdk())
+							.getPluginApi(api)
+							.uninstallPluginByVersion({ pluginId, version }, { signal })
 				},
 				requestOptions
 			);
@@ -180,7 +187,8 @@ export function createPluginsDomain({ api, run }: ApiContext): PluginsDomain {
 				{
 					method: 'POST',
 					path: `/Plugins/${encodeSegment(pluginId)}/${encodeSegment(version)}/Enable`,
-					send: (signal) => getPluginApi(api).enablePlugin({ pluginId, version }, { signal })
+					send: async (signal) =>
+						(await pluginApiSdk()).getPluginApi(api).enablePlugin({ pluginId, version }, { signal })
 				},
 				requestOptions
 			);
@@ -191,7 +199,10 @@ export function createPluginsDomain({ api, run }: ApiContext): PluginsDomain {
 				{
 					method: 'POST',
 					path: `/Plugins/${encodeSegment(pluginId)}/${encodeSegment(version)}/Disable`,
-					send: (signal) => getPluginApi(api).disablePlugin({ pluginId, version }, { signal })
+					send: async (signal) =>
+						(await pluginApiSdk())
+							.getPluginApi(api)
+							.disablePlugin({ pluginId, version }, { signal })
 				},
 				requestOptions
 			);

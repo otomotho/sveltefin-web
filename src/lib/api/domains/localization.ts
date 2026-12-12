@@ -7,8 +7,13 @@ import type {
 	LocalizationOption,
 	ParentalRating
 } from '@jellyfin/sdk/lib/generated-client/models';
-import { getLocalizationApi } from '@jellyfin/sdk/lib/utils/api/index.js';
 import type { ApiContext, ApiRequestOptions } from '../types.js';
+
+import { lazyImport } from '../lazy-sdk.js';
+
+const localizationApiSdk = lazyImport(
+	() => import('@jellyfin/sdk/lib/utils/api/localization-api.js')
+);
 
 export interface LocalizationDomain {
 	/** `GET /Localization/Options` — langues d'interface (valeur + libellé). */
@@ -32,7 +37,8 @@ export function createLocalizationDomain({ api, run }: ApiContext): Localization
 				{
 					method: 'GET',
 					path: '/Localization/Options',
-					send: (signal) => getLocalizationApi(api).getLocalizationOptions({ signal })
+					send: async (signal) =>
+						(await localizationApiSdk()).getLocalizationApi(api).getLocalizationOptions({ signal })
 				},
 				requestOptions
 			);
@@ -43,7 +49,8 @@ export function createLocalizationDomain({ api, run }: ApiContext): Localization
 				{
 					method: 'GET',
 					path: '/Localization/Cultures',
-					send: (signal) => getLocalizationApi(api).getCultures({ signal })
+					send: async (signal) =>
+						(await localizationApiSdk()).getLocalizationApi(api).getCultures({ signal })
 				},
 				requestOptions
 			);
@@ -54,7 +61,8 @@ export function createLocalizationDomain({ api, run }: ApiContext): Localization
 				{
 					method: 'GET',
 					path: '/Localization/Countries',
-					send: (signal) => getLocalizationApi(api).getCountries({ signal })
+					send: async (signal) =>
+						(await localizationApiSdk()).getLocalizationApi(api).getCountries({ signal })
 				},
 				requestOptions
 			);
@@ -65,7 +73,8 @@ export function createLocalizationDomain({ api, run }: ApiContext): Localization
 				{
 					method: 'GET',
 					path: '/Localization/ParentalRatings',
-					send: (signal) => getLocalizationApi(api).getParentalRatings({ signal })
+					send: async (signal) =>
+						(await localizationApiSdk()).getLocalizationApi(api).getParentalRatings({ signal })
 				},
 				requestOptions
 			);

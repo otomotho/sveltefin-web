@@ -6,8 +6,11 @@ import type {
 	StartupConfigurationDto,
 	StartupUserDto
 } from '@jellyfin/sdk/lib/generated-client/models';
-import { getStartupApi } from '@jellyfin/sdk/lib/utils/api/index.js';
 import type { ApiContext, ApiRequestOptions } from '../types.js';
+
+import { lazyImport } from '../lazy-sdk.js';
+
+const startupApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/startup-api.js'));
 
 export interface StartupDomain {
 	/**
@@ -38,7 +41,8 @@ export function createStartupDomain({ api, run }: ApiContext): StartupDomain {
 				{
 					method: 'GET',
 					path: '/Startup/Configuration',
-					send: (signal) => getStartupApi(api).getStartupConfiguration({ signal })
+					send: async (signal) =>
+						(await startupApiSdk()).getStartupApi(api).getStartupConfiguration({ signal })
 				},
 				requestOptions
 			);
@@ -50,11 +54,10 @@ export function createStartupDomain({ api, run }: ApiContext): StartupDomain {
 					method: 'POST',
 					path: '/Startup/Configuration',
 					query: configuration,
-					send: (signal) =>
-						getStartupApi(api).updateInitialConfiguration(
-							{ startupConfigurationDto: configuration },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await startupApiSdk())
+							.getStartupApi(api)
+							.updateInitialConfiguration({ startupConfigurationDto: configuration }, { signal })
 				},
 				requestOptions
 			);
@@ -65,7 +68,8 @@ export function createStartupDomain({ api, run }: ApiContext): StartupDomain {
 				{
 					method: 'GET',
 					path: '/Startup/User',
-					send: (signal) => getStartupApi(api).getFirstUser({ signal })
+					send: async (signal) =>
+						(await startupApiSdk()).getStartupApi(api).getFirstUser({ signal })
 				},
 				requestOptions
 			);
@@ -77,8 +81,10 @@ export function createStartupDomain({ api, run }: ApiContext): StartupDomain {
 					method: 'POST',
 					path: '/Startup/User',
 					query: user,
-					send: (signal) =>
-						getStartupApi(api).updateStartupUser({ startupUserDto: user }, { signal })
+					send: async (signal) =>
+						(await startupApiSdk())
+							.getStartupApi(api)
+							.updateStartupUser({ startupUserDto: user }, { signal })
 				},
 				requestOptions
 			);
@@ -90,11 +96,13 @@ export function createStartupDomain({ api, run }: ApiContext): StartupDomain {
 					method: 'POST',
 					path: '/Startup/RemoteAccess',
 					query: { enabled },
-					send: (signal) =>
-						getStartupApi(api).setRemoteAccess(
-							{ startupRemoteAccessDto: { EnableRemoteAccess: enabled } },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await startupApiSdk())
+							.getStartupApi(api)
+							.setRemoteAccess(
+								{ startupRemoteAccessDto: { EnableRemoteAccess: enabled } },
+								{ signal }
+							)
 				},
 				requestOptions
 			);
@@ -105,7 +113,8 @@ export function createStartupDomain({ api, run }: ApiContext): StartupDomain {
 				{
 					method: 'POST',
 					path: '/Startup/Complete',
-					send: (signal) => getStartupApi(api).completeWizard({ signal })
+					send: async (signal) =>
+						(await startupApiSdk()).getStartupApi(api).completeWizard({ signal })
 				},
 				requestOptions
 			);

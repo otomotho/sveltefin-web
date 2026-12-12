@@ -7,9 +7,12 @@ import type {
 	ShowApiGetNextUpRequest,
 	ShowApiGetSeasonsRequest
 } from '@jellyfin/sdk/lib/generated-client/api/show-api';
-import { getShowApi } from '@jellyfin/sdk/lib/utils/api/index.js';
 import type { ApiContext, ApiRequestOptions } from '../types.js';
 import { encodeSegment } from '../types.js';
+
+import { lazyImport } from '../lazy-sdk.js';
+
+const showApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/show-api.js'));
 
 export interface ShowsDomain {
 	/** `GET /Shows/NextUp` — épisodes à suivre. */
@@ -39,7 +42,7 @@ export function createShowsDomain({ api, run }: ApiContext): ShowsDomain {
 					method: 'GET',
 					path: '/Shows/NextUp',
 					query: params,
-					send: (signal) => getShowApi(api).getNextUp(params, { signal })
+					send: async (signal) => (await showApiSdk()).getShowApi(api).getNextUp(params, { signal })
 				},
 				requestOptions
 			);
@@ -51,7 +54,8 @@ export function createShowsDomain({ api, run }: ApiContext): ShowsDomain {
 					method: 'GET',
 					path: `/Shows/${encodeSegment(seriesId)}/Seasons`,
 					query: params,
-					send: (signal) => getShowApi(api).getSeasons({ seriesId, ...params }, { signal })
+					send: async (signal) =>
+						(await showApiSdk()).getShowApi(api).getSeasons({ seriesId, ...params }, { signal })
 				},
 				requestOptions
 			);
@@ -63,7 +67,8 @@ export function createShowsDomain({ api, run }: ApiContext): ShowsDomain {
 					method: 'GET',
 					path: `/Shows/${encodeSegment(seriesId)}/Episodes`,
 					query: params,
-					send: (signal) => getShowApi(api).getEpisodes({ seriesId, ...params }, { signal })
+					send: async (signal) =>
+						(await showApiSdk()).getShowApi(api).getEpisodes({ seriesId, ...params }, { signal })
 				},
 				requestOptions
 			);

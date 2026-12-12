@@ -13,10 +13,14 @@ import type {
 	SystemStorageDto,
 	UtcTimeResponse
 } from '@jellyfin/sdk/lib/generated-client/models';
-import { getBackupApi, getSystemApi } from '@jellyfin/sdk/lib/utils/api/index.js';
 import type { AxiosResponse } from 'axios';
 import type { ApiContext, ApiRequestOptions } from '../types.js';
 import { encodeSegment } from '../types.js';
+
+import { lazyImport } from '../lazy-sdk.js';
+
+const backupApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/backup-api.js'));
+const systemApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/system-api.js'));
 
 export interface SystemDomain {
 	/** `GET /System/Info` — informations du serveur affichées par l'accueil (issue 155). */
@@ -46,11 +50,7 @@ export interface SystemDomain {
 	 */
 	getNamedConfiguration<T>(key: string, options?: ApiRequestOptions): Promise<T>;
 	/** `POST /System/Configuration/{key}` — écrit une configuration nommée. */
-	updateNamedConfiguration(
-		key: string,
-		body: unknown,
-		options?: ApiRequestOptions
-	): Promise<void>;
+	updateNamedConfiguration(key: string, body: unknown, options?: ApiRequestOptions): Promise<void>;
 	/** `GET /GetUtcTime` — horloge serveur (ping d'offset SyncPlay). */
 	getUtcTime(options?: ApiRequestOptions): Promise<UtcTimeResponse>;
 	/**
@@ -82,7 +82,7 @@ export function createSystemDomain({ api, run }: ApiContext): SystemDomain {
 				{
 					method: 'GET',
 					path: '/System/Info',
-					send: (signal) => getSystemApi(api).getSystemInfo({ signal })
+					send: async (signal) => (await systemApiSdk()).getSystemApi(api).getSystemInfo({ signal })
 				},
 				requestOptions
 			);
@@ -93,7 +93,8 @@ export function createSystemDomain({ api, run }: ApiContext): SystemDomain {
 				{
 					method: 'GET',
 					path: '/System/Info/Storage',
-					send: (signal) => getSystemApi(api).getSystemStorage({ signal })
+					send: async (signal) =>
+						(await systemApiSdk()).getSystemApi(api).getSystemStorage({ signal })
 				},
 				requestOptions
 			);
@@ -104,7 +105,8 @@ export function createSystemDomain({ api, run }: ApiContext): SystemDomain {
 				{
 					method: 'GET',
 					path: '/System/Endpoint',
-					send: (signal) => getSystemApi(api).getEndpointInfo({ signal })
+					send: async (signal) =>
+						(await systemApiSdk()).getSystemApi(api).getEndpointInfo({ signal })
 				},
 				requestOptions
 			);
@@ -115,7 +117,8 @@ export function createSystemDomain({ api, run }: ApiContext): SystemDomain {
 				{
 					method: 'POST',
 					path: '/System/Restart',
-					send: (signal) => getSystemApi(api).restartApplication({ signal })
+					send: async (signal) =>
+						(await systemApiSdk()).getSystemApi(api).restartApplication({ signal })
 				},
 				requestOptions
 			);
@@ -126,7 +129,8 @@ export function createSystemDomain({ api, run }: ApiContext): SystemDomain {
 				{
 					method: 'POST',
 					path: '/System/Shutdown',
-					send: (signal) => getSystemApi(api).shutdownApplication({ signal })
+					send: async (signal) =>
+						(await systemApiSdk()).getSystemApi(api).shutdownApplication({ signal })
 				},
 				requestOptions
 			);
@@ -137,7 +141,8 @@ export function createSystemDomain({ api, run }: ApiContext): SystemDomain {
 				{
 					method: 'GET',
 					path: '/System/Configuration',
-					send: (signal) => getSystemApi(api).getConfiguration({ signal })
+					send: async (signal) =>
+						(await systemApiSdk()).getSystemApi(api).getConfiguration({ signal })
 				},
 				requestOptions
 			);
@@ -148,11 +153,10 @@ export function createSystemDomain({ api, run }: ApiContext): SystemDomain {
 				{
 					method: 'POST',
 					path: '/System/Configuration',
-					send: (signal) =>
-						getSystemApi(api).updateConfiguration(
-							{ serverConfiguration: configuration },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await systemApiSdk())
+							.getSystemApi(api)
+							.updateConfiguration({ serverConfiguration: configuration }, { signal })
 				},
 				requestOptions
 			);
@@ -163,8 +167,10 @@ export function createSystemDomain({ api, run }: ApiContext): SystemDomain {
 				{
 					method: 'GET',
 					path: `/System/Configuration/${encodeSegment(key)}`,
-					send: (signal) =>
-						getSystemApi(api).getNamedConfiguration({ key }, { signal }) as unknown as Promise<
+					send: async (signal) =>
+						(await systemApiSdk())
+							.getSystemApi(api)
+							.getNamedConfiguration({ key }, { signal }) as unknown as Promise<
 							AxiosResponse<unknown>
 						>
 				},
@@ -179,8 +185,10 @@ export function createSystemDomain({ api, run }: ApiContext): SystemDomain {
 				{
 					method: 'POST',
 					path: `/System/Configuration/${encodeSegment(key)}`,
-					send: (signal) =>
-						getSystemApi(api).updateNamedConfiguration({ key, body }, { signal })
+					send: async (signal) =>
+						(await systemApiSdk())
+							.getSystemApi(api)
+							.updateNamedConfiguration({ key, body }, { signal })
 				},
 				requestOptions
 			);
@@ -191,7 +199,7 @@ export function createSystemDomain({ api, run }: ApiContext): SystemDomain {
 				{
 					method: 'GET',
 					path: '/GetUtcTime',
-					send: (signal) => getSystemApi(api).getUtcTime({ signal })
+					send: async (signal) => (await systemApiSdk()).getSystemApi(api).getUtcTime({ signal })
 				},
 				requestOptions
 			);
@@ -202,7 +210,7 @@ export function createSystemDomain({ api, run }: ApiContext): SystemDomain {
 				{
 					method: 'GET',
 					path: '/Backup',
-					send: (signal) => getBackupApi(api).listBackups({ signal })
+					send: async (signal) => (await backupApiSdk()).getBackupApi(api).listBackups({ signal })
 				},
 				requestOptions
 			);
@@ -213,8 +221,10 @@ export function createSystemDomain({ api, run }: ApiContext): SystemDomain {
 				{
 					method: 'POST',
 					path: '/Backup/Create',
-					send: (signal) =>
-						getBackupApi(api).createBackup({ backupOptionsDto: backupOptions }, { signal })
+					send: async (signal) =>
+						(await backupApiSdk())
+							.getBackupApi(api)
+							.createBackup({ backupOptionsDto: backupOptions }, { signal })
 				},
 				requestOptions
 			);
@@ -225,11 +235,13 @@ export function createSystemDomain({ api, run }: ApiContext): SystemDomain {
 				{
 					method: 'POST',
 					path: '/Backup/Restore',
-					send: (signal) =>
-						getBackupApi(api).startRestoreBackup(
-							{ backupRestoreRequestDto: { ArchiveFileName: archiveFileName } },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await backupApiSdk())
+							.getBackupApi(api)
+							.startRestoreBackup(
+								{ backupRestoreRequestDto: { ArchiveFileName: archiveFileName } },
+								{ signal }
+							)
 				},
 				requestOptions
 			);

@@ -19,13 +19,16 @@ import type {
 	LibraryApiGetMediaFoldersRequest
 } from '@jellyfin/sdk/lib/generated-client/api/library-api';
 import type { ChannelApiGetChannelsRequest } from '@jellyfin/sdk/lib/generated-client/api/channel-api';
-import {
-	getChannelApi,
-	getLibraryApi,
-	getLibraryStructureApi
-} from '@jellyfin/sdk/lib/utils/api/index.js';
 import type { ApiContext, ApiRequestOptions } from '../types.js';
 import { encodeSegment } from '../types.js';
+
+import { lazyImport } from '../lazy-sdk.js';
+
+const channelApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/channel-api.js'));
+const libraryApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/library-api.js'));
+const libraryStructureApiSdk = lazyImport(
+	() => import('@jellyfin/sdk/lib/utils/api/library-structure-api.js')
+);
 
 export interface AddVirtualFolderRequest {
 	readonly name: string;
@@ -110,10 +113,7 @@ export interface LibrariesDomain {
 	 * Paramètres en query (`name`, `collectionType`, `paths`, `refreshLibrary`)
 	 * et options dans le corps (`LibraryOptions`), comme le SDK officiel.
 	 */
-	addVirtualFolder(
-		request: AddVirtualFolderRequest,
-		options?: ApiRequestOptions
-	): Promise<void>;
+	addVirtualFolder(request: AddVirtualFolderRequest, options?: ApiRequestOptions): Promise<void>;
 	/** `DELETE /Library/VirtualFolders` — retire une médiathèque (le contenu disque reste). */
 	removeVirtualFolder(
 		request: RemoveVirtualFolderRequest,
@@ -144,7 +144,8 @@ export function createLibrariesDomain({ api, run }: ApiContext): LibrariesDomain
 					method: 'GET',
 					path: '/Items/Counts',
 					query: params,
-					send: (signal) => getLibraryApi(api).getItemCounts(params, { signal })
+					send: async (signal) =>
+						(await libraryApiSdk()).getLibraryApi(api).getItemCounts(params, { signal })
 				},
 				requestOptions
 			);
@@ -156,7 +157,8 @@ export function createLibrariesDomain({ api, run }: ApiContext): LibrariesDomain
 					method: 'GET',
 					path: '/Library/MediaFolders',
 					query: params,
-					send: (signal) => getLibraryApi(api).getMediaFolders(params, { signal })
+					send: async (signal) =>
+						(await libraryApiSdk()).getLibraryApi(api).getMediaFolders(params, { signal })
 				},
 				requestOptions
 			);
@@ -168,7 +170,8 @@ export function createLibrariesDomain({ api, run }: ApiContext): LibrariesDomain
 					method: 'GET',
 					path: '/Channels',
 					query: params,
-					send: (signal) => getChannelApi(api).getChannels(params, { signal })
+					send: async (signal) =>
+						(await channelApiSdk()).getChannelApi(api).getChannels(params, { signal })
 				},
 				requestOptions
 			);
@@ -179,7 +182,10 @@ export function createLibrariesDomain({ api, run }: ApiContext): LibrariesDomain
 				{
 					method: 'GET',
 					path: '/Library/VirtualFolders',
-					send: (signal) => getLibraryStructureApi(api).getVirtualFolders({ signal })
+					send: async (signal) =>
+						(await libraryStructureApiSdk())
+							.getLibraryStructureApi(api)
+							.getVirtualFolders({ signal })
 				},
 				requestOptions
 			);
@@ -199,11 +205,10 @@ export function createLibrariesDomain({ api, run }: ApiContext): LibrariesDomain
 					method: 'GET',
 					path: '/Libraries/AvailableOptions',
 					query: params,
-					send: (signal) =>
-						getLibraryApi(api).getLibraryOptionsInfo(
-							params as LibraryApiGetLibraryOptionsInfoRequest,
-							{ signal }
-						)
+					send: async (signal) =>
+						(await libraryApiSdk())
+							.getLibraryApi(api)
+							.getLibraryOptionsInfo(params as LibraryApiGetLibraryOptionsInfoRequest, { signal })
 				},
 				requestOptions
 			);
@@ -219,11 +224,10 @@ export function createLibrariesDomain({ api, run }: ApiContext): LibrariesDomain
 				{
 					method: 'POST',
 					path: '/Library/VirtualFolders/LibraryOptions',
-					send: (signal) =>
-						getLibraryStructureApi(api).updateLibraryOptions(
-							{ updateLibraryOptionsDto },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await libraryStructureApiSdk())
+							.getLibraryStructureApi(api)
+							.updateLibraryOptions({ updateLibraryOptionsDto }, { signal })
 				},
 				requestOptions
 			);
@@ -235,8 +239,8 @@ export function createLibrariesDomain({ api, run }: ApiContext): LibrariesDomain
 					method: 'POST',
 					path: '/Library/VirtualFolders/Paths',
 					query: { refreshLibrary: request.refreshLibrary },
-					send: (signal) =>
-						getLibraryStructureApi(api).addMediaPath(
+					send: async (signal) =>
+						(await libraryStructureApiSdk()).getLibraryStructureApi(api).addMediaPath(
 							{
 								mediaPathDto: { Name: request.name, Path: request.path },
 								refreshLibrary: request.refreshLibrary
@@ -260,7 +264,10 @@ export function createLibrariesDomain({ api, run }: ApiContext): LibrariesDomain
 					method: 'DELETE',
 					path: '/Library/VirtualFolders/Paths',
 					query: params,
-					send: (signal) => getLibraryStructureApi(api).removeMediaPath(params, { signal })
+					send: async (signal) =>
+						(await libraryStructureApiSdk())
+							.getLibraryStructureApi(api)
+							.removeMediaPath(params, { signal })
 				},
 				requestOptions
 			);
@@ -279,8 +286,8 @@ export function createLibrariesDomain({ api, run }: ApiContext): LibrariesDomain
 					method: 'POST',
 					path: '/Library/VirtualFolders',
 					query,
-					send: (signal) =>
-						getLibraryStructureApi(api).addVirtualFolder(
+					send: async (signal) =>
+						(await libraryStructureApiSdk()).getLibraryStructureApi(api).addVirtualFolder(
 							{
 								name: request.name,
 								collectionType: request.collectionType,
@@ -301,11 +308,13 @@ export function createLibrariesDomain({ api, run }: ApiContext): LibrariesDomain
 					method: 'DELETE',
 					path: '/Library/VirtualFolders',
 					query: { name: request.name, refreshLibrary: request.refreshLibrary },
-					send: (signal) =>
-						getLibraryStructureApi(api).removeVirtualFolder(
-							{ name: request.name, refreshLibrary: request.refreshLibrary },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await libraryStructureApiSdk())
+							.getLibraryStructureApi(api)
+							.removeVirtualFolder(
+								{ name: request.name, refreshLibrary: request.refreshLibrary },
+								{ signal }
+							)
 				},
 				requestOptions
 			);
@@ -321,8 +330,8 @@ export function createLibrariesDomain({ api, run }: ApiContext): LibrariesDomain
 						newName: request.newName,
 						refreshLibrary: request.refreshLibrary
 					},
-					send: (signal) =>
-						getLibraryStructureApi(api).renameVirtualFolder(
+					send: async (signal) =>
+						(await libraryStructureApiSdk()).getLibraryStructureApi(api).renameVirtualFolder(
 							{
 								name: request.name,
 								newName: request.newName,
@@ -362,7 +371,8 @@ export function createLibrariesDomain({ api, run }: ApiContext): LibrariesDomain
 						imageRefreshMode: refreshMode,
 						...replaceAll
 					},
-					send: (signal) => getLibraryApi(api).refreshItem(params, { signal })
+					send: async (signal) =>
+						(await libraryApiSdk()).getLibraryApi(api).refreshItem(params, { signal })
 				},
 				requestOptions
 			);

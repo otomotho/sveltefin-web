@@ -2,9 +2,12 @@
  * Domaine « réseau » : configuration réseau du serveur (`/System/Configuration/network`).
  */
 import type { NetworkConfiguration } from '@jellyfin/sdk/lib/generated-client/models';
-import { getSystemApi } from '@jellyfin/sdk/lib/utils/api/index.js';
 import type { AxiosResponse } from 'axios';
 import type { ApiContext, ApiRequestOptions } from '../types.js';
+
+import { lazyImport } from '../lazy-sdk.js';
+
+const systemApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/system-api.js'));
 
 export interface NetworkingDomain {
 	/**
@@ -26,8 +29,10 @@ export function createNetworkingDomain({ api, run }: ApiContext): NetworkingDoma
 				{
 					method: 'GET',
 					path: '/System/Configuration/network',
-					send: (signal) =>
-						getSystemApi(api).getNamedConfiguration({ key: 'network' }, { signal }) as unknown as Promise<
+					send: async (signal) =>
+						(await systemApiSdk())
+							.getSystemApi(api)
+							.getNamedConfiguration({ key: 'network' }, { signal }) as unknown as Promise<
 							AxiosResponse<NetworkConfiguration>
 						>
 				},
@@ -40,11 +45,10 @@ export function createNetworkingDomain({ api, run }: ApiContext): NetworkingDoma
 				{
 					method: 'POST',
 					path: '/System/Configuration/network',
-					send: (signal) =>
-						getSystemApi(api).updateNamedConfiguration(
-							{ key: 'network', body: configuration },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await systemApiSdk())
+							.getSystemApi(api)
+							.updateNamedConfiguration({ key: 'network', body: configuration }, { signal })
 				},
 				requestOptions
 			);

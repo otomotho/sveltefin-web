@@ -11,14 +11,15 @@ import type {
 	PlaybackStopInfo
 } from '@jellyfin/sdk/lib/generated-client/models';
 import type { MediaInfoApiGetPlaybackInfoRequest } from '@jellyfin/sdk/lib/generated-client/api/media-info-api';
-import {
-	getLyricApi,
-	getMediaInfoApi,
-	getSessionApi
-} from '@jellyfin/sdk/lib/utils/api/index.js';
 import type { AxiosResponse } from 'axios';
 import type { ApiContext, ApiRequestOptions } from '../types.js';
 import { encodeSegment } from '../types.js';
+
+import { lazyImport } from '../lazy-sdk.js';
+
+const lyricApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/lyric-api.js'));
+const mediaInfoApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/media-info-api.js'));
+const sessionApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/session-api.js'));
 
 /**
  * `PlaybackProgressInfo` du SDK 1.0.2 ne déclare pas `EventName`, alors que le
@@ -68,10 +69,7 @@ export interface PlaybackDomain {
 	 */
 	reportPlaybackStart(info: PlaybackStartInfo, options?: ApiRequestOptions): Promise<void>;
 	/** `POST /Sessions/Playing/Progress` — progression et changements d'état. */
-	reportPlaybackProgress(
-		info: PlaybackProgressReport,
-		options?: ApiRequestOptions
-	): Promise<void>;
+	reportPlaybackProgress(info: PlaybackProgressReport, options?: ApiRequestOptions): Promise<void>;
 	/**
 	 * `POST /Sessions/Playing/Stopped` — arrêt avec `PositionTicks`.
 	 * C'est le serveur qui en déduit la reprise et le statut « vu ».
@@ -96,11 +94,13 @@ export function createPlaybackDomain({ api, run }: ApiContext): PlaybackDomain {
 					// La référence poste `Items/{itemId}/PlaybackInfo` avec le
 					// `DeviceProfile` dans le corps : c'est `getPostedPlaybackInfo` du
 					// SDK, pas le GET du même chemin.
-					send: (signal) =>
-						getMediaInfoApi(api).getPostedPlaybackInfo(
-							{ itemId, playbackInfoDto: params as unknown as PlaybackInfoDto },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await mediaInfoApiSdk())
+							.getMediaInfoApi(api)
+							.getPostedPlaybackInfo(
+								{ itemId, playbackInfoDto: params as unknown as PlaybackInfoDto },
+								{ signal }
+							)
 				},
 				requestOptions
 			);
@@ -112,11 +112,10 @@ export function createPlaybackDomain({ api, run }: ApiContext): PlaybackDomain {
 					method: 'POST',
 					path: `/Items/${encodeSegment(itemId)}/PlaybackInfo`,
 					query: playbackInfo,
-					send: (signal) =>
-						getMediaInfoApi(api).getPostedPlaybackInfo(
-							{ itemId, playbackInfoDto: playbackInfo },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await mediaInfoApiSdk())
+							.getMediaInfoApi(api)
+							.getPostedPlaybackInfo({ itemId, playbackInfoDto: playbackInfo }, { signal })
 				},
 				requestOptions
 			);
@@ -128,8 +127,8 @@ export function createPlaybackDomain({ api, run }: ApiContext): PlaybackDomain {
 					method: 'GET',
 					path: '/Playback/BitrateTest',
 					query: { size },
-					send: (signal) =>
-						getMediaInfoApi(api).getBitrateTestBytes(
+					send: async (signal) =>
+						(await mediaInfoApiSdk()).getMediaInfoApi(api).getBitrateTestBytes(
 							{ size },
 							{
 								signal,
@@ -146,7 +145,8 @@ export function createPlaybackDomain({ api, run }: ApiContext): PlaybackDomain {
 				{
 					method: 'GET',
 					path: `/Audio/${encodeSegment(itemId)}/Lyrics`,
-					send: (signal) => getLyricApi(api).getLyrics({ itemId }, { signal })
+					send: async (signal) =>
+						(await lyricApiSdk()).getLyricApi(api).getLyrics({ itemId }, { signal })
 				},
 				requestOptions
 			);
@@ -157,8 +157,10 @@ export function createPlaybackDomain({ api, run }: ApiContext): PlaybackDomain {
 				{
 					method: 'POST',
 					path: '/Sessions/Playing',
-					send: (signal) =>
-						getSessionApi(api).reportPlaybackStart({ playbackStartInfo: info }, { signal })
+					send: async (signal) =>
+						(await sessionApiSdk())
+							.getSessionApi(api)
+							.reportPlaybackStart({ playbackStartInfo: info }, { signal })
 				},
 				requestOptions
 			);
@@ -169,11 +171,10 @@ export function createPlaybackDomain({ api, run }: ApiContext): PlaybackDomain {
 				{
 					method: 'POST',
 					path: '/Sessions/Playing/Progress',
-					send: (signal) =>
-						getSessionApi(api).reportPlaybackProgress(
-							{ playbackProgressInfo: info },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await sessionApiSdk())
+							.getSessionApi(api)
+							.reportPlaybackProgress({ playbackProgressInfo: info }, { signal })
 				},
 				requestOptions
 			);
@@ -184,8 +185,10 @@ export function createPlaybackDomain({ api, run }: ApiContext): PlaybackDomain {
 				{
 					method: 'POST',
 					path: '/Sessions/Playing/Stopped',
-					send: (signal) =>
-						getSessionApi(api).reportPlaybackStopped({ playbackStopInfo: info }, { signal })
+					send: async (signal) =>
+						(await sessionApiSdk())
+							.getSessionApi(api)
+							.reportPlaybackStopped({ playbackStopInfo: info }, { signal })
 				},
 				requestOptions
 			);

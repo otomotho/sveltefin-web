@@ -2,8 +2,13 @@
  * Domaine « clés API » : liste, création et révocation (`/Auth/Keys`).
  */
 import type { AuthenticationInfoQueryResult } from '@jellyfin/sdk/lib/generated-client/models';
-import { getAuthenticationApi } from '@jellyfin/sdk/lib/utils/api/index.js';
 import type { ApiContext, ApiRequestOptions } from '../types.js';
+
+import { lazyImport } from '../lazy-sdk.js';
+
+const authenticationApiSdk = lazyImport(
+	() => import('@jellyfin/sdk/lib/utils/api/authentication-api.js')
+);
 
 export interface KeysDomain {
 	/**
@@ -33,7 +38,8 @@ export function createKeysDomain({ api, run }: ApiContext): KeysDomain {
 				{
 					method: 'GET',
 					path: '/Auth/Keys',
-					send: (signal) => getAuthenticationApi(api).getKeys({ signal })
+					send: async (signal) =>
+						(await authenticationApiSdk()).getAuthenticationApi(api).getKeys({ signal })
 				},
 				requestOptions
 			);
@@ -47,7 +53,8 @@ export function createKeysDomain({ api, run }: ApiContext): KeysDomain {
 					method: 'POST',
 					path: '/Auth/Keys',
 					query,
-					send: (signal) => getAuthenticationApi(api).createKey({ app }, { signal })
+					send: async (signal) =>
+						(await authenticationApiSdk()).getAuthenticationApi(api).createKey({ app }, { signal })
 				},
 				requestOptions
 			);
@@ -60,7 +67,8 @@ export function createKeysDomain({ api, run }: ApiContext): KeysDomain {
 					// Chemin redigé : le vrai jeton reste dans la requête SDK, mais
 					// jamais dans la trace ni dans un message d'erreur.
 					path: '/Auth/Keys/{key}',
-					send: (signal) => getAuthenticationApi(api).revokeKey({ key }, { signal })
+					send: async (signal) =>
+						(await authenticationApiSdk()).getAuthenticationApi(api).revokeKey({ key }, { signal })
 				},
 				requestOptions
 			);

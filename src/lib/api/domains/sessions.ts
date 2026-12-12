@@ -26,10 +26,14 @@ import type {
 } from '@jellyfin/sdk/lib/generated-client/models';
 import { PlayCommand, PlaystateCommand } from '@jellyfin/sdk/lib/generated-client/models';
 import type { SessionApiGetSessionsRequest } from '@jellyfin/sdk/lib/generated-client/api/session-api';
-import { getSessionApi, getSyncPlayApi } from '@jellyfin/sdk/lib/utils/api/index.js';
 import { OutboundWebSocketMessageType } from '@jellyfin/sdk/lib/websocket/index.js';
 import type { ApiContext, ApiRequestOptions } from '../types.js';
 import { encodeSegment } from '../types.js';
+
+import { lazyImport } from '../lazy-sdk.js';
+
+const sessionApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/session-api.js'));
+const syncPlayApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/sync-play-api.js'));
 
 /**
  * Messages SyncPlay poussés par le serveur (WebSocket `/socket`).
@@ -138,10 +142,7 @@ export interface SessionsDomain {
 		options?: ApiRequestOptions
 	): Promise<void>;
 	/** `POST /SyncPlay/PreviousItem` — demande l'item précédent. */
-	syncPlayPreviousItem(
-		request: PreviousItemRequestDto,
-		options?: ApiRequestOptions
-	): Promise<void>;
+	syncPlayPreviousItem(request: PreviousItemRequestDto, options?: ApiRequestOptions): Promise<void>;
 	/** `POST /SyncPlay/Queue` — ajoute des items à la file du groupe. */
 	syncPlayQueue(request: QueueRequestDto, options?: ApiRequestOptions): Promise<void>;
 	/** `POST /SyncPlay/RemoveFromPlaylist` — retire des items de la playlist du groupe. */
@@ -150,10 +151,7 @@ export interface SessionsDomain {
 		options?: ApiRequestOptions
 	): Promise<void>;
 	/** `POST /SyncPlay/SetIgnoreWait` — ignore temporairement l'attente du groupe. */
-	syncPlaySetIgnoreWait(
-		request: IgnoreWaitRequestDto,
-		options?: ApiRequestOptions
-	): Promise<void>;
+	syncPlaySetIgnoreWait(request: IgnoreWaitRequestDto, options?: ApiRequestOptions): Promise<void>;
 	/** `POST /SyncPlay/SetNewQueue` — remplace la file du groupe. */
 	syncPlaySetNewQueue(request: PlayRequestDto, options?: ApiRequestOptions): Promise<void>;
 	/** `POST /SyncPlay/SetPlaylistItem` — sélectionne un item de la playlist. */
@@ -192,7 +190,8 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 					method: 'GET',
 					path: '/Sessions',
 					query: params,
-					send: (signal) => getSessionApi(api).getSessions(params, { signal })
+					send: async (signal) =>
+						(await sessionApiSdk()).getSessionApi(api).getSessions(params, { signal })
 				},
 				requestOptions
 			);
@@ -203,11 +202,10 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 				{
 					method: 'POST',
 					path: `/Sessions/${encodeSegment(sessionId)}/Message`,
-					send: (signal) =>
-						getSessionApi(api).sendMessageCommand(
-							{ sessionId, messageCommand: message },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await sessionApiSdk())
+							.getSessionApi(api)
+							.sendMessageCommand({ sessionId, messageCommand: message }, { signal })
 				},
 				requestOptions
 			);
@@ -218,11 +216,10 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 				{
 					method: 'POST',
 					path: `/Sessions/${encodeSegment(sessionId)}/Playing/Stop`,
-					send: (signal) =>
-						getSessionApi(api).sendPlaystateCommand(
-							{ sessionId, command: PlaystateCommand.Stop },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await sessionApiSdk())
+							.getSessionApi(api)
+							.sendPlaystateCommand({ sessionId, command: PlaystateCommand.Stop }, { signal })
 				},
 				requestOptions
 			);
@@ -233,11 +230,10 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 				{
 					method: 'POST',
 					path: '/Sessions/Capabilities/Full',
-					send: (signal) =>
-						getSessionApi(api).postFullCapabilities(
-							{ clientCapabilitiesDto: capabilities },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await sessionApiSdk())
+							.getSessionApi(api)
+							.postFullCapabilities({ clientCapabilitiesDto: capabilities }, { signal })
 				},
 				requestOptions
 			);
@@ -248,11 +244,10 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 				{
 					method: 'POST',
 					path: `/Sessions/${encodeSegment(sessionId)}/Command`,
-					send: (signal) =>
-						getSessionApi(api).sendFullGeneralCommand(
-							{ sessionId, generalCommand: command },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await sessionApiSdk())
+							.getSessionApi(api)
+							.sendFullGeneralCommand({ sessionId, generalCommand: command }, { signal })
 				},
 				requestOptions
 			);
@@ -270,8 +265,13 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 					method: 'POST',
 					path: `/Sessions/${encodeSegment(sessionId)}/Playing`,
 					query,
-					send: (signal) =>
-						getSessionApi(api).play({ sessionId, playCommand: command, itemIds: [...itemIds], ...params }, { signal })
+					send: async (signal) =>
+						(await sessionApiSdk())
+							.getSessionApi(api)
+							.play(
+								{ sessionId, playCommand: command, itemIds: [...itemIds], ...params },
+								{ signal }
+							)
 				},
 				requestOptions
 			);
@@ -283,8 +283,10 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 					method: 'POST',
 					path: `/Sessions/${encodeSegment(sessionId)}/Playing/${encodeSegment(command)}`,
 					query: params,
-					send: (signal) =>
-						getSessionApi(api).sendPlaystateCommand({ sessionId, command, ...params }, { signal })
+					send: async (signal) =>
+						(await sessionApiSdk())
+							.getSessionApi(api)
+							.sendPlaystateCommand({ sessionId, command, ...params }, { signal })
 				},
 				requestOptions
 			);
@@ -295,7 +297,8 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 				{
 					method: 'GET',
 					path: '/SyncPlay/List',
-					send: (signal) => getSyncPlayApi(api).syncPlayGetGroups({ signal })
+					send: async (signal) =>
+						(await syncPlayApiSdk()).getSyncPlayApi(api).syncPlayGetGroups({ signal })
 				},
 				requestOptions
 			);
@@ -306,7 +309,10 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 				{
 					method: 'GET',
 					path: `/SyncPlay/${encodeSegment(groupId)}`,
-					send: (signal) => getSyncPlayApi(api).syncPlayGetGroup({ id: groupId }, { signal })
+					send: async (signal) =>
+						(await syncPlayApiSdk())
+							.getSyncPlayApi(api)
+							.syncPlayGetGroup({ id: groupId }, { signal })
 				},
 				requestOptions
 			);
@@ -317,11 +323,10 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 				{
 					method: 'POST',
 					path: '/SyncPlay/New',
-					send: (signal) =>
-						getSyncPlayApi(api).syncPlayCreateGroup(
-							{ newGroupRequestDto: { GroupName: groupName } },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await syncPlayApiSdk())
+							.getSyncPlayApi(api)
+							.syncPlayCreateGroup({ newGroupRequestDto: { GroupName: groupName } }, { signal })
 				},
 				requestOptions
 			);
@@ -332,11 +337,10 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 				{
 					method: 'POST',
 					path: '/SyncPlay/Join',
-					send: (signal) =>
-						getSyncPlayApi(api).syncPlayJoinGroup(
-							{ joinGroupRequestDto: { GroupId: groupId } },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await syncPlayApiSdk())
+							.getSyncPlayApi(api)
+							.syncPlayJoinGroup({ joinGroupRequestDto: { GroupId: groupId } }, { signal })
 				},
 				requestOptions
 			);
@@ -347,7 +351,8 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 				{
 					method: 'POST',
 					path: '/SyncPlay/Leave',
-					send: (signal) => getSyncPlayApi(api).syncPlayLeaveGroup({ signal })
+					send: async (signal) =>
+						(await syncPlayApiSdk()).getSyncPlayApi(api).syncPlayLeaveGroup({ signal })
 				},
 				requestOptions
 			);
@@ -358,8 +363,10 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 				{
 					method: 'POST',
 					path: '/SyncPlay/Ping',
-					send: (signal) =>
-						getSyncPlayApi(api).syncPlayPing({ pingRequestDto: { Ping: ping } }, { signal })
+					send: async (signal) =>
+						(await syncPlayApiSdk())
+							.getSyncPlayApi(api)
+							.syncPlayPing({ pingRequestDto: { Ping: ping } }, { signal })
 				},
 				requestOptions
 			);
@@ -370,8 +377,10 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 				{
 					method: 'POST',
 					path: '/SyncPlay/Ready',
-					send: (signal) =>
-						getSyncPlayApi(api).syncPlayReady({ readyRequestDto: status }, { signal })
+					send: async (signal) =>
+						(await syncPlayApiSdk())
+							.getSyncPlayApi(api)
+							.syncPlayReady({ readyRequestDto: status }, { signal })
 				},
 				requestOptions
 			);
@@ -382,7 +391,8 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 				{
 					method: 'POST',
 					path: '/SyncPlay/Pause',
-					send: (signal) => getSyncPlayApi(api).syncPlayPause({ signal })
+					send: async (signal) =>
+						(await syncPlayApiSdk()).getSyncPlayApi(api).syncPlayPause({ signal })
 				},
 				requestOptions
 			);
@@ -393,7 +403,8 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 				{
 					method: 'POST',
 					path: '/SyncPlay/Unpause',
-					send: (signal) => getSyncPlayApi(api).syncPlayUnpause({ signal })
+					send: async (signal) =>
+						(await syncPlayApiSdk()).getSyncPlayApi(api).syncPlayUnpause({ signal })
 				},
 				requestOptions
 			);
@@ -404,11 +415,10 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 				{
 					method: 'POST',
 					path: '/SyncPlay/Seek',
-					send: (signal) =>
-						getSyncPlayApi(api).syncPlaySeek(
-							{ seekRequestDto: { PositionTicks: positionTicks } },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await syncPlayApiSdk())
+							.getSyncPlayApi(api)
+							.syncPlaySeek({ seekRequestDto: { PositionTicks: positionTicks } }, { signal })
 				},
 				requestOptions
 			);
@@ -419,11 +429,13 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 				{
 					method: 'POST',
 					path: '/SyncPlay/NextItem',
-					send: (signal) =>
-						getSyncPlayApi(api).syncPlayNextItem(
-							{ nextItemRequestDto: { PlaylistItemId: playlistItemId } },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await syncPlayApiSdk())
+							.getSyncPlayApi(api)
+							.syncPlayNextItem(
+								{ nextItemRequestDto: { PlaylistItemId: playlistItemId } },
+								{ signal }
+							)
 				},
 				requestOptions
 			);
@@ -434,7 +446,8 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 				{
 					method: 'POST',
 					path: '/SyncPlay/Stop',
-					send: (signal) => getSyncPlayApi(api).syncPlayStop({ signal })
+					send: async (signal) =>
+						(await syncPlayApiSdk()).getSyncPlayApi(api).syncPlayStop({ signal })
 				},
 				requestOptions
 			);
@@ -445,8 +458,10 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 				{
 					method: 'POST',
 					path: '/SyncPlay/Buffering',
-					send: (signal) =>
-						getSyncPlayApi(api).syncPlayBuffering({ bufferRequestDto: request }, { signal })
+					send: async (signal) =>
+						(await syncPlayApiSdk())
+							.getSyncPlayApi(api)
+							.syncPlayBuffering({ bufferRequestDto: request }, { signal })
 				},
 				requestOptions
 			);
@@ -457,11 +472,10 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 				{
 					method: 'POST',
 					path: '/SyncPlay/MovePlaylistItem',
-					send: (signal) =>
-						getSyncPlayApi(api).syncPlayMovePlaylistItem(
-							{ movePlaylistItemRequestDto: request },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await syncPlayApiSdk())
+							.getSyncPlayApi(api)
+							.syncPlayMovePlaylistItem({ movePlaylistItemRequestDto: request }, { signal })
 				},
 				requestOptions
 			);
@@ -472,11 +486,10 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 				{
 					method: 'POST',
 					path: '/SyncPlay/PreviousItem',
-					send: (signal) =>
-						getSyncPlayApi(api).syncPlayPreviousItem(
-							{ previousItemRequestDto: request },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await syncPlayApiSdk())
+							.getSyncPlayApi(api)
+							.syncPlayPreviousItem({ previousItemRequestDto: request }, { signal })
 				},
 				requestOptions
 			);
@@ -487,8 +500,10 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 				{
 					method: 'POST',
 					path: '/SyncPlay/Queue',
-					send: (signal) =>
-						getSyncPlayApi(api).syncPlayQueue({ queueRequestDto: request }, { signal })
+					send: async (signal) =>
+						(await syncPlayApiSdk())
+							.getSyncPlayApi(api)
+							.syncPlayQueue({ queueRequestDto: request }, { signal })
 				},
 				requestOptions
 			);
@@ -499,11 +514,10 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 				{
 					method: 'POST',
 					path: '/SyncPlay/RemoveFromPlaylist',
-					send: (signal) =>
-						getSyncPlayApi(api).syncPlayRemoveFromPlaylist(
-							{ removeFromPlaylistRequestDto: request },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await syncPlayApiSdk())
+							.getSyncPlayApi(api)
+							.syncPlayRemoveFromPlaylist({ removeFromPlaylistRequestDto: request }, { signal })
 				},
 				requestOptions
 			);
@@ -514,11 +528,10 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 				{
 					method: 'POST',
 					path: '/SyncPlay/SetIgnoreWait',
-					send: (signal) =>
-						getSyncPlayApi(api).syncPlaySetIgnoreWait(
-							{ ignoreWaitRequestDto: request },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await syncPlayApiSdk())
+							.getSyncPlayApi(api)
+							.syncPlaySetIgnoreWait({ ignoreWaitRequestDto: request }, { signal })
 				},
 				requestOptions
 			);
@@ -529,8 +542,10 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 				{
 					method: 'POST',
 					path: '/SyncPlay/SetNewQueue',
-					send: (signal) =>
-						getSyncPlayApi(api).syncPlaySetNewQueue({ playRequestDto: request }, { signal })
+					send: async (signal) =>
+						(await syncPlayApiSdk())
+							.getSyncPlayApi(api)
+							.syncPlaySetNewQueue({ playRequestDto: request }, { signal })
 				},
 				requestOptions
 			);
@@ -541,11 +556,10 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 				{
 					method: 'POST',
 					path: '/SyncPlay/SetPlaylistItem',
-					send: (signal) =>
-						getSyncPlayApi(api).syncPlaySetPlaylistItem(
-							{ setPlaylistItemRequestDto: request },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await syncPlayApiSdk())
+							.getSyncPlayApi(api)
+							.syncPlaySetPlaylistItem({ setPlaylistItemRequestDto: request }, { signal })
 				},
 				requestOptions
 			);
@@ -556,11 +570,10 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 				{
 					method: 'POST',
 					path: '/SyncPlay/SetRepeatMode',
-					send: (signal) =>
-						getSyncPlayApi(api).syncPlaySetRepeatMode(
-							{ setRepeatModeRequestDto: request },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await syncPlayApiSdk())
+							.getSyncPlayApi(api)
+							.syncPlaySetRepeatMode({ setRepeatModeRequestDto: request }, { signal })
 				},
 				requestOptions
 			);
@@ -571,11 +584,10 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 				{
 					method: 'POST',
 					path: '/SyncPlay/SetShuffleMode',
-					send: (signal) =>
-						getSyncPlayApi(api).syncPlaySetShuffleMode(
-							{ setShuffleModeRequestDto: request },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await syncPlayApiSdk())
+							.getSyncPlayApi(api)
+							.syncPlaySetShuffleMode({ setShuffleModeRequestDto: request }, { signal })
 				},
 				requestOptions
 			);
@@ -590,9 +602,7 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 				(message) => {
 					if (message.MessageType === OutboundWebSocketMessageType.SyncPlayCommand) {
 						handlers.onCommand?.(message.Data as SendCommand);
-					} else if (
-						message.MessageType === OutboundWebSocketMessageType.SyncPlayGroupUpdate
-					) {
+					} else if (message.MessageType === OutboundWebSocketMessageType.SyncPlayGroupUpdate) {
 						handlers.onGroupUpdate?.(message.Data as GroupUpdate);
 					}
 				}
@@ -601,10 +611,7 @@ export function createSessionsDomain({ api, run }: ApiContext): SessionsDomain {
 
 		subscribeSessionCommands(handlers) {
 			return api.subscribe(
-				[
-					OutboundWebSocketMessageType.GeneralCommand,
-					OutboundWebSocketMessageType.Playstate
-				],
+				[OutboundWebSocketMessageType.GeneralCommand, OutboundWebSocketMessageType.Playstate],
 				(message) => {
 					if (!message.Data) return;
 

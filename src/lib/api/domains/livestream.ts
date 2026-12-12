@@ -31,10 +31,13 @@ import type {
 	LiveTvApiGetSeriesTimersRequest,
 	LiveTvApiGetTimersRequest
 } from '@jellyfin/sdk/lib/generated-client/api/live-tv-api';
-import { getLiveTvApi } from '@jellyfin/sdk/lib/utils/api/index.js';
 import type { AxiosResponse } from 'axios';
 import type { ApiContext, ApiRequestOptions } from '../types.js';
 import { encodeSegment } from '../types.js';
+
+import { lazyImport } from '../lazy-sdk.js';
+
+const liveTvApiSdk = lazyImport(() => import('@jellyfin/sdk/lib/utils/api/live-tv-api.js'));
 
 /** Entrée de la réponse `GET /LiveTv/ListingProviders/SchedulesDirect/Countries`. */
 export interface SchedulesDirectCountry {
@@ -126,10 +129,7 @@ export interface LivestreamDomain {
 		options?: ApiRequestOptions
 	): Promise<SeriesTimerInfoDto>;
 	/** `POST /LiveTv/SeriesTimers` — crée un minuteur de série. */
-	createLiveTvSeriesTimer(
-		timer: SeriesTimerInfoDto,
-		options?: ApiRequestOptions
-	): Promise<void>;
+	createLiveTvSeriesTimer(timer: SeriesTimerInfoDto, options?: ApiRequestOptions): Promise<void>;
 	/** `POST /LiveTv/Timers` — crée un minuteur. */
 	createLiveTvTimer(timer: TimerInfoDto, options?: ApiRequestOptions): Promise<void>;
 	/** `DELETE /LiveTv/SeriesTimers/{id}` — annule un minuteur de série. */
@@ -173,10 +173,7 @@ export interface LivestreamDomain {
 	/** `GET /LiveTv/ListingProviders/SchedulesDirect/Countries` — pays disponibles. */
 	getSchedulesDirectCountries(options?: ApiRequestOptions): Promise<SchedulesDirectCountries>;
 	/** `GET /LiveTv/ListingProviders/Lineups` — programmations d'un code postal. */
-	getLineups(
-		params: ListingsLineupRequest,
-		options?: ApiRequestOptions
-	): Promise<NameIdPair[]>;
+	getLineups(params: ListingsLineupRequest, options?: ApiRequestOptions): Promise<NameIdPair[]>;
 	/** `GET /LiveTv/ChannelMappingOptions?providerId=` — chaînes à mapper. */
 	getChannelMappingOptions(
 		providerId: string,
@@ -197,7 +194,8 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 					method: 'GET',
 					path: '/LiveTv/Channels',
 					query: params,
-					send: (signal) => getLiveTvApi(api).getLiveTvChannels(params, { signal })
+					send: async (signal) =>
+						(await liveTvApiSdk()).getLiveTvApi(api).getLiveTvChannels(params, { signal })
 				},
 				requestOptions
 			);
@@ -209,7 +207,8 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 					method: 'GET',
 					path: '/LiveTv/Programs',
 					query: params,
-					send: (signal) => getLiveTvApi(api).getLiveTvPrograms(params, { signal })
+					send: async (signal) =>
+						(await liveTvApiSdk()).getLiveTvApi(api).getLiveTvPrograms(params, { signal })
 				},
 				requestOptions
 			);
@@ -220,7 +219,7 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 				{
 					method: 'GET',
 					path: '/LiveTv/GuideInfo',
-					send: (signal) => getLiveTvApi(api).getGuideInfo({ signal })
+					send: async (signal) => (await liveTvApiSdk()).getLiveTvApi(api).getGuideInfo({ signal })
 				},
 				requestOptions
 			);
@@ -232,8 +231,10 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 					method: 'GET',
 					path: `/LiveTv/Channels/${encodeSegment(channelId)}`,
 					query: params,
-					send: (signal) =>
-						getLiveTvApi(api).getChannel({ channelId, ...params }, { signal })
+					send: async (signal) =>
+						(await liveTvApiSdk())
+							.getLiveTvApi(api)
+							.getChannel({ channelId, ...params }, { signal })
 				},
 				requestOptions
 			);
@@ -245,8 +246,10 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 					method: 'GET',
 					path: `/LiveTv/Programs/${encodeSegment(programId)}`,
 					query: params,
-					send: (signal) =>
-						getLiveTvApi(api).getProgram({ programId, ...params }, { signal })
+					send: async (signal) =>
+						(await liveTvApiSdk())
+							.getLiveTvApi(api)
+							.getProgram({ programId, ...params }, { signal })
 				},
 				requestOptions
 			);
@@ -258,7 +261,8 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 					method: 'GET',
 					path: '/LiveTv/Programs/Recommended',
 					query: params,
-					send: (signal) => getLiveTvApi(api).getRecommendedPrograms(params, { signal })
+					send: async (signal) =>
+						(await liveTvApiSdk()).getLiveTvApi(api).getRecommendedPrograms(params, { signal })
 				},
 				requestOptions
 			);
@@ -270,7 +274,8 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 					method: 'GET',
 					path: '/LiveTv/Recordings',
 					query: params,
-					send: (signal) => getLiveTvApi(api).getRecordings(params, { signal })
+					send: async (signal) =>
+						(await liveTvApiSdk()).getLiveTvApi(api).getRecordings(params, { signal })
 				},
 				requestOptions
 			);
@@ -282,7 +287,8 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 					method: 'GET',
 					path: '/LiveTv/Recordings/Folders',
 					query: params,
-					send: (signal) => getLiveTvApi(api).getRecordingFolders(params, { signal })
+					send: async (signal) =>
+						(await liveTvApiSdk()).getLiveTvApi(api).getRecordingFolders(params, { signal })
 				},
 				requestOptions
 			);
@@ -294,8 +300,8 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 					method: 'GET',
 					path: '/LiveTv/SeriesTimers',
 					query: params,
-					send: (signal) =>
-						getLiveTvApi(api).getSeriesTimers(params, { signal })
+					send: async (signal) =>
+						(await liveTvApiSdk()).getLiveTvApi(api).getSeriesTimers(params, { signal })
 				},
 				requestOptions
 			);
@@ -306,7 +312,8 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 				{
 					method: 'GET',
 					path: `/LiveTv/SeriesTimers/${encodeSegment(timerId)}`,
-					send: (signal) => getLiveTvApi(api).getSeriesTimer({ timerId }, { signal })
+					send: async (signal) =>
+						(await liveTvApiSdk()).getLiveTvApi(api).getSeriesTimer({ timerId }, { signal })
 				},
 				requestOptions
 			);
@@ -318,7 +325,8 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 					method: 'GET',
 					path: '/LiveTv/Timers',
 					query: params,
-					send: (signal) => getLiveTvApi(api).getTimers(params, { signal })
+					send: async (signal) =>
+						(await liveTvApiSdk()).getLiveTvApi(api).getTimers(params, { signal })
 				},
 				requestOptions
 			);
@@ -329,7 +337,8 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 				{
 					method: 'GET',
 					path: `/LiveTv/Timers/${encodeSegment(timerId)}`,
-					send: (signal) => getLiveTvApi(api).getTimer({ timerId }, { signal })
+					send: async (signal) =>
+						(await liveTvApiSdk()).getLiveTvApi(api).getTimer({ timerId }, { signal })
 				},
 				requestOptions
 			);
@@ -341,7 +350,8 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 					method: 'GET',
 					path: '/LiveTv/Timers/Defaults',
 					query: params,
-					send: (signal) => getLiveTvApi(api).getDefaultTimer(params, { signal })
+					send: async (signal) =>
+						(await liveTvApiSdk()).getLiveTvApi(api).getDefaultTimer(params, { signal })
 				},
 				requestOptions
 			);
@@ -352,8 +362,10 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 				{
 					method: 'POST',
 					path: '/LiveTv/SeriesTimers',
-					send: (signal) =>
-						getLiveTvApi(api).createSeriesTimer({ seriesTimerInfoDto: timer }, { signal })
+					send: async (signal) =>
+						(await liveTvApiSdk())
+							.getLiveTvApi(api)
+							.createSeriesTimer({ seriesTimerInfoDto: timer }, { signal })
 				},
 				requestOptions
 			);
@@ -364,8 +376,10 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 				{
 					method: 'POST',
 					path: '/LiveTv/Timers',
-					send: (signal) =>
-						getLiveTvApi(api).createTimer({ timerInfoDto: timer }, { signal })
+					send: async (signal) =>
+						(await liveTvApiSdk())
+							.getLiveTvApi(api)
+							.createTimer({ timerInfoDto: timer }, { signal })
 				},
 				requestOptions
 			);
@@ -376,7 +390,8 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 				{
 					method: 'DELETE',
 					path: `/LiveTv/SeriesTimers/${encodeSegment(timerId)}`,
-					send: (signal) => getLiveTvApi(api).cancelSeriesTimer({ timerId }, { signal })
+					send: async (signal) =>
+						(await liveTvApiSdk()).getLiveTvApi(api).cancelSeriesTimer({ timerId }, { signal })
 				},
 				requestOptions
 			);
@@ -387,7 +402,8 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 				{
 					method: 'DELETE',
 					path: `/LiveTv/Timers/${encodeSegment(timerId)}`,
-					send: (signal) => getLiveTvApi(api).cancelTimer({ timerId }, { signal })
+					send: async (signal) =>
+						(await liveTvApiSdk()).getLiveTvApi(api).cancelTimer({ timerId }, { signal })
 				},
 				requestOptions
 			);
@@ -400,11 +416,10 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 				{
 					method: 'POST',
 					path: `/LiveTv/SeriesTimers/${encodeSegment(Id)}`,
-					send: (signal) =>
-						getLiveTvApi(api).updateSeriesTimer(
-							{ timerId: Id, seriesTimerInfoDto },
-							{ signal }
-						)
+					send: async (signal) =>
+						(await liveTvApiSdk())
+							.getLiveTvApi(api)
+							.updateSeriesTimer({ timerId: Id, seriesTimerInfoDto }, { signal })
 				},
 				requestOptions
 			);
@@ -417,8 +432,10 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 				{
 					method: 'POST',
 					path: `/LiveTv/Timers/${encodeSegment(Id)}`,
-					send: (signal) =>
-						getLiveTvApi(api).updateTimer({ timerId: Id, timerInfoDto }, { signal })
+					send: async (signal) =>
+						(await liveTvApiSdk())
+							.getLiveTvApi(api)
+							.updateTimer({ timerId: Id, timerInfoDto }, { signal })
 				},
 				requestOptions
 			);
@@ -429,7 +446,8 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 				{
 					method: 'GET',
 					path: '/LiveTv/TunerHosts/Types',
-					send: (signal) => getLiveTvApi(api).getTunerHostTypes({ signal })
+					send: async (signal) =>
+						(await liveTvApiSdk()).getLiveTvApi(api).getTunerHostTypes({ signal })
 				},
 				requestOptions
 			);
@@ -440,7 +458,10 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 				{
 					method: 'POST',
 					path: '/LiveTv/TunerHosts',
-					send: (signal) => getLiveTvApi(api).addTunerHost({ tunerHostInfo: tunerHost }, { signal })
+					send: async (signal) =>
+						(await liveTvApiSdk())
+							.getLiveTvApi(api)
+							.addTunerHost({ tunerHostInfo: tunerHost }, { signal })
 				},
 				requestOptions
 			);
@@ -452,7 +473,8 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 					method: 'DELETE',
 					path: '/LiveTv/TunerHosts',
 					query: { id },
-					send: (signal) => getLiveTvApi(api).deleteTunerHost({ id }, { signal })
+					send: async (signal) =>
+						(await liveTvApiSdk()).getLiveTvApi(api).deleteTunerHost({ id }, { signal })
 				},
 				requestOptions
 			);
@@ -464,8 +486,8 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 					method: 'GET',
 					path: '/LiveTv/Tuners/Discover',
 					query: { newDevicesOnly },
-					send: (signal) =>
-						getLiveTvApi(api).discoverTuners({ newDevicesOnly }, { signal })
+					send: async (signal) =>
+						(await liveTvApiSdk()).getLiveTvApi(api).discoverTuners({ newDevicesOnly }, { signal })
 				},
 				requestOptions
 			);
@@ -482,8 +504,8 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 					method: 'POST',
 					path: '/LiveTv/ListingProviders',
 					query,
-					send: (signal) =>
-						getLiveTvApi(api).addListingProvider(
+					send: async (signal) =>
+						(await liveTvApiSdk()).getLiveTvApi(api).addListingProvider(
 							{
 								listingsProviderInfo: provider,
 								validateListings: validation.validateListings,
@@ -502,7 +524,8 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 					method: 'DELETE',
 					path: '/LiveTv/ListingProviders',
 					query: { id },
-					send: (signal) => getLiveTvApi(api).deleteListingProvider({ id }, { signal })
+					send: async (signal) =>
+						(await liveTvApiSdk()).getLiveTvApi(api).deleteListingProvider({ id }, { signal })
 				},
 				requestOptions
 			);
@@ -513,7 +536,8 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 				{
 					method: 'GET',
 					path: '/LiveTv/ListingProviders/Default',
-					send: (signal) => getLiveTvApi(api).getDefaultListingProvider({ signal })
+					send: async (signal) =>
+						(await liveTvApiSdk()).getLiveTvApi(api).getDefaultListingProvider({ signal })
 				},
 				requestOptions
 			);
@@ -524,10 +548,10 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 				{
 					method: 'GET',
 					path: '/LiveTv/ListingProviders/SchedulesDirect/Countries',
-					send: (signal) =>
-						getLiveTvApi(api).getSchedulesDirectCountries({ signal }) as unknown as Promise<
-							AxiosResponse<unknown>
-						>
+					send: async (signal) =>
+						(await liveTvApiSdk())
+							.getLiveTvApi(api)
+							.getSchedulesDirectCountries({ signal }) as unknown as Promise<AxiosResponse<unknown>>
 				},
 				requestOptions
 			);
@@ -541,7 +565,8 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 					method: 'GET',
 					path: '/LiveTv/ListingProviders/Lineups',
 					query: params,
-					send: (signal) => getLiveTvApi(api).getLineups({ ...params }, { signal })
+					send: async (signal) =>
+						(await liveTvApiSdk()).getLiveTvApi(api).getLineups({ ...params }, { signal })
 				},
 				requestOptions
 			);
@@ -553,7 +578,10 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 					method: 'GET',
 					path: '/LiveTv/ChannelMappingOptions',
 					query: { providerId },
-					send: (signal) => getLiveTvApi(api).getChannelMappingOptions({ providerId }, { signal })
+					send: async (signal) =>
+						(await liveTvApiSdk())
+							.getLiveTvApi(api)
+							.getChannelMappingOptions({ providerId }, { signal })
 				},
 				requestOptions
 			);
@@ -564,8 +592,10 @@ export function createLivestreamDomain({ api, run }: ApiContext): LivestreamDoma
 				{
 					method: 'POST',
 					path: '/LiveTv/ChannelMappings',
-					send: (signal) =>
-						getLiveTvApi(api).setChannelMapping({ setChannelMappingDto: mapping }, { signal })
+					send: async (signal) =>
+						(await liveTvApiSdk())
+							.getLiveTvApi(api)
+							.setChannelMapping({ setChannelMappingDto: mapping }, { signal })
 				},
 				requestOptions
 			);

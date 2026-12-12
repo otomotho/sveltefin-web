@@ -5,6 +5,7 @@
 	import '#lib/styles/tokens/primitive.css';
 	import '#lib/styles/tokens/semantic.css';
 	import '#lib/styles/tokens/cinema.css';
+	import { onMount } from 'svelte';
 
 	import type { BaseItemDto, JellyfinApiClient } from '#lib/api/index.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';

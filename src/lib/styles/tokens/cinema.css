@@ -1,0 +1,45 @@
+/*
+ * Couche 3 — cinéma : la « salle de projection » est sombre par construction,
+ * indépendamment du thème clair ou sombre choisi par l'utilisateur.
+ *
+ * Ces tokens ne suivent donc PAS `--color-*` : ils garantissent un contraste AA
+ * sur le pire backdrop (mesuré dans `tests/unit/theme-contrast.test.ts`).
+ * Consommés uniquement par les surfaces cinéma (fiche détail) ; les sections
+ * sous le hero restent sur la couche sémantique thémée.
+ */
+:root {
+	--sf-cinema-text: var(--sf-paper);
+	--sf-cinema-muted: rgb(255 255 255 / 78%);
+	--sf-cinema-border: rgb(255 255 255 / 22%);
+	--sf-cinema-hover: rgb(255 255 255 / 12%);
+	--sf-cinema-focus: var(--sf-paper);
+	--sf-cinema-accent: var(--sf-accent);
+	--sf-cinema-accent-soft: color-mix(in srgb, var(--sf-accent) 22%, transparent);
+	--sf-cinema-danger: rgb(255 143 143);
+	--sf-cinema-surface: var(--sf-ink-900);
+	--sf-cinema-surface-raised: var(--sf-ink-800);
+
+	/* Dégradés de lisibilité : transparent en haut, opaque sous le texte. */
+	--sf-scrim-top: color-mix(in srgb, var(--sf-ink-1000) 0%, transparent);
+	--sf-scrim-soft: color-mix(in srgb, var(--sf-ink-1000) 30%, transparent);
+	--sf-scrim-mid: color-mix(in srgb, var(--sf-ink-1000) 82%, transparent);
+	--sf-scrim-bottom: var(--sf-ink-1000);
+	--sf-scrim-side: color-mix(in srgb, var(--sf-ink-1000) 62%, transparent);
+
+	/* Verre réservé à la barre d'actions flottante (jamais les cartes, jamais la vidéo). */
+	--sf-glass-tint: rgb(9 10 13 / 82%);
+	--sf-glass-blur: 18px;
+	--sf-glass-sat: 130%;
+	--sf-glass-border: rgb(255 255 255 / 20%);
+	--sf-glass-fallback: var(--sf-ink-900);
+
+	--sf-elev-1: 0 8px 24px rgb(0 0 0 / 35%);
+	--sf-elev-2: 0 24px 64px rgb(0 0 0 / 55%);
+	--sf-elev-3: 0 36px 96px rgb(0 0 0 / 65%);
+
+	--sf-dur-fast: 140ms;
+	--sf-dur-base: 220ms;
+	--sf-dur-slow: 480ms;
+	--sf-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+	--sf-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}

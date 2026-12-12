@@ -76,9 +76,10 @@
 
 	import DirectPlayer from './DirectPlayer.svelte';
 	import HlsPlayer from './HlsPlayer.svelte';
-	import JmpPlayer from './JmpPlayer.svelte';
+		import JmpPlayer from './JmpPlayer.svelte';
 	import { readJmpBridge, type JmpMediaElement } from './jmp.js';
 	import PlayAccessDenied from './PlayAccessDenied.svelte';
+	import { preloadHlsModule } from './hls-loader.js';
 	import PlayerOsd from './PlayerOsd.svelte';
 	import SyncPlayMenu from './SyncPlayMenu.svelte';
 	import StillWatchingDialog from './StillWatchingDialog.svelte';
@@ -399,10 +400,34 @@
 		const quality = readPlaybackQuality(prefsStore, { mediaType: 'Video', isInNetwork: true });
 		if (!quality.enableAutomaticBitrateDetection) return quality.maxStreamingBitrate;
 
+		// En réseau local `detectBitrate` rend directement `LAN_BITRATE` : le test
+		// `/Playback/BitrateTest` ne peut pas changer le plancher et retarderait
+		// `PlaybackInfo` de 4,5 Mo de mesures inutiles.
 		return detectBitrate({
 			fetchBytes: (size) => client.getBitrateTestBytes(size),
 			isInNetwork: true
 		});
+	}
+
+	/**
+	 * Une décision `transcode` est possible avant `PlaybackInfo` si le serveur a
+	 * décrit au moins une source qui n'est pas lisible en direct. On lance alors
+	 * hls.js en parallèle de la négociation : sans ça ses ~178 Ko gzip se
+	 * téléchargeaient entre la décision et le premier segment.
+	 *
+	 * Une capacité **inconnue** (source vide, indicateur `undefined`) ne
+	 * précharge pas : charger hls.js « au cas où » coûtait 178 Ko sur toute
+	 * lecture directe dont l'item n'embarque pas les drapeaux (mesuré :
+	 * Lighthouse mobile vidéo 0,68 au lieu de 0,72, LCP 5,5 s sur Slow 4G parce
+	 * que hls.js concurrençait le flux vidéo).
+	 */
+	function mayTranscode(loadedItem: BaseItemDto): boolean {
+		if (loadedItem.MediaType === 'Audio') return false;
+
+		const sources = loadedItem.MediaSources ?? [];
+		return sources.some(
+			(source) => source.SupportsDirectPlay === false || source.SupportsDirectStream === false
+		);
 	}
 
 	function buildProfile(caps: DeclaredCapabilities): ReturnType<typeof buildDeviceProfile> {
@@ -598,12 +623,16 @@
 			initialPositionTicks =
 				positiveTicks(activeStartTicks) || positiveTicks(loadedItem.UserData?.PlaybackPositionTicks);
 
+			// Chargement spéculatif du chunk hls.js, en parallèle du débit et de
+			// `PlaybackInfo` : même chunk que celui que montera `HlsPlayer`.
+
 			const maxBitrate = await resolveBitrate(client);
 			const caps = capabilities ?? detectCapabilities();
 			const profile = buildProfile(caps);
 			const audioIndex = initialAudioIndex(loadedItem);
 			const subtitleIndex = initialSubtitleIndex(loadedItem);
 
+			if (mayTranscode(loadedItem)) preloadHlsModule();
 			activeCapabilities = caps;
 			effectiveBitrate = maxBitrate;
 

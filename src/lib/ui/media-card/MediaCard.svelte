@@ -7,7 +7,15 @@
 	import { getUserDataStore } from '#lib/userdata/store.svelte.js';
 
 	import LibraryIcon from './LibraryIcon.svelte';
-	import { cardImage, imageDimensions, imageUrl, type CardShape } from './image.js';
+	import {
+		cardImage,
+		imageDimensions,
+		imageSizes,
+		imageSrcSet,
+		imageUrl,
+		type CardShape
+	} from './image.js';
+	import { prefetchHref } from '#lib/router/prefetch.js';
 
 	let {
 		item,
@@ -86,6 +94,9 @@
 
 	const image = $derived(item ? cardImage(item, shape) : null);
 	const source = $derived(image && baseUrl ? imageUrl(baseUrl, accessToken, image, shape) : null);
+	const srcSet = $derived(
+		image && baseUrl ? imageSrcSet(baseUrl, accessToken, image, shape) : undefined
+	);
 	const dimensions = $derived(imageDimensions(shape));
 	const initial = $derived(title.trim().charAt(0).toUpperCase());
 	// Une image qui échoue (404/401) ne laisse jamais une boîte vide : on revient
@@ -122,6 +133,8 @@
 			data-testid="home-card"
 			data-item-id={item?.Id}
 			data-context-menu-anchor={item?.Id}
+			onpointerenter={() => prefetchHref(href)}
+			onfocus={() => prefetchHref(href)}
 		>
 			<span
 				class="card-art"
@@ -132,11 +145,14 @@
 					<img
 						class="card-image"
 						src={source}
+						srcset={srcSet}
+						sizes={imageSizes(shape)}
 						alt=""
 						width={dimensions.width}
 						height={dimensions.height}
 						loading="lazy"
 						decoding="async"
+						fetchpriority="low"
 						onerror={() => {
 							if (source) failedSource = source;
 						}}

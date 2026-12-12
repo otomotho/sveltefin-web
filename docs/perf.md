@@ -50,6 +50,24 @@ télécharge. Les écrans sont déjà en `import()` séparés (`router/screens.t
 c'est pourquoi les trois routes pèsent presque la même chose : le socle
 applicatif (deux chunks partagés, ~123 Ko gzip) domine.
 
+### Couches de tokens cinéma (M0, mesure du 2026-12-12)
+
+La refonte de la fiche détail ajoute trois feuilles de tokens
+(`src/lib/styles/tokens/{primitive,semantic,cinema}.css`) et le CSS du hero. Elles sont
+importées par `DetailsHero.svelte`, donc **hors CSS initial** : celui-ci reste à
+**5 397 o gzip** (budget 5 781, inchangé), et le JS initial à **166 240 o** (budget
+177 264, inchangé). Aucune dépendance ajoutée.
+
+| Mesure | gzip |
+|---|---|
+| Trois couches de tokens, compressées ensemble | 1 482 o |
+| `DetailsPage.<hash>.css` complet (fiche, tokens inclus) | 5 538 o |
+
+Le CSS par route n'a pas de budget dans `perf/budgets.json` ; le chiffre est consigné ici,
+pas transformé en seuil. Le hero demande aussi son backdrop en `srcset` (960/1440/1920 w)
+et n'affiche plus d'affiche séparée : le mobile ne télécharge plus l'image 1920×1080 fixe
+signalée au §5.
+
 ## 3. Runtime (Playwright)
 
 Mesures du 2026-12-04 : poste macOS, image Playwright sur l'hôte QA (machine
@@ -208,14 +226,56 @@ TBT tombe à 0 et le CLS aussi.
    fixes (affiche 400×600, cartes 240×360) quel que soit l'écran. La même page
    en desktop transfère 826 Kio (donc équivalent à la référence), c'est
    spécifiquement le chemin mobile qui ne réduit pas les images. Correctif
-   attendu : `srcset`/largeurs calculées depuis `devicePixelRatio` — la page
-   détail est hors périmètre de #75, l'écart est consigné ici pour une issue
-   d'écran.
+   appliqué depuis (M0) : `srcset` 960/1440/1920 sur le backdrop et suppression
+   de l'affiche séparée ; le gain transféré n'a pas été re-mesuré ici (les
+   fixtures e2e servent la même image quelle que soit la largeur demandée).
 2. **LCP détail : 388 ms contre 324 ms (desktop), 304 ms contre 172 ms
    (mobile).** Écart de 60 à 130 ms sur un premier rendu sous la demi-seconde :
    il vient de l'ordre de chargement (notre poster est demandé après la
    négociation `PlaybackInfo`, la référence affiche le backdrop dès le premier
    octet). Pas de régression perceptible, et le TBT est nul des deux côtés.
+
+## 5 bis. Optimisations mesurées (2026-12-12)
+
+Quatre changements de chemin critique, **sans toucher aux budgets ni aux
+seuils** de `perf/budgets.json`. Mesures locales (Mac, Chromium Playwright
+1.65.2, mêmes fixtures e2e) ; les commandes sont données avec chaque ligne.
+
+| Optimisation | Avant | Après | Preuve |
+|---|---|---|---|
+| Détection de débit LAN | 3 requêtes `/Playback/BitrateTest` (4,5 Mo) avant `PlaybackInfo` | **0 requête**, `LAN_BITRATE` direct | `tests/perf/playback-start.perf.ts` |
+| Premier segment HLS (transcode) | médiane **755 ms** | **353 ms** puis **477 ms** (2 séries de 3) | même spec, latences simulées ci-dessous |
+| Images détail, mobile | **754 Kio** | **62 Kio** | `tests/perf/detail-weight.perf.ts` |
+| Images détail, desktop | **754 Kio** | **699 Kio** | idem |
+
+- **Débit LAN** : `detectBitrate` rend `LAN_BITRATE` quand `isInNetwork` et
+  que `force` n'est pas demandé — le plancher local rendait les trois mesures
+  inutiles. `force` continue de mesurer (contrat d'API).
+- **hls.js** : le chunk (~178 Ko gzip, 588 Ko brut) est préchargé en parallèle
+  de `PlaybackInfo` quand une source n'est pas annoncée lisible en direct
+  (`hls-loader.ts`, mémorisé avec `HlsPlayer`). Une lecture directe ne charge
+  toujours rien de plus : le budget `routes.video.jsGzip` reste inchangé.
+  Le test simule **150 ms de négociation serveur** et **150 ms de
+  téléchargement du chunk** ; sans ces délais, un serveur local rend le
+  parallélisme invisible.
+- **Images** : `srcset`/`sizes` sur les cartes (qualité 80, `fetchpriority`
+  `low`) et sur le hero du détail (`high` pour l'affiche et le backdrop). Sous
+  640 px le backdrop et l'affiche ne sont **plus montés** : le CSS les cachait
+  déjà, mais l'`img` se téléchargeait quand même — c'était l'essentiel des
+  866 Kio du détail mobile. Mesure sur un corps proportionnel aux pixels
+  demandés (`0,3 o/px`, ordre de grandeur mesuré sur la stack QA) : le serveur
+  e2e renvoie sinon toujours la même affiche PNG.
+- **Préchargement** : au survol/focus d'une carte, `prefetchHref` charge le
+  chunk de l'écran via `SCREEN_REGISTRY` (`tests/e2e/navigation-prefetch.e2e.ts`
+  vérifie que le clic ne retélécharge pas le chunk). `data-sveltekit-preload-data`
+  reste inopérant en routage hash.
+
+Commandes :
+
+```sh
+bun run test:perf -- tests/perf/playback-start.perf.ts tests/perf/detail-weight.perf.ts
+node ./node_modules/@playwright/test/cli.js test --config playwright.config.ts tests/e2e/navigation-prefetch.e2e.ts
+```
 
 ## 6. Ce qui est en porte CI, ce qui est documenté seulement
 

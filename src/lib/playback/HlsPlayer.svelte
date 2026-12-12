@@ -8,6 +8,7 @@
 		resolveHlsPlayback,
 		type HlsErrorAction
 	} from './hls.js';
+	import { loadHlsModule } from './hls-loader.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 	import type { PrefsStore, SubtitleAppearance } from '#lib/prefs/index.js';
 	import ErrorState from '#lib/ui/states/ErrorState.svelte';
@@ -17,8 +18,6 @@
 		type PlaybackReportingConfig
 	} from './reporting.js';
 	import SubtitleOverlay from './SubtitleOverlay.svelte';
-
-	const loadHlsModule = () => import('hls.js');
 
 	type MediaKind = 'video' | 'audio';
 

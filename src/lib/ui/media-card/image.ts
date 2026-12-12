@@ -72,30 +72,77 @@ const IMAGE_SIZES: Record<CardShape, { width: number; height: number }> = {
 };
 
 /**
- * URL absolue de l'image. Le jeton passe par `api_key` : une balise `img` ne
- * peut pas porter l'en-tête `X-Emby-Token`. La trace du harnais masque cette
- * clé (comme dans `qa/parity/lib/trace.mjs`).
+ * Largeurs proposées en `srcset`, du plus petit au plus grand. Le navigateur
+ * choisit selon la largeur réellement affichée et le `devicePixelRatio` : un
+ * mobile ne télécharge plus l'image 400×600 prévue pour le desktop.
+ */
+const IMAGE_WIDTHS: Record<CardShape, readonly number[]> = {
+	backdrop: [320, 480, 640, 960],
+	portrait: [240, 360, 480, 640],
+	square: [240, 360, 480, 640]
+};
+
+/**
+ * Largeur CSS occupée par une carte, par forme. Les grilles vont de deux
+ * colonnes sur mobile à six sur très grand écran (MediaGridList et rangées de
+ * l'accueil) : `sizes` reste volontairement large pour ne jamais sous-échantillonner.
+ */
+const IMAGE_SIZES_ATTRIBUTE: Record<CardShape, string> = {
+	backdrop: '(min-width: 1024px) 320px, (min-width: 640px) 45vw, 90vw',
+	portrait: '(min-width: 1400px) 240px, (min-width: 1024px) 20vw, (min-width: 640px) 30vw, 45vw',
+	square: '(min-width: 1400px) 240px, (min-width: 1024px) 20vw, (min-width: 640px) 30vw, 45vw'
+};
+
+/** Qualité de compression demandée au serveur (la référence utilise 90). */
+export const IMAGE_QUALITY = 80;
+
+/**
+ * URL absolue de l'image. **Aucun jeton dans l'URL** : les endpoints d'images
+ * de Jellyfin sont lisibles sans authentification (vérifié contre Ferrofin), et
+ * la référence n'expose jamais `api_key` sur une image. Le paramètre reste dans
+ * la signature pour ne pas toucher les appelants.
  */
 export function imageUrl(
+	baseUrl: string,
+	_accessToken: string | undefined,
+	image: CardImage,
+	shape: CardShape
+): string {
+	return imageUrlFor(baseUrl, _accessToken, image, IMAGE_SIZES[shape]);
+}
+
+/**
+ * `srcset` d'une carte : chaque largeur garde le ratio de la forme, et le
+ * serveur renvoie une image redimensionnée à la demande.
+ */
+export function imageSrcSet(
 	baseUrl: string,
 	accessToken: string | undefined,
 	image: CardImage,
 	shape: CardShape
 ): string {
-	return imageUrlFor(baseUrl, accessToken, image, IMAGE_SIZES[shape]);
+	const base = IMAGE_SIZES[shape];
+
+	return IMAGE_WIDTHS[shape]
+		.map((width) => {
+			const height = Math.round((width * base.height) / base.width);
+			return `${imageUrlFor(baseUrl, accessToken, image, { width, height })} ${width}w`;
+		})
+		.join(', ');
 }
 
-/**
- * URL d'image pour une taille explicite (backdrop, logo, affiche d'en-tête).
- * Même construction que les cartes : `api_key` parce qu'une balise `img` ne
- * peut pas porter l'en-tête `X-Emby-Token`.
- */
+/** Attribut `sizes` correspondant à la géométrie réservée par la carte. */
+export function imageSizes(shape: CardShape): string {
+	return IMAGE_SIZES_ATTRIBUTE[shape];
+}
+
+/** URL d'image pour une taille explicite (backdrop, logo, affiche d'en-tête). */
 export function imageUrlFor(
 	baseUrl: string,
 	accessToken: string | undefined,
 	image: CardImage,
 	size: ImageSize,
-	quality = 90
+	quality = IMAGE_QUALITY
 ): string {
 	const url = new URL(
 		`${baseUrl.replace(/\/+$/, '')}/Items/${encodeURIComponent(image.id)}/Images/${image.type}`
@@ -105,7 +152,6 @@ export function imageUrlFor(
 	url.searchParams.set('fillHeight', String(size.height));
 	url.searchParams.set('quality', String(quality));
 	if (image.tag) url.searchParams.set('tag', image.tag);
-	if (accessToken) url.searchParams.set('api_key', accessToken);
 
 	return url.toString();
 }

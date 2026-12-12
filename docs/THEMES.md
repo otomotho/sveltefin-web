@@ -115,3 +115,54 @@ changement d'usage, pas par une couleur inventée.
   `--color-accent-text` pour que l'anneau clavier atteigne 3:1.
 - `tests/unit/theme-contrast.test.ts` exige AA sur les 14 paires texte/contrôle de chaque
   thème et refuse qu'une paire exemptée soit en même temps exigée.
+
+## Couches de tokens de la refonte « salle de projection » (M0)
+
+Trois couches additives vivent dans `src/lib/styles/tokens/` et sont importées par
+`DetailsHero.svelte` (donc chargées avec l'écran détail, pas dans le CSS initial — voir
+`docs/perf.md`) :
+
+| Couche | Fichier | Contenu |
+|---|---|---|
+| 1. Primitives | `tokens/primitive.css` | Rampe d'encre et accent en **oklch**. Aucun composant ne les lit directement. |
+| 2. Sémantique | `tokens/semantic.css` | `--sf-bg`, `--sf-surface`, `--sf-text`, `--sf-text-muted`, `--sf-border`, `--sf-overlay`. |
+| 3. Cinéma | `tokens/cinema.css` | `--sf-scrim-top/bottom`, `--sf-glass-tint/blur/sat/border`, `--sf-elev-1..3`, `--sf-dur-*`, `--sf-ease-*`, plus les couleurs du hero. |
+
+**Pont documenté** : chaque token sémantique pointe sur le token de thème correspondant
+(`--sf-bg: var(--color-bg)`, etc.). Un composant peut donc écrire `var(--sf-text)` et suivre
+les dix thèmes ; `src/themes/*.css` continue de surcharger `--color-*` et reste la seule
+source de palette. Aucun `--color-*` n'est redéfini dans les couches, sauf **localement**
+dans le hero cinéma (voir ci-dessous), ce qui ne touche pas le reste de l'application.
+
+**La salle de projection est sombre par construction** : les tokens `--sf-cinema-*` et les
+scrims ne suivent pas le thème. Le hero remplace, pour son seul sous-arbre, `--color-text`,
+`--color-surface`, `--color-focus`, etc. par leurs équivalents cinéma — les plugins d'actions
+(note, collection) restent lisibles même en thème clair. Le verre (`backdrop-filter`) est
+réservé à la barre d'actions flottante, avec repli opaque si `backdrop-filter` manque ou si
+`prefers-reduced-transparency: reduce`. Aucun `backdrop-filter` sur les cartes ni sur la
+vidéo.
+
+Paires vérifiées par `theme-contrast.test.ts` (pire backdrop = blanc pur sous la barre) :
+
+| Paire | Ratio |
+|---|---|
+| texte cinéma / scrim bas | 19,16 |
+| texte atténué / scrim bas | 12,05 |
+| accent / scrim bas | 7,11 |
+| danger / scrim bas | 9,13 |
+| focus / scrim bas | 19,16 |
+| texte / verre composé sur blanc | 11,53 |
+| texte atténué / verre composé sur blanc | 8,03 |
+| texte / repli opaque du verre | 17,97 |
+
+## Défaut sombre
+
+Une session neuve (aucun `appTheme` stocké) démarre en **`dark`**, même si le système
+préfère le clair : c'est le défaut de l'expérience cinéma. Le choix utilisateur reste
+souverain — un thème explicite (dont `light`) gagne, et `auto` suit toujours
+`prefers-color-scheme` quand il est choisi explicitement. La résolution est appliquée deux
+fois, de façon identique : script d'amorce de `src/app.html` (pas de flash) et
+`resolveTheme()` dans `src/lib/theme/index.ts`.
+
+Le bloc `@media (prefers-color-scheme: light)` de `tokens.css` ne sert plus qu'au cas sans
+JavaScript (aucun `data-theme` posé).

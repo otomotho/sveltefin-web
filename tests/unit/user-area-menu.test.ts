@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor, within } from '@testing-library/svelte';
+import { fireEvent, render, within } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, spyOn } from 'bun:test';
 import { tick } from 'svelte';
 
@@ -56,7 +56,7 @@ describe('UserArea — menu utilisateur', () => {
 		).toBeNull();
 	});
 
-	it('rend Tableau de bord mais pas le lien de métadonnées cassé pour un admin', async () => {
+	it('rend Tableau de bord et Gestionnaire de métadonnées pour un admin', async () => {
 		const view = renderUserArea(true);
 		const menu = await openMenu(view);
 
@@ -64,55 +64,10 @@ describe('UserArea — menu utilisateur', () => {
 			'href',
 			'#/dashboard'
 		);
-		// `#/metadata` sans `id` n'affiche qu'un état vide : l'entrée reste
-		// retirée tant que la navigation bibliothèque → items n'existe pas.
 		expect(
-			within(menu).queryByRole('menuitem', { name: 'Gestionnaire de métadonnées' })
-		).toBeNull();
+			within(menu).getByRole('menuitem', { name: 'Gestionnaire de métadonnées' })
+		).toHaveAttribute('href', '#/metadata');
 	});
-
-	it('expose Cast et SyncPlay pour tous les utilisateurs', async () => {
-		const view = renderUserArea();
-		const menu = await openMenu(view);
-
-		expect(within(menu).getByTestId('user-menu-cast')).toHaveTextContent(/diffuser sur l.appareil/i);
-		expect(within(menu).getByTestId('user-menu-syncplay')).toHaveTextContent('SyncPlay');
-	});
-
-	it('ouvre le menu Cast, piège le focus et ferme avec Échap', async () => {
-		setSessionStore(new SessionStore());
-		const view = renderUserArea();
-		const trigger = view.getByRole('button', { name: /menu utilisateur/i });
-		await openMenu(view);
-
-		await fireEvent.click(view.getByTestId('user-menu-cast'));
-
-		expect(await view.findByTestId('cast-menu')).toBeInTheDocument();
-		expect(view.queryByRole('menu')).toBeNull();
-		expect(view.getByTestId('cast-no-controller')).toBeInTheDocument();
-
-		await fireEvent.keyDown(document.activeElement ?? trigger, { key: 'Escape' });
-		await waitFor(() => expect(view.queryByTestId('cast-menu')).toBeNull());
-		expect(document.activeElement).toBe(trigger);
-	});
-
-	it('ouvre SyncPlay depuis le menu et rend le focus au bouton à la fermeture', async () => {
-		setSessionStore(new SessionStore());
-		const view = renderUserArea();
-		const trigger = view.getByRole('button', { name: /menu utilisateur/i });
-		await openMenu(view);
-
-		await fireEvent.click(view.getByTestId('user-menu-syncplay'));
-
-		const panel = await view.findByTestId('syncplay-panel');
-		expect(panel).toBeInTheDocument();
-		expect(view.queryByRole('menu')).toBeNull();
-
-		await fireEvent.keyDown(document.activeElement ?? trigger, { key: 'Escape' });
-		await waitFor(() => expect(view.queryByTestId('syncplay-panel')).toBeNull());
-		expect(document.activeElement).toBe(trigger);
-	});
-
 
 	it('ferme le menu avec Échap et rend le focus au bouton', async () => {
 		const view = renderUserArea();

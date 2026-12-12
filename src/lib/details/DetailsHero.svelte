@@ -171,6 +171,18 @@
 		return null;
 	});
 
+	/**
+	 * Sur TV, entrer dans une fiche doit poser le focus sur « Lire » : les
+	 * flèches partent de l'action principale, pas de `<main>`. Le routeur garde
+	 * un focus déjà posé dans `<main>` (garde `main.contains(active)`).
+	 */
+	let playLink = $state<HTMLAnchorElement | null>(null);
+	onMount(() => {
+		if (typeof document === 'undefined') return;
+		if (!document.documentElement.classList.contains('layout-tv')) return;
+		playLink?.focus({ preventScroll: true });
+	});
+
 	let overviewExpanded = $state(false);
 	const overview = $derived(item.Overview ?? '');
 	const overviewLong = $derived(overview.length > 320);
@@ -263,7 +275,12 @@
 						{i18n.t('Play')}
 					</button>
 				{:else}
-					<a class="action primary" href={playHref}>
+					<a
+						class="action primary"
+						href={playHref}
+						data-testid="details-play"
+						bind:this={playLink}
+					>
 						{resumable ? i18n.t('ButtonResume') : i18n.t('Play')}
 					</a>
 				{/if}

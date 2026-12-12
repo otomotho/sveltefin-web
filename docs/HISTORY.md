@@ -183,3 +183,27 @@ majorent le débit de référence de 1,5×, comme l'amont. Le choix écrit les m
 que l'écran Paramètres (`enableautobitrate…` / `maxbitrate…`), donc il est visible des deux
 côtés, puis **renégocie au même endroit** sans démonter la scène : le plein écran survit au
 changement (contrairement à un `load()` complet). `0` réactive la détection automatique.
+
+## 2026-12-12 — Jellyfin Media Player : le pont natif, en Svelte
+
+JMP charge **le client web du serveur** dans un QWebEngine et injecte
+`window.NativeShell` + un pont QWebChannel `window.api.player`. Avec sveltefin, il affichait
+« Aucune source lisible » : QtWebEngine n'annonce aucun codec, le profil navigateur n'a donc
+ni direct play ni profil de transcode, et le serveur renvoie zéro source. Le plugin
+`mpvVideoPlayer` de Jellyfin (≈950 lignes couplées à `playbackmanager`, `appRouter`,
+`dashboard`…) n'était pas portable.
+
+Décision : reprendre **le protocole**, pas le plugin. `src/lib/playback/jmp.ts` détecte le pont
+(`AppHost.getDeviceProfile` **et** `apiPromise`, ce qui exclut les autres `NativeShell` comme
+Tizen), utilise le **profil mpv fourni par JMP** pour négocier (direct play de tout), puis
+charge le flux dans mpv via `api.player.load(url, {startMilliseconds}, streamdata, audio,
+subtitle)` et expose une **façade `HTMLMediaElement`** (`JmpMediaElement`) : l'OSD, le
+reporting et la page continuent de lire `currentTime`/`duration`/`paused`/`volume`/`buffered`
+et d'écouter `timeupdate`/`playing`/… sans savoir que le lecteur est natif. Les unités sont
+converties (mpv : millisecondes). `JmpPlayer.svelte` rend la page transparente
+(`html.jmp-video`, le webview de JMP est déjà transparent) et appelle
+`setVideoRectangle(0,0,0,0)` ; le plein écran passe par `host:fullscreen` au lieu de l'API du
+navigateur ; les changements de piste se font à chaud (`setAudioStream`/`setSubtitleStream`)
+et le décalage des sous-titres par `setSubtitleDelay`. Couverture : 11 tests unitaires sur le
+pont/la façade + un e2e qui injecte un faux JMP et vérifie le profil négocié, l'URL
+`Static=true` chargée dans mpv, la classe de transparence et le plein écran délégué.

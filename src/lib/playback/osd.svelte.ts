@@ -16,7 +16,7 @@
  */
 import { OSD_HIDE_DELAY_MS, volumeToSlider } from './osd.js';
 
-export type OsdMenu = 'audio' | 'subtitles' | 'rate' | null;
+export type OsdMenu = 'audio' | 'subtitles' | 'rate' | 'quality' | null;
 
 /**
  * Classe posée sur la scène quand l'API Fullscreen est indisponible ou refusée

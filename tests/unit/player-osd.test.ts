@@ -165,6 +165,8 @@ interface RenderedOptions {
 	item?: BaseItemDto | null;
 	onSelectAudio?: (index: number) => void;
 	onSelectSubtitle?: (index: number) => void;
+	qualityOptions?: readonly { name: string; bitrate: number; selected?: boolean }[];
+	onSelectQuality?: (bitrate: number) => void;
 	onSubtitleOffsetChange?: (delta: number) => void;
 	onSubtitleSizeChange?: (direction: -1 | 1) => void;
 	subtitleOffset?: number;
@@ -202,6 +204,8 @@ async function renderOsd(options: RenderedOptions = {}) {
 			scheduler: scheduler as never,
 			onSelectAudio: options.onSelectAudio,
 			onSelectSubtitle: options.onSelectSubtitle,
+			qualityOptions: options.qualityOptions,
+			onSelectQuality: options.onSelectQuality,
 			onSubtitleOffsetChange: options.onSubtitleOffsetChange,
 			onSubtitleSizeChange: options.onSubtitleSizeChange,
 			subtitleOffset: options.subtitleOffset ?? 0,
@@ -440,6 +444,30 @@ describe('OSD — contrôles', () => {
 
 		expect(request).toHaveBeenCalledTimes(1);
 		expect(container.classList.contains(PSEUDO_FULLSCREEN_CLASS)).toBe(false);
+	});
+
+	it('affiche le menu Qualité et remonte le débit choisi', async () => {
+		const onSelectQuality = mock((bitrate: number) => bitrate);
+		const { view } = await renderOsd({
+			onSelectQuality,
+			qualityOptions: [
+				{ name: 'Auto', bitrate: 0, selected: true },
+				{ name: '10 Mbps', bitrate: 10_000_000 },
+				{ name: '4 Mbps', bitrate: 4_000_000 }
+			]
+		});
+
+		await fireEvent.click(view.getByTestId('osd-quality'));
+
+		const menu = view.getByTestId('osd-quality-menu');
+		expect(menu.getAttribute('aria-label')).toBe('Qualité');
+		expect(view.getByTestId('osd-quality-option-0').getAttribute('aria-checked')).toBe('true');
+		expect(view.getByTestId('osd-quality-option-0').textContent?.trim()).toBe('Auto');
+
+		await fireEvent.click(view.getByTestId('osd-quality-option-4000000'));
+
+		expect(onSelectQuality).toHaveBeenCalledWith(4_000_000);
+		expect(view.queryByTestId('osd-quality-menu')).not.toBeInTheDocument();
 	});
 
 	it('propose PiP seulement quand le navigateur le supporte', async () => {

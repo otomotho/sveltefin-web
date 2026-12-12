@@ -171,3 +171,15 @@ qualité est dégueulasse ». Mesuré sur le serveur réel plutôt que supposé 
   la fenêtre, avec et sans l'API. Piège payé : **Svelte élague les sélecteurs CSS dont la
   classe n'apparaît pas dans le template** ; `.pseudo-fullscreen` (ajoutée par JS) a disparu
   du CSS compilé jusqu'à passer la règle en `:global(...)`.
+
+### Menu Qualité dans le lecteur
+
+Le réglage existait seulement dans Paramètres → Lecture ; en cours de film, aucun moyen de
+brider ou d'augmenter la qualité sans quitter le lecteur. Le menu est un portage de
+`qualityOptions.js` de la référence (`0a580ce`) : « Auto » (détection) plus les 14 paliers
+120 Mbps → 420 kbps, filtrés par le débit de la source et complétés par **un** palier
+au-dessus d'elle (pour lire sans bridage). Les codecs efficaces (HEVC/AV1/VP9 ≤ 20 Mbit/s)
+majorent le débit de référence de 1,5×, comme l'amont. Le choix écrit les mêmes préférences
+que l'écran Paramètres (`enableautobitrate…` / `maxbitrate…`), donc il est visible des deux
+côtés, puis **renégocie au même endroit** sans démonter la scène : le plein écran survit au
+changement (contrairement à un `load()` complet). `0` réactive la détection automatique.

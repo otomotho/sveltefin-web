@@ -178,6 +178,34 @@ test('OSD : plein écran Chromium puis sortie', async ({ page }) => {
 	await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
 });
 
+test('OSD : le menu Qualité renégocie au débit choisi', async ({ page }) => {
+	const bodies: Array<Record<string, unknown>> = [];
+	page.on('request', (request) => {
+		if (request.method() === 'POST' && request.url().includes('/PlaybackInfo')) {
+			bodies.push(request.postDataJSON() as Record<string, unknown>);
+		}
+	});
+
+	await page.goto(`/web/#/video?id=${OSD_ITEM_ID}`);
+	await waitForPlayback(page);
+	await revealOsd(page);
+
+	await page.getByTestId('osd-quality').click();
+	// Le film de test est en H.264 : les paliers de la référence sont listés.
+	await page.getByTestId('osd-quality-option-4000000').click();
+
+	await expect.poll(() => bodies.length).toBe(2);
+	expect(bodies[1]?.MaxStreamingBitrate).toBe(4_000_000);
+
+	// Le lecteur reste monté et repart à la position courante.
+	await waitForPlayback(page);
+	await revealOsd(page);
+	await page.getByTestId('osd-quality').click();
+	expect(
+		await page.getByTestId('osd-quality-option-4000000').getAttribute('aria-checked')
+	).toBe('true');
+});
+
 test('OSD : repli CSS plein écran quand l’API est absente, sortie par Échap', async ({ page }) => {
 	// Simule les navigateurs sans aucune API plein écran (permission refusée,
 	// iframe) : le clic doit quand même produire un lecteur plein écran.

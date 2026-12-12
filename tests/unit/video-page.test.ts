@@ -713,3 +713,41 @@ describe('page vidéo — contrôle d’accès (#42)', () => {
 		expect(recorded.playbackInfo).toHaveLength(1);
 	});
 });
+
+describe('page vidéo — qualité de lecture (#37)', () => {
+	it('change la qualité depuis l’OSD, persiste le choix et renégocie au débit demandé', async () => {
+		const storage = memoryStorage();
+		const prefsStore = createPrefsStore({ storage, userId: USER_ID });
+		const recorded = useApi({});
+		const view = await renderPage({ storage, prefs: prefsStore });
+
+		await view.findByTestId('player-shell');
+		await waitFor(() => expect(recorded.playbackInfo).toHaveLength(1));
+
+		await fireEvent.click(view.getByTestId('osd-quality'));
+		await fireEvent.click(view.getByTestId('osd-quality-option-4000000'));
+
+		await waitFor(() => expect(recorded.playbackInfo).toHaveLength(2));
+		expect(recorded.playbackInfo[1]?.MaxStreamingBitrate).toBe(4_000_000);
+		expect(prefsStore.get(prefs.automaticBitrate('Video', true))).toBe(false);
+		expect(prefsStore.get(prefs.streamingBitrate('Video', true))).toBe(4_000_000);
+	});
+
+	it('revient à Auto et réactive la détection automatique', async () => {
+		const storage = memoryStorage();
+		const prefsStore = createPrefsStore({ storage, userId: USER_ID });
+		prefsStore.set(prefs.automaticBitrate('Video', true), false);
+		prefsStore.set(prefs.streamingBitrate('Video', true), 4_000_000);
+		const recorded = useApi({});
+		const view = await renderPage({ storage, prefs: prefsStore });
+
+		await view.findByTestId('player-shell');
+		await waitFor(() => expect(recorded.playbackInfo).toHaveLength(1));
+
+		await fireEvent.click(view.getByTestId('osd-quality'));
+		await fireEvent.click(view.getByTestId('osd-quality-option-0'));
+
+		await waitFor(() => expect(recorded.playbackInfo).toHaveLength(2));
+		expect(prefsStore.get(prefs.automaticBitrate('Video', true))).toBe(true);
+	});
+});

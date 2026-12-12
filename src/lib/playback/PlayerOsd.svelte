@@ -10,6 +10,7 @@
 	import { prefs, type PrefsStore, type SubtitleAppearance } from '#lib/prefs/index.js';
 	import { layoutMode } from '#lib/layout/mode.svelte.js';
 	import { focusFirstSpatially } from '#lib/layout/spatial-nav.js';
+	import type { VideoQualityOption } from './quality-options.js';
 	import type { AudioTrackInfo, SubtitleTrackInfo } from './tracks.js';
 	import { subtitleTrackLabel, SUBTITLE_OFFSET_STEP_SECONDS } from './subtitles.js';
 	import {
@@ -60,6 +61,8 @@
 		onSubtitleSizeChange = undefined,
 		onSelectAudio = undefined,
 		onSelectSubtitle = undefined,
+		qualityOptions = [],
+		onSelectQuality = undefined,
 		onNextEpisode = undefined,
 		castActive = false,
 		onCast = undefined,
@@ -99,6 +102,10 @@
 		onSubtitleSizeChange?: (direction: -1 | 1) => void;
 		onSelectAudio?: (index: number) => void;
 		onSelectSubtitle?: (index: number) => void;
+		/** Options du menu Qualité, dans l'ordre de la référence. */
+		qualityOptions?: readonly VideoQualityOption[];
+		/** Débit choisi ; `0` réactive la détection automatique. */
+		onSelectQuality?: (bitrate: number) => void;
 		onNextEpisode?: () => void;
 		/** Vrai quand une session Cast pilote la lecture (#40). */
 		castActive?: boolean;
@@ -247,6 +254,12 @@
 		osd.setRate(rate);
 		osd.setMenu(null);
 		osd.show();
+	}
+
+	function chooseQuality(bitrate: number): void {
+		osd.setMenu(null);
+		osd.show();
+		onSelectQuality?.(bitrate);
 	}
 
 	function closeMenu(): void {
@@ -834,6 +847,23 @@
 					>
 				</button>
 
+				<button
+					type="button"
+					class="icon-button"
+					data-testid="osd-quality"
+					data-osd-menu-trigger
+					aria-haspopup="true"
+					aria-expanded={menuOpened('quality')}
+					aria-label={i18n.t('Quality')}
+					onclick={() => osd.toggleMenu('quality')}
+				>
+					<svg viewBox="0 0 24 24" aria-hidden="true"
+						><path
+							d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.49.49 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58ZM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2Z"
+						/></svg
+					>
+				</button>
+
 				{#if onCast}
 					<CastButton active={castActive} onclick={onCast} />
 				{/if}
@@ -889,7 +919,9 @@
 				? i18n.t('App.AudioMenuLabel')
 				: osd.menu === 'subtitles'
 					? i18n.t('App.SubtitlesMenuLabel')
-					: i18n.t('PlaybackRate')}
+					: osd.menu === 'quality'
+						? i18n.t('Quality')
+						: i18n.t('PlaybackRate')}
 		>
 			{#if osd.menu === 'audio'}
 				{#each audioTracks as track (track.index)}
@@ -986,6 +1018,20 @@
 						</button>
 					</div>
 				</div>
+			{:else if osd.menu === 'quality'}
+				{#each qualityOptions as option (option.bitrate)}
+					<button
+						type="button"
+						role="menuitemradio"
+						aria-checked={option.selected === true}
+						class="menu-option"
+						class:active={option.selected === true}
+						data-testid={`osd-quality-option-${option.bitrate}`}
+						onclick={() => chooseQuality(option.bitrate)}
+					>
+						{option.bitrate === 0 ? i18n.t('Auto') : option.name}
+					</button>
+				{/each}
 			{:else}
 				{#each PLAYBACK_RATES as rate (rate)}
 					<button

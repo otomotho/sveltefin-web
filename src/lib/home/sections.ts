@@ -175,6 +175,36 @@ function filterLatest(
 	return filtered;
 }
 
+/**
+ * Href « tout voir » d'une rangée, quand la vue correspond à une grille de
+ * bibliothèque. La référence affiche un chevron sur chaque section ; ici seules
+ * les sections « derniers ajouts » ont une destination (les reprises et l'à-suivre
+ * n'en ont pas). La musique est exclue : `#/music` n'applique pas `topParentId`.
+ */
+const COLLECTION_GRID_ROUTES: Readonly<Record<string, string>> = {
+	movies: 'movies',
+	tvshows: 'tv',
+	books: 'books',
+	homevideos: 'homevideos',
+	boxsets: 'boxsets',
+	playlists: 'playlists',
+	musicvideos: 'musicvideos'
+};
+
+export function sectionHref(spec: HomeSectionSpec): string | null {
+	if (spec.kind !== 'latest' || !spec.view.Id) return null;
+
+	const collectionType = spec.view.CollectionType;
+	const route = collectionType ? COLLECTION_GRID_ROUTES[collectionType] : undefined;
+	if (!route || !collectionType) return null;
+
+	const params = new URLSearchParams({
+		topParentId: spec.view.Id,
+		collectionType
+	});
+	return `#/${route}?${params.toString()}`;
+}
+
 /** `toIsoDateOnlyString` de la référence : date locale décalée puis ISO UTC. */
 export function nextUpCutoff(now: Date, days: number): string {
 	const oldest = new Date(now.getTime());

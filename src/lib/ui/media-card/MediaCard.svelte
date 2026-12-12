@@ -321,8 +321,9 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		width: var(--space-32);
-		height: var(--space-32);
+		/* Cible tactile de l'audit P1-3 : 32 px était sous le minimum de 44 px. */
+		width: var(--control-min);
+		height: var(--control-min);
 		padding: 0;
 		border: 1px solid var(--color-border);
 		border-radius: 50%;

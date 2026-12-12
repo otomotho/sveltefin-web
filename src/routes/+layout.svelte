@@ -14,6 +14,7 @@
 	import { setConnectionStore } from '#lib/session/connection.svelte.js';
 	import { getSessionStore } from '#lib/session/session.svelte.js';
 	import { resolveLocation } from '#lib/router/match.js';
+	import { pageTitle, routeTitleKey } from '#lib/router/page-title.svelte.js';
 	import { APP_VERSION } from '#lib/version.js';
 	import type { LayoutProps } from './$types';
 
@@ -39,6 +40,21 @@
 	let hash = $state(typeof window === 'undefined' ? '' : window.location.hash);
 	const access = $derived(guardAccessForHash(hash));
 	const dashboardRoute = $derived(isDashboardResolution(resolveLocation(hash)));
+
+	/** Nom de l'écran courant (item posé par la fiche/le lecteur, sinon route). */
+	const pageLabel = $derived.by(() => {
+		const item = pageTitle.item;
+		if (item) return item;
+
+		const resolution = resolveLocation(hash);
+		if (resolution.kind !== 'route') return null;
+
+		const key = routeTitleKey(resolution.route.id);
+		return key ? i18n.t(key) : null;
+	});
+	const documentTitle = $derived.by(() =>
+		pageLabel ? i18n.t('App.TitleWithPage', [pageLabel]) : i18n.t('App.Title')
+	);
 
 	onMount(() => {
 		// Version livrée : le build l'écrit déjà dans `index.html`
@@ -79,7 +95,7 @@
 </script>
 
 <svelte:head>
-	<title>{i18n.t('App.Title')}</title>
+	<title>{documentTitle}</title>
 	<meta name="description" content={i18n.t('App.Description')} />
 	<link rel="icon" href="favicon.svg" />
 </svelte:head>

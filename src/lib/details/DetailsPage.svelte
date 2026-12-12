@@ -13,6 +13,7 @@
 	} from '#lib/connection/index.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 	import { loadConfiguredPlugins } from '#lib/plugins/runtime.svelte.js';
+	import { pageTitle } from '#lib/router/page-title.svelte.js';
 	import { supportsAddingToPlaylist } from '#lib/playlists/model.js';
 	import AddToPlaylistDialog from '#lib/playlists/AddToPlaylistDialog.svelte';
 	import ConfirmDialog from '#lib/playlists/ConfirmDialog.svelte';
@@ -27,14 +28,20 @@
 
 	import { getAudioEngine } from '#lib/playback/audio-engine.svelte.js';
 	import {
+		readTrackPreference,
+		writeTrackPreference,
+		type TrackPreference
+	} from '#lib/playback/track-preference.js';
+	import {
 		albumPlaybackRequest,
 		createPlaybackRequest,
 		type PlaybackRequest
 	} from '../music/playback.js';
 	import DetailsHero from './DetailsHero.svelte';
 	import DetailsSection from './DetailsSection.svelte';
-	import { detailsKind } from './model.js';
+	import { audioStreams, detailsKind, primaryMediaSource } from './model.js';
 	import { createDetailsStore } from './store.svelte.js';
+	import { readDetailsViewState, writeDetailsViewState } from './view-state.js';
 
 	let {
 		itemId,
@@ -130,6 +137,57 @@
 	let playlistDeleteOpen = $state(false);
 	let addToPlaylistItems = $state<string[] | null>(null);
 	let createPlaylistItems = $state<readonly string[]>([]);
+
+	/**
+	 * Choix de piste de la fiche (audit P1-2). La valeur affichée est le choix
+	 * mémorisé pour cet item, sinon le défaut du fichier : c'est exactement
+	 * l'index que `VideoPage` demandera à `PlaybackInfo`.
+	 */
+	const primarySource = $derived(store.item ? primaryMediaSource(store.item) : null);
+	const detailAudio = $derived(store.item ? audioStreams(store.item) : []);
+	let trackPreference = $state<TrackPreference | null>(
+		untrack(() => readTrackPreference(itemId))
+	);
+	const audioIndex = $derived.by(() => {
+		if (trackPreference?.audio !== undefined) return trackPreference.audio;
+		const serverDefault = primarySource?.DefaultAudioStreamIndex;
+		if (typeof serverDefault === 'number') return serverDefault;
+		const first = detailAudio.find((stream) => typeof stream.Index === 'number')?.Index;
+		return typeof first === 'number' ? first : null;
+	});
+	const subtitleIndex = $derived.by(() => {
+		if (trackPreference?.subtitle !== undefined) return trackPreference.subtitle;
+		const serverDefault = primarySource?.DefaultSubtitleStreamIndex;
+		return typeof serverDefault === 'number' ? serverDefault : null;
+	});
+
+	/** État de la fiche mémorisé par item : le synopsis déplié survit au retour. */
+	let overviewExpanded = $state<boolean>(
+		untrack(() => readDetailsViewState(itemId)?.overviewExpanded === true)
+	);
+
+	function selectAudioTrack(index: number | null): void {
+		if (index === null) return;
+		trackPreference = writeTrackPreference(itemId, { audio: index });
+	}
+
+	function selectSubtitleTrack(index: number | null): void {
+		if (index === null) return;
+		trackPreference = writeTrackPreference(itemId, { subtitle: index });
+	}
+
+	function toggleOverview(): void {
+		overviewExpanded = !overviewExpanded;
+		writeDetailsViewState(itemId, { overviewExpanded });
+	}
+
+	// Titre de l'onglet : nom du média une fois chargé (audit P1-6). Le nettoyage
+	// rend la main au titre de route quand un autre écran prend le relais.
+	$effect(() => {
+		const name = store.item?.Name;
+		if (name) pageTitle.set(name);
+		return () => pageTitle.clear();
+	});
 
 	const canAddToPlaylist = $derived(store.item ? supportsAddingToPlaylist(store.item) : false);
 	const canEditPlaylist = $derived(kind === 'playlist' && store.playlistCanEdit);
@@ -280,6 +338,12 @@
 			onPlay={() => playPlaylist(0)}
 			onRead={isBook ? () => (readerOpen = true) : undefined}
 			onInstantMix={canInstantMix ? () => void startInstantMix() : undefined}
+			{audioIndex}
+			{subtitleIndex}
+			{overviewExpanded}
+			onSelectAudio={selectAudioTrack}
+			onSelectSubtitle={selectSubtitleTrack}
+			onToggleOverview={toggleOverview}
 		/>
 
 		{#if store.actionError && !userData.error && !store.playlistOrderError}

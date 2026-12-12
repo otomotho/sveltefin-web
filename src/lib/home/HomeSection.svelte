@@ -1,11 +1,12 @@
 <script lang="ts">
+	/* eslint-disable svelte/no-navigation-without-resolve -- routes hash de la référence */
 	import type { JellyfinApiClient } from '#lib/api/index.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 	import ErrorState from '#lib/ui/states/ErrorState.svelte';
 
 	import MediaCard from '#lib/ui/media-card/MediaCard.svelte';
 	import type { CardShape } from '#lib/ui/media-card/image.js';
-	import { sectionTitle, type HomeSectionSpec } from './sections.js';
+	import { sectionHref, sectionTitle, type HomeSectionSpec } from './sections.js';
 	import type { HomeSectionState } from './store.svelte.js';
 
 	const SKELETON_COUNT = 6;
@@ -31,6 +32,8 @@
 	});
 
 	const visible = $derived(section.status !== 'ready' || section.items.length > 0);
+	/** Lien « tout voir » de la rangée, quand une grille de bibliothèque existe. */
+	const moreHref = $derived(sectionHref(section.spec));
 
 	function shapeForItem(spec: HomeSectionSpec): CardShape {
 		if (spec.kind === 'libraryTiles' || spec.kind === 'libraryButtons') return 'backdrop';
@@ -148,7 +151,13 @@
 		data-section-status={section.status}
 		aria-labelledby={titleId}
 	>
-		<h2 id={titleId} class="section-title">{title}</h2>
+		<h2 id={titleId} class="section-title">
+			{#if moreHref}
+				<a class="section-more" href={moreHref} data-testid="home-section-more">{title}</a>
+			{:else}
+				{title}
+			{/if}
+		</h2>
 
 		{#if section.status === 'idle' || section.status === 'loading'}
 			<div class="row" aria-hidden="true">
@@ -241,6 +250,28 @@
 		line-height: var(--line-height-tight);
 		letter-spacing: -0.01em;
 		text-wrap: balance;
+	}
+
+	/* Titre cliquable : cible agrandie sans décaler la rangée (padding compensé). */
+	.section-more {
+		display: inline-flex;
+		gap: var(--space-4);
+		align-items: center;
+		margin-block: calc(var(--space-8) * -1);
+		padding-block: var(--space-8);
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.section-more:hover {
+		color: var(--color-accent-text);
+	}
+
+	/* Chevron décoratif en pseudo-élément : hors du texte lu (parité, AT). */
+	.section-more::after {
+		content: '›';
+		color: var(--color-text-muted);
+		font-size: 0.8em;
 	}
 
 	.section-error :global(.title) {

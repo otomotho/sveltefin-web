@@ -99,6 +99,8 @@
 	);
 	const dimensions = $derived(imageDimensions(shape));
 	const initial = $derived(title.trim().charAt(0).toUpperCase());
+	// Épisodes/sons non vus : la référence pose une pastille sur l'affiche.
+	const unplayed = $derived(item?.UserData?.UnplayedItemCount ?? 0);
 	// Une image qui échoue (404/401) ne laisse jamais une boîte vide : on revient
 	// au monogramme (média) ou à l'icône de type (bibliothèque).
 	let failedSource = $state<string | null>(null);
@@ -165,6 +167,17 @@
 					<span class="card-fallback" aria-hidden="true">{initial}</span>
 				{/if}
 
+				<!--
+					Affordance d'action : voile + lecture au survol ET au focus
+					(clavier/TV). Purement visuel, sans nouveau point de tabulation.
+				-->
+				<span class="card-overlay" aria-hidden="true">
+					<svg viewBox="0 0 24 24" focusable="false">
+						<circle cx="12" cy="12" r="10" />
+						<path d="M10 8.5l6 3.5-6 3.5z" />
+					</svg>
+				</span>
+
 				{#if !played && progress > 0}
 					<progress
 						class="progress"
@@ -173,6 +186,11 @@
 						max={100}
 					></progress>
 					<span class="visually-hidden">{progress}%</span>
+				{/if}
+
+				{#if !played && unplayed > 0}
+					<span class="badge" aria-hidden="true">{unplayed}</span>
+					<span class="visually-hidden">{i18n.t('App.UnwatchedCount', [unplayed])}</span>
 				{/if}
 
 				{#if played}
@@ -423,6 +441,68 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+	}
+
+	/*
+	 * Voile de lecture : visible au survol et au focus (clavier/TV), jamais au
+	 * survol seul. Il reste décoratif (`pointer-events: none`) pour ne pas
+	 * intercepter le clic du lien.
+	 */
+	.card-overlay {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		background: linear-gradient(to top, var(--color-scrim) 0%, transparent 60%);
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 120ms ease;
+	}
+
+	.card-overlay svg {
+		width: var(--space-48);
+		height: var(--space-48);
+		fill: none;
+		stroke: var(--color-osd-text);
+		stroke-width: 1.6;
+		stroke-linejoin: round;
+		filter: drop-shadow(0 2px 8px var(--color-scrim));
+	}
+
+	.card-overlay svg path {
+		fill: var(--color-osd-text);
+		stroke: none;
+	}
+
+	.card-shell:hover .card-overlay,
+	.card-shell:focus-within .card-overlay,
+	.card-link:focus-visible .card-overlay {
+		opacity: 1;
+	}
+
+	/* Pastille des épisodes non vus (coin opposé aux actions). */
+	.badge {
+		position: absolute;
+		top: var(--space-8);
+		left: var(--space-8);
+		display: grid;
+		place-items: center;
+		min-width: var(--space-24);
+		height: var(--space-24);
+		padding: 0 var(--space-4);
+		border-radius: var(--space-12);
+		background: var(--color-accent);
+		color: var(--color-on-accent);
+		font-size: var(--font-size-12);
+		font-weight: var(--font-weight-bold);
+		font-variant-numeric: tabular-nums;
+		line-height: 1;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.card-overlay {
+			transition: none;
+		}
 	}
 
 	.card-fallback {

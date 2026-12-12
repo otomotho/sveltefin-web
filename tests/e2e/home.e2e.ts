@@ -1,11 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync, readFileSync } from 'node:fs';
 
+import { resumeResponse } from '../fixtures/api';
 import { createHtmlValidator, messagesOf } from '../helpers/html';
 import { mockHomeRoutes, signInWithFixture } from './session';
 
 const BUILD_INDEX = 'build/index.html';
 const SCREENSHOTS = 'qa/visual/home';
+const MATRIX_ID = '7a6b5c4d3e2f10908172a3b4c5d6e7f8';
 const SECTION_IDS = [
 	'smalllibrarytiles',
 	'resume',
@@ -184,6 +186,118 @@ test('aucun débordement horizontal aux trois largeurs', async ({ page }) => {
 		);
 		expect(overflow, `débordement à ${width}px`).toBe(0);
 	}
+});
+
+test('le billboard met en avant la première reprise, une seule image ≤ 1920', async ({
+	page
+}) => {
+	await page.goto('/web/#/home');
+
+	const billboard = page.getByTestId('home-billboard');
+	await expect(billboard).toBeVisible();
+	await expect(billboard.getByRole('heading', { level: 2, name: 'The Matrix' })).toBeVisible();
+
+	await expect(page.getByTestId('billboard-play')).toHaveAttribute(
+		'href',
+		new RegExp(`^#/video\\?id=${MATRIX_ID}`)
+	);
+	await expect(page.getByTestId('billboard-details')).toHaveAttribute(
+		'href',
+		`#/details?id=${MATRIX_ID}`
+	);
+
+	// Un seul item mis en avant, donc une seule image de fond, plafonnée à 1920.
+	const images = billboard.locator('img.backdrop');
+	await expect(images).toHaveCount(1);
+	const srcset = (await images.getAttribute('srcset')) ?? '';
+	const widths = [...srcset.matchAll(/\s(\d+)w/g)].map((match) => Number(match[1]));
+	expect(widths).toEqual([960, 1440, 1920]);
+	expect(Math.max(...widths)).toBeLessThanOrEqual(1920);
+});
+
+test('les rangées exposent des flèches qui font défiler, avec fondu aux bords', async ({
+	page
+}) => {
+	// Douze reprises pour garantir un débordement à toutes les largeurs desktop.
+	const many = {
+		Items: Array.from({ length: 12 }, (_, index) => ({
+			...resumeResponse.Items[0],
+			Id: `copy-${index}`,
+			Name: `Copy ${index + 1}`
+		})),
+		TotalRecordCount: 12,
+		StartIndex: 0
+	};
+	await page.route('**/UserItems/Resume**', (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify(many)
+		})
+	);
+
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto('/web/#/home');
+
+	const section = page.locator('[data-section-id="resume"]');
+	const row = section.getByTestId('home-row');
+	const next = section.getByTestId('home-row-next');
+	const prev = section.getByTestId('home-row-prev');
+
+	await expect(next).toBeEnabled();
+	await expect(prev).toBeDisabled();
+	await expect(row).toHaveAttribute('data-fade-end', 'true');
+	await expect(row).toHaveAttribute('data-fade-start', 'false');
+
+	expect(await row.evaluate((element) => element.scrollLeft)).toBe(0);
+	await next.click();
+	await expect
+		.poll(() => row.evaluate((element) => Math.round(element.scrollLeft)))
+		.toBeGreaterThan(0);
+
+	await expect(prev).toBeEnabled();
+	await expect(row).toHaveAttribute('data-fade-start', 'true');
+});
+
+test('les cartes portent un badge d’épisodes non vus et une action au focus', async ({
+	page
+}) => {
+	await page.goto('/web/#/home');
+
+	const seriesCard = page
+		.locator('[data-section-id^="latest:22222222222222222222222222222222"]')
+		.getByRole('link', { name: /severance/i });
+	await expect(seriesCard.locator('.badge')).toHaveText('5');
+
+	// L'overlay de lecture apparaît au focus clavier, pas seulement au survol.
+	const overlay = seriesCard.locator('.card-overlay');
+	await expect(overlay).toHaveCSS('opacity', '0');
+	await seriesCard.focus();
+	await expect(overlay).toHaveCSS('opacity', '1');
+});
+
+test('la coquille reste bornée et lisible à 2560, sans carte de 175 px figée', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 2560, height: 1440 });
+	await page.goto('/web/#/home');
+	await expect(page.getByRole('heading', { level: 2, name: 'Mes médias' })).toBeVisible();
+
+	const rows = page.locator('.home-rows');
+	const box = await rows.boundingBox();
+	expect(box).not.toBeNull();
+	// Gouttière 48 px de chaque côté, contenu plafonné à 1800 px.
+	expect(box!.width).toBeGreaterThan(1700);
+	expect(box!.width).toBeLessThanOrEqual(1800.5);
+
+	const card = await page.getByTestId('home-card').first().boundingBox();
+	expect(card).not.toBeNull();
+	expect(card!.width).toBeGreaterThan(175);
+
+	const overflow = await page.evaluate(
+		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+	);
+	expect(overflow).toBe(0);
 });
 
 test('les assets du fallback sont relatifs', () => {

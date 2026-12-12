@@ -30,6 +30,8 @@ export const resumeMovie: BaseItemDto = {
 	IsFolder: false,
 	Type: 'Movie',
 	MediaType: 'Video',
+	Overview:
+		'Un informaticien mène une double vie jusqu’au jour où il apprend que le monde qu’il connaît n’est qu’une simulation contrôlée par des machines. Recruté par un groupe de rebelles, il découvre l’étendue de ses pouvoirs.',
 	UserData: {
 		PlayedPercentage: 41.2,
 		PlaybackPositionTicks: 33619200000,
@@ -168,6 +170,8 @@ const duneMovie: BaseItemDto = {
 	IsFolder: false,
 	Type: 'Movie',
 	MediaType: 'Video',
+	Overview:
+		'Paul Atréides rejoint les Fremen sur Arrakis pour venger sa famille et empêcher une guerre qui ravagerait l’univers connu.',
 	UserData: {
 		PlayedPercentage: 0,
 		PlaybackPositionTicks: 0,
@@ -198,6 +202,7 @@ const severanceSeries: BaseItemDto = {
 		PlayCount: 0,
 		IsFavorite: false,
 		Played: false,
+		UnplayedItemCount: 5,
 		Key: SERIES_ID,
 		ItemId: SERIES_ID
 	},

@@ -94,6 +94,35 @@ export class HomeStore {
 		return this.#views;
 	}
 
+	/**
+	 * Item du billboard : la première reprise sinon le dernier film ajouté.
+	 * L'ordre des sections suit les préférences de l'utilisateur ; on ne retient
+	 * que des items réellement chargés (jamais un placeholder).
+	 */
+	get billboard(): BaseItemDto | null {
+		const firstOf = (section: HomeSectionState | undefined): BaseItemDto | null =>
+			section && section.status === 'ready' ? (section.items[0] ?? null) : null;
+
+		const resume = this.#sections.find(
+			(section) =>
+				section.spec.kind === 'resume' &&
+				section.spec.mediaType === 'Video' &&
+				section.status === 'ready' &&
+				section.items.length > 0
+		);
+		if (resume) return resume.items[0] ?? null;
+
+		const latestMovies = this.#sections.find(
+			(section) =>
+				section.spec.kind === 'latest' &&
+				section.spec.view.CollectionType === 'movies' &&
+				section.status === 'ready' &&
+				section.items.length > 0
+		);
+
+		return firstOf(latestMovies);
+	}
+
 	get isLoading(): boolean {
 		return this.#status === 'loading';
 	}

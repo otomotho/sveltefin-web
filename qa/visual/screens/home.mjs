@@ -153,14 +153,15 @@ export default {
 	// resume progress come from the deterministic fixtures. The server name is
 	// fixed by provisioning; the card images are synthetic (see render.mjs).
 	masks: {},
-	// Mechanical visual rules (#123). Blocks are the direct children of the
-	// content container (sections, skeleton, empty/error states), compared to
-	// the app header's content edge; `visually-hidden` nodes are excluded because
-	// they are not part of the visible column.
+	// Mechanical visual rules (#123). Le billboard est volontairement plein bord ;
+	// ce sont donc les enfants du conteneur borné (rangées, états vides/erreur)
+	// qui doivent s'aligner sur le bord du header. `visually-hidden` est exclu :
+	// ces nœuds ne font pas partie de la colonne visible.
 	rules: {
 		column: {
 			header: '.header-inner',
-			blocks: '[data-testid="home-page"] > :not(.visually-hidden)'
+			blocks:
+				'[data-testid="home-page"] .home-rows > :not(.visually-hidden), [data-testid="home-page"] .home-body > :not(.visually-hidden)'
 		},
 		contrast: [
 			{ name: 'titre', selector: '.section-title, .empty .title, .error .title' },

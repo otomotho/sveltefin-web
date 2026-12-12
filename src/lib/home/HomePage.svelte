@@ -24,6 +24,7 @@
 	import UserDataAlert from '#lib/userdata/UserDataAlert.svelte';
 
 	import type { CardShape } from '#lib/ui/media-card/image.js';
+	import HomeBillboard from './HomeBillboard.svelte';
 	import HomeSection from './HomeSection.svelte';
 	import MediaCard from '#lib/ui/media-card/MediaCard.svelte';
 	import { readHomeSectionTypes } from './sections.js';
@@ -155,51 +156,77 @@
 		</div>
 
 		<div class="skeleton-page" aria-hidden="true">
-			{#each skeletonBlocks as block (block.index)}
-				<div class="skeleton-section">
-					<span class="title-placeholder"></span>
-					<div class="skeleton-row">
-						{#each skeletonCards as card (card)}
-							<MediaCard skeleton shape={block.shape} compact={block.compact} />
-						{/each}
+			<!-- Le billboard réserve sa hauteur : l'arrivée des données ne saute pas. -->
+			<div class="skeleton-billboard"></div>
+			<div class="home-rows">
+				{#each skeletonBlocks as block (block.index)}
+					<div class="skeleton-section">
+						<span class="title-placeholder"></span>
+						<div class="skeleton-row">
+							{#each skeletonCards as card (card)}
+								<MediaCard skeleton shape={block.shape} compact={block.compact} />
+							{/each}
+						</div>
 					</div>
-				</div>
-			{/each}
+				{/each}
+			</div>
 		</div>
 	{:else if store.status === 'error'}
-		<ErrorState
-			error={store.error}
-			headingLevel={1}
-			onRetry={() => store.load()}
-		/>
+		<div class="home-body">
+			<ErrorState error={store.error} headingLevel={1} onRetry={() => store.load()} />
+		</div>
 	{:else if store.status === 'empty'}
-		<Empty
-			title={i18n.t('MessageNothingHere')}
-			description={emptyDescription}
-			headingLevel={1}
-		/>
+		<div class="home-body">
+			<Empty
+				title={i18n.t('MessageNothingHere')}
+				description={emptyDescription}
+				headingLevel={1}
+			/>
+		</div>
 	{:else}
-		{#each store.sections as section (section.key)}
-			<HomeSection {section} client={resolvedClient} onRetry={(key) => store.retry(key)} />
-		{/each}
+		{#if store.billboard}
+			<HomeBillboard item={store.billboard} client={resolvedClient} />
+		{/if}
+
+		<div class="home-rows">
+			{#each store.sections as section (section.key)}
+				<HomeSection {section} client={resolvedClient} onRetry={(key) => store.retry(key)} />
+			{/each}
+		</div>
 	{/if}
 </div>
 
 <style>
 	.home-page {
-		--home-padding: var(--space-16);
 		--home-card-size: var(--home-card-width);
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		min-width: 0;
+	}
+
+	/* Les rangées partagent la largeur bornée de la coquille et sa gouttière. */
+	.home-rows,
+	.home-body {
 		display: flex;
 		flex-direction: column;
 		width: 100%;
 		max-width: var(--content-max);
 		min-width: 0;
 		margin: 0 auto;
-		padding: var(--space-24) var(--home-padding) calc(var(--space-48) + var(--safe-area-bottom));
+		padding: var(--space-24) var(--content-gutter) calc(var(--space-48) + var(--safe-area-bottom));
+	}
+
+	.skeleton-billboard {
+		width: 100%;
+		/* Même hauteur que le billboard réel : aucun saut à l'arrivée des données. */
+		height: clamp(380px, 56vh, 640px);
+		background: var(--color-surface);
+		animation: pulse 1.2s ease-in-out infinite alternate;
 	}
 
 	.skeleton-section + .skeleton-section,
-	.home-page > :global(section + section) {
+	.home-rows > :global(section + section) {
 		margin-top: var(--space-24);
 	}
 
@@ -233,7 +260,6 @@
 
 	@media (min-width: 640px) {
 		.home-page {
-			--home-padding: var(--space-24);
 			--home-card-size: var(--home-card-width-md);
 		}
 
@@ -243,17 +269,19 @@
 	}
 
 	@media (min-width: 1024px) {
-		.home-page {
-			--home-padding: var(--space-32);
+		.home-rows,
+		.home-body {
 			padding-top: var(--space-32);
 		}
 	}
 
-	@media (min-width: 1920px) {
+	@media (min-width: 1600px) {
 		.home-page {
-			--home-card-size: var(--home-card-width-tv);
+			--home-card-size: var(--home-card-width-wide);
 		}
+	}
 
+	@media (min-width: 1920px) {
 		.title-placeholder {
 			height: calc(var(--font-size-32) * 1.2);
 		}

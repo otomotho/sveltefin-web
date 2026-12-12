@@ -68,6 +68,27 @@ pas transformé en seuil. Le hero demande aussi son backdrop en `srcset` (960/14
 et n'affiche plus d'affiche séparée : le mobile ne télécharge plus l'image 1920×1080 fixe
 signalée au §5.
 
+### Coquille et accueil cinéma (M1a, mesure du 2026-12-12)
+
+Le billboard et les rangées à flèches n'ajoutent aucune dépendance et **ne modifient aucun
+budget**. Mesure sur la même machine, avant/après, avec le même outillage :
+
+| Mesure | Avant (HEAD `7fadd51`) | Après | Budget |
+|---|---|---|---|
+| JS initial gzip | 166 456 o | 166 579 o | 177 264 o |
+| CSS initial gzip | 5 430 o | 5 529 o | 5 781 o |
+| JS route accueil gzip | 329 069 o | 331 704 o | 385 258 o |
+| JS route détail gzip | 365 497 o | 365 936 o | 420 690 o |
+| JS route lecture gzip | 364 626 o | 364 903 o | 423 695 o |
+| Plus gros chunk hors préchargement | 60 101 o | 60 101 o | 72 161 o |
+| Premier écran accueil desktop / mobile | 110 / 102 ms | 105 / 99 ms | 2 000 ms |
+
+L'accueil paie **+2,6 Ko gzip** (billboard, flèches, badge de non-vus, overlay de carte) ;
+les autres routes ne bougent que de quelques centaines d'octets. Le billboard demande une
+seule image de fond en `srcset` **960/1440/1920 w** — aucune image au-delà de 1920 — et les
+rangées hors viewport sont en `content-visibility: auto` avec `contain-intrinsic-size`.
+Le verre reste réservé au bandeau et au billboard ; les cartes n'en portent pas.
+
 ## 3. Runtime (Playwright)
 
 Mesures du 2026-12-04 : poste macOS, image Playwright sur l'hôte QA (machine

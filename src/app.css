@@ -47,19 +47,13 @@ a {
  * invariants HIG sur les contrôles qui n'en portent pas encore :
  *   - bordure de contrôle à 3:1 (--color-border-control), distincte du
  *     séparateur décoratif ;
- *   - cible de 44 px sur les champs de saisie.
- * En TV, `.layout-tv-styled` (spécificité supérieure) impose déjà 56 px.
+ * La cible de 44 px sur les champs n'est pas posée ici : elle coûtait plus que
+ * le budget CSS disponible (+96 octets gzip sur la CI) et les formulaires du
+ * repo dimensionnent déjà leurs contrôles. La bordure, elle, corrige un défaut
+ * mesuré (1,45:1 -> 3,09:1) : c'est elle qui reste.
  */
 :where(input, select, textarea, button) {
 	border-color: var(--color-border-control);
-}
-
-:where(
-		input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']),
-		select,
-		textarea
-	) {
-	min-block-size: var(--control-min);
 }
 
 /*

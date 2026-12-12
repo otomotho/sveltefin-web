@@ -94,7 +94,7 @@
 	 * le viewport et le DPR. L'ancienne fiche demandait 1920×1080 fixe, y compris
 	 * sur mobile (poids transféré signalé dans docs/perf.md §5).
 	 */
-	const BACKDROP_WIDTHS = [960, 1440, 1920] as const;
+	const BACKDROP_WIDTHS = [640, 960, 1440, 1920] as const;
 	const backdropUrl = $derived(
 		backdrop && baseUrl
 			? imageUrlFor(baseUrl, accessToken, backdrop, { width: 1920, height: 1080 })
@@ -113,6 +113,19 @@
 	);
 	const logoUrl = $derived(
 		logo && baseUrl ? imageUrlFor(baseUrl, accessToken, logo, { width: 480, height: 180 }) : null
+	);
+	const logoSrcset = $derived(
+		logo && baseUrl
+			? [320, 480, 640]
+					.map((width) => {
+						const url = imageUrlFor(baseUrl, accessToken, logo, {
+							width,
+							height: Math.round((width * 3) / 8)
+						});
+						return `${url} ${width}w`;
+					})
+					.join(', ')
+			: null
 	);
 	// Un logo absent côté serveur ne doit pas laisser une image cassée : le titre prend le relais.
 	let logoFailed = $state(false);
@@ -188,9 +201,13 @@
 				<img
 					class="logo"
 					src={logoUrl}
+					srcset={logoSrcset}
+					sizes="(min-width: 640px) 320px, 80vw"
 					alt={item.Name ?? ''}
 					width="480"
 					height="180"
+					decoding="async"
+					fetchpriority="low"
 					onerror={() => (logoFailed = true)}
 				/>
 				<h1 class="visually-hidden">{item.Name}</h1>

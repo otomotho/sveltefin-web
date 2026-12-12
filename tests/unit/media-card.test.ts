@@ -3,7 +3,7 @@ import { fireEvent } from '@testing-library/svelte';
 
 import MediaCard from '../../src/lib/ui/media-card/MediaCard.svelte';
 import { makeItem, makeLibrary } from '../factories';
-import { cardImage, imageUrl } from '../../src/lib/ui/media-card/image.js';
+import { cardImage, imageSizes, imageSrcSet, imageUrl } from '../../src/lib/ui/media-card/image.js';
 import { renderWithProviders } from '../helpers/render';
 
 describe('carte média', () => {
@@ -21,6 +21,12 @@ describe('carte média', () => {
 		expect(image).not.toBeNull();
 		expect(image?.getAttribute('src')).toContain('/Items/');
 		expect(image?.getAttribute('src')).toContain('api_key=token');
+		expect(image?.getAttribute('src')).toContain('quality=80');
+		// Image responsive : plusieurs largeurs et `sizes`, jamais le 400×600 plein tarif.
+		expect(image?.getAttribute('srcset')).toContain('240w');
+		expect(image?.getAttribute('srcset')).toContain('640w');
+		expect(image?.getAttribute('sizes')).toContain('vw');
+		expect(image?.getAttribute('fetchpriority')).toBe('low');
 
 		await fireEvent.error(image!);
 
@@ -161,7 +167,6 @@ describe('carte média', () => {
 	});
 });
 
-
 describe('image de carte partagée', () => {
 	it('résout l’image parente et construit une URL traçable', () => {
 		const item = {
@@ -178,5 +183,16 @@ describe('image de carte partagée', () => {
 		expect(url).toContain('fillHeight=360');
 		expect(url).toContain('tag=series-tag');
 		expect(url).toContain('api_key=token');
+		expect(url).toContain('quality=80');
+	});
+
+	it('construit un srcset qui conserve le ratio de la forme', () => {
+		const image = cardImage(makeItem({ Name: 'Dune' }), 'portrait')!;
+		const srcset = imageSrcSet('http://jellyfin.test', 'token', image, 'portrait');
+
+		expect(srcset).toContain('fillWidth=240&fillHeight=360&quality=80');
+		expect(srcset).toContain('fillWidth=640&fillHeight=960&quality=80');
+		expect(srcset).toContain(' 640w');
+		expect(imageSizes('portrait')).toContain('45vw');
 	});
 });

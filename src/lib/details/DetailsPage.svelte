@@ -2,7 +2,6 @@
 	import { onMount, untrack } from 'svelte';
 
 	import { createJellyfinApiClient, type JellyfinApiClient } from '#lib/api/index.js';
-	import BookReader from '#lib/books/BookReader.svelte';
 	import { detectBookFormat } from '#lib/books/format.js';
 	import { resumePercentageFromItem } from '#lib/books/progress.js';
 	import {
@@ -360,15 +359,22 @@
 	{/if}
 
 	{#if readerOpen && store.item}
-		<BookReader
-			itemId={store.item.Id ?? ''}
-			title={store.item.Name ?? ''}
-			client={resolvedClient}
-			format={bookFormat}
-			{storage}
-			initialPercentage={bookPercentage}
-			onClose={() => (readerOpen = false)}
-		/>
+		<!--
+			Lecteur de livres chargé à la demande : EPUB/CBZ/PDF ne concernent pas
+			les films et séries, et ce bloc pesait dans le chunk de la fiche
+			(rendu du hero retardé sur mobile).
+		-->
+		{#await import('#lib/books/BookReader.svelte') then { default: BookReader }}
+			<BookReader
+				itemId={store.item.Id ?? ''}
+				title={store.item.Name ?? ''}
+				client={resolvedClient}
+				format={bookFormat}
+				{storage}
+				initialPercentage={bookPercentage}
+				onClose={() => (readerOpen = false)}
+			/>
+		{/await}
 	{/if}
 
 	{#if playlistEditorOpen && store.item}

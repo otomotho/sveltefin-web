@@ -10,6 +10,7 @@
 	import { prefs, type PrefsStore, type SubtitleAppearance } from '#lib/prefs/index.js';
 	import { layoutMode } from '#lib/layout/mode.svelte.js';
 	import { focusFirstSpatially } from '#lib/layout/spatial-nav.js';
+	import type { NativeFullscreenHandler } from './osd.svelte.js';
 	import type { VideoQualityOption } from './quality-options.js';
 	import type { AudioTrackInfo, SubtitleTrackInfo } from './tracks.js';
 	import { subtitleTrackLabel, SUBTITLE_OFFSET_STEP_SECONDS } from './subtitles.js';
@@ -51,6 +52,7 @@
 		hasNextEpisode = false,
 		nextEpisodeLabel = null,
 		prefsStore = null,
+		nativeFullscreen = undefined,
 		scheduler = defaultOsdScheduler,
 		hideDelayMs = OSD_HIDE_DELAY_MS,
 		seekBackSeconds = 10,
@@ -88,6 +90,8 @@
 		hasNextEpisode?: boolean;
 		nextEpisodeLabel?: string | null;
 		prefsStore?: Pick<PrefsStore, 'get' | 'set'> | null;
+		/** Plein écran délégué à l'hôte (JMP) au lieu de l'API du navigateur. */
+		nativeFullscreen?: NativeFullscreenHandler;
 		/** Ordonnanceur injecté en test (horloge simulée). */
 		scheduler?: OsdScheduler;
 		hideDelayMs?: number;
@@ -125,6 +129,7 @@
 			new PlayerOsdController({
 				scheduler,
 				hideDelayMs,
+				nativeFullscreen,
 				onVolumeChange: (volume) => prefsStore?.set(prefs.volume, volume)
 			})
 	);

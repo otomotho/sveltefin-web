@@ -50,6 +50,24 @@ télécharge. Les écrans sont déjà en `import()` séparés (`router/screens.t
 c'est pourquoi les trois routes pèsent presque la même chose : le socle
 applicatif (deux chunks partagés, ~123 Ko gzip) domine.
 
+### Couches de tokens cinéma (M0, mesure du 2026-12-12)
+
+La refonte de la fiche détail ajoute trois feuilles de tokens
+(`src/lib/styles/tokens/{primitive,semantic,cinema}.css`) et le CSS du hero. Elles sont
+importées par `DetailsHero.svelte`, donc **hors CSS initial** : celui-ci reste à
+**5 397 o gzip** (budget 5 781, inchangé), et le JS initial à **166 240 o** (budget
+177 264, inchangé). Aucune dépendance ajoutée.
+
+| Mesure | gzip |
+|---|---|
+| Trois couches de tokens, compressées ensemble | 1 482 o |
+| `DetailsPage.<hash>.css` complet (fiche, tokens inclus) | 5 538 o |
+
+Le CSS par route n'a pas de budget dans `perf/budgets.json` ; le chiffre est consigné ici,
+pas transformé en seuil. Le hero demande aussi son backdrop en `srcset` (960/1440/1920 w)
+et n'affiche plus d'affiche séparée : le mobile ne télécharge plus l'image 1920×1080 fixe
+signalée au §5.
+
 ## 3. Runtime (Playwright)
 
 Mesures du 2026-12-04 : poste macOS, image Playwright sur l'hôte QA (machine
@@ -208,9 +226,9 @@ TBT tombe à 0 et le CLS aussi.
    fixes (affiche 400×600, cartes 240×360) quel que soit l'écran. La même page
    en desktop transfère 826 Kio (donc équivalent à la référence), c'est
    spécifiquement le chemin mobile qui ne réduit pas les images. Correctif
-   attendu : `srcset`/largeurs calculées depuis `devicePixelRatio` — la page
-   détail est hors périmètre de #75, l'écart est consigné ici pour une issue
-   d'écran.
+   appliqué depuis (M0) : `srcset` 960/1440/1920 sur le backdrop et suppression
+   de l'affiche séparée ; le gain transféré n'a pas été re-mesuré ici (les
+   fixtures e2e servent la même image quelle que soit la largeur demandée).
 2. **LCP détail : 388 ms contre 324 ms (desktop), 304 ms contre 172 ms
    (mobile).** Écart de 60 à 130 ms sur un premier rendu sous la demi-seconde :
    il vient de l'ordre de chargement (notre poster est demandé après la

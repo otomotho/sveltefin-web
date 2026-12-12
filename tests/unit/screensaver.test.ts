@@ -260,7 +260,8 @@ describe('écran de veille — diaporama backdrop', () => {
 			url: expect.stringContaining('/Items/item-1/Images/Backdrop')
 		});
 		expect(slides[0]?.url).toContain('fillWidth=1920');
-		expect(slides[0]?.url).toContain('api_key=token');
+		expect(slides[0]?.url).not.toContain('api_key=');
+		expect(slides[0]?.url).toContain('tag=');
 		expect(slides[1]?.url).toContain('/Items/item-3/Images/Backdrop');
 	});
 });

@@ -375,6 +375,7 @@ test('JMP : profil mpv pour la négociation et lecture par le lecteur natif', as
 				setVideoRectangle: () => undefined,
 				setSubtitleStream: () => undefined,
 				setAudioStream: () => undefined,
+				setSubtitleDelay: () => undefined,
 				playing: signal(),
 				paused: signal(),
 				positionUpdate: signal(),

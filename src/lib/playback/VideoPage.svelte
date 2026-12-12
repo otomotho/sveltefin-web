@@ -168,6 +168,14 @@
 		};
 	});
 
+	/**
+	 * Utilisateur courant, relu au moment de l'appel : l'enfant est monté avant
+	 * l'onMount du layout, donc `session.currentUser` peut encore être vide sur
+	 * un lien direct `#/video?id=` (la restauration est en vol).
+	 */
+	const currentUserId = (): string | null =>
+		userIdProp ?? session.currentUser?.id ?? resolvedUserId;
+
 	type PageStatus = 'idle' | 'loading' | 'ready' | 'stopped' | 'denied' | 'error';
 
 	let status = $state<PageStatus>('idle');
@@ -322,7 +330,7 @@
 		if (!enabled) return;
 
 		try {
-			const next = await resolveNextEpisode(client, current, resolvedUserId);
+			const next = await resolveNextEpisode(client, current, currentUserId() ?? '');
 			const request = next ? nextEpisodePlaybackRequest(next) : null;
 			const nextId = request?.itemIds[0];
 			if (!request || !nextId) return;
@@ -532,8 +540,11 @@
 		effectiveBitrate = undefined;
 		nextEpisode = null;
 
+		// Lien direct : la session peut être en cours de restauration (le layout
+		// la lance dans son onMount, après le montage des enfants).
+		await session.restore().catch(() => null);
 		const client = resolvedClient;
-		const userId = resolvedUserId;
+		const userId = currentUserId();
 
 		if (!activeItemId || !client || !userId || !resolvedDeviceId) {
 			status = 'error';
@@ -691,7 +702,8 @@
 		const client = resolvedClient;
 		const currentItem = item;
 		const currentDecision = decision;
-		if (!client || !currentItem || !currentDecision || !resolvedUserId || !resolvedDeviceId) {
+		const userId = currentUserId();
+		if (!client || !currentItem || !currentDecision || !userId || !resolvedDeviceId) {
 			return null;
 		}
 
@@ -699,7 +711,7 @@
 			{
 				client,
 				item: currentItem,
-				userId: resolvedUserId,
+				userId,
 				deviceId: resolvedDeviceId,
 				profile: buildProfile(activeCapabilities ?? detectCapabilities()),
 				maxStreamingBitrate: effectiveBitrate ?? 0,
@@ -717,7 +729,8 @@
 		const client = resolvedClient;
 		const currentItem = item;
 		const currentDecision = decision;
-		if (!client || !currentItem || !currentDecision || !resolvedUserId || !resolvedDeviceId) {
+		const userId = currentUserId();
+		if (!client || !currentItem || !currentDecision || !userId || !resolvedDeviceId) {
 			return null;
 		}
 
@@ -725,7 +738,7 @@
 			{
 				client,
 				item: currentItem,
-				userId: resolvedUserId,
+				userId,
 				deviceId: resolvedDeviceId,
 				profile: buildProfile(activeCapabilities ?? detectCapabilities()),
 				maxStreamingBitrate: effectiveBitrate ?? 0,
@@ -748,7 +761,8 @@
 		const client = resolvedClient;
 		const currentItem = item;
 		const currentDecision = decision;
-		if (!client || !currentItem || !currentDecision || !resolvedUserId || !resolvedDeviceId) {
+		const userId = currentUserId();
+		if (!client || !currentItem || !currentDecision || !userId || !resolvedDeviceId) {
 			return;
 		}
 
@@ -763,7 +777,7 @@
 			const nextDecision = await negotiatePlayback({
 				client,
 				item: currentItem,
-				userId: resolvedUserId,
+				userId,
 				deviceId: resolvedDeviceId,
 				profile: buildProfile(activeCapabilities ?? detectCapabilities()),
 				maxStreamingBitrate: maxBitrate,
@@ -856,7 +870,7 @@
 	function buildCastContext(): CastSenderContext {
 		const client = resolvedClient;
 		return {
-			userId: resolvedUserId ?? '',
+			userId: currentUserId() ?? '',
 			deviceId: resolvedDeviceId ?? '',
 			accessToken: client?.accessToken ?? null,
 			serverAddress: client

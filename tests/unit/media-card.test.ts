@@ -20,7 +20,8 @@ describe('carte média', () => {
 		const image = view.container.querySelector('img');
 		expect(image).not.toBeNull();
 		expect(image?.getAttribute('src')).toContain('/Items/');
-		expect(image?.getAttribute('src')).toContain('api_key=token');
+		expect(image?.getAttribute('src')).not.toContain('api_key=');
+		expect(image?.getAttribute('src')).toContain('tag=');
 		expect(image?.getAttribute('src')).toContain('quality=80');
 		// Image responsive : plusieurs largeurs et `sizes`, jamais le 400×600 plein tarif.
 		expect(image?.getAttribute('srcset')).toContain('240w');
@@ -182,7 +183,7 @@ describe('image de carte partagée', () => {
 		expect(url).toContain('fillWidth=240');
 		expect(url).toContain('fillHeight=360');
 		expect(url).toContain('tag=series-tag');
-		expect(url).toContain('api_key=token');
+		expect(url).not.toContain('api_key=');
 		expect(url).toContain('quality=80');
 	});
 

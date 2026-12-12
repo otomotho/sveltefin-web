@@ -45,7 +45,7 @@ export interface ImageUrlOptions {
 	readonly revision: number;
 }
 
-/** URL absolue d'une image d'élément (le jeton passe par `api_key`, comme les cartes). */
+/** URL absolue d'une image d'élément (aucun jeton : endpoint public, comme les cartes). */
 export function editorImageUrl(options: ImageUrlOptions): string {
 	const url = new URL(
 		`${options.baseUrl.replace(/\/+$/, '')}/Items/${encodeURIComponent(options.itemId)}/Images/${encodeURIComponent(options.type)}${options.index === undefined ? '' : `/${options.index}`}`
@@ -55,7 +55,6 @@ export function editorImageUrl(options: ImageUrlOptions): string {
 	url.searchParams.set('fillHeight', String(options.height));
 	url.searchParams.set('quality', '90');
 	url.searchParams.set('v', String(options.revision));
-	if (options.accessToken) url.searchParams.set('api_key', options.accessToken);
 
 	return url.toString();
 }

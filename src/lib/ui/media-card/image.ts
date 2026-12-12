@@ -96,17 +96,19 @@ const IMAGE_SIZES_ATTRIBUTE: Record<CardShape, string> = {
 /** Qualité de compression demandée au serveur (la référence utilise 90). */
 export const IMAGE_QUALITY = 80;
 
-/** URL absolue de l'image. Le jeton passe par `api_key` : une balise `img` ne
- * peut pas porter l'en-tête `X-Emby-Token`. La trace du harnais masque cette
- * clé (comme dans `qa/parity/lib/trace.mjs`).
+/**
+ * URL absolue de l'image. **Aucun jeton dans l'URL** : les endpoints d'images
+ * de Jellyfin sont lisibles sans authentification (vérifié contre Ferrofin), et
+ * la référence n'expose jamais `api_key` sur une image. Le paramètre reste dans
+ * la signature pour ne pas toucher les appelants.
  */
 export function imageUrl(
 	baseUrl: string,
-	accessToken: string | undefined,
+	_accessToken: string | undefined,
 	image: CardImage,
 	shape: CardShape
 ): string {
-	return imageUrlFor(baseUrl, accessToken, image, IMAGE_SIZES[shape]);
+	return imageUrlFor(baseUrl, _accessToken, image, IMAGE_SIZES[shape]);
 }
 
 /**
@@ -134,11 +136,7 @@ export function imageSizes(shape: CardShape): string {
 	return IMAGE_SIZES_ATTRIBUTE[shape];
 }
 
-/**
- * URL d'image pour une taille explicite (backdrop, logo, affiche d'en-tête).
- * Même construction que les cartes : `api_key` parce qu'une balise `img` ne
- * peut pas porter l'en-tête `X-Emby-Token`.
- */
+/** URL d'image pour une taille explicite (backdrop, logo, affiche d'en-tête). */
 export function imageUrlFor(
 	baseUrl: string,
 	accessToken: string | undefined,
@@ -154,7 +152,6 @@ export function imageUrlFor(
 	url.searchParams.set('fillHeight', String(size.height));
 	url.searchParams.set('quality', String(quality));
 	if (image.tag) url.searchParams.set('tag', image.tag);
-	if (accessToken) url.searchParams.set('api_key', accessToken);
 
 	return url.toString();
 }

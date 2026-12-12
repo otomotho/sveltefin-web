@@ -50,6 +50,7 @@
 		type TrackSelection
 	} from '#lib/playback/index.js';
 	import { getPlaybackSession } from './playback-session.svelte.js';
+	import { readTrackPreference, writeTrackPreference } from './track-preference.js';
 	import {
 		CAST_TICKS_PER_SECOND,
 		CastController,
@@ -68,6 +69,7 @@
 	} from '#lib/prefs/index.js';
 	import type { PlaybackRequest } from '#lib/music/playback.js';
 	import { getRemoteReceiver } from '#lib/remote/receiver.js';
+	import { pageTitle } from '#lib/router/page-title.svelte.js';
 	import { evaluatePlayAccess } from '#lib/session/play-access.js';
 	import { DEVICE_NAME } from '#lib/session/device.js';
 	import { getSessionStore } from '#lib/session/session.svelte.js';
@@ -275,6 +277,14 @@
 		error instanceof PlaybackNegotiationError ? error.message : undefined
 	);
 
+	// Titre de l'onglet : le média en cours (audit P1-6), y compris après
+	// l'enchaînement d'un épisode ; l'écran suivant reprend la main au démontage.
+	$effect(() => {
+		const name = item?.Name;
+		if (name) pageTitle.set(name);
+		return () => pageTitle.clear();
+	});
+
 	/** Pistes réelles de la source négociée, pour les menus de l'OSD (#37). */
 	const audioTracks = $derived(
 		decision?.mediaSource ? listAudioTracks(decision.mediaSource) : []
@@ -457,12 +467,16 @@
 	}
 
 	/**
-	 * Piste audio à demander dès la négociation : `AudioLanguagePreference`
-	 * sauf si `PlayDefaultAudioTrack` impose le défaut du fichier (#35/#18).
+	 * Piste audio à demander dès la négociation : le choix explicite de la fiche
+	 * prime (audit P1-2), sinon `AudioLanguagePreference` sauf si
+	 * `PlayDefaultAudioTrack` impose le défaut du fichier (#35/#18).
 	 */
 	function initialAudioIndex(loadedItem: BaseItemDto): number | null {
 		const source = selectedSource(loadedItem);
 		if (!source) return null;
+
+		const stored = readTrackPreference(loadedItem.Id ?? activeItemId);
+		if (stored?.audio !== undefined) return stored.audio;
 
 		return defaultAudioTrackIndex(source, {
 			playDefaultAudioTrack: prefsStore.get(prefs.playDefaultAudioTrack),
@@ -471,10 +485,14 @@
 	}
 
 	/**
-	 * Piste de sous-titre à demander dès la négociation, selon les préférences
+	 * Piste de sous-titre à demander dès la négociation : le choix explicite de
+	 * la fiche prime (`-1` = désactivés), sinon les préférences
 	 * `SubtitleMode`/`SubtitleLanguagePreference` de l'utilisateur (#18).
 	 */
 	function initialSubtitleIndex(loadedItem: BaseItemDto): number | null {
+		const stored = readTrackPreference(loadedItem.Id ?? activeItemId);
+		if (stored?.subtitle !== undefined) return stored.subtitle;
+
 		const source = selectedSource(loadedItem);
 		const streams = source?.MediaStreams ?? [];
 
@@ -751,6 +769,9 @@
 		);
 
 		applyTrackSelection(selection);
+		// Le choix reste celui de l'item pour la session : la fiche réaffiche la
+		// piste réellement utilisée au retour, et le prochain lancement la reprend.
+		writeTrackPreference(currentItem.Id ?? activeItemId, { audio: index });
 		return selection;
 	}
 
@@ -778,6 +799,7 @@
 		);
 
 		applyTrackSelection(selection);
+		writeTrackPreference(currentItem.Id ?? activeItemId, { subtitle: index });
 		return selection;
 	}
 

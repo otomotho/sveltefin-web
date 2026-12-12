@@ -2,8 +2,23 @@
 	import type { MediaStream } from '#lib/api/index.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 
-	let { audio = [], subtitles = [] }: { audio?: MediaStream[]; subtitles?: MediaStream[] } =
-		$props();
+	let {
+		audio = [],
+		subtitles = [],
+		audioIndex = null,
+		subtitleIndex = null,
+		onSelectAudio = undefined,
+		onSelectSubtitle = undefined
+	}: {
+		audio?: MediaStream[];
+		subtitles?: MediaStream[];
+		/** Index de la piste audio retenue (`null` : choix des préférences). */
+		audioIndex?: number | null;
+		/** Index du sous-titre retenu, `-1` pour désactivés. */
+		subtitleIndex?: number | null;
+		onSelectAudio?: (index: number | null) => void;
+		onSelectSubtitle?: (index: number | null) => void;
+	} = $props();
 
 	const i18n = getI18nStore();
 
@@ -34,52 +49,97 @@
 			.join(' · ');
 	}
 
-	function titleOf(stream: MediaStream): string {
-		return stream.DisplayTitle || stream.Title || stream.Codec || '';
+	/** Libellé d'option : le titre serveur, sinon langue + codec + canaux. */
+	function optionLabel(stream: MediaStream, withChannels: boolean): string {
+		return stream.DisplayTitle || stream.Title || trackMeta(stream, withChannels) || '—';
+	}
+
+	function indexOf(stream: MediaStream, fallback: number): number {
+		return typeof stream.Index === 'number' ? stream.Index : fallback;
+	}
+
+	/** Piste retenue : le choix explicite, sinon la piste marquée défaut. */
+	const selectedAudio = $derived(
+		audioIndex !== null
+			? (audio.find((stream) => stream.Index === audioIndex) ?? null)
+			: (audio.find((stream) => stream.IsDefault) ?? null)
+	);
+	const selectedSubtitle = $derived(
+		subtitleIndex !== null && subtitleIndex >= 0
+			? (subtitles.find((stream) => stream.Index === subtitleIndex) ?? null)
+			: null
+	);
+
+	/**
+	 * Événement du `<select>` : l'index d'une piste, ou `-1` (sous-titres
+	 * désactivés). Aucune option « Auto » : la fiche affiche toujours la piste
+	 * qui sera demandée, comme les deux `<select>` de jellyfin-web.
+	 */
+	function audioChanged(event: Event): void {
+		if (!(event.currentTarget instanceof HTMLSelectElement)) return;
+		onSelectAudio?.(Number(event.currentTarget.value));
+	}
+
+	function subtitleChanged(event: Event): void {
+		if (!(event.currentTarget instanceof HTMLSelectElement)) return;
+		onSelectSubtitle?.(Number(event.currentTarget.value));
 	}
 </script>
 
 {#if audio.length > 0}
 	<section class="tracks" aria-labelledby="details-audio-title">
 		<h2 id="details-audio-title" class="tracks-title">{i18n.t('Audio')}</h2>
-		<ul class="track-list">
-			{#each audio as stream, index (stream.Index ?? index)}
-				<li class="track">
-					<span class="track-name">{titleOf(stream)}</span>
-					<span class="track-meta">{trackMeta(stream, true)}</span>
-					<span class="badges">
-						{#if stream.IsDefault}
-							<span class="badge">{i18n.t('App.DetailsDefault')}</span>
-						{/if}
-						{#if stream.IsForced}
-							<span class="badge">{i18n.t('App.DetailsForced')}</span>
-						{/if}
-					</span>
-				</li>
+		<select
+			class="track-select"
+			aria-labelledby="details-audio-title"
+			data-testid="details-audio-select"
+			value={audioIndex === null ? '' : String(audioIndex)}
+			onchange={audioChanged}
+		>
+			{#each audio as stream, index (stream.Index ?? `audio-${index}`)}
+				{@const value = indexOf(stream, index)}
+				<option value={String(value)}>{optionLabel(stream, true)}</option>
 			{/each}
-		</ul>
+		</select>
+		{#if selectedAudio}
+			<p class="track-badges">
+				{#if selectedAudio.IsDefault}
+					<span class="badge">{i18n.t('App.DetailsDefault')}</span>
+				{/if}
+				{#if selectedAudio.IsForced}
+					<span class="badge">{i18n.t('App.DetailsForced')}</span>
+				{/if}
+			</p>
+		{/if}
 	</section>
 {/if}
 
 {#if subtitles.length > 0}
 	<section class="tracks" aria-labelledby="details-subtitles-title">
 		<h2 id="details-subtitles-title" class="tracks-title">{i18n.t('Subtitles')}</h2>
-		<ul class="track-list">
-			{#each subtitles as stream, index (stream.Index ?? index)}
-				<li class="track">
-					<span class="track-name">{titleOf(stream)}</span>
-					<span class="track-meta">{trackMeta(stream, false)}</span>
-					<span class="badges">
-						{#if stream.IsDefault}
-							<span class="badge">{i18n.t('App.DetailsDefault')}</span>
-						{/if}
-						{#if stream.IsForced}
-							<span class="badge">{i18n.t('App.DetailsForced')}</span>
-						{/if}
-					</span>
-				</li>
+		<select
+			class="track-select"
+			aria-labelledby="details-subtitles-title"
+			data-testid="details-subtitle-select"
+			value={subtitleIndex === null ? '' : String(subtitleIndex)}
+			onchange={subtitleChanged}
+		>
+			<option value="-1">{i18n.t('Off')}</option>
+			{#each subtitles as stream, index (stream.Index ?? `subtitle-${index}`)}
+				{@const value = indexOf(stream, index)}
+				<option value={String(value)}>{optionLabel(stream, false)}</option>
 			{/each}
-		</ul>
+		</select>
+		{#if selectedSubtitle}
+			<p class="track-badges">
+				{#if selectedSubtitle.IsDefault}
+					<span class="badge">{i18n.t('App.DetailsDefault')}</span>
+				{/if}
+				{#if selectedSubtitle.IsForced}
+					<span class="badge">{i18n.t('App.DetailsForced')}</span>
+				{/if}
+			</p>
+		{/if}
 	</section>
 {/if}
 
@@ -97,42 +157,28 @@
 		text-transform: uppercase;
 	}
 
-	.track-list {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-4);
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.track {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-8);
-		align-items: baseline;
-		padding: var(--space-8) var(--space-12);
+	/* Même gabarit que les lignes passives d'avant : carte pleine largeur, 44 px. */
+	.track-select {
+		width: 100%;
+		min-height: var(--control-min);
+		padding: 0 var(--space-12);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-sm);
 		background: var(--color-surface);
-	}
-
-	.track-name {
-		min-width: 0;
+		color: var(--color-text);
 		font-size: var(--font-size-14);
-		overflow-wrap: anywhere;
+		cursor: pointer;
 	}
 
-	.track-meta {
-		color: var(--color-text-muted);
-		font-size: var(--font-size-12);
-		font-variant-numeric: tabular-nums;
+	.track-select:focus-visible {
+		outline: 2px solid var(--color-focus);
+		outline-offset: 2px;
 	}
 
-	.badges {
+	.track-badges {
 		display: flex;
 		gap: var(--space-4);
-		margin-left: auto;
+		margin: var(--space-8) 0 0;
 	}
 
 	.badge {

@@ -50,7 +50,13 @@
 		onDeletePlaylist = undefined,
 		onPlay,
 		onRead,
-		onInstantMix = undefined
+		onInstantMix = undefined,
+		audioIndex = null,
+		subtitleIndex = null,
+		overviewExpanded = false,
+		onSelectAudio = undefined,
+		onSelectSubtitle = undefined,
+		onToggleOverview = undefined
 	}: {
 		item: BaseItemDto;
 		client: JellyfinApiClient | null;
@@ -62,6 +68,17 @@
 		collections?: readonly BaseItemDto[];
 		addedCollectionIds?: readonly string[];
 		addPending?: boolean;
+		/**
+		 * Pistes retenues sur la fiche (`null` = préférences de l'utilisateur).
+		 * L'état vit dans `DetailsPage` : il est mémorisé par item pour survivre
+		 * à un aller-retour vers le lecteur.
+		 */
+		audioIndex?: number | null;
+		subtitleIndex?: number | null;
+		overviewExpanded?: boolean;
+		onSelectAudio?: (index: number | null) => void;
+		onSelectSubtitle?: (index: number | null) => void;
+		onToggleOverview?: () => void;
 		onToggleFavorite: () => void;
 		onTogglePlayed: () => void;
 		onAddToCollection?: (collectionId: string) => void;
@@ -191,9 +208,36 @@
 		playLink?.focus({ preventScroll: true });
 	});
 
-	let overviewExpanded = $state(false);
 	const overview = $derived(item.Overview ?? '');
-	const overviewLong = $derived(overview.length > 320);
+	/** Élément du synopsis, mesuré après rendu pour savoir s'il est tronqué. */
+	let overviewEl = $state<HTMLParagraphElement | null>(null);
+	/**
+	 * Le bouton « Afficher plus » ne doit exister que si le texte est réellement
+	 * coupé par le clamp (`scrollHeight > clientHeight`). La longueur en
+	 * caractères seule était fausse : à 1440 px un texte de 150 caractères tient
+	 * sur une ligne et le bouton restait affiché sans effet (audit P2-1).
+	 */
+	let overviewClamped = $state(false);
+
+	$effect(() => {
+		const element = overviewEl;
+		if (!element || overviewExpanded) return;
+
+		const measure = (): void => {
+			overviewClamped = element.scrollHeight > element.clientHeight + 1;
+		};
+
+		measure();
+		// Le clamp dépend de la largeur, des polices et des images : on remesure
+		// quand la boîte change, jamais sur `overviewExpanded` (déjà sorti plus haut).
+		const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+		observer?.observe(element);
+		return () => observer?.disconnect();
+	});
+
+	function toggleOverview(): void {
+		onToggleOverview?.();
+	}
 
 	/*
 	 * Menu « Plus… » : bouton de divulgation (`aria-expanded` + `aria-controls`)
@@ -514,12 +558,21 @@
 	{#if overview}
 		<section class="overview-section" aria-labelledby="details-overview-title">
 			<h2 id="details-overview-title" class="section-label">{i18n.t('Overview')}</h2>
-			<p class="overview" class:clamped={overviewLong && !overviewExpanded}>{overview}</p>
-			{#if overviewLong}
+			<p
+				id="details-overview"
+				class="overview"
+				class:clamped={!overviewExpanded}
+				bind:this={overviewEl}
+			>
+				{overview}
+			</p>
+			{#if overviewClamped || overviewExpanded}
 				<button
 					class="link-button"
 					type="button"
-					onclick={() => (overviewExpanded = !overviewExpanded)}
+					aria-expanded={overviewExpanded}
+					aria-controls="details-overview"
+					onclick={toggleOverview}
 				>
 					{overviewExpanded ? i18n.t('ShowLess') : i18n.t('ShowMore')}
 				</button>
@@ -559,7 +612,14 @@
 
 	{#if audio.length > 0 || subtitles.length > 0}
 		<div class="tracks-block">
-			<DetailsTracks {audio} {subtitles} />
+			<DetailsTracks
+				{audio}
+				{subtitles}
+				{audioIndex}
+				{subtitleIndex}
+				{onSelectAudio}
+				{onSelectSubtitle}
+			/>
 		</div>
 	{/if}
 

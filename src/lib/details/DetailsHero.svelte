@@ -5,7 +5,7 @@
 	import '#lib/styles/tokens/primitive.css';
 	import '#lib/styles/tokens/semantic.css';
 	import '#lib/styles/tokens/cinema.css';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 
 	import type { BaseItemDto, JellyfinApiClient } from '#lib/api/index.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
@@ -22,6 +22,7 @@
 		detailsBackdrop,
 		detailsKind,
 		detailsLogo,
+		detailsPoster,
 		episodeCode,
 		isResumable,
 		mediaChapters,
@@ -113,6 +114,55 @@
 	const accessToken = $derived(client?.accessToken);
 	const backdrop = $derived(detailsBackdrop(item));
 	const logo = $derived(detailsLogo(item));
+
+	/*
+	 * Affiche (M2) : l'image `Primary` de l'item dans une colonne de gauche à
+	 * partir de 1024 px. Le rendu est conditionné à la largeur plutôt que masqué
+	 * en CSS : un `<img>` en `display: none` est quand même téléchargé, et
+	 * l'audit mobile interdit d'ajouter du poids image sur téléphone. La SPA est
+	 * rendue côté client (ADR-0001), donc la bascule ne provoque aucun layout
+	 * shift.
+	 */
+	const poster = $derived(detailsPoster(item));
+	const POSTER_WIDTHS = [240, 320, 480, 560] as const;
+	const POSTER_SIZES =
+		'(min-width: 1920px) 280px, (min-width: 1600px) 260px, (min-width: 1280px) 240px, 220px';
+	const posterUrl = $derived(
+		poster && baseUrl
+			? imageUrlFor(baseUrl, accessToken, poster, { width: 480, height: 720 })
+			: null
+	);
+	const posterSrcset = $derived(
+		poster && baseUrl
+			? POSTER_WIDTHS.map((width) => {
+					const url = imageUrlFor(baseUrl, accessToken, poster, {
+						width,
+						height: Math.round(width * 1.5)
+					});
+					return `${url} ${width}w`;
+				}).join(', ')
+			: null
+	);
+
+	const WIDE_QUERY = '(min-width: 1024px)';
+	let wide = $state(
+		untrack(
+			() =>
+				typeof window !== 'undefined' &&
+				typeof window.matchMedia === 'function' &&
+				window.matchMedia(WIDE_QUERY).matches
+		)
+	);
+	$effect(() => {
+		if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+		const media = window.matchMedia(WIDE_QUERY);
+		const onChange = (event: MediaQueryListEvent): void => {
+			wide = event.matches;
+		};
+		media.addEventListener('change', onChange);
+		return () => media.removeEventListener('change', onChange);
+	});
+	const showPoster = $derived(wide && posterUrl !== null);
 
 	/*
 	 * Backdrop plein écran en `srcset` : le navigateur choisit la largeur selon
@@ -287,11 +337,11 @@
 	const moreActions = $derived(
 		Boolean(
 			trailerHrefValue ||
-				canMarkPlayed(item) ||
-				onInstantMix ||
-				onAddToPlaylist ||
-				(onAddToCollection && collections.length > 0) ||
-				isPlaylist
+			canMarkPlayed(item) ||
+			onInstantMix ||
+			onAddToPlaylist ||
+			(onAddToCollection && collections.length > 0) ||
+			isPlaylist
 		)
 	);
 	const favoriteLabel = $derived(
@@ -299,335 +349,358 @@
 	);
 </script>
 
-<header class="hero" data-testid="details-hero" data-has-backdrop={backdropUrl ? 'true' : 'false'}>
-	{#if backdropUrl}
-		<img
-			class="backdrop"
-			src={backdropUrl}
-			srcset={backdropSrcset}
-			sizes="100vw"
-			alt=""
-			width="1920"
-			height="1080"
-			aria-hidden="true"
-			decoding="async"
-			fetchpriority="high"
-		/>
-	{/if}
-	<div class="scrim" aria-hidden="true"></div>
+<div class="details-stage" data-has-poster={showPoster ? 'true' : 'false'}>
+	<header
+		class="hero"
+		data-testid="details-hero"
+		data-has-backdrop={backdropUrl ? 'true' : 'false'}
+	>
+		{#if backdropUrl}
+			<img
+				class="backdrop"
+				src={backdropUrl}
+				srcset={backdropSrcset}
+				sizes="100vw"
+				alt=""
+				width="1920"
+				height="1080"
+				aria-hidden="true"
+				decoding="async"
+				fetchpriority="high"
+			/>
+		{/if}
+		<div class="scrim" aria-hidden="true"></div>
 
-	<div class="hero-inner">
-		<a class="back-link" href="#/home">{i18n.t('App.DetailsBack')}</a>
+		<div class="hero-inner">
+			<a class="back-link" href="#/home">{i18n.t('App.DetailsBack')}</a>
 
-		<div class="hero-content">
-			{#if showLogo && logoUrl}
-				<img
-					class="logo"
-					src={logoUrl}
-					srcset={logoSrcset}
-					sizes="(min-width: 640px) 320px, 80vw"
-					alt={item.Name ?? ''}
-					width="480"
-					height="180"
-					decoding="async"
-					fetchpriority="low"
-					onerror={() => (logoFailed = true)}
-				/>
-				<h1 class="visually-hidden">{item.Name}</h1>
-			{:else}
-				<h1 class="title">{item.Name}</h1>
+			{#if showPoster && posterUrl}
+				<!--
+					Affiche 2:3 de la colonne de gauche (≥ 1024 px). Décorative : le
+					titre (texte ou logo) porte déjà le nom accessible.
+				-->
+				<div class="poster" data-testid="details-poster">
+					<img
+						src={posterUrl}
+						srcset={posterSrcset}
+						sizes={POSTER_SIZES}
+						alt=""
+						width="480"
+						height="720"
+						decoding="async"
+						fetchpriority="high"
+					/>
+				</div>
 			{/if}
 
-			{#if originalTitle}
-				<p class="original-title">
-					<span class="label">{i18n.t('App.DetailsOriginalTitle')}</span>
-					<span>{originalTitle}</span>
-				</p>
-			{/if}
-
-			{#if parentLink}
-				<p class="parent-line">
-					<a class="parent-link" href={parentLink.href}>{parentLink.label}</a>
-					{#if code}<span class="episode-code">{code}</span>{/if}
-				</p>
-			{:else if code}
-				<p class="parent-line"><span class="episode-code">{code}</span></p>
-			{/if}
-
-			<ul class="fact-list">
-				{#if year}<li class="fact">{year}</li>{/if}
-				{#if runtimeMinutes}
-					<li class="fact">{i18n.t('App.DetailsRuntime', [runtimeMinutes])}</li>
-				{/if}
-				{#if officialRating}<li class="fact rating-badge">{officialRating}</li>{/if}
-				{#if communityRating !== null}
-					<li class="fact">{i18n.t('App.DetailsRating', [communityRating.toFixed(1)])}</li>
-				{/if}
-			</ul>
-
-			{#if genres.length > 0}
-				<p class="meta-line genres">{genres.join(' · ')}</p>
-			{/if}
-			{#if studios.length > 0}
-				<p class="meta-line studios">{studios.join(' · ')}</p>
-			{/if}
-
-			{#if item.Taglines?.length}
-				<p class="tagline">{item.Taglines[0]}</p>
-			{/if}
-
-			<div class="actions" role="group" aria-label={i18n.t('App.DetailsActions')}>
-				{#if isBook}
-					<button class="action primary" type="button" onclick={() => onRead?.()}>
-						{i18n.t('Play')}
-					</button>
-				{:else if isPlaylist}
-					<button class="action primary" type="button" onclick={() => onPlay?.()}>
-						{i18n.t('Play')}
-					</button>
+			<div class="hero-content">
+				{#if showLogo && logoUrl}
+					<img
+						class="logo"
+						src={logoUrl}
+						srcset={logoSrcset}
+						sizes="(min-width: 640px) 320px, 80vw"
+						alt={item.Name ?? ''}
+						width="480"
+						height="180"
+						decoding="async"
+						fetchpriority="low"
+						onerror={() => (logoFailed = true)}
+					/>
+					<h1 class="visually-hidden">{item.Name}</h1>
 				{:else}
-					<a
-						class="action primary"
-						href={playHref}
-						data-testid="details-play"
-						bind:this={playLink}
-					>
-						{resumable ? i18n.t('ButtonResume') : i18n.t('Play')}
-					</a>
+					<h1 class="title">{item.Name}</h1>
 				{/if}
 
-				{#if isPlaylist}
-					{#if onEditPlaylist}
-						<button
-							class="action"
-							type="button"
-							data-testid="details-edit-playlist"
-							disabled={actionPending}
-							onclick={onEditPlaylist}
-						>
-							{i18n.t('Edit')}
-						</button>
+				{#if originalTitle}
+					<p class="original-title">
+						<span class="label">{i18n.t('App.DetailsOriginalTitle')}</span>
+						<span>{originalTitle}</span>
+					</p>
+				{/if}
+
+				{#if parentLink}
+					<p class="parent-line">
+						<a class="parent-link" href={parentLink.href}>{parentLink.label}</a>
+						{#if code}<span class="episode-code">{code}</span>{/if}
+					</p>
+				{:else if code}
+					<p class="parent-line"><span class="episode-code">{code}</span></p>
+				{/if}
+
+				<ul class="fact-list">
+					{#if year}<li class="fact">{year}</li>{/if}
+					{#if runtimeMinutes}
+						<li class="fact">{i18n.t('App.DetailsRuntime', [runtimeMinutes])}</li>
 					{/if}
-					{#if onDeletePlaylist}
-						<button
-							class="action danger"
-							type="button"
-							data-testid="details-delete-playlist"
-							disabled={actionPending}
-							onclick={onDeletePlaylist}
-						>
-							{i18n.t('Delete')}
-						</button>
+					{#if officialRating}<li class="fact rating-badge">{officialRating}</li>{/if}
+					{#if communityRating !== null}
+						<li class="fact">{i18n.t('App.DetailsRating', [communityRating.toFixed(1)])}</li>
 					{/if}
-				{:else}
-					<!--
+				</ul>
+
+				{#if genres.length > 0}
+					<p class="meta-line genres">{genres.join(' · ')}</p>
+				{/if}
+				{#if studios.length > 0}
+					<p class="meta-line studios">{studios.join(' · ')}</p>
+				{/if}
+
+				{#if item.Taglines?.length}
+					<p class="tagline">{item.Taglines[0]}</p>
+				{/if}
+
+				<div class="actions" role="group" aria-label={i18n.t('App.DetailsActions')}>
+					{#if isBook}
+						<button class="action primary" type="button" onclick={() => onRead?.()}>
+							{i18n.t('Play')}
+						</button>
+					{:else if isPlaylist}
+						<button class="action primary" type="button" onclick={() => onPlay?.()}>
+							{i18n.t('Play')}
+						</button>
+					{:else}
+						<a
+							class="action primary"
+							href={playHref}
+							data-testid="details-play"
+							bind:this={playLink}
+						>
+							{resumable ? i18n.t('ButtonResume') : i18n.t('Play')}
+						</a>
+					{/if}
+
+					{#if isPlaylist}
+						{#if onEditPlaylist}
+							<button
+								class="action"
+								type="button"
+								data-testid="details-edit-playlist"
+								disabled={actionPending}
+								onclick={onEditPlaylist}
+							>
+								{i18n.t('Edit')}
+							</button>
+						{/if}
+						{#if onDeletePlaylist}
+							<button
+								class="action danger"
+								type="button"
+								data-testid="details-delete-playlist"
+								disabled={actionPending}
+								onclick={onDeletePlaylist}
+							>
+								{i18n.t('Delete')}
+							</button>
+						{/if}
+					{:else}
+						<!--
 						Secondaire visible : le favori. À 390 px le libellé complet
 						(« Ajouter aux favoris ») ne tient pas à côté de « Reprendre » et
 						du menu ; le bouton devient une icône de 44 px, dont le nom
 						accessible reste le libellé complet.
 					-->
-					<button
-						class="action favorite"
-						type="button"
-						aria-pressed={favorite}
-						aria-label={favoriteLabel}
-						disabled={actionPending}
-						onclick={onToggleFavorite}
-					>
-						<span class="action-label">{favoriteLabel}</span>
-						<svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true">
-							<path
-								d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 5 6.3 5c2 0 3.3 1.1 4.2 2.4C11.4 6.1 12.7 5 14.7 5 18 5 20 8.6 18.6 11.8 16.5 16.4 12 21 12 21z"
-							/>
-						</svg>
-					</button>
-				{/if}
-
-				{#if moreActions}
-					<div class="more" bind:this={moreEl} onkeydown={onMoreKeydown}>
 						<button
-							class="action more-trigger"
+							class="action favorite"
 							type="button"
-							data-testid="details-more"
-							bind:this={moreSummary}
-							aria-expanded={moreOpen}
-							aria-controls={`details-more-panel-${item.Id ?? 'item'}`}
-							onclick={() => (moreOpen = !moreOpen)}
+							aria-pressed={favorite}
+							aria-label={favoriteLabel}
+							disabled={actionPending}
+							onclick={onToggleFavorite}
 						>
-							{i18n.t('App.MoreActions')}
+							<span class="action-label">{favoriteLabel}</span>
+							<svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true">
+								<path
+									d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 5 6.3 5c2 0 3.3 1.1 4.2 2.4C11.4 6.1 12.7 5 14.7 5 18 5 20 8.6 18.6 11.8 16.5 16.4 12 21 12 21z"
+								/>
+							</svg>
 						</button>
-						{#if moreOpen}
-							<!--
+					{/if}
+
+					{#if moreActions}
+						<div class="more" bind:this={moreEl} onkeydown={onMoreKeydown}>
+							<button
+								class="action more-trigger"
+								type="button"
+								data-testid="details-more"
+								bind:this={moreSummary}
+								aria-expanded={moreOpen}
+								aria-controls={`details-more-panel-${item.Id ?? 'item'}`}
+								onclick={() => (moreOpen = !moreOpen)}
+							>
+								{i18n.t('App.MoreActions')}
+							</button>
+							{#if moreOpen}
+								<!--
 								Panneau monté seulement à l'ouverture : rendu en permanence, son
 								contenu (collection, playlist) coûtait 0,19 s de LCP mobile sur un
 								rendu autrement identique (mesuré).
 							-->
-							<div
-								class="more-panel"
-								id={`details-more-panel-${item.Id ?? 'item'}`}
-								role="group"
-								aria-label={i18n.t('App.DetailsMoreActions')}
-								data-testid="details-more-panel"
-							>
-							{#if trailerHrefValue}
-								<a
-									class="menu-action"
-									href={trailerHrefValue}
-									onclick={() => closeMore(false)}
+								<div
+									class="more-panel"
+									id={`details-more-panel-${item.Id ?? 'item'}`}
+									role="group"
+									aria-label={i18n.t('App.DetailsMoreActions')}
+									data-testid="details-more-panel"
 								>
-									{i18n.t('ButtonTrailer')}
-								</a>
+									{#if trailerHrefValue}
+										<a class="menu-action" href={trailerHrefValue} onclick={() => closeMore(false)}>
+											{i18n.t('ButtonTrailer')}
+										</a>
+									{/if}
+									{#if isPlaylist}
+										<button
+											class="menu-action"
+											type="button"
+											aria-pressed={favorite}
+											disabled={actionPending}
+											onclick={onToggleFavorite}
+										>
+											{favoriteLabel}
+										</button>
+									{/if}
+									{#if canMarkPlayed(item)}
+										<button
+											class="menu-action"
+											type="button"
+											aria-pressed={played}
+											disabled={actionPending}
+											onclick={onTogglePlayed}
+										>
+											{played
+												? i18n.t('App.DetailsMarkUnwatched')
+												: i18n.t('App.DetailsMarkWatched')}
+										</button>
+									{/if}
+									{#if onInstantMix}
+										<button
+											class="menu-action"
+											type="button"
+											data-testid="details-instant-mix"
+											onclick={onInstantMix}
+										>
+											{i18n.t('InstantMix')}
+										</button>
+									{/if}
+									{#if onAddToCollection && collections.length > 0}
+										<CollectionMenu
+											{collections}
+											addedIds={addedCollectionIds}
+											pending={addPending}
+											onAdd={onAddToCollection}
+										/>
+									{/if}
+									{#if onAddToPlaylist}
+										<button
+											class="menu-action"
+											type="button"
+											data-testid="details-add-to-playlist"
+											onclick={() => {
+												closeMore(false);
+												onAddToPlaylist?.();
+											}}
+										>
+											{i18n.t('AddToPlaylist')}
+										</button>
+									{/if}
+								</div>
 							{/if}
-							{#if isPlaylist}
-								<button
-									class="menu-action"
-									type="button"
-									aria-pressed={favorite}
-									disabled={actionPending}
-									onclick={onToggleFavorite}
-								>
-									{favoriteLabel}
-								</button>
-							{/if}
-							{#if canMarkPlayed(item)}
-								<button
-									class="menu-action"
-									type="button"
-									aria-pressed={played}
-									disabled={actionPending}
-									onclick={onTogglePlayed}
-								>
-									{played ? i18n.t('App.DetailsMarkUnwatched') : i18n.t('App.DetailsMarkWatched')}
-								</button>
-							{/if}
-							{#if onInstantMix}
-								<button
-									class="menu-action"
-									type="button"
-									data-testid="details-instant-mix"
-									onclick={onInstantMix}
-								>
-									{i18n.t('InstantMix')}
-								</button>
-							{/if}
-							{#if onAddToCollection && collections.length > 0}
-								<CollectionMenu
-									{collections}
-									addedIds={addedCollectionIds}
-									pending={addPending}
-									onAdd={onAddToCollection}
-								/>
-							{/if}
-							{#if onAddToPlaylist}
-								<button
-									class="menu-action"
-									type="button"
-									data-testid="details-add-to-playlist"
-									onclick={() => {
-										closeMore(false);
-										onAddToPlaylist?.();
-									}}
-								>
-									{i18n.t('AddToPlaylist')}
-								</button>
-							{/if}
-							</div>
-						{/if}
-					</div>
-				{/if}
-			</div>
+						</div>
+					{/if}
+				</div>
 
-			<!--
+				<!--
 				Plugins internes (note 0-10, indicateur Simkl) : hors de la barre,
 				leur propre rangée sous le verre. Ils gardent leur rendu et leurs
 				testids ; seule leur place change.
 			-->
-			{#if actionPlugins.length > 0}
-				<div class="action-plugins" data-testid="details-action-plugins">
-					{#each actionPlugins as plugin (plugin.id)}
-						{@const Plugin = plugin.component}
-						<Plugin {item} {client} {userId} />
-					{/each}
-				</div>
-			{/if}
+				{#if actionPlugins.length > 0}
+					<div class="action-plugins" data-testid="details-action-plugins">
+						{#each actionPlugins as plugin (plugin.id)}
+							{@const Plugin = plugin.component}
+							<Plugin {item} {client} {userId} />
+						{/each}
+					</div>
+				{/if}
+			</div>
 		</div>
-	</div>
-</header>
+	</header>
 
-<div class="details-body">
-	{#if overview}
-		<section class="overview-section" aria-labelledby="details-overview-title">
-			<h2 id="details-overview-title" class="section-label">{i18n.t('Overview')}</h2>
-			<p
-				id="details-overview"
-				class="overview"
-				class:clamped={!overviewExpanded}
-				bind:this={overviewEl}
-			>
-				{overview}
-			</p>
-			{#if overviewClamped || overviewExpanded}
-				<button
-					class="link-button"
-					type="button"
-					aria-expanded={overviewExpanded}
-					aria-controls="details-overview"
-					onclick={toggleOverview}
+	<div class="details-body">
+		{#if overview}
+			<section class="overview-section" aria-labelledby="details-overview-title">
+				<h2 id="details-overview-title" class="section-label">{i18n.t('Overview')}</h2>
+				<p
+					id="details-overview"
+					class="overview"
+					class:clamped={!overviewExpanded}
+					bind:this={overviewEl}
 				>
-					{overviewExpanded ? i18n.t('ShowLess') : i18n.t('ShowMore')}
-				</button>
-			{/if}
-		</section>
-	{/if}
+					{overview}
+				</p>
+				{#if overviewClamped || overviewExpanded}
+					<button
+						class="link-button"
+						type="button"
+						aria-expanded={overviewExpanded}
+						aria-controls="details-overview"
+						onclick={toggleOverview}
+					>
+						{overviewExpanded ? i18n.t('ShowLess') : i18n.t('ShowMore')}
+					</button>
+				{/if}
+			</section>
+		{/if}
 
-	{#if crew.length > 0}
-		<section class="people-section" aria-labelledby="details-crew-title">
-			<h2 id="details-crew-title" class="section-label">{i18n.t('App.DetailsCrew')}</h2>
-			<ul class="credit-list">
-				{#each crew as credit, index (credit.name + index)}
-					<li class="credit">
-						<span class="credit-role">
-							{credit.type === 'Director' ? i18n.t('Director') : i18n.t('Writer')}
-						</span>
-						<span class="credit-name">{credit.name}</span>
-					</li>
-				{/each}
-			</ul>
-		</section>
-	{/if}
+		{#if crew.length > 0}
+			<section class="people-section" aria-labelledby="details-crew-title">
+				<h2 id="details-crew-title" class="section-label">{i18n.t('App.DetailsCrew')}</h2>
+				<ul class="credit-list">
+					{#each crew as credit, index (credit.name + index)}
+						<li class="credit">
+							<span class="credit-role">
+								{credit.type === 'Director' ? i18n.t('Director') : i18n.t('Writer')}
+							</span>
+							<span class="credit-name">{credit.name}</span>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
 
-	{#if cast.length > 0}
-		<section class="people-section" aria-labelledby="details-cast-title">
-			<h2 id="details-cast-title" class="section-label">{i18n.t('App.DetailsCast')}</h2>
-			<ul class="cast-list">
-				{#each cast as person, index (person.name + index)}
-					<li class="cast">
-						<span class="cast-name">{person.name}</span>
-						{#if person.role}<span class="cast-role">{person.role}</span>{/if}
-					</li>
-				{/each}
-			</ul>
-		</section>
-	{/if}
+		{#if cast.length > 0}
+			<section class="people-section" aria-labelledby="details-cast-title">
+				<h2 id="details-cast-title" class="section-label">{i18n.t('App.DetailsCast')}</h2>
+				<ul class="cast-list">
+					{#each cast as person, index (person.name + index)}
+						<li class="cast">
+							<span class="cast-name">{person.name}</span>
+							{#if person.role}<span class="cast-role">{person.role}</span>{/if}
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
 
-	{#if audio.length > 0 || subtitles.length > 0}
-		<div class="tracks-block">
-			<DetailsTracks
-				{audio}
-				{subtitles}
-				{audioIndex}
-				{subtitleIndex}
-				{onSelectAudio}
-				{onSelectSubtitle}
-			/>
-		</div>
-	{/if}
+		{#if audio.length > 0 || subtitles.length > 0}
+			<div class="tracks-block">
+				<DetailsTracks
+					{audio}
+					{subtitles}
+					{audioIndex}
+					{subtitleIndex}
+					{onSelectAudio}
+					{onSelectSubtitle}
+				/>
+			</div>
+		{/if}
 
-	{#if chapters.length > 0}
-		<div class="chapters-block">
-			<DetailsChapters {chapters} itemId={item.Id ?? ''} />
-		</div>
-	{/if}
+		{#if chapters.length > 0}
+			<div class="chapters-block">
+				<DetailsChapters {chapters} itemId={item.Id ?? ''} />
+			</div>
+		{/if}
+	</div>
 </div>
 
 <style>
@@ -1037,6 +1110,15 @@
 	}
 
 	/* --- Sections sous la salle de projection : surfaces thémées, pas de verre. --- */
+	/*
+	 * Enveloppe de la fiche (hero + corps). Elle ne porte aucune mise en page
+	 * avant 1024 px : mobile et tablette gardent exactement le rendu compact.
+	 */
+	.details-stage {
+		width: 100%;
+		min-width: 0;
+	}
+
 	.details-body {
 		display: flex;
 		flex-direction: column;
@@ -1213,19 +1295,102 @@
 		}
 	}
 
+	/*
+	 * DEUX COLONNES (M2) : à partir de 1024 px, l'affiche 2:3 ouvre une colonne
+	 * à gauche et le bloc meta (titre, faits, genres, actions) vit dans un
+	 * panneau à droite. Le corps de fiche (synopsis, casting, pistes, chapitres)
+	 * reprend la même colonne sous le hero : la fiche cesse de laisser ~70 % de
+	 * la largeur vide sur grand écran. Le backdrop reste plein bord derrière, et
+	 * le hero se termine avec son contenu (plus de min-height plein écran).
+	 */
 	@media (min-width: 1024px) {
-		.hero {
-			min-height: clamp(520px, 70vh, 780px);
+		.details-stage {
+			--poster-w: 220px;
+			--poster-gap: var(--space-32);
 		}
 
-		.hero-inner,
-		.details-body {
-			padding-right: var(--space-32);
-			padding-left: var(--space-32);
+		/* Item sans image `Primary` : la colonne meta prend toute la largeur. */
+		.details-stage[data-has-poster='false'] {
+			--poster-w: 0px;
+			--poster-gap: 0px;
+		}
+
+		.hero {
+			min-height: clamp(360px, 44vh, 520px);
 		}
 
 		.hero-inner {
-			padding-bottom: var(--space-32);
+			display: grid;
+			grid-template-columns: var(--poster-w) minmax(0, 1fr);
+			grid-template-rows: auto auto;
+			align-content: end;
+			column-gap: var(--poster-gap);
+			row-gap: var(--space-24);
+			padding: var(--space-24) var(--space-32) var(--space-48);
+		}
+
+		.back-link {
+			grid-column: 1 / -1;
+			grid-row: 1;
+			justify-self: start;
+		}
+
+		.poster {
+			grid-column: 1;
+			grid-row: 2;
+			align-self: end;
+			width: 100%;
+			aspect-ratio: 2 / 3;
+			overflow: hidden;
+			border: 1px solid var(--sf-cinema-border);
+			border-radius: var(--radius-md);
+			background: var(--sf-cinema-surface);
+			box-shadow: var(--sf-elev-2);
+		}
+
+		.poster img {
+			display: block;
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+		}
+
+		.hero-content {
+			position: relative;
+			isolation: isolate;
+			grid-column: 2;
+			grid-row: 2;
+			align-self: end;
+			max-width: min(100%, 1200px);
+		}
+
+		/*
+		 * Panneau du bloc meta : 82 % d'encre, la valeur qui garde le texte AA
+		 * même sur le backdrop le plus clair (docs/THEMES.md), sans flou — le
+		 * verre flouté reste réservé à la barre d'actions.
+		 */
+		.hero-content::before {
+			position: absolute;
+			inset: calc(var(--space-24) * -1);
+			z-index: -1;
+			border: 1px solid var(--sf-glass-border);
+			border-radius: var(--radius-md);
+			background: var(--sf-glass-tint);
+			box-shadow: var(--sf-elev-2);
+			content: '';
+		}
+
+		/* Le corps reprend le bord gauche et la largeur du bloc meta. */
+		.details-body {
+			padding-left: calc(var(--space-32) + var(--poster-w) + var(--poster-gap));
+			padding-right: var(--space-32);
+		}
+
+		.overview-section,
+		.people-section,
+		.tracks-block,
+		.chapters-block {
+			max-width: 1200px;
 		}
 
 		.logo {
@@ -1234,13 +1399,38 @@
 		}
 	}
 
+	/* Pas de transparence : le panneau reprend un aplat opaque (même contrat
+	   que la barre d'actions). */
+	@media (prefers-reduced-transparency: reduce) and (min-width: 1024px) {
+		.hero-content::before {
+			background: var(--sf-glass-fallback);
+		}
+	}
+
+	@media (min-width: 1280px) {
+		.details-stage {
+			--poster-w: 240px;
+		}
+	}
+
+	@media (min-width: 1600px) {
+		.details-stage {
+			--poster-w: 260px;
+			--poster-gap: var(--space-48);
+		}
+	}
+
 	@media (min-width: 1920px) {
+		.details-stage {
+			--poster-w: 280px;
+		}
+
 		.hero {
-			min-height: clamp(600px, 76vh, 900px);
+			min-height: clamp(420px, 46vh, 600px);
 		}
 
 		.hero-content {
-			max-width: 76ch;
+			max-width: min(100%, 1200px);
 		}
 
 		.action,

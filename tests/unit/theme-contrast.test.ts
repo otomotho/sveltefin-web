@@ -284,6 +284,33 @@ function cinemaContrast(pair: CinemaPair): number {
 	return contrastRatio(tokenColor(pair.fg), background);
 }
 
+describe('contour de contrôle (WCAG 1.4.11)', () => {
+	/** Déclaration brute d'un token dans le bloc d'un thème. */
+	function declarationOf(id: string, token: string): string {
+		const css = read(`../../static/themes/${id}.css`);
+		const block = css.match(
+			new RegExp(
+				String.raw`\[data-theme=["']${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["']\]\s*\{([\s\S]*?)\}`
+			)
+		);
+		if (!block) throw new Error(`bloc [data-theme='${id}'] introuvable`);
+		const found = block[1].match(new RegExp(`${token}\\s*:\\s*([^;]+);`));
+		if (!found) throw new Error(`${id} : ${token} manquant`);
+		return found[1].trim();
+	}
+
+	it('tient 3:1 sur la surface dans les dix thèmes (bordure de champ ≠ séparateur)', () => {
+		for (const id of THEME_IDS) {
+			const palette = paletteOf(id);
+			const ratio = contrastRatio(
+				parseColor(declarationOf(id, '--color-border-control')),
+				parseColor(palette.surface)
+			);
+			expect(ratio, `${id} : --color-border-control sur surface`).toBeGreaterThanOrEqual(3);
+		}
+	});
+});
+
 describe('tokens cinéma : trois couches', () => {
 	it('déclare les primitives en oklch', () => {
 		const primitives = read('../../src/lib/styles/tokens/primitive.css');

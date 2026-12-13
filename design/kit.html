@@ -1,0 +1,1684 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<title>sveltefin — kit d'interface (Apple HIG)</title>
+		<!--
+			MAQUETTE AUTONOME — hors routeur, hors parité.
+
+			Pourquoi ici : le routeur de sveltefin est généré depuis jellyfin-web
+			(routes.manifest.json) et protégé par une garde de parité. Une route
+			« /design » dans le cœur casserait cette garde. Cette page est donc une
+			maquette statique qui parle les MÊMES tokens que src/lib/styles/tokens.css,
+			pour que le portage en composants Svelte soit un copier-coller de valeurs.
+
+			Chaque bloc porte la règle appliquée et, quand c'est un chiffre, sa mesure.
+			Source des règles : skill apple-hig-design (corpus HIG embarqué).
+		-->
+		<style>
+			/* ================================================================
+			   1. TOKENS
+			   Mêmes noms que le repo. Trois ajouts, chacun justifié par une
+			   mesure : --color-border-control, --color-success, --shadow-*.
+			   ================================================================ */
+			:root {
+				color-scheme: dark;
+
+				--font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+					sans-serif;
+
+				/* Échelle du repo : 12 / 14 / 16 / 20 / 24 / 32 / 40 (ratio ~1,25, HIG 34/28/22/17) */
+				--font-size-12: 12px;
+				--font-size-14: 14px;
+				--font-size-16: 16px;
+				--font-size-20: 20px;
+				--font-size-24: 24px;
+				--font-size-32: 32px;
+				--font-size-40: 40px;
+				--font-weight-regular: 400;
+				--font-weight-medium: 500;
+				--font-weight-semibold: 600;
+				--font-weight-bold: 700;
+				--line-height-body: 1.4;
+				--line-height-tight: 1.2;
+
+				--space-4: 4px;
+				--space-8: 8px;
+				--space-12: 12px;
+				--space-16: 16px;
+				--space-24: 24px;
+				--space-32: 32px;
+				--space-48: 48px;
+				--space-64: 64px;
+
+				--radius-sm: 8px;
+				--radius-md: 12px;
+				--radius-lg: 20px;
+				--radius-full: 999px;
+
+				--control-min: 44px; /* HIG : 44×44 pt = 44 px CSS */
+				--header-height: 64px;
+				--content-max: 1120px;
+				--reading-max: 65ch;
+
+				--duration-fast: 120ms;
+				--duration-base: 160ms;
+				--ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+				/* Sombre : palette du repo, vérifiée au calculateur */
+				--color-bg: #101010;
+				--color-surface: #202020;
+				--color-surface-raised: #2a2a2a;
+				--color-border: rgba(255, 255, 255, 0.12); /* séparateur : 1,45:1, décoratif */
+				--color-border-control: rgba(255, 255, 255, 0.34); /* 3,09:1 — exigé pour un contrôle */
+				--color-text: #ffffff;
+				--color-text-muted: rgba(255, 255, 255, 0.7); /* 9,52:1 */
+				--color-text-subtle: rgba(255, 255, 255, 0.55); /* 6,5:1 — plancher des métadonnées */
+				--color-accent: #00a4dc; /* 6,65:1 sur bg */
+				--color-accent-soft: rgba(0, 164, 220, 0.2);
+				--color-on-accent: rgba(0, 0, 0, 0.87); /* 6,52:1 sur l'accent */
+				--color-focus: #00a4dc;
+				--color-focus-halo: #000000;
+				--color-danger: #ff6b6b; /* 6,86:1 */
+				--color-danger-soft: rgba(255, 107, 107, 0.16);
+				--color-success: #4ade80;
+				--color-warning: #f0b429; /* 10,21:1 */
+				--color-warning-soft: rgba(240, 180, 41, 0.18);
+				--color-scrim: rgb(0 0 0 / 60%);
+
+				--shadow-1: 0 1px 2px rgb(0 0 0 / 45%);
+				--shadow-2: 0 8px 24px rgb(0 0 0 / 45%);
+				--shadow-3: 0 18px 40px rgb(0 0 0 / 55%);
+			}
+
+			[data-theme='light'] {
+				color-scheme: light;
+
+				--color-bg: #f2f2f2;
+				--color-surface: #ffffff;
+				--color-surface-raised: #ffffff;
+				--color-border: rgba(0, 0, 0, 0.14);
+				--color-border-control: rgba(0, 0, 0, 0.46); /* 3,4:1 */
+				--color-text: #000000;
+				--color-text-muted: rgba(0, 0, 0, 0.75);
+				--color-text-subtle: rgba(0, 0, 0, 0.6);
+				--color-accent: #0071e3;
+				--color-accent-soft: rgba(0, 113, 227, 0.12);
+				--color-on-accent: #ffffff; /* 4,7:1 sur #0071e3 */
+				--color-focus: #0071e3;
+				--color-focus-halo: #ffffff;
+				--color-danger: #b42318; /* 5,87:1 */
+				--color-danger-soft: rgba(180, 35, 24, 0.1);
+				--color-success: #1a7f37;
+				--color-warning: #8a5a00;
+				--color-warning-soft: rgba(138, 90, 0, 0.12);
+				--color-scrim: rgb(0 0 0 / 40%);
+
+				--shadow-1: 0 1px 2px rgb(0 0 0 / 8%);
+				--shadow-2: 0 8px 24px rgb(0 0 0 / 10%);
+				--shadow-3: 0 18px 40px rgb(0 0 0 / 14%);
+			}
+
+			/* ================================================================
+			   2. SOCLE
+			   ================================================================ */
+			*,
+			*::before,
+			*::after {
+				box-sizing: border-box;
+			}
+
+			body {
+				margin: 0;
+				background: var(--color-bg);
+				color: var(--color-text);
+				font-family: var(--font-sans);
+				font-size: var(--font-size-16);
+				line-height: var(--line-height-body);
+				-webkit-font-smoothing: antialiased;
+			}
+
+			/* HIG : le focus est toujours visible. On ne le retire jamais : on le remplace. */
+			:focus-visible {
+				outline: 2px solid var(--color-focus);
+				outline-offset: 2px;
+				border-radius: var(--radius-sm);
+			}
+
+			/* HIG : le mouvement est optionnel. Le mode réduit garde les fondus courts. */
+			@media (prefers-reduced-motion: reduce) {
+				*,
+				*::before,
+				*::after {
+					animation-duration: 1ms !important;
+					transition-duration: 1ms !important;
+					scroll-behavior: auto !important;
+				}
+			}
+
+			.icon {
+				inline-size: 20px;
+				block-size: 20px;
+				flex: none;
+				vertical-align: -3px;
+			}
+
+			.icon--sm {
+				inline-size: 14px;
+				block-size: 14px;
+				vertical-align: -2px;
+			}
+
+			.icon--lg {
+				inline-size: 24px;
+				block-size: 24px;
+				vertical-align: 0;
+			}
+
+			/* Forme + texte + couleur : trois signaux, jamais la couleur seule. */
+			.dot {
+				inline-size: 8px;
+				block-size: 8px;
+				flex: none;
+				background: currentColor;
+				border-radius: var(--radius-full);
+			}
+
+			.dot--warn {
+				border-radius: 0;
+				clip-path: polygon(50% 0, 100% 100%, 0 100%);
+			}
+
+			.dot--danger {
+				border-radius: 2px;
+			}
+
+			.sr-only {
+				position: absolute;
+				inline-size: 1px;
+				block-size: 1px;
+				overflow: hidden;
+				clip-path: inset(50%);
+				white-space: nowrap;
+			}
+
+			/* ================================================================
+			   3. MISE EN PAGE DE LA MAQUETTE
+			   ================================================================ */
+			.kit-header {
+				position: sticky;
+				inset-block-start: 0;
+				z-index: 20;
+				display: flex;
+				align-items: center;
+				gap: var(--space-16);
+				block-size: var(--header-height);
+				padding-inline: var(--space-24);
+				background: color-mix(in srgb, var(--color-bg) 88%, transparent);
+				backdrop-filter: blur(12px);
+				border-block-end: 1px solid var(--color-border);
+			}
+
+			.kit-header h1 {
+				font-size: var(--font-size-16);
+				font-weight: var(--font-weight-semibold);
+				margin: 0;
+			}
+
+			.kit-header .spacer {
+				flex: 1;
+			}
+
+			.kit-main {
+				max-inline-size: var(--content-max);
+				margin-inline: auto;
+				padding: var(--space-32) var(--space-24) var(--space-64);
+			}
+
+			section {
+				margin-block-end: var(--space-64);
+			}
+
+			section > h2 {
+				font-size: var(--font-size-24);
+				font-weight: var(--font-weight-semibold);
+				letter-spacing: -0.01em;
+				margin: 0 0 var(--space-8);
+			}
+
+			.doc {
+				max-inline-size: var(--reading-max);
+				color: var(--color-text-muted);
+				font-size: var(--font-size-14);
+				margin: 0 0 var(--space-24);
+			}
+
+			.doc code {
+				font-size: 0.92em;
+				background: var(--color-surface);
+				padding: 1px 5px;
+				border-radius: 4px;
+			}
+
+			.grid {
+				display: grid;
+				gap: var(--space-16);
+			}
+
+			.grid--auto {
+				grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+			}
+
+			.panel {
+				background: var(--color-surface);
+				border: 1px solid var(--color-border);
+				border-radius: var(--radius-md);
+				padding: var(--space-24);
+			}
+
+			.label {
+				display: block;
+				font-size: var(--font-size-12);
+				font-weight: var(--font-weight-medium);
+				letter-spacing: 0.04em;
+				text-transform: uppercase;
+				color: var(--color-text-subtle);
+				margin-block-end: var(--space-8);
+			}
+
+			/* ================================================================
+			   4. BOUTONS
+			   HIG buttons.md : hit region 44×44 pt, état pressé obligatoire,
+			   le STYLE (pas la taille) distingue l'action préférée, jamais de
+			   rôle primaire sur une action destructive.
+			   ================================================================ */
+			.btn {
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				gap: var(--space-8);
+				min-block-size: var(--control-min);
+				padding-inline: var(--space-16);
+				border: 1px solid transparent;
+				border-radius: var(--radius-sm);
+				background: var(--color-surface);
+				color: var(--color-text);
+				font: inherit;
+				font-size: var(--font-size-14);
+				font-weight: var(--font-weight-medium);
+				line-height: 1;
+				cursor: pointer;
+				transition:
+					background var(--duration-fast) var(--ease-out),
+					border-color var(--duration-fast) var(--ease-out),
+					transform var(--duration-fast) var(--ease-out);
+			}
+
+			.btn:hover {
+				background: var(--color-surface-raised);
+			}
+
+			/* État pressé : le clic doit être senti (HIG : always include a press state). */
+			.btn:active {
+				transform: scale(0.98);
+			}
+
+			.btn:disabled,
+			.btn[aria-disabled='true'] {
+				opacity: 0.45;
+				cursor: not-allowed;
+				transform: none;
+			}
+
+			.btn--primary {
+				background: var(--color-accent);
+				color: var(--color-on-accent);
+				font-weight: var(--font-weight-semibold);
+			}
+
+			.btn--primary:hover {
+				background: color-mix(in srgb, var(--color-accent) 88%, white);
+			}
+
+			.btn--secondary {
+				background: transparent;
+				border-color: var(--color-border-control);
+				color: var(--color-text);
+			}
+
+			.btn--secondary:hover {
+				background: var(--color-surface);
+			}
+
+			.btn--ghost {
+				background: transparent;
+				border-color: transparent;
+				color: var(--color-text-muted);
+			}
+
+			.btn--ghost:hover {
+				background: var(--color-surface);
+				color: var(--color-text);
+			}
+
+			/* Destructif : identifiable, jamais primaire (HIG : don't assign the primary role). */
+			.btn--danger {
+				background: transparent;
+				border-color: color-mix(in srgb, var(--color-danger) 55%, transparent);
+				color: var(--color-danger);
+			}
+
+			.btn--danger:hover {
+				background: var(--color-danger-soft);
+			}
+
+			/* Cible 44 px, glyphe 20 px : c'est le padding qui fait la cible. */
+			.btn--icon {
+				min-inline-size: var(--control-min);
+				padding-inline: 0;
+			}
+
+			.btn--sm {
+				min-block-size: var(--control-min); /* on ne descend pas sous 44 px */
+				padding-inline: var(--space-12);
+				font-size: var(--font-size-12);
+			}
+
+			.btn__spinner {
+				inline-size: 14px;
+				block-size: 14px;
+				border: 2px solid currentColor;
+				border-block-start-color: transparent;
+				border-radius: var(--radius-full);
+				animation: spin 700ms linear infinite;
+			}
+
+			@keyframes spin {
+				to {
+					transform: rotate(360deg);
+				}
+			}
+
+			/* ================================================================
+			   5. CHAMPS
+			   HIG text-fields.md : label visible, aide dessous, erreur qui
+			   remplace l'aide, jamais le placeholder comme étiquette.
+			   ================================================================ */
+			.field {
+				display: flex;
+				flex-direction: column;
+				gap: var(--space-4);
+				max-inline-size: 28rem;
+			}
+
+			.field > label {
+				font-size: var(--font-size-14);
+				font-weight: var(--font-weight-medium);
+			}
+
+			.input,
+			.select,
+			.textarea {
+				min-block-size: var(--control-min);
+				padding: var(--space-12);
+				background: var(--color-surface);
+				/* Bordure de CONTRÔLE : 3,09:1. Le séparateur décoratif ne suffit pas. */
+				border: 1px solid var(--color-border-control);
+				border-radius: var(--radius-sm);
+				color: var(--color-text);
+				font: inherit;
+				font-size: var(--font-size-16); /* 16 px : pas de zoom iOS parasite */
+			}
+
+			.textarea {
+				min-block-size: 6rem;
+				resize: vertical;
+			}
+
+			.input::placeholder,
+			.textarea::placeholder {
+				color: var(--color-text-subtle);
+			}
+
+			.input:disabled,
+			.select:disabled {
+				opacity: 0.5;
+				cursor: not-allowed;
+			}
+
+			.field__hint {
+				font-size: var(--font-size-12);
+				color: var(--color-text-subtle);
+			}
+
+			.field__error {
+				display: flex;
+				align-items: center;
+				gap: var(--space-4);
+				font-size: var(--font-size-12);
+				color: var(--color-danger);
+			}
+
+			/* L'erreur ne se code pas par la couleur seule : bordure + icône + texte. */
+			.input[aria-invalid='true'] {
+				border-color: var(--color-danger);
+				box-shadow: inset 0 0 0 1px var(--color-danger);
+			}
+
+			/* ================================================================
+			   6. SÉLECTEURS
+			   HIG toggles.md / segmented-controls.md / sliders.md
+			   ================================================================ */
+			.check {
+				display: flex;
+				align-items: center;
+				gap: var(--space-12);
+				min-block-size: var(--control-min);
+				cursor: pointer;
+			}
+
+			.check input {
+				inline-size: 24px;
+				block-size: 24px;
+				accent-color: var(--color-accent);
+				cursor: pointer;
+			}
+
+			.switch {
+				position: relative;
+				inline-size: 52px;
+				block-size: 32px;
+				flex: none;
+			}
+
+			.switch input {
+				position: absolute;
+				opacity: 0;
+				inline-size: 100%;
+				block-size: 100%;
+				margin: 0;
+				cursor: pointer;
+			}
+
+			.switch__track {
+				position: absolute;
+				inset: 0;
+				background: var(--color-border-control);
+				border-radius: var(--radius-full);
+				transition: background var(--duration-base) var(--ease-out);
+				pointer-events: none;
+			}
+
+			.switch__track::after {
+				content: '';
+				position: absolute;
+				inset-block-start: 3px;
+				inset-inline-start: 3px;
+				inline-size: 26px;
+				block-size: 26px;
+				background: #fff;
+				border-radius: var(--radius-full);
+				box-shadow: var(--shadow-1);
+				transition: transform var(--duration-base) var(--ease-out);
+			}
+
+			.switch input:checked + .switch__track {
+				background: var(--color-accent);
+			}
+
+			.switch input:checked + .switch__track::after {
+				transform: translateX(20px);
+			}
+
+			.switch input:focus-visible + .switch__track {
+				outline: 2px solid var(--color-focus);
+				outline-offset: 2px;
+			}
+
+			.segmented {
+				display: inline-flex;
+				padding: 3px;
+				background: var(--color-surface);
+				border: 1px solid var(--color-border-control);
+				border-radius: var(--radius-sm);
+				gap: 3px;
+			}
+
+			.segmented button {
+				min-block-size: var(--control-min);
+				padding-inline: var(--space-16);
+				border: 0;
+				border-radius: 6px;
+				background: transparent;
+				color: var(--color-text-muted);
+				font: inherit;
+				font-size: var(--font-size-14);
+				cursor: pointer;
+			}
+
+			.segmented button[aria-pressed='true'] {
+				background: var(--color-surface-raised);
+				color: var(--color-text);
+				font-weight: var(--font-weight-medium);
+				box-shadow: var(--shadow-1);
+			}
+
+			.slider {
+				inline-size: 100%;
+				max-inline-size: 22rem;
+				accent-color: var(--color-accent);
+				min-block-size: var(--control-min);
+			}
+
+			/* ================================================================
+			   7. CARTE DE MÉDIA
+			   HIG : une seule cible pour la carte, action secondaire distincte,
+			   titre 2 lignes max, méta 1 ligne, 44 px pour le bouton play.
+			   ================================================================ */
+			.media-grid {
+				display: grid;
+				grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+				gap: var(--space-16);
+			}
+
+			.card {
+				position: relative;
+				margin: 0;
+			}
+
+			.card__poster {
+				position: relative;
+				aspect-ratio: 2 / 3;
+				overflow: hidden;
+				border-radius: var(--radius-md);
+				background: var(--color-surface);
+				box-shadow: var(--shadow-2);
+			}
+
+			.card__poster img {
+				inline-size: 100%;
+				block-size: 100%;
+				object-fit: cover;
+				display: block;
+			}
+
+			.card__play {
+				position: absolute;
+				inset-block-end: var(--space-12);
+				inset-inline-end: var(--space-8);
+				z-index: 2;
+				display: grid;
+				place-items: center;
+				inline-size: var(--control-min);
+				block-size: var(--control-min);
+				border: 0;
+				border-radius: var(--radius-full);
+				background: color-mix(in srgb, #ffffff 90%, transparent);
+				backdrop-filter: blur(8px);
+				color: #111111;
+				cursor: pointer;
+			}
+
+			.card__play:hover {
+				background: var(--color-accent);
+				color: var(--color-on-accent);
+			}
+
+			/* Progression vue : 4 px collés au bord bas de l'affiche, pour ne pas
+			   passer sous le bouton lecture (collision vue en maquette). */
+			.card__progress {
+				position: absolute;
+				inset-inline: 0;
+				inset-block-end: 0;
+				block-size: 4px;
+				background: rgb(0 0 0 / 45%);
+				overflow: hidden;
+			}
+
+			.card__progress span {
+				display: block;
+				block-size: 100%;
+				inline-size: 62%;
+				background: var(--color-accent);
+			}
+
+			.card__badge {
+				position: absolute;
+				inset-block-start: var(--space-8);
+				inset-inline-start: var(--space-8);
+				padding: 2px var(--space-8);
+				border-radius: var(--radius-full);
+				background: var(--color-accent);
+				color: var(--color-on-accent);
+				font-size: var(--font-size-12);
+				font-weight: var(--font-weight-semibold);
+			}
+
+			.card__title {
+				margin: var(--space-12) 0 0;
+				font-size: var(--font-size-16);
+				font-weight: var(--font-weight-semibold);
+				line-height: var(--line-height-tight);
+				display: -webkit-box;
+				-webkit-line-clamp: 2;
+				-webkit-box-orient: vertical;
+				overflow: hidden;
+			}
+
+			/* Un lien étendu couvre la carte : un seul arrêt de tabulation pour la fiche. */
+			.card__title a {
+				color: inherit;
+				text-decoration: none;
+			}
+
+			.card__title a::after {
+				content: '';
+				position: absolute;
+				inset: 0;
+				border-radius: var(--radius-md);
+			}
+
+			.card__meta {
+				margin: var(--space-4) 0 0;
+				font-size: var(--font-size-12);
+				color: var(--color-text-subtle);
+				white-space: nowrap;
+				overflow: hidden;
+				text-overflow: ellipsis;
+			}
+
+			/* Note : une seule teinte + valeur chiffrée. Jamais rouge/orange/vert. */
+			.card__rating {
+				display: inline-flex;
+				align-items: center;
+				gap: var(--space-4);
+				font-size: var(--font-size-12);
+				color: var(--color-text-subtle);
+				font-variant-numeric: tabular-nums;
+			}
+
+			/* ================================================================
+			   8. LISTES ET LIGNES DE RÉGLAGE
+			   HIG lists-and-tables.md : ligne entière = cible, texte court,
+			   action de ligne visible au focus (pas seulement au survol).
+			   ================================================================ */
+			.list {
+				list-style: none;
+				margin: 0;
+				padding: 0;
+				border: 1px solid var(--color-border);
+				border-radius: var(--radius-md);
+				overflow: hidden;
+			}
+
+			.list > li + li {
+				border-block-start: 1px solid var(--color-border);
+			}
+
+			.row {
+				display: flex;
+				align-items: center;
+				gap: var(--space-16);
+				inline-size: 100%;
+				min-block-size: 56px;
+				padding: var(--space-12) var(--space-16);
+				background: var(--color-surface);
+				border: 0;
+				color: inherit;
+				font: inherit;
+				text-align: start;
+				cursor: pointer;
+			}
+
+			.row:hover {
+				background: var(--color-surface-raised);
+			}
+
+			.row__avatar {
+				inline-size: 40px;
+				block-size: 40px;
+				flex: none;
+				border-radius: var(--radius-sm);
+				background: var(--color-accent-soft);
+				display: grid;
+				place-items: center;
+				color: var(--color-accent);
+				font-weight: var(--font-weight-semibold);
+			}
+
+			.row__body {
+				flex: 1;
+				min-inline-size: 0;
+			}
+
+			.row__title {
+				font-size: var(--font-size-16);
+				margin: 0;
+			}
+
+			.row__sub {
+				font-size: var(--font-size-12);
+				color: var(--color-text-subtle);
+				margin: 0;
+				white-space: nowrap;
+				overflow: hidden;
+				text-overflow: ellipsis;
+			}
+
+			.row__value {
+				color: var(--color-text-muted);
+				font-size: var(--font-size-14);
+				font-variant-numeric: tabular-nums;
+			}
+
+			/* ================================================================
+			   9. NAVIGATION
+			   HIG tab-bars.md : naviguer, pas agir ; jamais d'onglet caché ;
+			   libellés sous les icônes.
+			   ================================================================ */
+			.tabbar {
+				display: flex;
+				justify-content: space-around;
+				padding-block: var(--space-8) calc(var(--space-8) + env(safe-area-inset-bottom, 0px));
+				background: color-mix(in srgb, var(--color-bg) 92%, transparent);
+				backdrop-filter: blur(16px);
+				border-block-start: 1px solid var(--color-border);
+			}
+
+			.tabbar a {
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				gap: var(--space-4);
+				min-inline-size: var(--control-min);
+				min-block-size: var(--control-min);
+				padding: var(--space-4) var(--space-8);
+				border-radius: var(--radius-sm);
+				color: var(--color-text-subtle);
+				font-size: var(--font-size-12);
+				text-decoration: none;
+			}
+
+			.tabbar a[aria-current='page'] {
+				color: var(--color-accent);
+			}
+
+			.tabbar svg {
+				inline-size: 24px;
+				block-size: 24px;
+			}
+
+			.sidebar {
+				inline-size: 15rem;
+				padding: var(--space-16);
+				background: var(--color-surface);
+				border: 1px solid var(--color-border);
+				border-radius: var(--radius-md);
+			}
+
+			.sidebar__group + .sidebar__group {
+				margin-block-start: var(--space-24);
+			}
+
+			.sidebar__link {
+				display: flex;
+				align-items: center;
+				gap: var(--space-12);
+				min-block-size: var(--control-min);
+				padding-inline: var(--space-12);
+				border-radius: var(--radius-sm);
+				color: var(--color-text-muted);
+				text-decoration: none;
+				font-size: var(--font-size-14);
+			}
+
+			.sidebar__link[aria-current='page'] {
+				background: var(--color-accent-soft);
+				color: var(--color-accent);
+				font-weight: var(--font-weight-medium);
+			}
+
+			.breadcrumb {
+				display: flex;
+				align-items: center;
+				gap: var(--space-8);
+				font-size: var(--font-size-14);
+				color: var(--color-text-subtle);
+				list-style: none;
+				padding: 0;
+				margin: 0;
+			}
+
+			/* ================================================================
+			   10. SURCOUCHES
+			   HIG modality.md / alerts.md : une seule à la fois, sortie évidente,
+			   deux boutons max, Annuler toujours présent.
+			   ================================================================ */
+			.overlay-demo {
+				position: relative;
+				min-block-size: 20rem;
+				border-radius: var(--radius-md);
+				border: 1px solid var(--color-border);
+				background:
+					linear-gradient(transparent, transparent),
+					var(--color-surface);
+				overflow: hidden;
+			}
+
+			.dialog {
+				position: absolute;
+				inset-block-start: 50%;
+				inset-inline-start: 50%;
+				transform: translate(-50%, -50%);
+				inline-size: min(26rem, calc(100% - 2rem));
+				background: var(--color-surface-raised);
+				border: 1px solid var(--color-border);
+				border-radius: var(--radius-lg);
+				box-shadow: var(--shadow-3);
+				overflow: hidden;
+			}
+
+			.dialog__body {
+				padding: var(--space-24) var(--space-24) var(--space-16);
+			}
+
+			.dialog__title {
+				margin: 0 0 var(--space-8);
+				font-size: var(--font-size-20);
+				font-weight: var(--font-weight-semibold);
+			}
+
+			.dialog__text {
+				margin: 0;
+				color: var(--color-text-muted);
+				font-size: var(--font-size-14);
+			}
+
+			/* Actions alignées à la fin, action principale à droite. */
+			.dialog__actions {
+				display: flex;
+				justify-content: flex-end;
+				gap: var(--space-8);
+				padding: var(--space-12) var(--space-24) var(--space-24);
+			}
+
+			.menu {
+				position: absolute;
+				inset-block-start: 3rem;
+				inset-inline-start: 3rem;
+				min-inline-size: 14rem;
+				padding: var(--space-4);
+				background: var(--color-surface-raised);
+				border: 1px solid var(--color-border);
+				border-radius: var(--radius-md);
+				box-shadow: var(--shadow-2);
+			}
+
+			.menu button {
+				display: flex;
+				align-items: center;
+				inline-size: 100%;
+				min-block-size: var(--control-min);
+				padding-inline: var(--space-12);
+				border: 0;
+				border-radius: 6px;
+				background: transparent;
+				color: var(--color-text);
+				font: inherit;
+				font-size: var(--font-size-14);
+				text-align: start;
+				cursor: pointer;
+			}
+
+			.menu button:hover {
+				background: var(--color-accent);
+				color: var(--color-on-accent);
+			}
+
+			.menu button[disabled] {
+				color: var(--color-text-subtle);
+				cursor: not-allowed;
+			}
+
+			.toast {
+				display: flex;
+				align-items: center;
+				gap: var(--space-12);
+				padding: var(--space-12) var(--space-16);
+				background: var(--color-surface-raised);
+				border: 1px solid var(--color-border);
+				border-radius: var(--radius-md);
+				box-shadow: var(--shadow-2);
+				font-size: var(--font-size-14);
+				max-inline-size: 26rem;
+			}
+
+			.toast__action {
+				margin-inline-start: auto;
+				border: 0;
+				background: transparent;
+				color: var(--color-accent);
+				font: inherit;
+				font-size: var(--font-size-14);
+				font-weight: var(--font-weight-semibold);
+				min-block-size: var(--control-min);
+				padding-inline: var(--space-8);
+				cursor: pointer;
+			}
+
+			/* ================================================================
+			   11. ÉTATS
+			   HIG loading.md / feedback.md : montrer quelque chose tout de suite,
+			   jamais d'écran blanc, état vide avec prochaine étape.
+			   ================================================================ */
+			.skeleton {
+				background: linear-gradient(
+					90deg,
+					var(--color-surface) 25%,
+					var(--color-surface-raised) 50%,
+					var(--color-surface) 75%
+				);
+				background-size: 200% 100%;
+				border-radius: var(--radius-sm);
+				animation: shimmer 1.4s linear infinite;
+			}
+
+			@keyframes shimmer {
+				to {
+					background-position: -200% 0;
+				}
+			}
+
+			.skeleton--poster {
+				aspect-ratio: 2 / 3;
+				border-radius: var(--radius-md);
+			}
+
+			.skeleton--line {
+				block-size: 12px;
+			}
+
+			.state {
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				gap: var(--space-12);
+				padding: var(--space-32) var(--space-24);
+				text-align: center;
+				background: var(--color-surface);
+				border: 1px dashed var(--color-border-control);
+				border-radius: var(--radius-md);
+			}
+
+			.state__icon {
+				inline-size: 48px;
+				block-size: 48px;
+				color: var(--color-text-subtle);
+			}
+
+			.state h3 {
+				margin: 0;
+				font-size: var(--font-size-16);
+				font-weight: var(--font-weight-semibold);
+			}
+
+			.state p {
+				margin: 0;
+				max-inline-size: 34ch;
+				color: var(--color-text-muted);
+				font-size: var(--font-size-14);
+			}
+
+			.badge {
+				display: inline-flex;
+				align-items: center;
+				gap: var(--space-4);
+				padding: 2px var(--space-8);
+				border-radius: var(--radius-full);
+				font-size: var(--font-size-12);
+				font-weight: var(--font-weight-medium);
+				background: var(--color-surface-raised);
+				color: var(--color-text-muted);
+			}
+
+			.badge--ok {
+				background: color-mix(in srgb, var(--color-success) 16%, transparent);
+				color: var(--color-success);
+			}
+
+			.badge--warn {
+				background: var(--color-warning-soft);
+				color: var(--color-warning);
+			}
+
+			.badge--danger {
+				background: var(--color-danger-soft);
+				color: var(--color-danger);
+			}
+
+			/* ================================================================
+			   12. OSD LECTEUR (toujours sombre, comme dans l'app)
+			   ================================================================ */
+			.osd {
+				padding: var(--space-24);
+				border-radius: var(--radius-md);
+				background: #000;
+				color: #fff;
+			}
+
+			.osd__row {
+				display: flex;
+				align-items: center;
+				gap: var(--space-16);
+			}
+
+			.osd__btn {
+				display: grid;
+				place-items: center;
+				inline-size: 48px;
+				block-size: 48px;
+				border: 0;
+				border-radius: var(--radius-full);
+				background: rgb(255 255 255 / 12%);
+				color: #fff;
+				cursor: pointer;
+			}
+
+			.osd__btn:hover {
+				background: rgb(255 255 255 / 22%);
+			}
+
+			.osd__btn .icon {
+				inline-size: 24px;
+				block-size: 24px;
+			}
+
+			.osd__btn--big .icon {
+				inline-size: 32px;
+				block-size: 32px;
+				vertical-align: 0;
+			}
+
+			.sidebar__link .icon {
+				inline-size: 18px;
+				block-size: 18px;
+			}
+
+			.osd__btn--big {
+				inline-size: 64px;
+				block-size: 64px;
+				background: #fff;
+				color: #000;
+			}
+
+			.osd__track {
+				position: relative;
+				flex: 1;
+				block-size: 24px;
+				display: flex;
+				align-items: center;
+			}
+
+			.osd__rail {
+				inline-size: 100%;
+				block-size: 4px;
+				border-radius: var(--radius-full);
+				background: rgb(255 255 255 / 28%);
+				overflow: hidden;
+			}
+
+			.osd__rail span {
+				display: block;
+				block-size: 100%;
+				inline-size: 38%;
+				background: #fff;
+			}
+
+			.osd__time {
+				font-size: var(--font-size-12);
+				font-variant-numeric: tabular-nums;
+				color: rgb(255 255 255 / 76%);
+			}
+
+			/* ================================================================
+			   13. TABLEAU DE CONTRASTE
+			   ================================================================ */
+			.contrast {
+				inline-size: 100%;
+				border-collapse: collapse;
+				font-size: var(--font-size-14);
+			}
+
+			.contrast th,
+			.contrast td {
+				text-align: start;
+				padding: var(--space-8) var(--space-12);
+				border-block-end: 1px solid var(--color-border);
+			}
+
+			.contrast th {
+				font-size: var(--font-size-12);
+				text-transform: uppercase;
+				letter-spacing: 0.04em;
+				color: var(--color-text-subtle);
+				font-weight: var(--font-weight-medium);
+			}
+
+			.contrast td:last-child {
+				font-variant-numeric: tabular-nums;
+			}
+
+			.ok {
+				color: var(--color-success);
+				font-weight: var(--font-weight-semibold);
+			}
+
+			.ko {
+				color: var(--color-danger);
+				font-weight: var(--font-weight-semibold);
+			}
+		</style>
+	</head>
+
+	<body>
+
+		<!-- Jeu d'icônes unique : tracé au trait, 2 px, même grille de 24.
+		     Aucun emoji comme icône d'interface : le rendu dépend de l'OS,
+		     il n'est pas stylable et il est lu comme du texte. -->
+		<svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+			<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></symbol>
+			<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.6 6.1.8-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.9l6.1-.8z" fill="currentColor"/></symbol>
+			<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.6-7 9-7 9z" fill="currentColor"/></symbol>
+			<symbol id="i-replay" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4 4v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+			<symbol id="i-forward" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M20 4v4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+			<symbol id="i-fullscreen" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+			<symbol id="i-home" viewBox="0 0 24 24"><path d="M12 3 2 12h3v9h6v-6h2v6h6v-9h3z" fill="currentColor"/></symbol>
+			<symbol id="i-films" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 4v16M16 4v16" stroke="currentColor" stroke-width="2"/></symbol>
+			<symbol id="i-series" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 19v2M16 19v2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+			<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+			<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+			<symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+			<symbol id="i-tasks" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+			<symbol id="i-library" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 9h18" stroke="currentColor" stroke-width="2"/></symbol>
+			<symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+			<symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 3l9 16H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9v5M12 17h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+			<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+		</svg>
+		<header class="kit-header">
+			<h1>sveltefin — kit d’interface</h1>
+			<span class="badge">socle Apple HIG</span>
+			<span class="spacer"></span>
+			<button class="btn btn--secondary btn--sm" id="theme-toggle" type="button">
+				Thème clair
+			</button>
+		</header>
+
+		<main class="kit-main">
+			<!-- ============================================================ -->
+			<section>
+				<h2>Boutons</h2>
+				<p class="doc">
+					Cible de 44×44 px minimum (HIG <code>buttons.md</code> : 44×44 pt, identique en CSS).
+					L’état pressé est obligatoire. Le <strong>style</strong>, jamais la taille, distingue
+					l’action préférée — un seul bouton primaire par vue. Une action destructive n’est
+					jamais primaire.
+				</p>
+
+				<div class="grid grid--auto">
+					<div class="panel">
+						<span class="label">Hiérarchie</span>
+						<div class="grid" style="gap: var(--space-12)">
+							<button class="btn btn--primary" type="button">Lire</button>
+							<button class="btn btn--secondary" type="button">Ajouter à la file</button>
+							<button class="btn btn--ghost" type="button">Détails</button>
+							<button class="btn btn--danger" type="button">Supprimer</button>
+						</div>
+					</div>
+
+					<div class="panel">
+						<span class="label">États</span>
+						<div class="grid" style="gap: var(--space-12)">
+							<button class="btn btn--primary" type="button">Repos</button>
+							<button class="btn btn--primary" type="button" disabled>Désactivé</button>
+							<button class="btn btn--primary" type="button" aria-busy="true">
+								<span class="btn__spinner" aria-hidden="true"></span>
+								Chargement…
+							</button>
+							<button class="btn btn--icon btn--secondary" type="button" aria-label="Favori">
+<svg class="icon" aria-hidden="true"><use href="#i-heart"></use></svg>
+</button>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- ============================================================ -->
+			<section>
+				<h2>Champs</h2>
+				<p class="doc">
+					Label visible au-dessus, aide en dessous, erreur qui <em>remplace</em> l’aide. Le
+					placeholder n’est jamais une étiquette : il disparaît à la saisie. L’erreur ne se
+					code pas par la couleur seule — bordure + icône + phrase.
+				</p>
+
+				<div class="grid grid--auto">
+					<div class="field">
+						<label for="f1">Nom du serveur</label>
+						<input class="input" id="f1" type="text" autocomplete="off" />
+						<span class="field__hint">L’adresse est vérifiée à l’enregistrement.</span>
+					</div>
+
+					<div class="field">
+						<label for="f2">Mot de passe</label>
+						<input class="input" id="f2" type="password" aria-invalid="true" />
+						<span class="field__error"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-warning"></use></svg> Mot de passe incorrect. Réessayez.</span>
+					</div>
+
+					<div class="field">
+						<label for="f3">Bibliothèque</label>
+						<select class="select" id="f3">
+							<option>Films</option>
+							<option>Séries</option>
+							<option>Musique</option>
+						</select>
+						<span class="field__hint">Filtre la recherche au catalogue.</span>
+					</div>
+
+					<div class="field">
+						<label for="f4">Rechercher</label>
+						<input class="input" id="f4" type="search" placeholder="Titre, acteur, genre" />
+					</div>
+				</div>
+			</section>
+
+			<!-- ============================================================ -->
+			<section>
+				<h2>Sélecteurs</h2>
+				<p class="doc">
+					Interrupteur pour un état à effet immédiat ; case à cocher pour une sélection
+					multiple ; contrôle segmenté pour un choix adjacent qui change la vue. Le segment
+					actif garde une taille constante.
+				</p>
+
+				<div class="grid grid--auto">
+					<div class="panel">
+						<span class="label">Choix</span>
+						<div class="grid" style="gap: var(--space-4)">
+							<label class="check"><input type="checkbox" checked /> Lecture automatique</label>
+							<label class="check"><input type="checkbox" /> Sous-titres forcés</label>
+							<label class="check"><input type="radio" name="q" checked /> Qualité auto</label>
+							<label class="check"><input type="radio" name="q" /> Qualité manuelle</label>
+						</div>
+					</div>
+
+					<div class="panel">
+						<span class="label">Interrupteur</span>
+						<div class="grid" style="gap: var(--space-16)">
+							<label class="check" style="justify-content: space-between">
+								<span>HDR</span>
+								<span class="switch">
+									<input type="checkbox" checked role="switch" aria-label="HDR" />
+									<span class="switch__track"></span>
+								</span>
+							</label>
+							<label class="check" style="justify-content: space-between">
+								<span>Transcodage matériel</span>
+								<span class="switch">
+									<input type="checkbox" role="switch" aria-label="Transcodage matériel" />
+									<span class="switch__track"></span>
+								</span>
+							</label>
+						</div>
+					</div>
+
+					<div class="panel">
+						<span class="label">Segmenté</span>
+						<div class="segmented" role="group" aria-label="Vue">
+							<button type="button" aria-pressed="true">Tous</button>
+							<button type="button" aria-pressed="false">Films</button>
+							<button type="button" aria-pressed="false">Séries</button>
+						</div>
+						<div style="margin-top: var(--space-16)">
+							<label class="label" for="vol">Volume</label>
+							<input class="slider" id="vol" type="range" min="0" max="100" value="70" />
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- ============================================================ -->
+			<section>
+				<h2>Carte de média</h2>
+				<p class="doc">
+					Affiche en 2:3, titre 16 px semibold sur 2 lignes maximum, méta 12 px sur une
+					ligne. Un seul lien étendu pour la fiche ; le bouton lecture est une cible
+					distincte de 44 px. La progression ne dépasse pas 4 px. La note utilise une seule
+					teinte plus une valeur chiffrée — jamais un dégradé rouge/orange/vert.
+				</p>
+
+				<div class="media-grid">
+					<figure class="card">
+						<div class="card__poster">
+							<img
+								alt="Affiche de Blade Runner"
+								src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='450'%3E%3Crect width='300' height='450' fill='%232a3a4a'/%3E%3Ccircle cx='150' cy='150' r='70' fill='%2300a4dc' opacity='.35'/%3E%3C/svg%3E"
+							/>
+							<span class="card__badge">4K</span>
+							<button class="card__play" type="button" aria-label="Lire Blade Runner"><svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg></button>
+							<div class="card__progress"><span></span></div>
+						</div>
+						<figcaption>
+							<p class="card__title"><a href="#0">Blade Runner (Final Cut)</a></p>
+							<p class="card__meta">1982 · Science-fiction · 1 h 57</p>
+							<p class="card__rating"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-star"></use></svg> 4,2 <span class="sr-only">sur 5</span></p>
+						</figcaption>
+					</figure>
+
+					<figure class="card">
+						<div class="card__poster">
+							<img
+								alt="Affiche de Dune"
+								src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='450'%3E%3Crect width='300' height='450' fill='%234a3a2a'/%3E%3Crect x='40' y='280' width='220' height='120' fill='%23f0b429' opacity='.3'/%3E%3C/svg%3E"
+							/>
+							<button class="card__play" type="button" aria-label="Lire Dune"><svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg></button>
+						</div>
+						<figcaption>
+							<p class="card__title">
+								<a href="#0">Dune : deuxième partie, la longue traversée du désert</a>
+							</p>
+							<p class="card__meta">2024 · Science-fiction · 2 h 46</p>
+							<p class="card__rating"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-star"></use></svg> 4,6 <span class="sr-only">sur 5</span></p>
+						</figcaption>
+					</figure>
+
+					<figure class="card">
+						<div class="card__poster">
+							<img
+								alt="Affiche de Severance"
+								src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='450'%3E%3Crect width='300' height='450' fill='%23202020'/%3E%3Cpath d='M0 300 L300 220' stroke='%234ade80' stroke-width='6' opacity='.4'/%3E%3C/svg%3E"
+							/>
+							<span class="card__badge">S2</span>
+							<button class="card__play" type="button" aria-label="Lire Severance"><svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg></button>
+						</div>
+						<figcaption>
+							<p class="card__title"><a href="#0">Severance</a></p>
+							<p class="card__meta">2022 · Drame · S2 E4</p>
+						</figcaption>
+					</figure>
+				</div>
+			</section>
+
+			<!-- ============================================================ -->
+			<section>
+				<h2>Listes et lignes de réglage</h2>
+				<p class="doc">
+					La ligne entière est la cible (56 px), pas seulement son libellé. Texte court,
+					valeur alignée à droite en chiffres tabulaires. Les actions de ligne restent
+					visibles au focus clavier — jamais réservées au survol.
+				</p>
+
+				<ul class="list">
+					<li>
+						<button class="row" type="button">
+							<span class="row__avatar" aria-hidden="true">T</span>
+							<span class="row__body">
+								<span class="row__title">Thomas</span>
+								<span class="row__sub">Administrateur · dernière connexion hier</span>
+							</span>
+							<span class="row__value"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron"></use></svg></span>
+						</button>
+					</li>
+					<li>
+						<button class="row" type="button">
+							<span class="row__avatar" aria-hidden="true">Q</span>
+							<span class="row__body">
+								<span class="row__title">Qualité de lecture</span>
+								<span class="row__sub">Adaptée au débit du réseau</span>
+							</span>
+							<span class="row__value">Auto</span>
+						</button>
+					</li>
+					<li>
+						<button class="row" type="button">
+							<span class="row__avatar" aria-hidden="true">L</span>
+							<span class="row__body">
+								<span class="row__title">Langue des sous-titres</span>
+								<span class="row__sub">Français forcé si la piste existe</span>
+							</span>
+							<span class="row__value">FR</span>
+						</button>
+					</li>
+				</ul>
+			</section>
+
+			<!-- ============================================================ -->
+			<section>
+				<h2>Navigation</h2>
+				<p class="doc">
+					Barre d’onglets : naviguer, pas agir ; libellés sous les icônes ; aucun onglet
+					caché ni désactivé. Sidebar : deux niveaux de hiérarchie maximum, rien de critique
+					en bas (la fenêtre se redimensionne).
+				</p>
+
+				<div class="grid" style="grid-template-columns: 15rem 1fr; align-items: start">
+					<nav class="sidebar" aria-label="Sections">
+						<div class="sidebar__group">
+							<span class="label">Bibliothèque</span>
+							<a class="sidebar__link" href="#0" aria-current="page"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-home"></use></svg> Accueil</a>
+							<a class="sidebar__link" href="#0"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-films"></use></svg> Films</a>
+							<a class="sidebar__link" href="#0"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-series"></use></svg> Séries</a>
+						</div>
+						<div class="sidebar__group">
+							<span class="label">Serveur</span>
+							<a class="sidebar__link" href="#0"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-settings"></use></svg> Réglages</a>
+							<a class="sidebar__link" href="#0"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-tasks"></use></svg> Tâches</a>
+						</div>
+					</nav>
+
+					<div class="grid" style="gap: var(--space-16)">
+						<ol class="breadcrumb">
+							<li>Bibliothèque</li>
+							<li aria-hidden="true"><svg class="icon icon--sm"><use href="#i-chevron"></use></svg></li>
+							<li aria-current="page" style="color: var(--color-text)">Films</li>
+						</ol>
+						<div class="panel">Contenu de la vue</div>
+					</div>
+				</div>
+
+				<div style="margin-top: var(--space-24); max-width: 26rem">
+					<span class="label">Barre d’onglets (mobile)</span>
+					<nav class="tabbar" aria-label="Navigation principale">
+						<a href="#0" aria-current="page">
+							<svg class="icon icon--lg" aria-hidden="true"><use href="#i-home"></use></svg>
+							Accueil
+						</a>
+						<a href="#0">
+							<svg class="icon icon--lg" aria-hidden="true"><use href="#i-films"></use></svg>
+							Films
+						</a>
+						<a href="#0">
+							<svg class="icon icon--lg" aria-hidden="true"><use href="#i-search"></use></svg>
+							Recherche
+						</a>
+						<a href="#0">
+							<svg class="icon icon--lg" aria-hidden="true"><use href="#i-user"></use></svg>
+							Moi
+						</a>
+					</nav>
+				</div>
+			</section>
+
+			<!-- ============================================================ -->
+			<section>
+				<h2>Surcouches</h2>
+				<p class="doc">
+					Une seule surcouche à la fois, trois sorties (bouton visible, <code>Échap</code>,
+					clic extérieur). Une alerte destructive propose toujours <strong>Annuler</strong>,
+					et l’action destructrice n’est pas le bouton par défaut. Un élément indisponible
+					reste visible et grisé : l’utilisateur comprend que ça existe.
+				</p>
+
+				<div class="grid grid--auto">
+					<div class="overlay-demo">
+						<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-title">
+							<div class="dialog__body">
+								<h3 class="dialog__title" id="dlg-title">Supprimer 3 éléments ?</h3>
+								<p class="dialog__text">
+									Ils seront retirés de la bibliothèque. Cette action ne peut pas être
+									annulée après confirmation.
+								</p>
+							</div>
+							<div class="dialog__actions">
+								<button class="btn btn--ghost" type="button">Annuler</button>
+								<button class="btn btn--danger" type="button">Supprimer</button>
+							</div>
+						</div>
+					</div>
+
+					<div class="overlay-demo" style="min-block-size: 14rem">
+						<div class="menu" role="menu" aria-label="Actions">
+							<button role="menuitem" type="button">Lire maintenant</button>
+							<button role="menuitem" type="button">Ajouter à la file</button>
+							<button role="menuitem" type="button" disabled>Marquer comme vu</button>
+						</div>
+					</div>
+				</div>
+
+				<div style="margin-top: var(--space-16); display: grid; gap: var(--space-12); max-width: 28rem">
+					<div class="toast" role="status">
+						<span>Épisode marqué comme vu.</span>
+						<button class="toast__action" type="button">Annuler</button>
+					</div>
+					<div class="toast" role="status">
+						<span style="color: var(--color-danger)"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></span>
+						<span>Impossible de joindre le serveur.</span>
+						<button class="toast__action" type="button">Réessayer</button>
+					</div>
+				</div>
+			</section>
+
+			<!-- ============================================================ -->
+			<section>
+				<h2>États</h2>
+				<p class="doc">
+					Jamais d’écran blanc : le squelette reprend la géométrie du contenu final, donc
+					aucun saut de mise en page. Un état vide dit quoi faire, avec le bouton à côté ;
+					un état d’erreur dit ce qui s’est passé et propose une reprise.
+				</p>
+
+				<div class="grid grid--auto">
+					<div class="panel">
+						<span class="label">Chargement</span>
+						<div class="grid" style="grid-template-columns: 1fr 1fr; gap: var(--space-12)">
+							<div class="skeleton skeleton--poster"></div>
+							<div class="grid" style="gap: var(--space-8); align-content: start">
+								<div class="skeleton skeleton--line" style="width: 80%"></div>
+								<div class="skeleton skeleton--line" style="width: 55%"></div>
+								<div class="skeleton skeleton--line" style="width: 65%"></div>
+							</div>
+						</div>
+					</div>
+
+					<div class="state">
+						<svg class="state__icon" aria-hidden="true"><use href="#i-library"></use></svg>
+						<h3>Bibliothèque vide</h3>
+						<p>Ajoutez un dossier de médias pour commencer.</p>
+						<button class="btn btn--primary" type="button">Ajouter une bibliothèque</button>
+					</div>
+
+					<div class="state">
+						<svg class="state__icon" aria-hidden="true"><use href="#i-warning"></use></svg>
+						<h3>Serveur injoignable</h3>
+						<p>Vérifiez que le serveur est démarré, puis réessayez.</p>
+						<button class="btn btn--secondary" type="button">Réessayer</button>
+					</div>
+				</div>
+
+				<div style="margin-top: var(--space-16); display: flex; gap: var(--space-8); flex-wrap: wrap">
+					<span class="badge badge--ok"><span class="dot" aria-hidden="true"></span> En ligne</span>
+					<span class="badge badge--warn"><span class="dot dot--warn" aria-hidden="true"></span> Transcodage</span>
+					<span class="badge badge--danger"><span class="dot dot--danger" aria-hidden="true"></span> Hors ligne</span>
+					<span class="badge">Direct</span>
+				</div>
+			</section>
+
+			<!-- ============================================================ -->
+			<section>
+				<h2>Lecteur (OSD)</h2>
+				<p class="doc">
+					Le lecteur reste sombre quel que soit le thème : le contraste du texte sur la
+					vidéo est une exigence, pas une préférence. Cibles 48 px, bouton principal 64 px,
+					temps en chiffres tabulaires pour éviter le tremblement.
+				</p>
+
+				<div class="osd">
+					<div class="osd__row">
+						<button class="osd__btn osd__btn--big" type="button" aria-label="Lecture"><svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg></button>
+						<button class="osd__btn" type="button" aria-label="Retour 10 s"><svg class="icon" aria-hidden="true"><use href="#i-replay"></use></svg></button>
+						<button class="osd__btn" type="button" aria-label="Avance 10 s"><svg class="icon" aria-hidden="true"><use href="#i-forward"></use></svg></button>
+						<div class="osd__track">
+							<div class="osd__rail"><span></span></div>
+						</div>
+						<span class="osd__time">00:38:12</span>
+						<span class="osd__time">01:42:00</span>
+						<button class="osd__btn" type="button" aria-label="Sous-titres">CC</button>
+						<button class="osd__btn" type="button" aria-label="Plein écran"><svg class="icon" aria-hidden="true"><use href="#i-fullscreen"></use></svg></button>
+					</div>
+				</div>
+			</section>
+
+			<!-- ============================================================ -->
+			<section>
+				<h2>Contrastes mesurés</h2>
+				<p class="doc">
+					Ratios calculés, pas estimés. Exigence : 4,5:1 pour le texte jusqu’à 17 px, 3:1
+					au-delà de 18 px ou en gras, 3:1 pour un élément non textuel porteur
+					d’information (bordure de champ, icône d’état).
+				</p>
+
+				<table class="contrast">
+					<thead>
+						<tr>
+							<th>Paire</th>
+							<th>Usage</th>
+							<th>Ratio</th>
+							<th>Verdict</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr><td>texte / fond</td><td>corps</td><td>19,0:1</td><td class="ok">AA+</td></tr>
+						<tr><td>texte atténué / fond</td><td>secondaire</td><td>9,5:1</td><td class="ok">AA+</td></tr>
+						<tr><td>texte discret / fond</td><td>métadonnées</td><td>6,5:1</td><td class="ok">AA</td></tr>
+						<tr><td>accent / fond</td><td>liens, actif</td><td>6,7:1</td><td class="ok">AA+</td></tr>
+						<tr><td>noir 87 % / accent</td><td>label sur bouton primaire</td><td>6,5:1</td><td class="ok">AA</td></tr>
+						<tr><td>danger / fond</td><td>erreur</td><td>6,9:1</td><td class="ok">AA+</td></tr>
+						<tr>
+							<td>ancienne bordure de contrôle</td>
+							<td>blanc 12 % sur surface</td>
+							<td>1,45:1</td>
+							<td class="ko">échec</td>
+						</tr>
+						<tr>
+							<td>nouvelle bordure de contrôle</td>
+							<td>blanc 34 % sur surface</td>
+							<td>3,09:1</td>
+							<td class="ok">AA (3:1)</td>
+						</tr>
+					</tbody>
+				</table>
+			</section>
+		</main>
+
+		<script>
+			// Bascule de thème de la maquette. Dans l'app, le thème vient du serveur/config.
+			const root = document.documentElement;
+			const toggle = document.getElementById('theme-toggle');
+			toggle.addEventListener('click', () => {
+				const light = root.dataset.theme === 'light';
+				root.dataset.theme = light ? 'dark' : 'light';
+				toggle.textContent = light ? 'Thème clair' : 'Thème sombre';
+			});
+		</script>
+	</body>
+</html>

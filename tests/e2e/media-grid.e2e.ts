@@ -51,6 +51,10 @@ test('Films → carte → détails → retour, zéro erreur console', async ({ p
 	await page.goto('/web/#/movies');
 	await expect(page.getByRole('heading', { level: 1, name: 'Films' })).toBeVisible();
 
+	// État de pagination de la référence : « 1-N sur total » dès que le serveur
+	// donne le total (la grille charge par pages successives).
+	await expect(page.getByTestId('media-grid-range')).toContainText('sur');
+
 	const first = page.getByTestId('media-grid-item').first().getByRole('link');
 	await expect(first).toHaveAttribute('href', `#/details?id=${GRID_MATRIX_ID}`);
 	await first.click();

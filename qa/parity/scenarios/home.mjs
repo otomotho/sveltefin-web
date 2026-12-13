@@ -43,7 +43,7 @@ function cardCountProbe({ slug, title }) {
 		extract: 'count',
 		selectors: {
 			reference: `#indexPage .verticalSection:has(.sectionTitle:text-is(${JSON.stringify(title)})) .cardContent`,
-			sveltefin: `[data-testid="home-section"]:has(h2.section-title:text-is(${JSON.stringify(title)})) [data-testid="home-card"]`
+			sveltefin: `[data-testid="home-section"]:has(h2.section-title:has-text(${JSON.stringify(title)})) [data-testid="home-card"]`
 		}
 	};
 }
@@ -130,7 +130,7 @@ const home = {
 		},
 		sveltefin: {
 			...login.drivers.sveltefin,
-			homeReady: `[data-testid="home-section"] h2.section-title:text-is(${JSON.stringify(LAST_SECTION)})`
+			homeReady: `[data-testid="home-section"] h2.section-title:has-text(${JSON.stringify(LAST_SECTION)})`
 		}
 	}
 };

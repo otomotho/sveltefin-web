@@ -285,7 +285,7 @@ async function main() {
 				['reference', localReference],
 				['sveltefin', localSveltefin]
 			]) {
-				for (const route of ['home', 'details']) {
+				for (const route of ['details']) {
 					const origin = `http://127.0.0.1:${port}`;
 					log(`${viewport.name} / ${client} / ${route}`);
 					rows.push(

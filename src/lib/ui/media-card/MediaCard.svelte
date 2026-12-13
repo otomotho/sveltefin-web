@@ -460,18 +460,25 @@
 		transition: opacity 120ms ease;
 	}
 
+	/*
+	 * Matériau du bouton lecture (issue 263) : un disque accent plein, pas un
+	 * tracé clair posé sur l'affiche. Sur une jaquette sombre, un contour blanc
+	 * à 78 % disparaissait ; un aplat accent + glyphe `on-accent` tient 3:1 sur
+	 * n'importe quelle image, dans les dix thèmes.
+	 */
 	.card-overlay svg {
 		width: var(--space-48);
 		height: var(--space-48);
-		fill: none;
-		stroke: var(--color-osd-text);
-		stroke-width: 1.6;
-		stroke-linejoin: round;
-		filter: drop-shadow(0 2px 8px var(--color-scrim));
+		filter: drop-shadow(0 2px 10px var(--color-scrim));
+	}
+
+	.card-overlay svg circle {
+		fill: var(--color-accent);
+		stroke: none;
 	}
 
 	.card-overlay svg path {
-		fill: var(--color-osd-text);
+		fill: var(--color-on-accent);
 		stroke: none;
 	}
 
@@ -534,17 +541,22 @@
 		overflow-wrap: anywhere;
 	}
 
+	/*
+	 * Progression collée au bord bas de l'affiche (issue 263) : elle ne partage
+	 * plus la zone du bouton lecture ni celle des actions, et se lit comme une
+	 * jauge de carte plutôt que comme un contrôle.
+	 */
 	.progress {
 		position: absolute;
-		right: var(--space-8);
-		bottom: var(--space-8);
-		left: var(--space-8);
+		right: 0;
+		bottom: 0;
+		left: 0;
 		width: auto;
-		height: var(--space-4);
+		height: 3px;
 		overflow: hidden;
 		appearance: none;
 		border: 0;
-		border-radius: var(--space-4);
+		border-radius: 0;
 		background: var(--color-scrim);
 	}
 
@@ -604,6 +616,9 @@
 	.card-parent,
 	.card-meta {
 		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		overflow: hidden;
 		color: var(--color-text-muted);
 		font-size: var(--font-size-12);
 		font-variant-numeric: tabular-nums;
@@ -617,6 +632,9 @@
 	}
 
 	.card-meta {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 		min-height: var(--space-12);
 	}
 
@@ -657,6 +675,9 @@
 
 		.card-parent,
 		.card-meta {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 			font-size: var(--font-size-14);
 		}
 

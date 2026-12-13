@@ -24,7 +24,7 @@ type Token = (typeof TOKENS)[number];
 type Palette = Record<Token, string>;
 
 function paletteOf(id: string): Palette {
-	const css = read(`../../src/themes/${id}.css`);
+	const css = read(`../../static/themes/${id}.css`);
 	const match = css.match(
 		new RegExp(String.raw`\[data-theme=["']${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["']\]\s*\{([\s\S]*?)\}`)
 	);

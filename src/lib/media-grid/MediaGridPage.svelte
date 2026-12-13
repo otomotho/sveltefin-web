@@ -330,6 +330,14 @@
 	<div class="page-header">
 		<h1 class="page-title">{title}</h1>
 
+		<!-- État de pagination, comme la référence (« 1-100 sur 298 ») : la grille
+		     charge par pages successives, l'utilisateur doit savoir où il en est. -->
+		{#if store.total !== null && store.items.length > 0}
+			<p class="range-status" data-testid="media-grid-range">
+				{i18n.t('App.ItemsRange', [1, store.items.length, store.total])}
+			</p>
+		{/if}
+
 		<div class="toolbar">
 			<div class="sort-group" role="group" aria-label={i18n.t('Sort')}>
 				<label class="sort-label" for={`${routeId}-sort`}>{i18n.t('Sort')}</label>
@@ -491,6 +499,12 @@
 		line-height: var(--line-height-tight);
 		letter-spacing: -0.02em;
 		text-wrap: balance;
+	}
+
+	.range-status {
+		margin: 0;
+		color: var(--color-text-muted);
+		font-size: var(--font-size-14);
 	}
 
 	.toolbar {

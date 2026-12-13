@@ -243,3 +243,31 @@ describe('page de grille', () => {
 		expect(view.queryAllByTestId('media-grid-skeleton')).toHaveLength(0);
 	});
 });
+
+describe('état de pagination', () => {
+	it('affiche « 1-N sur total » quand le serveur donne le total', async () => {
+		const requests: URL[] = [];
+		serve(items(298), requests);
+
+		const view = await renderPage('movies');
+		const range = await view.findByTestId('media-grid-range');
+
+		expect(range.textContent?.replace(/\s+/g, ' ').trim()).toBe('1-100 sur 298');
+	});
+
+	it('ne montre pas d’état tant que le total est inconnu', async () => {
+		const view = await renderWithProviders(MediaGridPage, {
+			props: {
+				routeId: 'movies',
+				client: client(),
+				userId: USER_ID,
+				prefs: createPrefsStore({ storage: memoryStorage(), userId: USER_ID }),
+				storage: memoryStorage()
+			}
+		});
+
+		// Le squelette est là, le compteur non (total en attente).
+		await view.findByTestId('media-grid-page');
+		expect(view.queryByTestId('media-grid-range')).toBeNull();
+	});
+});

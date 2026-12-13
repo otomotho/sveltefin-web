@@ -5,6 +5,7 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="theme-color" content="#202020" />
 		<link rel="manifest" href="manifest.json" />
+		%sveltekit.head%
 		<script>
 			try {
 				// Même clé et même résolution que src/lib/theme : évite le flash avant
@@ -34,11 +35,19 @@
 							: 'dark'
 						: 'dark';
 				document.documentElement.dataset.theme = theme;
+
+				// Feuille du thème servie en fichier statique : elle bloque le premier
+				// rendu (link découvert dans <head>), donc pas de flash, et les 10
+				// feuilles ne pèsent plus dans le CSS initial du bundle.
+				const link = document.createElement('link');
+				link.rel = 'stylesheet';
+				link.id = 'theme-stylesheet';
+				link.href = `themes/${theme}.css`;
+				document.head.append(link);
 			} catch {
 				// Stockage indisponible (mode privé) : on garde le thème système.
 			}
 		</script>
-		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">
 		<div style="display: contents">%sveltekit.body%</div>

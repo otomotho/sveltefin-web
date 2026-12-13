@@ -230,3 +230,24 @@ describe('catalogue des thèmes', () => {
 		expect(new Set(themes).size).toBe(4);
 	});
 });
+
+describe('feuille de thème statique', () => {
+	it('suit le thème courant quand le lien existe, sans en créer un autre', () => {
+		document.head.innerHTML = '<link id="theme-stylesheet" rel="stylesheet" href="themes/dark.css" />';
+
+		applyTheme('light');
+		const links = document.head.querySelectorAll('#theme-stylesheet');
+		expect(links).toHaveLength(1);
+		expect((links[0] as HTMLLinkElement).getAttribute('href')).toBe('themes/light.css');
+		expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+
+		applyTheme('catppuccin-mocha');
+		expect((links[0] as HTMLLinkElement).getAttribute('href')).toBe('themes/catppuccin-mocha.css');
+	});
+
+	it('ne crée pas de feuille hors document réel (tests, aperçus)', () => {
+		document.head.innerHTML = '';
+		applyTheme('dark');
+		expect(document.head.querySelector('#theme-stylesheet')).toBeNull();
+	});
+});

@@ -33,7 +33,7 @@ const REQUIRED_TOKENS = [
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 function themeBlock(id: string): string | null {
-	const css = read(`../../src/themes/${id}.css`);
+	const css = read(`../../static/themes/${id}.css`);
 	const match = css.match(
 		new RegExp(String.raw`\[data-theme=["']${escapeRegExp(id)}["']\]\s*\{([\s\S]*?)\}`)
 	);
@@ -61,7 +61,7 @@ describe('static/config.json', () => {
 describe('feuilles de thème', () => {
 	it('existe une feuille par identifiant et elle porte le bon sélecteur', () => {
 		for (const id of THEME_IDS) {
-			expect(themeBlock(id), `src/themes/${id}.css`).not.toBeNull();
+			expect(themeBlock(id), `static/themes/${id}.css`).not.toBeNull();
 		}
 	});
 
@@ -80,7 +80,7 @@ describe('feuilles de thème', () => {
 
 		for (const file of files) {
 			if (
-				file.includes('/src/themes/') ||
+				file.includes('/static/themes/') ||
 				file.endsWith('/src/lib/styles/tokens.css') ||
 				// Couches primitive/sémantique/cinéma : ce sont des palettes.
 				file.includes('/src/lib/styles/tokens/') ||
@@ -103,7 +103,7 @@ describe('feuilles de thème', () => {
 	it('utilise --color-accent-text pour le texte, --color-accent pour les aplats', () => {
 		const files = readdirRecursive('../../src').filter(
 			(file) =>
-				!file.includes('/src/themes/') &&
+				!file.includes('/static/themes/') &&
 				!file.endsWith('/src/lib/styles/tokens.css') &&
 				!file.endsWith('/src/lib/theme/themes.ts')
 		);

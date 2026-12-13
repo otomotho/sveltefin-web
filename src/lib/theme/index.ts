@@ -75,15 +75,28 @@ export function readTheme(doc: Document = document): ThemeId {
 	return resolveTheme(null, prefersLightTheme(win));
 }
 
+/** Id du `<link>` de feuille de thème (injecté par `app.html`, entretenu ici). */
+export const THEME_STYLESHEET_ID = 'theme-stylesheet';
+
 /**
- * Applique un thème concret : attribut `data-theme` sur `<html>` (sélecteur des
- * feuilles `src/themes/*.css`) et couleur de la barre navigateur.
+ * Applique un thème concret : attribut `data-theme` sur `<html>`, feuille
+ * statique `themes/<id>.css` (les thèmes ne sont plus dans le CSS initial) et
+ * couleur de la barre navigateur.
  */
 export function applyTheme(theme: ThemeId, doc: Document = document): void {
 	doc.documentElement.setAttribute(THEME_ATTRIBUTE, theme);
 
 	const meta = doc.querySelector('meta[name="theme-color"]');
 	if (meta) meta.setAttribute('content', getThemeDefinition(theme).color);
+
+	// Le `<link>` est posé par le script d'amorçage de `app.html` (avant le
+	// premier rendu). On ne le crée pas ici : hors document réel (tests, aperçus
+	// statiques), charger une feuille déclencherait une requête inutile.
+	const link = doc.getElementById(THEME_STYLESHEET_ID) as HTMLLinkElement | null;
+	if (link) {
+		const href = `themes/${theme}.css`;
+		if (link.getAttribute('href') !== href) link.setAttribute('href', href);
+	}
 }
 
 export function toggleTheme(theme: ThemeId): ThemeId {

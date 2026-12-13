@@ -39,7 +39,8 @@ export type MediaGridStatus = 'idle' | 'loading' | 'ready' | 'empty' | 'error';
 export type MediaGridPageFetcher = (
 	startIndex: number,
 	sort: MediaGridSort,
-	filters?: MediaGridFilters
+	filters?: MediaGridFilters,
+	nameStartsWith?: string | null
 ) => Promise<BaseItemDtoQueryResult>;
 
 export interface CreateMediaGridStoreOptions {
@@ -48,6 +49,8 @@ export interface CreateMediaGridStoreOptions {
 	readonly query?: MediaGridQuery;
 	/** Source explicite ; prioritaire sur `client`/`userId`/`query`. */
 	readonly fetchPage?: MediaGridPageFetcher;
+	/** Filtre alphabétique initial (`NameStartsWith`), lu depuis le hash. */
+	readonly initialNameStartsWith?: string | null;
 	readonly initialSort?: MediaGridSort;
 	readonly initialFilters?: MediaGridFilters;
 	/** Origine de page à restaurer (`startIndex` du hash). */
@@ -92,6 +95,7 @@ export class MediaGridStore {
 	#loadingMore = $state.raw(false);
 	#sort = $state.raw<MediaGridSort>(DEFAULT_SORT);
 	#filters = $state.raw<MediaGridFilters>({});
+	#nameStartsWith = $state.raw<string | null>(null);
 	#lastPageLength = 0;
 	#generation = 0;
 	#requestedStartIndex: number;
@@ -104,11 +108,14 @@ export class MediaGridStore {
 		this.#fetchPage =
 			options.fetchPage ??
 			(client && userId && query
-				? (startIndex, sort, filters) =>
-						client.getItems(buildMediaGridRequest(query, userId, sort, startIndex, filters))
+				? (startIndex, sort, filters, nameStartsWith) =>
+						client.getItems(
+							buildMediaGridRequest(query, userId, sort, startIndex, filters, undefined, nameStartsWith)
+						)
 				: null);
 		this.#sort = options.initialSort ?? DEFAULT_SORT;
 		this.#filters = options.initialFilters ? { ...options.initialFilters } : {};
+		this.#nameStartsWith = options.initialNameStartsWith ?? null;
 		this.#requestedStartIndex = normalizeStartIndex(options.initialStartIndex);
 		this.#onSortChange = options.onSortChange;
 		this.#onFiltersChange = options.onFiltersChange;
@@ -156,6 +163,11 @@ export class MediaGridStore {
 		return this.#filters;
 	}
 
+	/** Sélection alphabétique courante (`NameStartsWith`), `null` = tout. */
+	get nameStartsWith(): string | null {
+		return this.#nameStartsWith;
+	}
+
 	/** Origine de la dernière page chargée : valeur écrite dans `startIndex`. */
 	get startIndex(): number {
 		return pageStartFor(this.#items.length);
@@ -187,7 +199,7 @@ export class MediaGridStore {
 		this.#loadingMore = true;
 
 		try {
-			const result = await fetcher(startIndex, this.#sort, this.#filters);
+			const result = await fetcher(startIndex, this.#sort, this.#filters, this.#nameStartsWith);
 			if (generation !== this.#generation) return;
 			this.#append(result.Items ?? []);
 			this.#total = result.TotalRecordCount ?? this.#total;
@@ -232,6 +244,15 @@ export class MediaGridStore {
 		await this.#reloadFrom(0);
 	}
 
+	/** Applique une lettre (ou retire le filtre), notifie et repart de zéro. */
+	async setNameStartsWith(value: string | null): Promise<void> {
+		const next = value ?? null;
+		if (next === this.#nameStartsWith) return;
+
+		this.#nameStartsWith = next;
+		await this.#reloadFrom(0);
+	}
+
 	async #reloadFrom(startIndex: number): Promise<void> {
 		this.#generation += 1;
 		this.#items = [];
@@ -270,7 +291,7 @@ export class MediaGridStore {
 
 		try {
 			for (;;) {
-				const result = await fetcher(pageStart, this.#sort, this.#filters);
+				const result = await fetcher(pageStart, this.#sort, this.#filters, this.#nameStartsWith);
 				if (generation !== this.#generation) return;
 
 				const page = result.Items ?? [];

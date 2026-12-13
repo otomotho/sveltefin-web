@@ -293,3 +293,35 @@ describe('store de grille — onglet Séries (#/tv)', () => {
 		expect(store.items).toHaveLength(3);
 	});
 });
+
+describe('store de grille — filtre alphabétique', () => {
+	it('transmet NameStartsWith et repart de la première page', async () => {
+		const { requests, store } = harness({ items: makeItems(250) });
+
+		await store.load();
+		await store.setNameStartsWith('F');
+
+		expect(store.nameStartsWith).toBe('F');
+		expect(store.items).toHaveLength(100);
+		const last = requests.at(-1)!;
+		expect(last.searchParams.get('nameStartsWith')).toBe('F');
+		expect(last.searchParams.get('startIndex')).toBe('0');
+
+		// Deuxième clic sur la même lettre : rien à recharger (géré par l'UI).
+		const count = requests.length;
+		await store.setNameStartsWith('F');
+		expect(requests.length).toBe(count);
+	});
+
+	it('ignore un filtre identique et ne le transmet pas quand il est retiré', async () => {
+		const { requests, store } = harness({ items: makeItems(10) });
+
+		await store.load();
+		await store.setNameStartsWith('#');
+		expect(requests.at(-1)!.searchParams.get('nameStartsWith')).toBe('#');
+
+		await store.setNameStartsWith(null);
+		expect(store.nameStartsWith).toBeNull();
+		expect(requests.at(-1)!.searchParams.has('nameStartsWith')).toBe(false);
+	});
+});

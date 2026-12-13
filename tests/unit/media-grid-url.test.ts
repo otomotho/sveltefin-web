@@ -14,6 +14,7 @@ describe('état d’URL des grilles — format', () => {
 			filters: { Genres: ['Action'], Years: [1999] },
 			hasFilterParam: true,
 			startIndex: 100,
+			nameStartsWith: null,
 			topParentId: 'lib-1',
 			collectionType: 'movies'
 		});
@@ -26,6 +27,7 @@ describe('état d’URL des grilles — format', () => {
 			filters: {},
 			hasFilterParam: false,
 			startIndex: 0,
+			nameStartsWith: null,
 			topParentId: null,
 			collectionType: null
 		});
@@ -93,5 +95,22 @@ describe('état d’URL des grilles — format', () => {
 		});
 
 		expect(parseMediaGridUrlState(roundTrip)).toEqual(state);
+	});
+});
+
+describe('état d’URL des grilles — filtre alphabétique', () => {
+	it('lit et normalise nameStartsWith', () => {
+		expect(parseMediaGridUrlState('#/movies?nameStartsWith=t').nameStartsWith).toBe('T');
+		expect(parseMediaGridUrlState('#/movies?nameStartsWith=%23').nameStartsWith).toBe('#');
+		expect(parseMediaGridUrlState('#/movies?nameStartsWith=ab').nameStartsWith).toBeNull();
+		expect(parseMediaGridUrlState('#/movies').nameStartsWith).toBeNull();
+	});
+
+	it('écrit puis retire le paramètre sans toucher au reste', () => {
+		const withAlpha = setMediaGridUrlState('#/movies?sortBy=SortName', { nameStartsWith: 'T' });
+		expect(withAlpha).toBe('#/movies?sortBy=SortName&nameStartsWith=T');
+
+		const cleared = setMediaGridUrlState(withAlpha, { nameStartsWith: null });
+		expect(cleared).toBe('#/movies?sortBy=SortName');
 	});
 });

@@ -249,7 +249,8 @@ export function buildMediaGridRequest(
 	sort: MediaGridSort,
 	startIndex: number,
 	filters?: MediaGridFilters,
-	parentId: string | null | undefined = route.parentId
+	parentId: string | null | undefined = route.parentId,
+	nameStartsWith?: string | null
 ): LibraryApiGetItemsRequest {
 	return {
 		userId,
@@ -260,6 +261,7 @@ export function buildMediaGridRequest(
 		enableImageTypes: [...MEDIA_GRID_IMAGE_TYPES],
 		...buildFiltersQuery(filters),
 		...(parentId ? { parentId } : {}),
+		...(nameStartsWith ? { nameStartsWith } : {}),
 		sortBy: [...sort.sortBy],
 		sortOrder: [sort.sortOrder],
 		limit: GRID_PAGE_SIZE,

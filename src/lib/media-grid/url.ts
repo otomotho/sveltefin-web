@@ -29,6 +29,8 @@ export interface MediaGridUrlState {
 	/** Vrai si `filters` est présent, même vide : le choix explicite prime sur la préférence. */
 	readonly hasFilterParam: boolean;
 	readonly startIndex: number;
+	/** Filtre alphabétique (`NameStartsWith`) ; `null` = aucun. */
+	readonly nameStartsWith: string | null;
 	readonly topParentId: string | null;
 	readonly collectionType: string | null;
 }
@@ -39,6 +41,7 @@ export interface MediaGridUrlChanges {
 	filters?: MediaGridFilters;
 	hasFilterParam?: boolean;
 	startIndex?: number;
+	nameStartsWith?: string | null;
 	topParentId?: string | null;
 	collectionType?: string | null;
 }
@@ -112,6 +115,19 @@ function appendFilterValue(
 	(filters as Record<string, unknown[]>)[key] = list;
 }
 
+/**
+ * Normalise une sélection alphabétique : une lettre A-Z ou `#` (chiffres et
+ * symboles). Toute autre valeur est ignorée (`null`) plutôt que relayée au
+ * serveur.
+ */
+export function normalizeNameStartsWith(value: string | null | undefined): string | null {
+	if (!value) return null;
+	const raw = value.trim();
+	if (raw.length !== 1) return null;
+	if (raw === '#') return raw;
+	return /[a-z]/i.test(raw) ? raw.toUpperCase() : null;
+}
+
 export function parseMediaGridUrlState(hash: string): MediaGridUrlState {
 	const { params } = splitHash(hash);
 	const sortBy = params
@@ -138,6 +154,7 @@ export function parseMediaGridUrlState(hash: string): MediaGridUrlState {
 		filters,
 		hasFilterParam,
 		startIndex,
+		nameStartsWith: normalizeNameStartsWith(params.get('nameStartsWith')),
 		topParentId: params.get('topParentId'),
 		collectionType: params.get('collectionType')
 	};
@@ -174,6 +191,12 @@ export function setMediaGridUrlState(hash: string, changes: MediaGridUrlChanges)
 
 	if (changes.startIndex !== undefined) {
 		params.set('startIndex', String(changes.startIndex));
+	}
+
+	if (changes.nameStartsWith !== undefined) {
+		const alpha = normalizeNameStartsWith(changes.nameStartsWith);
+		if (alpha) params.set('nameStartsWith', alpha);
+		else params.delete('nameStartsWith');
 	}
 
 	if (changes.topParentId !== undefined) {

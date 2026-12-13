@@ -1244,7 +1244,12 @@
 			{/if}
 		</div>
 	{:else if decision && item}
-		<div class="player-shell" bind:this={playerShell} data-testid="player-shell">
+		<div
+			class="player-shell"
+			class:syncplay-open={syncPlayOpen}
+			bind:this={playerShell}
+			data-testid="player-shell"
+		>
 			{#if jmpBridge}
 				{#key decision.url}
 					<JmpPlayer
@@ -1524,6 +1529,18 @@
 	.track-test-button:focus-visible {
 		outline: 3px solid var(--color-accent);
 		outline-offset: 2px;
+	}
+
+	/*
+	 * Le bouton SyncPlay suit l'OSD (classe posée par PlayerOsd sur le shell) :
+	 * masqué avec les autres contrôles quand la souris s'immobilise, il
+	 * réapparaît au mouvement. Tant que le panneau est ouvert, il reste visible
+	 * (sinon le panneau flotterait sans moyen de le refermer).
+	 */
+	.player-shell:global(.osd-cursor-hidden):not(.syncplay-open) .syncplay-toggle {
+		visibility: hidden;
+		opacity: 0;
+		pointer-events: none;
 	}
 
 	.syncplay-toggle {

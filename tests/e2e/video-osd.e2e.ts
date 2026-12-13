@@ -65,10 +65,17 @@ test('OSD : visible puis masqué après 3 000 ms, réapparaît au mouvement', as
 	// Plafond volontaire de 4 s (< 5 s) : il borne ce minuteur de 3 s lui-même,
 	// pour qu'un OSD qui ne se masque jamais échoue vite au lieu d'attendre le
 	// timeout global du harnais.
+	// Le bouton SyncPlay est posé au-dessus du lecteur : il doit suivre l'OSD,
+	// sinon l'icône reste à l'écran pendant tout le film (retour utilisateur).
+	const syncplay = page.getByTestId('syncplay-toggle');
+	await expect(syncplay).toBeVisible();
+
 	await expect(osd).toHaveAttribute('data-visible', 'false', { timeout: 4000 });
+	await expect(syncplay).toBeHidden();
 
 	await revealOsd(page);
 	await expect(osd).toHaveAttribute('data-visible', 'true');
+	await expect(syncplay).toBeVisible();
 });
 
 test('OSD : seek +10 s vérifié (L), retour de 10 s (J), puis pause', async ({ page }) => {

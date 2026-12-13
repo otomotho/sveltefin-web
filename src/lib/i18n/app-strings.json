@@ -733,7 +733,8 @@
 		"App.PreferencesSaveError": "The preferences could not be saved.",
 		"App.PreferencesOrderUp": "Move {0} up",
 		"App.PreferencesOrderDown": "Move {0} down",
-		"App.ItemsRange": "{0}-{1} of {2}"
+		"App.ItemsRange": "{0}-{1} of {2}",
+		"App.FilterByLetter": "Filter by letter"
 	},
 	"fr": {
 		"App.SkipToContent": "Aller au contenu",
@@ -1469,6 +1470,7 @@
 		"App.PreferencesSaveError": "Les préférences n’ont pas pu être enregistrées.",
 		"App.PreferencesOrderUp": "Monter {0}",
 		"App.PreferencesOrderDown": "Descendre {0}",
-		"App.ItemsRange": "{0}-{1} sur {2}"
+		"App.ItemsRange": "{0}-{1} sur {2}",
+		"App.FilterByLetter": "Filtrer par lettre"
 	}
 }

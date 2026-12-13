@@ -266,3 +266,31 @@ test.describe('porte visuelle', () => {
 		await page.screenshot({ path: `${SCREENSHOTS}/focus-clavier-1440x900.png` });
 	});
 });
+
+test('index alphabétique : une lettre filtre la grille et l’URL, un second clic retire', async ({
+	page
+}) => {
+	await page.goto('/web/#/movies');
+	await expect(page.getByRole('heading', { level: 1, name: 'Films' })).toBeVisible();
+	await expect(page.getByTestId('media-grid-item')).not.toHaveCount(0);
+
+	const picker = page.getByTestId('media-grid-alpha');
+	await expect(picker).toBeVisible();
+
+	// « T » : The Matrix (et les films commençant par T), tri côté fixture.
+	await picker.getByRole('button', { name: 'T', exact: true }).click();
+	await expect(page).toHaveURL(/nameStartsWith=T/);
+	await expect(picker.getByRole('button', { name: 'T', exact: true })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await expect(page.getByTestId('media-grid-item').first()).toContainText('The Matrix');
+
+	// Second clic : le filtre tombe, les autres cartes reviennent.
+	await picker.getByRole('button', { name: 'T', exact: true }).click();
+	await expect(page).not.toHaveURL(/nameStartsWith=/);
+	await expect(picker.getByRole('button', { name: 'T', exact: true })).toHaveAttribute(
+		'aria-pressed',
+		'false'
+	);
+});

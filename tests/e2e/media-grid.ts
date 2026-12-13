@@ -121,8 +121,17 @@ function filterItems(items: BaseItemDto[], url: URL): BaseItemDto[] {
 	const years = values(url, 'years').map(Number);
 	const studioIds = values(url, 'studioIds');
 	const personIds = values(url, 'personIds');
+	const alpha = url.searchParams.get('nameStartsWith');
 
 	return items.filter((item) => {
+		if (alpha) {
+			const first = (item.Name ?? '').trim().charAt(0).toUpperCase();
+			const matches =
+				alpha === '#'
+					? !/[A-Z]/.test(first)
+					: first === alpha.toUpperCase();
+			if (!matches) return false;
+		}
 		if (genres.length > 0 && !genres.some((genre) => item.Genres?.includes(genre))) return false;
 		if (ratings.length > 0 && !ratings.includes(item.OfficialRating ?? '')) return false;
 		if (years.length > 0 && !years.includes(item.ProductionYear ?? 0)) return false;

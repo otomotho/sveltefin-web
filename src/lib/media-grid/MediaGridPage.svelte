@@ -31,6 +31,7 @@
 	import UserDataAlert from '#lib/userdata/UserDataAlert.svelte';
 
 	import MediaGrid from './MediaGrid.svelte';
+	import MediaGridAlphaPicker from './MediaGridAlphaPicker.svelte';
 	import MediaGridFilterControls from './MediaGridFilterControls.svelte';
 	import { isFilterActive, type MediaGridFilters } from './filters.js';
 	import {
@@ -150,7 +151,7 @@
 		const store = createMediaGridStore({
 			// Les playlists passent par `getPlaylists` (même `/Items`, types et
 			// récursivité forcés) ; les autres routes gardent `getItems`.
-			fetchPage: async (startIndex, sort, filters) => {
+			fetchPage: async (startIndex, sort, filters, nameStartsWith) => {
 				if (!resolvedClient || !resolvedUserId) {
 					throw new ApiRequestError('unauthorized', '/Items');
 				}
@@ -160,7 +161,8 @@
 					sort,
 					startIndex,
 					filters,
-					activeParentId
+					activeParentId,
+					nameStartsWith
 				);
 				return routeId === 'playlists'
 					? resolvedClient.getPlaylists(request)
@@ -168,6 +170,7 @@
 			},
 			initialSort,
 			initialFilters,
+			initialNameStartsWith: initialUrl.nameStartsWith,
 			initialStartIndex: initialUrl.startIndex,
 			onSortChange: (sort) => {
 				const filters = storeRef?.filters ?? initialFilters;
@@ -421,6 +424,14 @@
 			onDone={() => (selectMode = false)}
 		/>
 	{/if}
+
+	<MediaGridAlphaPicker
+		value={store.nameStartsWith}
+		onSelect={(letter) => {
+			void store.setNameStartsWith(letter);
+			writeUrl({ nameStartsWith: letter, startIndex: 0 }, 'push');
+		}}
+	/>
 
 	<MediaGrid
 		grid={store}

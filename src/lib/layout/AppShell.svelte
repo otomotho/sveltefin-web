@@ -9,9 +9,8 @@
 	import OfflineBanner from '#lib/ui/states/OfflineBanner.svelte';
 	import { ServiceWorkerUpdates } from '#lib/ui/states/service-worker.svelte.js';
 	import UpdateBanner from '#lib/ui/states/UpdateBanner.svelte';
-	import { getAudioEngine } from '#lib/playback/audio-engine.svelte.js';
 	import { isNowPlayingVisible } from '#lib/playback/now-playing.js';
-	import NowPlayingBar from '#lib/playback/NowPlayingBar.svelte';
+	import type { AudioEngine } from '#lib/playback/audio-engine.svelte.js';
 	import { getInputService, type InputActionEvent } from '#lib/input/index.js';
 
 	import AppDrawer from './AppDrawer.svelte';
@@ -55,11 +54,26 @@
 	let drawerOpen = $state(false);
 	let trigger = $state<HTMLButtonElement | null>(null);
 
-	const audioEngine = getAudioEngine();
+	/*
+	 * Moteur audio et barre « lecture en cours » chargés **après** la première
+	 * peinture : ils ne servent qu'à une session audio réelle (pas de reprise au
+	 * reload), mais ils tiraient `device-profile` (~40 Ko) et la file dans le
+	 * graphe initial. Le module reste un singleton : l'écran qui lance la
+	 * lecture importe le même module et retrouve la même instance.
+	 */
+	let audioEngine = $state<AudioEngine | null>(null);
+	onMount(() => {
+		void import('#lib/playback/audio-engine.svelte.js').then(({ getAudioEngine }) => {
+			audioEngine = getAudioEngine();
+		});
+	});
+
 	// La barre #49 est globale ; un écran autonome (lecteur vidéo) la masque, et
-	// elle n'apparaît qu'avec une session audio réelle (pas de reprise au reload).
+	// elle n'apparaît qu'avec une session audio réelle.
 	const nowPlayingVisible = $derived(
-		!standalone && isNowPlayingVisible(audioEngine.status, audioEngine.queue.currentItemId)
+		audioEngine !== null &&
+			!standalone &&
+			isNowPlayingVisible(audioEngine.status, audioEngine.queue.currentItemId)
 	);
 
 	function readPath(): string {
@@ -235,7 +249,9 @@
 	</main>
 
 	{#if nowPlayingVisible}
-		<NowPlayingBar {mode} />
+		{#await import('#lib/playback/NowPlayingBar.svelte') then { default: NowPlayingBar }}
+			<NowPlayingBar {mode} />
+		{/await}
 	{/if}
 </div>
 

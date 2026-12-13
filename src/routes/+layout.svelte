@@ -7,8 +7,6 @@
 	import ConnectionRequired from '#lib/layout/ConnectionRequired.svelte';
 	import { DASHBOARD_REDIRECT, isDashboardResolution } from '#lib/dashboard/guard.js';
 	import { getInputService } from '#lib/input/index.js';
-	import AudioEngine from '#lib/playback/AudioEngine.svelte';
-	import Screensaver from '#lib/playback/Screensaver.svelte';
 	import RemoteReceiver from '#lib/remote/RemoteReceiver.svelte';
 	import { guardAccessForHash } from '#lib/session/access.js';
 	import { setConnectionStore } from '#lib/session/connection.svelte.js';
@@ -108,12 +106,19 @@
 		onRetry={() => void session.restore()}
 	>
 		{@render children()}
-		<!-- Moteur audio global (#38) : survit aux navigations, sans UI (barre #47). -->
-		<AudioEngine />
+		<!-- Moteur audio global (#38) : survit aux navigations, sans UI (barre #47).
+		     Chargé après la première peinture : il ne sert qu'à une lecture audio
+		     réelle et tirait `device-profile` dans le graphe initial. -->
+		{#await import('#lib/playback/AudioEngine.svelte') then { default: AudioEngine }}
+			<AudioEngine />
+		{/await}
 		<!-- Cible de la télécommande (issue 216) : commandes distantes + messages. -->
 		<RemoteReceiver />
 	</ConnectionRequired>
 </AppShell>
 
-<!-- Écran de veille global (#42) : au-dessus de tout, y compris la garde. -->
-<Screensaver />
+<!-- Écran de veille global (#42) : au-dessus de tout, y compris la garde.
+     Monté à la demande : il n'apparaît qu'après le délai d'inactivité. -->
+{#await import('#lib/playback/Screensaver.svelte') then { default: Screensaver }}
+	<Screensaver />
+{/await}

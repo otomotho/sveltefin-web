@@ -39,54 +39,15 @@ a {
 	outline-offset: 2px;
 }
 
-::selection {
-	background: color-mix(in srgb, var(--sf-aurora-violet) 42%, transparent);
-	color: var(--sf-aurora-paper);
-}
-
-/*
- * Mouvement partagé — Aurora Cinema.
- * Les durées sont neutralisées par la règle prefers-reduced-motion globale
- * plus bas (animation-duration: 0.01ms), sans retirer les états finaux.
- */
+/* Entrée discrète d'un écran ou d'un panneau : 8 px, une fois. */
 @keyframes sf-rise {
 	from {
 		opacity: 0;
-		transform: translate3d(0, 18px, 0) scale(0.985);
+		transform: translate3d(0, 8px, 0);
 	}
 	to {
 		opacity: 1;
-		transform: translate3d(0, 0, 0) scale(1);
-	}
-}
-
-@keyframes sf-breathe {
-	0%,
-	100% {
-		opacity: 0.55;
-		transform: translate3d(-2%, -1%, 0) scale(1);
-	}
-	50% {
-		opacity: 0.9;
-		transform: translate3d(2%, 1%, 0) scale(1.08);
-	}
-}
-
-@keyframes sf-shimmer {
-	from {
-		background-position: 200% 0;
-	}
-	to {
-		background-position: -200% 0;
-	}
-}
-
-@keyframes sf-kenburns {
-	from {
-		transform: scale(1.015);
-	}
-	to {
-		transform: scale(1.065);
+		transform: translate3d(0, 0, 0);
 	}
 }
 

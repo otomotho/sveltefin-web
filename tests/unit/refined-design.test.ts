@@ -34,7 +34,7 @@ describe('couche de design raffinée (Apple HIG)', () => {
 		expect(read('src/lib/login/LoginPage.svelte')).not.toContain('--sf-aurora');
 		expect(read('src/lib/home/HomeBillboard.svelte')).not.toContain('--sf-aurora');
 		expect(read('src/lib/home/HomeSection.svelte')).not.toContain('--sf-aurora');
-		expect(read('src/lib/ui/media-card/MediaCard.svelte')).toContain('--sf-glass-bg');
+		expect(read('src/lib/ui/media-card/MediaCard.svelte')).toContain('--sf-shadow-soft');
 		expect(read('src/lib/ui/media-card/MediaCard.svelte')).not.toContain('--sf-aurora');
 		expect(read('src/lib/layout/AppHeader.svelte')).toContain('--sf-glass-bg');
 		expect(read('src/lib/layout/AppHeader.svelte')).not.toContain('--sf-aurora');

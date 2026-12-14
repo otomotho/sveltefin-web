@@ -40,52 +40,32 @@
 	}
 
 	.nav-link {
-		position: relative;
 		display: inline-flex;
 		align-items: center;
 		min-height: var(--control-min);
-		padding: 0 var(--space-16);
+		padding: 0 var(--space-12);
 		border: 1px solid transparent;
-		border-radius: var(--sf-radius-pill);
+		border-radius: var(--sf-radius-sm);
 		color: var(--color-text-muted);
 		font-size: var(--font-size-14);
 		font-weight: var(--font-weight-medium);
 		text-decoration: none;
 		white-space: nowrap;
 		transition:
-			background-color var(--sf-dur-fast) var(--sf-ease-out),
-			border-color var(--sf-dur-fast) var(--sf-ease-out),
-			color var(--sf-dur-fast) var(--sf-ease-out),
-			transform var(--sf-dur-fast) var(--sf-ease-spring);
+			background-color var(--sf-dur-fast) var(--sf-ease-standard),
+			border-color var(--sf-dur-fast) var(--sf-ease-standard),
+			color var(--sf-dur-fast) var(--sf-ease-standard);
 	}
 
 	.nav-link:hover {
-		border-color: var(--sf-glass-border);
-		background: color-mix(in srgb, var(--color-text) 8%, transparent);
+		background: color-mix(in srgb, var(--color-text) 6%, transparent);
 		color: var(--color-text);
-		transform: translateY(-1px);
 	}
 
 	.nav-link.active {
-		border-color: color-mix(in srgb, var(--sf-aurora-violet) 45%, var(--color-accent));
-		background: linear-gradient(
-			120deg,
-			color-mix(in srgb, var(--sf-aurora-coral) 16%, transparent),
-			color-mix(in srgb, var(--sf-aurora-violet) 20%, transparent)
-		);
-		box-shadow: 0 8px 24px color-mix(in srgb, var(--sf-aurora-violet) 20%, transparent);
+		border-color: color-mix(in srgb, var(--color-accent) 32%, transparent);
+		background: var(--color-accent-soft);
 		color: var(--color-text);
-	}
-
-	.nav-link.active::after {
-		position: absolute;
-		right: var(--space-12);
-		bottom: 4px;
-		left: var(--space-12);
-		height: 2px;
-		border-radius: var(--sf-radius-pill);
-		background: var(--sf-aurora-gradient);
-		content: '';
 	}
 
 	.nav.drawer {
@@ -102,14 +82,8 @@
 		font-size: var(--font-size-16);
 	}
 
-	.nav.drawer .nav-link.active::after {
-		top: 50%;
-		right: auto;
-		bottom: auto;
-		left: 0;
-		width: 3px;
-		height: 60%;
-		transform: translateY(-50%);
+	.nav.drawer .nav-link.active {
+		box-shadow: inset 3px 0 0 var(--color-accent);
 	}
 
 	@media (min-width: 1920px) {

@@ -227,7 +227,7 @@
 	.skeleton-billboard {
 		width: 100%;
 		/* Même hauteur que le billboard réel : aucun saut à l'arrivée des données. */
-		height: clamp(440px, 66vh, 760px);
+		height: clamp(400px, 58vh, 680px);
 		border-radius: var(--sf-radius-lg);
 		background: var(--color-surface);
 		animation: pulse 1.2s ease-in-out infinite alternate;

@@ -125,26 +125,26 @@
 		padding-right: max(var(--space-12), var(--safe-area-right));
 		padding-left: max(var(--space-12), var(--safe-area-left));
 		border: 1px solid var(--sf-glass-border);
-		border-radius: var(--sf-radius-pill);
+		border-radius: var(--sf-radius-lg);
 		background: var(--sf-glass-bg-strong);
-		box-shadow: 0 10px 32px color-mix(in srgb, var(--sf-aurora-ink) 18%, transparent);
+		box-shadow: var(--sf-shadow-soft);
 		transition:
-			background-color var(--sf-dur-base) var(--sf-ease-out),
-			border-color var(--sf-dur-base) var(--sf-ease-out),
-			box-shadow var(--sf-dur-base) var(--sf-ease-out);
+			background-color var(--sf-dur-base) var(--sf-ease-standard),
+			border-color var(--sf-dur-base) var(--sf-ease-standard),
+			box-shadow var(--sf-dur-base) var(--sf-ease-standard);
 	}
 
 	@supports (backdrop-filter: blur(1px)) {
 		.header-inner {
 			background: var(--sf-glass-bg);
-			backdrop-filter: blur(var(--sf-glass-blur)) saturate(150%);
+			backdrop-filter: blur(var(--sf-glass-blur)) saturate(140%);
 		}
 	}
 
 	.header[data-scrolled='true'] .header-inner {
 		border-color: var(--sf-glass-highlight);
 		background: var(--sf-glass-bg-strong);
-		box-shadow: var(--sf-shadow-soft);
+		box-shadow: var(--sf-shadow-lift);
 	}
 
 	@media (prefers-reduced-transparency: reduce) {
@@ -163,19 +163,17 @@
 		padding: 0;
 		border: 1px solid var(--sf-glass-border);
 		border-radius: 50%;
-		background: color-mix(in srgb, var(--color-surface) 74%, transparent);
+		background: color-mix(in srgb, var(--color-surface) 72%, transparent);
 		color: var(--color-text);
 		cursor: pointer;
 		transition:
-			background-color var(--sf-dur-fast) var(--sf-ease-out),
-			border-color var(--sf-dur-fast) var(--sf-ease-out),
-			transform var(--sf-dur-fast) var(--sf-ease-spring);
+			background-color var(--sf-dur-fast) var(--sf-ease-standard),
+			border-color var(--sf-dur-fast) var(--sf-ease-standard);
 	}
 
 	.icon-button:hover {
 		border-color: var(--color-accent);
 		background: var(--color-surface-raised);
-		transform: translateY(-1px);
 	}
 
 	.brand {
@@ -194,21 +192,14 @@
 		height: var(--space-32);
 		flex: none;
 		border-radius: var(--sf-radius-sm);
-		background: var(--sf-aurora-gradient);
-		box-shadow: 0 6px 18px color-mix(in srgb, var(--sf-aurora-violet) 38%, transparent);
-		color: var(--sf-aurora-ink);
+		background: var(--color-accent);
+		color: var(--color-on-accent);
 		font-size: var(--font-size-16);
 		font-weight: var(--font-weight-bold);
 		line-height: 1;
-		transition: transform var(--sf-dur-base) var(--sf-ease-spring);
-	}
-
-	.brand:hover .brand-mark {
-		transform: rotate(-4deg) scale(1.04);
 	}
 
 	.brand-name {
-		font-family: var(--sf-font-display);
 		font-size: var(--font-size-20);
 		font-weight: var(--font-weight-bold);
 		letter-spacing: -0.02em;

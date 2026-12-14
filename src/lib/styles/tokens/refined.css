@@ -1,0 +1,29 @@
+/*
+ * Couche 4 — surfaces raffinées (Apple HIG).
+ *
+ * Additive : ne redéfinit aucun `--color-*` des dix thèmes. Les surfaces de
+ * verre dérivent de `--color-bg` / `--color-text` pour rester lisibles dans
+ * tous les thèmes ; l'accent système reste `--color-accent`. Aucun dégradé
+ * décoratif ni halo coloré : profondeur par matière, hairlines et espace.
+ */
+:root {
+	--sf-glass-bg: color-mix(in srgb, var(--color-bg) 74%, transparent);
+	--sf-glass-bg-strong: color-mix(in srgb, var(--color-bg) 90%, transparent);
+	--sf-glass-border: color-mix(in srgb, var(--color-text) 12%, transparent);
+	--sf-glass-highlight: color-mix(in srgb, var(--color-text) 10%, transparent);
+	--sf-glass-blur: 20px;
+
+	--sf-radius-sm: 8px;
+	--sf-radius-md: 12px;
+	--sf-radius-lg: 16px;
+	--sf-radius-pill: 999px;
+
+	--sf-shadow-soft: 0 8px 24px rgb(0 0 0 / 18%);
+	--sf-shadow-lift: 0 14px 36px rgb(0 0 0 / 28%);
+
+	--sf-dur-fast: 140ms;
+	--sf-dur-base: 240ms;
+	--sf-dur-slow: 420ms;
+	--sf-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+	--sf-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}

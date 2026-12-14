@@ -19,6 +19,8 @@
 		connection,
 		drawerOpen,
 		onOpenDrawer,
+		showNav = true,
+		showBrand = true,
 		trigger = $bindable(null)
 	}: {
 		mode: LayoutMode;
@@ -26,6 +28,10 @@
 		connection: ConnectionStore;
 		drawerOpen: boolean;
 		onOpenDrawer: () => void;
+		/** La barre latérale porte déjà la navigation en desktop/TV. */
+		showNav?: boolean;
+		/** La barre latérale porte déjà la marque en desktop/TV. */
+		showBrand?: boolean;
 		trigger?: HTMLButtonElement | null;
 	} = $props();
 
@@ -86,13 +92,15 @@
 			</button>
 		{/if}
 
-		<a class="brand" href="#/home">
-			<span class="brand-mark" aria-hidden="true">{BRAND_MARK}</span>
-			<span class="brand-name">{BRAND_NAME}</span>
-			<span class="visually-hidden">{i18n.t('App.HomeLink')}</span>
-		</a>
+		{#if showBrand}
+			<a class="brand" href="#/home">
+				<span class="brand-mark" aria-hidden="true">{BRAND_MARK}</span>
+				<span class="brand-name">{BRAND_NAME}</span>
+				<span class="visually-hidden">{i18n.t('App.HomeLink')}</span>
+			</a>
+		{/if}
 
-		{#if mode !== 'mobile'}
+		{#if showNav && mode !== 'mobile'}
 			<NavLinks {activePath} />
 		{/if}
 

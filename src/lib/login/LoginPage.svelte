@@ -695,6 +695,8 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+		filter: blur(2px) brightness(0.72);
+		transform: scale(1.03);
 	}
 
 	.backdrop {

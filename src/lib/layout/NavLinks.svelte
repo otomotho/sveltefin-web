@@ -83,7 +83,11 @@
 	}
 
 	.nav.drawer .nav-link.active {
-		box-shadow: inset 3px 0 0 var(--color-accent);
+		border-color: transparent;
+		background: var(--color-accent);
+		box-shadow: none;
+		color: var(--color-on-accent);
+		font-weight: var(--font-weight-bold);
 	}
 
 	@media (min-width: 1920px) {

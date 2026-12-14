@@ -441,8 +441,8 @@
 		width: 100%;
 		aspect-ratio: 16 / 9;
 		overflow: hidden;
-		border: 1px solid var(--color-border);
-		border-radius: var(--sf-radius-md);
+		border: 1px solid var(--sf-glass-border);
+		border-radius: var(--sf-radius-lg);
 		background: var(--color-surface);
 		box-shadow: var(--sf-shadow-soft);
 		transition:
@@ -475,8 +475,10 @@
 	.card-overlay {
 		position: absolute;
 		inset: 0;
-		display: grid;
-		place-items: center;
+		display: flex;
+		align-items: flex-end;
+		justify-content: flex-start;
+		padding: var(--space-12);
 		background: linear-gradient(to top, var(--color-scrim) 0%, transparent 62%);
 		opacity: 0;
 		pointer-events: none;
@@ -490,8 +492,8 @@
 	 * n'importe quelle image, dans les dix thèmes.
 	 */
 	.card-overlay svg {
-		width: var(--space-48);
-		height: var(--space-48);
+		width: var(--control-min);
+		height: var(--control-min);
 		filter: drop-shadow(0 2px 10px var(--color-scrim));
 	}
 
@@ -571,27 +573,30 @@
 	 */
 	.progress {
 		position: absolute;
-		right: 0;
-		bottom: 0;
-		left: 0;
+		right: 12%;
+		bottom: var(--space-12);
+		left: 12%;
+		z-index: 2;
 		width: auto;
-		height: 3px;
+		height: var(--space-4);
 		overflow: hidden;
 		appearance: none;
 		border: 0;
-		border-radius: 0;
-		background: var(--color-scrim);
+		border-radius: var(--sf-radius-pill);
+		background: color-mix(in srgb, var(--color-text) 30%, transparent);
 	}
 
 	.progress::-webkit-progress-bar {
-		background: var(--color-scrim);
+		background: color-mix(in srgb, var(--color-text) 30%, transparent);
 	}
 
 	.progress::-webkit-progress-value {
+		border-radius: var(--sf-radius-pill);
 		background: var(--color-accent);
 	}
 
 	.progress::-moz-progress-bar {
+		border-radius: var(--sf-radius-pill);
 		background: var(--color-accent);
 	}
 
@@ -614,9 +619,11 @@
 	.card-text {
 		display: flex;
 		flex-direction: column;
+		align-items: center;
 		gap: var(--space-4);
 		min-height: calc(var(--space-64) + var(--space-8));
 		min-width: 0;
+		text-align: center;
 	}
 
 	.card-text.compact {
@@ -640,13 +647,11 @@
 	.card-parent,
 	.card-meta {
 		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		overflow: hidden;
 		color: var(--color-text-muted);
 		font-size: var(--font-size-12);
 		font-variant-numeric: tabular-nums;
 		line-height: var(--line-height-tight);
+		text-align: center;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}

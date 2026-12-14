@@ -5,6 +5,7 @@
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 
 	import { getFocusableElements, trapTabKey } from './focus-trap.js';
+	import { NAV_ITEMS, type NavItem } from './nav.js';
 	import NavLinks from './NavLinks.svelte';
 	import UserArea from './UserArea.svelte';
 
@@ -12,11 +13,15 @@
 		open,
 		onClose,
 		activePath,
+		activeParentId = null,
+		navItems = NAV_ITEMS,
 		connection
 	}: {
 		open: boolean;
 		onClose: () => void;
 		activePath: string;
+		activeParentId?: string | null;
+		navItems?: readonly NavItem[];
 		connection: ConnectionStore;
 	} = $props();
 
@@ -98,7 +103,13 @@
 				</button>
 			</div>
 
-			<NavLinks variant="drawer" {activePath} onNavigate={onClose} />
+			<NavLinks
+				variant="drawer"
+				{activePath}
+				{activeParentId}
+				items={navItems}
+				onNavigate={onClose}
+			/>
 
 			<div class="drawer-footer">
 				<!-- Zone informative : le menu utilisateur vit dans l'en-tête, et un

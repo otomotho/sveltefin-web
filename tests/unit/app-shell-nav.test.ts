@@ -4,12 +4,9 @@ import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models';
 import { http, HttpResponse } from 'msw';
 
 import { writeCredentials } from '#lib/connection/index.js';
-import {
-	createSessionStore,
-	setSessionStore
-} from '#lib/session/session.svelte.js';
+import { createSessionStore, setSessionStore } from '#lib/session/session.svelte.js';
 import ShellHarness from '../fixtures/ShellHarness.svelte';
-import { DEMO_SERVER_ID, DEMO_USER_ID, userResponse } from '../fixtures/api';
+import { DEMO_SERVER_ID, DEMO_USER_ID } from '../fixtures/api';
 import { memoryStorage } from '../helpers/memory-storage';
 import { JELLYFIN_ORIGIN, server, setupJellyfinApi } from '../helpers/msw';
 
@@ -158,10 +155,7 @@ describe('AppShell — bibliothèques personnalisées', () => {
 
 	it('garde le repli générique si /UserViews échoue', async () => {
 		server.use(
-			http.get(
-				`${JELLYFIN_ORIGIN}/UserViews`,
-				() => new HttpResponse(null, { status: 500 })
-			)
+			http.get(`${JELLYFIN_ORIGIN}/UserViews`, () => new HttpResponse(null, { status: 500 }))
 		);
 		const session = await signedInSession();
 		const view = render(ShellHarness, {

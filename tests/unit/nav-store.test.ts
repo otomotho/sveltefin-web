@@ -141,10 +141,7 @@ describe('store de navigation — bibliothèques', () => {
 
 	it('retombe sur les entrées génériques si /UserViews échoue', async () => {
 		server.use(
-			http.get(
-				`${JELLYFIN_ORIGIN}/UserViews`,
-				() => new HttpResponse(null, { status: 500 })
-			)
+			http.get(`${JELLYFIN_ORIGIN}/UserViews`, () => new HttpResponse(null, { status: 500 }))
 		);
 
 		const store = new NavStore();

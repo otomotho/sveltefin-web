@@ -5,6 +5,7 @@
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 
 	import type { LayoutMode } from './detect.js';
+	import { NAV_ITEMS, type NavItem } from './nav.js';
 	import NavLinks from './NavLinks.svelte';
 	import ThemeToggle from './ThemeToggle.svelte';
 	import UserArea from './UserArea.svelte';
@@ -16,6 +17,8 @@
 	let {
 		mode,
 		activePath,
+		activeParentId = null,
+		navItems = NAV_ITEMS,
 		connection,
 		drawerOpen,
 		onOpenDrawer,
@@ -23,6 +26,8 @@
 	}: {
 		mode: LayoutMode;
 		activePath: string;
+		activeParentId?: string | null;
+		navItems?: readonly NavItem[];
 		connection: ConnectionStore;
 		drawerOpen: boolean;
 		onOpenDrawer: () => void;
@@ -93,7 +98,7 @@
 		</a>
 
 		{#if mode !== 'mobile'}
-			<NavLinks {activePath} />
+			<NavLinks {activePath} {activeParentId} items={navItems} />
 		{/if}
 
 		<div class="actions">

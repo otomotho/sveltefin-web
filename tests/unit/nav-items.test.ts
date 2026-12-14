@@ -105,9 +105,7 @@ describe('navigation principale — bibliothèques personnalisées', () => {
 		expect(hrefById.get(`library:${SERIES_ID}`)).toBe(
 			`#/tv?topParentId=${SERIES_ID}&collectionType=tvshows`
 		);
-		expect(hrefById.get(`library:${VERTICAL_ID}`)).toBe(
-			`#/homevideos?topParentId=${VERTICAL_ID}`
-		);
+		expect(hrefById.get(`library:${VERTICAL_ID}`)).toBe(`#/homevideos?topParentId=${VERTICAL_ID}`);
 	});
 
 	it('garde les entrées génériques en repli quand les vues ne sont pas chargées', () => {

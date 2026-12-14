@@ -4,6 +4,7 @@
 	import { normalizeHash } from '#lib/router/normalize.js';
 	import { resolveLocation } from '#lib/router/match.js';
 	import { getConnectionStore, type ConnectionStore } from '#lib/session/connection.svelte.js';
+	import { getSessionStore } from '#lib/session/session.svelte.js';
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 	import { NetworkStatus } from '#lib/ui/states/network.svelte.js';
 	import OfflineBanner from '#lib/ui/states/OfflineBanner.svelte';
@@ -19,6 +20,7 @@
 	import { appliesTelevisionStyling, type LayoutMode } from './detect.js';
 	import { LayoutObserver } from './layout.svelte.js';
 	import { layoutMode } from './mode.svelte.js';
+	import { NavStore } from './nav-store.svelte.js';
 	import { focusFirstInViewport, moveFocusSpatially } from './spatial-nav.js';
 
 	let {
@@ -35,6 +37,9 @@
 	} = $props();
 
 	const i18n = getI18nStore();
+	const session = getSessionStore();
+	const navStore = new NavStore();
+	const navItems = $derived(navStore.items);
 	const observer = new LayoutObserver();
 	const mode = $derived(layout ?? observer.mode);
 	// Le mode TV pilote la navigation ; l'échelle/anneau TV n'arrivent qu'avec un
@@ -44,11 +49,10 @@
 	);
 	const network = new NetworkStatus();
 	const updates = new ServiceWorkerUpdates({ baseUrl: untrack(() => basePath) });
-	const production = Boolean(
-		(import.meta as ImportMeta & { env?: { PROD?: boolean } }).env?.PROD
-	);
+	const production = Boolean((import.meta as ImportMeta & { env?: { PROD?: boolean } }).env?.PROD);
 
 	let activePath = $state(readPath());
+	let activeParentId = $state(readParentId());
 	// Écran autonome de la référence (`standalonePage`) : ni bandeau, ni tiroir.
 	// Le drapeau vit dans le registre des écrans (`screens.ts`), pas dans le shell.
 	let standalone = $state(readStandalone());
@@ -66,10 +70,27 @@
 		return typeof window === 'undefined' ? '' : normalizeHash(window.location.hash).path;
 	}
 
+	function readParentId(): string | null {
+		if (typeof window === 'undefined') return null;
+		const query = normalizeHash(window.location.hash).query;
+		return query.get('topParentId') ?? query.get('parentId');
+	}
+
 	function readStandalone(): boolean {
 		if (typeof window === 'undefined') return false;
 		return resolveLocation(window.location.hash).route?.standalone === true;
 	}
+
+	// Les bibliothèques de la navigation suivent la session : chargées dès que la
+	// connexion est établie, remplacées par le repli générique à la déconnexion.
+	$effect(() => {
+		const state = connection.state;
+		const user = state.status === 'connected' ? state.user : null;
+		const client = user ? session.client : null;
+		const userId = user?.id ?? null;
+		const changed = navStore.configure(client, userId);
+		if (changed && client && userId) void navStore.load();
+	});
 
 	// Un seul mode fait foi : `layout-tv` (détection) et `layout-tv-styled` (échelle
 	// réellement appliquée) servent le CSS ; le store sert l'OSD hors du shell.
@@ -126,7 +147,9 @@
 
 		const active = document.activeElement;
 		const onShell =
-			!active || active === document.body || active === document.documentElement ||
+			!active ||
+			active === document.body ||
+			active === document.documentElement ||
 			active.id === 'main-content';
 		if (!onShell) return;
 
@@ -163,6 +186,7 @@
 
 		const onHashChange = (): void => {
 			activePath = readPath();
+			activeParentId = readParentId();
 			standalone = readStandalone();
 			if (televisionStyling) requestAnimationFrame(() => focusTvContent());
 		};
@@ -213,6 +237,8 @@
 			bind:trigger
 			{mode}
 			{activePath}
+			{activeParentId}
+			{navItems}
 			{connection}
 			{drawerOpen}
 			onOpenDrawer={openDrawer}
@@ -227,7 +253,14 @@
 	/>
 
 	{#if !standalone && mode === 'mobile'}
-		<AppDrawer open={drawerOpen} onClose={closeDrawer} {activePath} {connection} />
+		<AppDrawer
+			open={drawerOpen}
+			onClose={closeDrawer}
+			{activePath}
+			{activeParentId}
+			{navItems}
+			{connection}
+		/>
 	{/if}
 
 	<main id="main-content" class="main" tabindex="-1">

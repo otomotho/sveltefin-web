@@ -107,37 +107,11 @@
 	.header {
 		position: sticky;
 		top: 0;
-		z-index: 20;
-		padding-top: var(--safe-area-top);
-		border-bottom: 1px solid transparent;
+		z-index: 30;
+		padding: calc(var(--safe-area-top) + var(--space-8)) max(var(--space-8), var(--safe-area-right))
+			0 max(var(--space-8), var(--safe-area-left));
 		background: transparent;
-		transition:
-			background-color var(--transition-fast),
-			border-color var(--transition-fast);
-	}
-
-	/*
-	 * Voile au défilement : le seul verre de la coquille (jamais les cartes). Le
-	 * repli sans `backdrop-filter` reste un aplat suffisamment opaque pour le
-	 * contraste du texte.
-	 */
-	.header[data-scrolled='true'] {
-		border-bottom-color: var(--color-border);
-		background: color-mix(in srgb, var(--color-bg) 76%, transparent);
-	}
-
-	@supports (backdrop-filter: blur(1px)) {
-		.header[data-scrolled='true'] {
-			background: color-mix(in srgb, var(--color-bg) 62%, transparent);
-			backdrop-filter: blur(16px) saturate(140%);
-		}
-	}
-
-	@media (prefers-reduced-transparency: reduce) {
-		.header[data-scrolled='true'] {
-			background: var(--color-bg);
-			backdrop-filter: none;
-		}
+		transition: padding var(--sf-dur-base) var(--sf-ease-out);
 	}
 
 	.header-inner {
@@ -145,11 +119,39 @@
 		align-items: center;
 		gap: var(--space-8);
 		width: 100%;
-		max-width: var(--content-max);
+		max-width: calc(var(--content-max) - var(--space-16));
 		min-height: var(--header-height);
 		margin: 0 auto;
-		padding-right: max(var(--content-gutter), var(--safe-area-right));
-		padding-left: max(var(--content-gutter), var(--safe-area-left));
+		padding-right: max(var(--space-12), var(--safe-area-right));
+		padding-left: max(var(--space-12), var(--safe-area-left));
+		border: 1px solid var(--sf-glass-border);
+		border-radius: var(--sf-radius-pill);
+		background: var(--sf-glass-bg-strong);
+		box-shadow: 0 10px 32px color-mix(in srgb, var(--sf-aurora-ink) 18%, transparent);
+		transition:
+			background-color var(--sf-dur-base) var(--sf-ease-out),
+			border-color var(--sf-dur-base) var(--sf-ease-out),
+			box-shadow var(--sf-dur-base) var(--sf-ease-out);
+	}
+
+	@supports (backdrop-filter: blur(1px)) {
+		.header-inner {
+			background: var(--sf-glass-bg);
+			backdrop-filter: blur(var(--sf-glass-blur)) saturate(150%);
+		}
+	}
+
+	.header[data-scrolled='true'] .header-inner {
+		border-color: var(--sf-glass-highlight);
+		background: var(--sf-glass-bg-strong);
+		box-shadow: var(--sf-shadow-soft);
+	}
+
+	@media (prefers-reduced-transparency: reduce) {
+		.header-inner {
+			background: var(--color-bg);
+			backdrop-filter: none;
+		}
 	}
 
 	.icon-button {
@@ -159,19 +161,21 @@
 		height: var(--control-min);
 		flex: none;
 		padding: 0;
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-sm);
-		background: var(--color-surface);
+		border: 1px solid var(--sf-glass-border);
+		border-radius: 50%;
+		background: color-mix(in srgb, var(--color-surface) 74%, transparent);
 		color: var(--color-text);
 		cursor: pointer;
 		transition:
-			background-color var(--transition-fast),
-			border-color var(--transition-fast);
+			background-color var(--sf-dur-fast) var(--sf-ease-out),
+			border-color var(--sf-dur-fast) var(--sf-ease-out),
+			transform var(--sf-dur-fast) var(--sf-ease-spring);
 	}
 
 	.icon-button:hover {
 		border-color: var(--color-accent);
 		background: var(--color-surface-raised);
+		transform: translateY(-1px);
 	}
 
 	.brand {
@@ -189,18 +193,25 @@
 		width: var(--space-32);
 		height: var(--space-32);
 		flex: none;
-		border-radius: var(--radius-sm);
-		background: var(--color-accent);
-		color: var(--color-on-accent);
+		border-radius: var(--sf-radius-sm);
+		background: var(--sf-aurora-gradient);
+		box-shadow: 0 6px 18px color-mix(in srgb, var(--sf-aurora-violet) 38%, transparent);
+		color: var(--sf-aurora-ink);
 		font-size: var(--font-size-16);
 		font-weight: var(--font-weight-bold);
 		line-height: 1;
+		transition: transform var(--sf-dur-base) var(--sf-ease-spring);
+	}
+
+	.brand:hover .brand-mark {
+		transform: rotate(-4deg) scale(1.04);
 	}
 
 	.brand-name {
+		font-family: var(--sf-font-display);
 		font-size: var(--font-size-20);
 		font-weight: var(--font-weight-bold);
-		letter-spacing: -0.01em;
+		letter-spacing: -0.02em;
 		white-space: nowrap;
 	}
 

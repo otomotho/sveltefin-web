@@ -385,11 +385,28 @@
 	.card-link {
 		color: var(--color-text);
 		text-decoration: none;
-		border-radius: var(--radius-md);
+		border-radius: var(--sf-radius-md);
 	}
 
 	.card-link:hover .card-art {
-		border-color: var(--color-accent);
+		border-color: color-mix(in srgb, var(--sf-aurora-violet) 54%, var(--color-accent));
+		box-shadow: var(--sf-shadow-glow);
+		transform: translateY(-4px);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.card-link:hover .card-art,
+		.card-link:hover .card-image {
+			transform: none;
+		}
+	}
+
+	.card-link:hover .card-image {
+		transform: scale(1.06);
+	}
+
+	.card-link:hover .card-title {
+		color: var(--color-accent-text);
 	}
 
 	/*
@@ -425,8 +442,13 @@
 		aspect-ratio: 16 / 9;
 		overflow: hidden;
 		border: 1px solid var(--color-border);
-		border-radius: var(--radius-md);
+		border-radius: var(--sf-radius-md);
 		background: var(--color-surface);
+		box-shadow: 0 10px 28px color-mix(in srgb, var(--sf-aurora-ink) 22%, transparent);
+		transition:
+			transform var(--sf-dur-base) var(--sf-ease-spring),
+			border-color var(--sf-dur-base) var(--sf-ease-out),
+			box-shadow var(--sf-dur-base) var(--sf-ease-out);
 	}
 
 	.card-art.portrait {
@@ -442,6 +464,7 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+		transition: transform var(--sf-dur-slow) var(--sf-ease-out);
 	}
 
 	/*
@@ -454,14 +477,20 @@
 		inset: 0;
 		display: grid;
 		place-items: center;
-		background: linear-gradient(to top, var(--color-scrim) 0%, transparent 60%);
+		background:
+			radial-gradient(
+				60% 60% at 50% 50%,
+				color-mix(in srgb, var(--sf-aurora-violet) 24%, transparent),
+				transparent 72%
+			),
+			linear-gradient(to top, var(--color-scrim) 0%, transparent 62%);
 		opacity: 0;
 		pointer-events: none;
-		transition: opacity 120ms ease;
+		transition: opacity var(--sf-dur-base) var(--sf-ease-out);
 	}
 
 	/*
-	 * Matériau du bouton lecture (issue 263) : un disque accent plein, pas un
+	 * Matériau du bouton lecture (issue 263) : un disque lumineux, pas un
 	 * tracé clair posé sur l'affiche. Sur une jaquette sombre, un contour blanc
 	 * à 78 % disparaissait ; un aplat accent + glyphe `on-accent` tient 3:1 sur
 	 * n'importe quelle image, dans les dix thèmes.
@@ -469,16 +498,22 @@
 	.card-overlay svg {
 		width: var(--space-48);
 		height: var(--space-48);
-		filter: drop-shadow(0 2px 10px var(--color-scrim));
+		filter: drop-shadow(0 8px 22px color-mix(in srgb, var(--sf-aurora-violet) 55%, transparent));
+		transition: transform var(--sf-dur-base) var(--sf-ease-spring);
+	}
+
+	.card-link:hover .card-overlay svg,
+	.card-shell:focus-within .card-overlay svg {
+		transform: scale(1.08);
 	}
 
 	.card-overlay svg circle {
-		fill: var(--color-accent);
+		fill: var(--sf-aurora-gradient);
 		stroke: none;
 	}
 
 	.card-overlay svg path {
-		fill: var(--color-on-accent);
+		fill: var(--sf-aurora-ink);
 		stroke: none;
 	}
 
@@ -608,6 +643,7 @@
 		font-weight: var(--font-weight-medium);
 		line-height: var(--line-height-tight);
 		overflow-wrap: anywhere;
+		transition: color var(--sf-dur-fast) var(--sf-ease-out);
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 2;
 		line-clamp: 2;

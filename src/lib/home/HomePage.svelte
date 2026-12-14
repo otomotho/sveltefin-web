@@ -221,20 +221,21 @@
 		max-width: var(--content-max);
 		min-width: 0;
 		margin: 0 auto;
-		padding: var(--space-24) var(--content-gutter) calc(var(--space-48) + var(--safe-area-bottom));
+		padding: var(--space-32) var(--content-gutter) calc(var(--space-64) + var(--safe-area-bottom));
 	}
 
 	.skeleton-billboard {
 		width: 100%;
 		/* Même hauteur que le billboard réel : aucun saut à l'arrivée des données. */
-		height: clamp(380px, 56vh, 640px);
+		height: clamp(440px, 66vh, 760px);
+		border-radius: var(--sf-radius-lg);
 		background: var(--color-surface);
 		animation: pulse 1.2s ease-in-out infinite alternate;
 	}
 
 	.skeleton-section + .skeleton-section,
 	.home-rows > :global(section + section) {
-		margin-top: var(--space-24);
+		margin-top: var(--space-32);
 	}
 
 	.title-placeholder {

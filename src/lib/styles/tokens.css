@@ -1,3 +1,5 @@
+@import './tokens/aurora.css';
+
 /*
  * Tokens de design — docs/DESIGN.md.
  * Aucune couleur en dur dans les composants : tout passe par ces variables.

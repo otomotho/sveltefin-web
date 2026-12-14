@@ -40,32 +40,52 @@
 	}
 
 	.nav-link {
+		position: relative;
 		display: inline-flex;
 		align-items: center;
 		min-height: var(--control-min);
-		padding: 0 var(--space-12);
+		padding: 0 var(--space-16);
 		border: 1px solid transparent;
-		border-radius: var(--radius-sm);
+		border-radius: var(--sf-radius-pill);
 		color: var(--color-text-muted);
 		font-size: var(--font-size-14);
 		font-weight: var(--font-weight-medium);
 		text-decoration: none;
 		white-space: nowrap;
 		transition:
-			background-color var(--transition-fast),
-			border-color var(--transition-fast),
-			color var(--transition-fast);
+			background-color var(--sf-dur-fast) var(--sf-ease-out),
+			border-color var(--sf-dur-fast) var(--sf-ease-out),
+			color var(--sf-dur-fast) var(--sf-ease-out),
+			transform var(--sf-dur-fast) var(--sf-ease-spring);
 	}
 
 	.nav-link:hover {
-		background: var(--color-surface-raised);
+		border-color: var(--sf-glass-border);
+		background: color-mix(in srgb, var(--color-text) 8%, transparent);
 		color: var(--color-text);
+		transform: translateY(-1px);
 	}
 
 	.nav-link.active {
-		border-color: var(--color-accent);
-		background: var(--color-accent-soft);
+		border-color: color-mix(in srgb, var(--sf-aurora-violet) 45%, var(--color-accent));
+		background: linear-gradient(
+			120deg,
+			color-mix(in srgb, var(--sf-aurora-coral) 16%, transparent),
+			color-mix(in srgb, var(--sf-aurora-violet) 20%, transparent)
+		);
+		box-shadow: 0 8px 24px color-mix(in srgb, var(--sf-aurora-violet) 20%, transparent);
 		color: var(--color-text);
+	}
+
+	.nav-link.active::after {
+		position: absolute;
+		right: var(--space-12);
+		bottom: 4px;
+		left: var(--space-12);
+		height: 2px;
+		border-radius: var(--sf-radius-pill);
+		background: var(--sf-aurora-gradient);
+		content: '';
 	}
 
 	.nav.drawer {
@@ -80,6 +100,16 @@
 		min-height: var(--control-min);
 		padding: 0 var(--space-16);
 		font-size: var(--font-size-16);
+	}
+
+	.nav.drawer .nav-link.active::after {
+		top: 50%;
+		right: auto;
+		bottom: auto;
+		left: 0;
+		width: 3px;
+		height: 60%;
+		transform: translateY(-50%);
 	}
 
 	@media (min-width: 1920px) {

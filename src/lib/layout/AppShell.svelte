@@ -208,6 +208,8 @@
 	data-standalone={standalone}
 	data-now-playing={nowPlayingVisible}
 >
+	<div class="ambient" aria-hidden="true"></div>
+
 	{#if !standalone}
 		<AppHeader
 			bind:trigger
@@ -241,12 +243,51 @@
 
 <style>
 	.shell {
+		position: relative;
+		isolation: isolate;
 		display: flex;
 		flex-direction: column;
 		min-height: 100vh;
 		min-height: 100dvh;
 		/* Consommé par les pages plein écran (lecteur vidéo #37, file #45). */
 		--app-header-offset: var(--header-height);
+	}
+
+	.ambient {
+		position: fixed;
+		inset: -10%;
+		z-index: -1;
+		pointer-events: none;
+		background:
+			radial-gradient(
+				40% 38% at 12% 8%,
+				color-mix(in srgb, var(--sf-aurora-coral) 16%, transparent),
+				transparent 70%
+			),
+			radial-gradient(
+				42% 40% at 88% 4%,
+				color-mix(in srgb, var(--sf-aurora-violet) 18%, transparent),
+				transparent 72%
+			),
+			radial-gradient(
+				50% 42% at 50% 100%,
+				color-mix(in srgb, var(--sf-aurora-indigo) 12%, transparent),
+				transparent 75%
+			);
+		opacity: 0.75;
+		animation: sf-breathe 22s var(--sf-ease-out) infinite alternate;
+	}
+
+	@media (prefers-reduced-transparency: reduce) {
+		.ambient {
+			display: none;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.ambient {
+			animation: none;
+		}
 	}
 
 	.shell[data-standalone='true'] {
@@ -264,6 +305,8 @@
 	}
 
 	.main {
+		position: relative;
+		z-index: 1;
 		display: flex;
 		flex: 1;
 		flex-direction: column;

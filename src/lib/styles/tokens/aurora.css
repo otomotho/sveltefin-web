@@ -1,0 +1,64 @@
+/*
+ * Couche 4 — Aurora Cinema : identité lumineuse dérivée du logo Sveltefin.
+ *
+ * Additive : ne redéfinit aucun `--color-*` des dix thèmes. Les surfaces de
+ * coquille utilisent des mélanges dérivés de `--color-bg` et `--color-text`
+ * pour rester lisibles en clair comme en sombre ; les halos corail/rose/violet
+ * sont décoratifs. Contrastes AA des thèmes inchangés (tests theme-contrast).
+ */
+:root {
+	--sf-aurora-coral: #ff7a59;
+	--sf-aurora-rose: #ff3e8a;
+	--sf-aurora-violet: #9b5cff;
+	--sf-aurora-indigo: #4f5dff;
+	--sf-aurora-cyan: #38d6ff;
+	--sf-aurora-ink: #070b16;
+	--sf-aurora-paper: #f8f5ff;
+	--sf-aurora-gradient: linear-gradient(
+		120deg,
+		var(--sf-aurora-coral) 0%,
+		var(--sf-aurora-rose) 32%,
+		var(--sf-aurora-violet) 68%,
+		var(--sf-aurora-indigo) 100%
+	);
+	--sf-aurora-gradient-soft: linear-gradient(
+		135deg,
+		color-mix(in srgb, var(--sf-aurora-coral) 26%, transparent),
+		color-mix(in srgb, var(--sf-aurora-violet) 28%, transparent) 56%,
+		color-mix(in srgb, var(--sf-aurora-cyan) 18%, transparent)
+	);
+	/* Variante CTA : encre sombre >= 4.5:1 sur corail, rose et violet. */
+	--sf-aurora-cta: linear-gradient(
+		120deg,
+		var(--sf-aurora-coral) 0%,
+		var(--sf-aurora-rose) 45%,
+		var(--sf-aurora-violet) 100%
+	);
+	--sf-aurora-glow: color-mix(in srgb, var(--sf-aurora-violet) 30%, transparent);
+	--sf-aurora-glow-warm: color-mix(in srgb, var(--sf-aurora-rose) 24%, transparent);
+
+	--sf-glass-bg: color-mix(in srgb, var(--color-bg) 72%, transparent);
+	--sf-glass-bg-strong: color-mix(in srgb, var(--color-bg) 88%, transparent);
+	--sf-glass-border: color-mix(in srgb, var(--color-text) 14%, transparent);
+	--sf-glass-highlight: color-mix(in srgb, var(--color-text) 18%, transparent);
+	--sf-glass-blur: 22px;
+
+	--sf-radius-sm: 10px;
+	--sf-radius-md: 16px;
+	--sf-radius-lg: 24px;
+	--sf-radius-pill: 999px;
+
+	--sf-shadow-soft: 0 18px 50px rgb(0 0 0 / 32%);
+	--sf-shadow-lift: 0 28px 70px rgb(0 0 0 / 46%);
+	--sf-shadow-glow:
+		0 0 0 1px color-mix(in srgb, var(--sf-aurora-violet) 24%, transparent),
+		0 24px 60px color-mix(in srgb, var(--sf-aurora-violet) 22%, transparent);
+
+	--sf-dur-fast: 160ms;
+	--sf-dur-base: 280ms;
+	--sf-dur-slow: 720ms;
+	--sf-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+	--sf-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+	--sf-font-display:
+		ui-serif, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+}

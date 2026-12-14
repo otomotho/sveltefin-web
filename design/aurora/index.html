@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="fr">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Sveltefin — maquette Aurora Cinema</title>
+		<style>
+			:root {
+				color-scheme: dark;
+				--bg: #070b16;
+				--surface: #101728;
+				--surface-2: #162038;
+				--text: #f8f6ff;
+				--muted: rgb(236 230 255 / 72%);
+				--line: rgb(255 255 255 / 12%);
+				--line-strong: rgb(255 255 255 / 22%);
+				--accent: #38d6ff;
+				--accent-ink: #04202b;
+				--coral: #ff7a59;
+				--rose: #ff3e8a;
+				--violet: #9b5cff;
+				--indigo: #4f5dff;
+				--ink: #070b16;
+				--paper: #f8f5ff;
+				--grad: linear-gradient(120deg, var(--coral) 0%, var(--rose) 32%, var(--violet) 68%, var(--indigo) 100%);
+				--cta: linear-gradient(120deg, var(--coral) 0%, var(--rose) 45%, var(--violet) 100%);
+				--glass: rgb(10 15 30 / 62%);
+				--glass-strong: rgb(8 12 25 / 86%);
+				--ease: cubic-bezier(0.16, 1, 0.3, 1);
+				--spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+				--display: ui-serif, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+				--sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+			}
+			* { box-sizing: border-box; }
+			html { -webkit-text-size-adjust: 100%; }
+			body {
+				margin: 0;
+				min-height: 100vh;
+				background: var(--bg);
+				color: var(--text);
+				font-family: var(--sans);
+				font-size: 16px;
+				line-height: 1.4;
+				-webkit-font-smoothing: antialiased;
+				overflow-x: hidden;
+			}
+			button, input { font: inherit; color: inherit; }
+			a { color: inherit; text-decoration: none; }
+			::selection { background: rgb(155 92 255 / 42%); color: var(--paper); }
+			:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+			@keyframes rise { from { opacity: 0; transform: translate3d(0,18px,0) scale(.985); } to { opacity: 1; transform: none; } }
+			@keyframes breathe {
+				0%, 100% { opacity: .55; transform: translate3d(-2%,-1%,0) scale(1); }
+				50% { opacity: .95; transform: translate3d(2%,1%,0) scale(1.08); }
+			}
+			@keyframes kenburns { from { transform: scale(1.015); } to { transform: scale(1.07); } }
+			@media (prefers-reduced-motion: reduce) {
+				*, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+			}
+
+			/* Ambient veil */
+			.ambient {
+				position: fixed; inset: -10%; z-index: 0; pointer-events: none; opacity: .8;
+				background:
+					radial-gradient(40% 38% at 12% 8%, rgb(255 122 89 / 16%), transparent 70%),
+					radial-gradient(42% 40% at 88% 4%, rgb(155 92 255 / 20%), transparent 72%),
+					radial-gradient(50% 42% at 50% 100%, rgb(79 93 255 / 14%), transparent 75%);
+				animation: breathe 22s var(--ease) infinite alternate;
+			}
+
+			/* Demo switcher */
+			.demo-switch {
+				position: fixed; right: 18px; bottom: 18px; z-index: 80; display: flex; gap: 4px;
+				padding: 5px; border: 1px solid var(--line-strong); border-radius: 999px;
+				background: var(--glass-strong); backdrop-filter: blur(18px); box-shadow: 0 18px 50px rgb(0 0 0 / 45%);
+			}
+			.demo-switch button {
+				border: 0; border-radius: 999px; background: transparent; color: var(--muted);
+				padding: 9px 14px; font-size: 13px; font-weight: 700; cursor: pointer;
+			}
+			.demo-switch button.active { background: var(--cta); color: var(--ink); }
+
+			.view { display: none; position: relative; z-index: 1; }
+			.view.active { display: block; }
+
+			/* ================= HOME ================= */
+			.shell { display: flex; flex-direction: column; min-height: 100vh; }
+			.header {
+				position: sticky; top: 0; z-index: 30;
+				padding: 10px 10px 0;
+			}
+			.header-inner {
+				display: flex; align-items: center; gap: 14px;
+				max-width: 1760px; min-height: 64px; margin: 0 auto; padding: 0 14px;
+				border: 1px solid var(--line-strong); border-radius: 999px;
+				background: var(--glass); backdrop-filter: blur(22px) saturate(150%);
+				box-shadow: 0 12px 34px rgb(0 0 0 / 25%);
+			}
+			.brand { display: inline-flex; align-items: center; gap: 12px; min-width: 0; }
+			.brand img { width: 36px; height: 36px; border-radius: 11px; box-shadow: 0 6px 20px rgb(155 92 255 / 40%); transition: transform .3s var(--spring); }
+			.brand:hover img { transform: rotate(-4deg) scale(1.05); }
+			.brand-name { font-family: var(--display); font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+			.nav { display: flex; align-items: center; gap: 4px; min-width: 0; }
+			.nav a {
+				position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px;
+				border: 1px solid transparent; border-radius: 999px; color: var(--muted);
+				font-size: 14px; font-weight: 500; white-space: nowrap;
+				transition: background-color .16s var(--ease), border-color .16s var(--ease), color .16s var(--ease), transform .16s var(--spring);
+			}
+			.nav a:hover { border-color: var(--line); background: rgb(255 255 255 / 8%); color: var(--text); transform: translateY(-1px); }
+			.nav a.active {
+				border-color: color-mix(in srgb, var(--violet) 48%, var(--accent));
+				background: linear-gradient(120deg, rgb(255 122 89 / 16%), rgb(155 92 255 / 22%));
+				box-shadow: 0 8px 24px rgb(155 92 255 / 20%); color: var(--text);
+			}
+			.nav a.active::after {
+				content: ''; position: absolute; left: 12px; right: 12px; bottom: 4px; height: 2px;
+				border-radius: 999px; background: var(--grad);
+			}
+			.actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+			.icon-btn {
+				display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+				border: 1px solid var(--line); border-radius: 50%; background: rgb(22 32 56 / 74%); cursor: pointer;
+				transition: transform .16s var(--spring), border-color .16s var(--ease), background-color .16s var(--ease);
+			}
+			.icon-btn:hover { border-color: var(--accent); background: var(--surface-2); transform: translateY(-1px); }
+			.icon-btn svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+			.avatar { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 13px; color: var(--ink); background: var(--grad); }
+
+			/* Billboard */
+			.billboard {
+				position: relative; isolation: isolate; display: flex; width: 100%; min-height: clamp(520px, 72vh, 780px);
+				overflow: hidden; margin-top: -74px; padding-top: 74px;
+			}
+			.billboard-art {
+				position: absolute; inset: 0; z-index: -2; overflow: hidden;
+				background:
+					radial-gradient(50% 70% at 75% 25%, rgb(255 122 89 / 55%), transparent 62%),
+					radial-gradient(45% 65% at 82% 62%, rgb(155 92 255 / 58%), transparent 66%),
+					radial-gradient(55% 80% at 20% 50%, rgb(79 93 255 / 42%), transparent 70%),
+					linear-gradient(135deg, #14122a 0%, #0b1224 45%, #120d26 100%);
+			}
+			.billboard-art::before {
+				content: ''; position: absolute; inset: -10%; opacity: .65;
+				background:
+					conic-gradient(from 210deg at 62% 48%, transparent 0 25%, rgb(255 154 102 / 55%) 33%, rgb(255 62 138 / 52%) 41%, rgb(155 92 255 / 58%) 50%, rgb(79 93 255 / 52%) 58%, transparent 68% 100%);
+				filter: blur(46px) saturate(140%); mix-blend-mode: screen;
+				animation: kenburns 26s var(--ease) infinite alternate;
+			}
+			.billboard-art::after {
+				content: ''; position: absolute; inset: 0;
+				background-image: radial-gradient(rgb(255 255 255 / 10%) 1px, transparent 1px);
+				background-size: 24px 24px; opacity: .18; mix-blend-mode: overlay;
+			}
+			.billboard-scrim {
+				position: absolute; inset: 0; z-index: -1;
+				background:
+					radial-gradient(55% 70% at 86% 12%, rgb(155 92 255 / 22%), transparent 72%),
+					radial-gradient(45% 60% at 10% 26%, rgb(255 122 89 / 18%), transparent 70%),
+					linear-gradient(90deg, rgb(7 11 22 / 78%) 0%, transparent 68%),
+					linear-gradient(to bottom, transparent 0%, rgb(7 11 22 / 28%) 24%, rgb(7 11 22 / 76%) 56%, var(--ink) 88%, var(--ink) 100%);
+			}
+			.billboard-inner { display: flex; align-items: flex-end; width: 100%; max-width: 1760px; margin: 0 auto; padding: 80px 32px 64px; }
+			.billboard-content { width: 100%; max-width: 660px; animation: rise .72s var(--ease) both; }
+			.eyebrow {
+				display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 5px 13px;
+				border: 1px solid var(--line-strong); border-radius: 999px; background: rgb(16 23 40 / 66%);
+				color: var(--text); font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
+				backdrop-filter: blur(12px);
+			}
+			.eyebrow::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--grad); box-shadow: 0 0 14px var(--coral); }
+			.billboard-title {
+				margin: 0; font-family: var(--display); font-size: clamp(52px, 8vw, 96px); line-height: .92;
+				letter-spacing: -.04em; text-wrap: balance; text-shadow: 0 4px 40px rgb(0 0 0 / 60%);
+			}
+			.billboard-title em { font-style: italic; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+			.facts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 18px 0 0; padding: 0; list-style: none; font-size: 14px; }
+			.facts li { padding: 5px 13px; border: 1px solid var(--line-strong); border-radius: 999px; background: rgb(16 23 40 / 60%); backdrop-filter: blur(10px); }
+			.billboard-overview { max-width: 56ch; margin: 18px 0 0; color: var(--muted); font-size: 16px; line-height: 1.55; text-shadow: 0 1px 12px rgb(0 0 0 / 80%); }
+			.billboard-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+			.btn {
+				display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px;
+				padding: 0 24px; border: 1px solid var(--line-strong); border-radius: 999px;
+				background: rgb(16 23 40 / 58%); color: var(--text); font-size: 14px; font-weight: 800;
+				backdrop-filter: blur(12px); cursor: pointer;
+				transition: transform .16s var(--spring), background-color .16s var(--ease), border-color .16s var(--ease), box-shadow .16s var(--ease), filter .16s var(--ease);
+			}
+			.btn:hover { transform: translateY(-2px); border-color: var(--text); background: rgb(255 255 255 / 12%); }
+			.btn.primary { border-color: transparent; background: var(--cta); color: var(--ink); box-shadow: 0 14px 38px rgb(155 92 255 / 34%); }
+			.btn.primary:hover { filter: brightness(1.06); box-shadow: 0 20px 48px rgb(155 92 255 / 44%); }
+			.btn.primary svg { width: 16px; height: 16px; fill: currentColor; }
+
+			/* Rows */
+			.home-rows { width: 100%; max-width: 1760px; margin: 0 auto; padding: 32px 32px 64px; display: flex; flex-direction: column; gap: 32px; }
+			.section-title { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; font-family: var(--display); font-size: 26px; letter-spacing: -.02em; }
+			.section-title::before { content: ''; width: 4px; height: 27px; border-radius: 999px; background: var(--grad); box-shadow: 0 0 16px rgb(155 92 255 / 45%); }
+			.section-title span { color: var(--muted); font-family: var(--sans); font-size: 13px; font-weight: 700; margin-left: auto; }
+			.row-shell { position: relative; }
+			.row { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(170px, 13vw, 220px); gap: 20px; overflow: hidden; padding: 4px 4px 18px; }
+			.row.backdrop-row { grid-auto-columns: clamp(240px, 21vw, 340px); }
+			.card { min-width: 0; }
+			.card-art {
+				position: relative; display: block; width: 100%; aspect-ratio: 2 / 3; overflow: hidden;
+				border: 1px solid var(--line); border-radius: 16px; background: var(--surface);
+				box-shadow: 0 12px 30px rgb(0 0 0 / 28%);
+				transition: transform .28s var(--spring), border-color .28s var(--ease), box-shadow .28s var(--ease);
+			}
+			.row.backdrop-row .card-art { aspect-ratio: 16 / 9; }
+			.card:hover .card-art { transform: translateY(-4px); border-color: rgb(155 92 255 / 60%); box-shadow: 0 0 0 1px rgb(155 92 255 / 24%), 0 24px 60px rgb(155 92 255 / 22%), 0 12px 30px rgb(0 0 0 / 40%); }
+			.poster { position: absolute; inset: 0; transition: transform .7s var(--ease); }
+			.card:hover .poster { transform: scale(1.06); }
+			.p1 { background: radial-gradient(circle at 70% 20%, #ffb36b, transparent 42%), radial-gradient(circle at 20% 80%, #ff3e8a, transparent 55%), linear-gradient(160deg, #2a1238, #0a0c1d); }
+			.p2 { background: radial-gradient(circle at 30% 25%, #38d6ff, transparent 46%), radial-gradient(circle at 80% 80%, #4f5dff, transparent 58%), linear-gradient(160deg, #0d1a38, #08101f); }
+			.p3 { background: radial-gradient(circle at 65% 30%, #ff7a59, transparent 46%), radial-gradient(circle at 25% 85%, #9b5cff, transparent 58%), linear-gradient(160deg, #20122f, #0a0c1c); }
+			.p4 { background: radial-gradient(circle at 40% 20%, #b7f36b, transparent 44%), radial-gradient(circle at 80% 78%, #1fa8a0, transparent 58%), linear-gradient(160deg, #0c2824, #071314); }
+			.p5 { background: radial-gradient(circle at 72% 26%, #ffd36b, transparent 42%), radial-gradient(circle at 25% 80%, #ff5d6c, transparent 58%), linear-gradient(160deg, #321420, #120912); }
+			.p6 { background: radial-gradient(circle at 28% 22%, #c6a1ff, transparent 44%), radial-gradient(circle at 76% 80%, #3c4bff, transparent 58%), linear-gradient(160deg, #161437, #090b1c); }
+			.poster::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgb(0 0 0 / 62%), transparent 55%); }
+			.card-overlay { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transition: opacity .28s var(--ease); background: radial-gradient(60% 60% at 50% 50%, rgb(155 92 255 / 26%), transparent 72%); }
+			.card:hover .card-overlay { opacity: 1; }
+			.play { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--cta); box-shadow: 0 8px 26px rgb(155 92 255 / 55%); transform: scale(.94); transition: transform .28s var(--spring); }
+			.card:hover .play { transform: scale(1.06); }
+			.play svg { width: 20px; height: 20px; fill: var(--ink); margin-left: 2px; }
+			.badge { position: absolute; top: 9px; left: 9px; min-width: 24px; height: 24px; display: grid; place-items: center; padding: 0 5px; border-radius: 999px; background: var(--cta); color: var(--ink); font-size: 11px; font-weight: 800; }
+			.progress { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgb(0 0 0 / 60%); }
+			.progress i { display: block; height: 100%; background: var(--grad); box-shadow: 0 0 12px rgb(255 62 138 / 70%); }
+			.card-text { padding: 10px 2px 0; display: flex; flex-direction: column; gap: 3px; }
+			.card-title { font-size: 14px; font-weight: 700; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; transition: color .16s var(--ease); }
+			.card:hover .card-title { color: var(--accent); }
+			.card-meta { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+			.row-arrow { position: absolute; top: 42%; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--glass-strong); backdrop-filter: blur(14px); box-shadow: 0 18px 50px rgb(0 0 0 / 40%); cursor: pointer; }
+			.row-arrow svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+			.row-arrow.prev { left: -18px; }
+			.row-arrow.next { right: -18px; }
+
+			/* ================= LOGIN ================= */
+			.login-page { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 24px; overflow: hidden; }
+			.login-backdrop { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(60% 55% at 12% 8%, rgb(255 122 89 / 28%), transparent 68%), radial-gradient(55% 50% at 88% 12%, rgb(155 92 255 / 32%), transparent 72%), radial-gradient(65% 55% at 50% 105%, rgb(79 93 255 / 26%), transparent 72%), linear-gradient(160deg, #121a2e 0%, #080d1a 72%); }
+			.login-backdrop::before, .login-backdrop::after { content: ''; position: absolute; border-radius: 50%; filter: blur(56px); opacity: .6; animation: breathe 18s var(--ease) infinite alternate; }
+			.login-backdrop::before { top: -24vmax; left: -16vmax; width: 48vmax; height: 48vmax; background: radial-gradient(circle, rgb(255 122 89 / 44%), transparent 66%); }
+			.login-backdrop::after { right: -18vmax; bottom: -26vmax; width: 52vmax; height: 52vmax; background: radial-gradient(circle, rgb(155 92 255 / 48%), transparent 66%); animation-delay: -7s; }
+			.panel { position: relative; width: 100%; max-width: 430px; padding: 34px 26px; border: 1px solid var(--line-strong); border-radius: 24px; background: rgb(16 23 40 / 68%); backdrop-filter: blur(22px) saturate(140%); box-shadow: 0 18px 50px rgb(0 0 0 / 34%), inset 0 1px 0 rgb(255 255 255 / 18%); animation: rise .72s var(--ease) both; }
+			.brand-login { display: flex; align-items: center; gap: 12px; margin-bottom: 32px; }
+			.brand-login img { width: 56px; height: 56px; border-radius: 16px; box-shadow: 0 0 0 1px rgb(155 92 255 / 24%), 0 24px 60px rgb(155 92 255 / 26%); }
+			.brand-login .name { font-family: var(--display); font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+			.brand-login .server { font-size: 13px; color: var(--muted); }
+			.panel h1 { margin: 0 0 24px; font-family: var(--display); font-size: clamp(32px, 7vw, 40px); line-height: 1.05; letter-spacing: -.025em; text-wrap: balance; }
+			.quick { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin-bottom: 24px; border: 1px solid var(--line-strong); border-radius: 999px; background: rgb(22 32 56 / 76%); font-size: 14px; font-weight: 800; cursor: pointer; transition: transform .16s var(--spring), border-color .16s var(--ease), background-color .16s var(--ease); }
+			.quick:hover { border-color: var(--accent); background: rgb(56 214 255 / 16%); transform: translateY(-1px); }
+			.login-form { display: grid; gap: 16px; }
+			.field { display: grid; gap: 6px; }
+			.field label { font-size: 13px; font-weight: 600; color: var(--muted); }
+			.field input { width: 100%; min-height: 52px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 10px; background: rgb(7 11 22 / 56%); outline: none; transition: border-color .16s var(--ease), box-shadow .16s var(--ease), background-color .16s var(--ease); }
+			.field input:focus { border-color: var(--accent); background: var(--bg); box-shadow: 0 0 0 4px rgb(56 214 255 / 18%); }
+			.remember { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; color: var(--muted); }
+			.remember input { width: 20px; height: 20px; accent-color: var(--violet); }
+			.submit { display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; border: 0; border-radius: 999px; background: var(--cta); color: var(--ink); font-size: 16px; font-weight: 800; cursor: pointer; box-shadow: 0 12px 32px rgb(155 92 255 / 34%); transition: transform .16s var(--spring), box-shadow .16s var(--ease), filter .16s var(--ease); }
+			.submit:hover { transform: translateY(-1px); filter: brightness(1.06); box-shadow: 0 18px 42px rgb(155 92 255 / 42%); }
+			.secondary { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
+			.secondary a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-size: 14px; font-weight: 600; }
+			.secondary a:hover { text-decoration: underline; }
+
+			@media (max-width: 900px) {
+				.nav { display: none; }
+				.header { padding: 8px 8px 0; }
+				.billboard-inner { padding: 64px 20px 40px; }
+				.home-rows { padding: 24px 20px 48px; }
+				.row-arrow { display: none; }
+				.section-title { font-size: 22px; }
+			}
+			@media (max-width: 560px) {
+				.billboard { min-height: 600px; margin-top: -64px; padding-top: 64px; }
+				.billboard-title { font-size: 46px; }
+				.billboard-overview { font-size: 14px; }
+				.home-rows { gap: 24px; }
+				.row { grid-auto-columns: 150px; gap: 14px; }
+				.row.backdrop-row { grid-auto-columns: 230px; }
+				.panel { padding: 28px 20px; }
+				.brand-login img { width: 48px; height: 48px; }
+			}
+		</style>
+	</head>
+	<body>
+		<div class="ambient" aria-hidden="true"></div>
+
+		<div class="view active" id="view-home">
+			<div class="shell">
+				<header class="header">
+					<div class="header-inner">
+						<a class="brand" href="#">
+							<img src="logo.png" alt="" width="36" height="36" />
+							<span class="brand-name">Sveltefin</span>
+						</a>
+						<nav class="nav" aria-label="Navigation principale">
+							<a href="#" class="active">Accueil</a>
+							<a href="#">Films</a>
+							<a href="#">Séries</a>
+							<a href="#">Musique</a>
+							<a href="#">Rechercher</a>
+						</nav>
+						<div class="actions">
+							<button class="icon-btn" type="button" aria-label="Thème">
+								<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z"/></svg>
+							</button>
+							<span class="avatar" aria-hidden="true">D</span>
+						</div>
+					</div>
+				</header>
+
+				<section class="billboard">
+					<div class="billboard-art" aria-hidden="true"></div>
+					<div class="billboard-scrim" aria-hidden="true"></div>
+					<div class="billboard-inner">
+						<div class="billboard-content">
+							<p class="eyebrow">Science-fiction · Aventure</p>
+							<h1 class="billboard-title">L’Aube des <em>mondes</em></h1>
+							<ul class="facts">
+								<li>2026</li>
+								<li>2 h 42</li>
+								<li>−12</li>
+							</ul>
+							<p class="billboard-overview">
+								Aux confins d’une galaxie en veille, une cartographe découvre une archive capable de
+								réécrire les routes du ciel. Reprise à 41 %.
+							</p>
+							<div class="billboard-actions">
+								<a class="btn primary" href="#">
+									<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+									Reprendre
+								</a>
+								<a class="btn" href="#">Plus d’infos</a>
+							</div>
+						</div>
+					</div>
+				</section>
+
+				<div class="home-rows">
+					<section>
+						<h2 class="section-title">Continuer de regarder</h2>
+						<div class="row-shell">
+							<button class="row-arrow prev" type="button" aria-label="Précédent">
+								<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+							</button>
+							<div class="row backdrop-row">
+								<a class="card" href="#">
+									<span class="card-art">
+										<span class="poster p1"></span>
+										<span class="card-overlay"><span class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></span>
+										<span class="progress"><i style="width: 41%"></i></span>
+									</span>
+									<span class="card-text"><span class="card-title">L’Aube des mondes</span><span class="card-meta">2026 · 1 h 06 restantes</span></span>
+								</a>
+								<a class="card" href="#">
+									<span class="card-art">
+										<span class="poster p2"></span>
+										<span class="card-overlay"><span class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></span>
+										<span class="progress"><i style="width: 68%"></i></span>
+									</span>
+									<span class="card-text"><span class="card-title">Station Orbite</span><span class="card-meta">Saison 2, épisode 4</span></span>
+								</a>
+								<a class="card" href="#">
+									<span class="card-art">
+										<span class="poster p3"></span>
+										<span class="card-overlay"><span class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></span>
+										<span class="progress"><i style="width: 22%"></i></span>
+									</span>
+									<span class="card-text"><span class="card-title">Les Jardins de verre</span><span class="card-meta">2025 · 24 min restantes</span></span>
+								</a>
+							</div>
+							<button class="row-arrow next" type="button" aria-label="Suivant">
+								<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+							</button>
+						</div>
+					</section>
+
+					<section>
+						<h2 class="section-title">Films, ajouts récents</h2>
+						<div class="row-shell">
+							<button class="row-arrow prev" type="button" aria-label="Précédent">
+								<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+							</button>
+							<div class="row">
+								<a class="card" href="#">
+									<span class="card-art"><span class="poster p4"></span><span class="badge">4</span><span class="card-overlay"><span class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></span></span>
+									<span class="card-text"><span class="card-title">Vertiges</span><span class="card-meta">2026</span></span>
+								</a>
+								<a class="card" href="#">
+									<span class="card-art"><span class="poster p5"></span><span class="card-overlay"><span class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></span></span>
+									<span class="card-text"><span class="card-title">La Dernière Séance</span><span class="card-meta">2024</span></span>
+								</a>
+								<a class="card" href="#">
+									<span class="card-art"><span class="poster p6"></span><span class="card-overlay"><span class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></span></span>
+									<span class="card-text"><span class="card-title">Échos du Nord</span><span class="card-meta">2025</span></span>
+								</a>
+								<a class="card" href="#">
+									<span class="card-art"><span class="poster p2"></span><span class="card-overlay"><span class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></span></span>
+									<span class="card-text"><span class="card-title">Signal perdu</span><span class="card-meta">2026</span></span>
+								</a>
+								<a class="card" href="#">
+									<span class="card-art"><span class="poster p1"></span><span class="card-overlay"><span class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></span></span>
+									<span class="card-text"><span class="card-title">Cité des ombres</span><span class="card-meta">2023</span></span>
+								</a>
+							</div>
+							<button class="row-arrow next" type="button" aria-label="Suivant">
+								<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+							</button>
+						</div>
+					</section>
+				</div>
+			</div>
+		</div>
+
+		<div class="view" id="view-login">
+			<div class="login-page">
+				<div class="login-backdrop" aria-hidden="true"></div>
+				<section class="panel">
+					<header class="brand-login">
+						<img src="logo.png" alt="" width="56" height="56" />
+						<div>
+							<div class="name">Sveltefin</div>
+							<div class="server">Mon serveur Jellyfin</div>
+						</div>
+					</header>
+					<h1>Merci de vous identifier</h1>
+					<button class="quick" type="button">
+						<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
+						Connexion rapide
+					</button>
+					<form class="login-form" onsubmit="event.preventDefault()">
+						<div class="field">
+							<label for="u">Nom d’utilisateur</label>
+							<input id="u" type="text" value="delta" autocomplete="username" />
+						</div>
+						<div class="field">
+							<label for="p">Mot de passe</label>
+							<input id="p" type="password" value="motdepasse" autocomplete="current-password" />
+						</div>
+						<label class="remember"><input type="checkbox" checked /> Se souvenir de moi</label>
+						<button class="submit" type="submit">Se connecter</button>
+					</form>
+					<nav class="secondary" aria-label="Actions secondaires">
+						<a href="#">Mot de passe oublié</a>
+						<a href="#">Changer de serveur</a>
+					</nav>
+				</section>
+			</div>
+		</div>
+
+		<div class="demo-switch" role="tablist" aria-label="Maquette">
+			<button type="button" class="active" data-view="home">Accueil</button>
+			<button type="button" data-view="login">Connexion</button>
+		</div>
+
+		<script>
+			const buttons = [...document.querySelectorAll('.demo-switch button')];
+			const views = { home: document.getElementById('view-home'), login: document.getElementById('view-login') };
+			for (const button of buttons) {
+				button.addEventListener('click', () => {
+					for (const other of buttons) other.classList.toggle('active', other === button);
+					for (const [name, view] of Object.entries(views)) view.classList.toggle('active', name === button.dataset.view);
+					window.scrollTo({ top: 0 });
+				});
+			}
+		</script>
+	</body>
+</html>

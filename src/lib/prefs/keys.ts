@@ -340,6 +340,86 @@ function oneOf<T extends string>(value: unknown, allowed: readonly T[], fallback
 		: fallback;
 }
 
+const HEX_COLOR_PATTERN = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+const COLOR_CHANNEL_PATTERN = /^(?:\d+(?:\.\d+)?|\.\d+)(%)?$/;
+const PERCENTAGE_PATTERN = /^(?:\d+(?:\.\d+)?|\.\d+)%$/;
+const HUE_PATTERN = /^(-?(?:\d+(?:\.\d+)?|\.\d+))(?:deg)?$/i;
+
+function validRgbChannel(token: string): boolean {
+	const match = COLOR_CHANNEL_PATTERN.exec(token);
+	if (!match) return false;
+	const value = Number.parseFloat(token);
+	if (!Number.isFinite(value)) return false;
+	return value >= 0 && value <= (match[1] ? 100 : 255);
+}
+
+function validPercentage(token: string): boolean {
+	if (!PERCENTAGE_PATTERN.test(token)) return false;
+	const value = Number.parseFloat(token);
+	return Number.isFinite(value) && value >= 0 && value <= 100;
+}
+
+function validHue(token: string): boolean {
+	const match = HUE_PATTERN.exec(token);
+	return match !== null && Number.isFinite(Number.parseFloat(match[1]));
+}
+
+function validAlpha(token: string): boolean {
+	const match = COLOR_CHANNEL_PATTERN.exec(token);
+	if (!match) return false;
+	const value = Number.parseFloat(token);
+	if (!Number.isFinite(value)) return false;
+	return value >= 0 && value <= (match[1] ? 100 : 1);
+}
+
+function splitColorArguments(body: string): string[] | null {
+	const trimmed = body.trim();
+	if (!trimmed) return null;
+	if (trimmed.includes(',')) {
+		if (trimmed.includes('/')) return null;
+		const parts = trimmed.split(',').map((part) => part.trim());
+		if (parts.some((part) => part.length === 0)) return null;
+		return parts;
+	}
+	const slashParts = trimmed.split('/');
+	if (slashParts.length > 2) return null;
+	const channels = slashParts[0].trim().split(/\s+/).filter(Boolean);
+	if (slashParts.length === 2) {
+		const alpha = slashParts[1].trim();
+		if (!alpha || /\s/.test(alpha)) return null;
+		return [...channels, alpha];
+	}
+	return channels;
+}
+
+function isValidCssColor(value: string): boolean {
+	if (HEX_COLOR_PATTERN.test(value)) return true;
+	if (value.toLowerCase() === 'transparent') return true;
+
+	const functional = /^(rgba?|hsla?)\(([^()]*)\)$/i.exec(value);
+	if (!functional) return false;
+	const name = functional[1].toLowerCase();
+	const args = splitColorArguments(functional[2]);
+	if (!args) return false;
+
+	const isAlphaName = name.endsWith('a');
+	if (args.length !== 3 && args.length !== 4) return false;
+	if (isAlphaName && args.length !== 4) return false;
+
+	if (name.startsWith('rgb')) {
+		if (!args.slice(0, 3).every(validRgbChannel)) return false;
+	} else {
+		if (!validHue(args[0]) || !validPercentage(args[1]) || !validPercentage(args[2])) return false;
+	}
+	return args.length === 3 || validAlpha(args[3]);
+}
+
+function safeCssColor(value: unknown, fallback: string): string {
+	if (typeof value !== 'string') return fallback;
+	const trimmed = value.trim();
+	return isValidCssColor(trimmed) ? trimmed : fallback;
+}
+
 function normalizeSubtitleAppearance(value: unknown): SubtitleAppearance {
 	if (!isRecord(value)) return { ...DEFAULT_SUBTITLE_APPEARANCE };
 
@@ -375,12 +455,11 @@ function normalizeSubtitleAppearance(value: unknown): SubtitleAppearance {
 			DEFAULT_SUBTITLE_APPEARANCE.dropShadow
 		),
 		font: oneOf(value.font, SUBTITLE_FONTS, DEFAULT_SUBTITLE_APPEARANCE.font),
-		textBackground:
-			typeof value.textBackground === 'string'
-				? value.textBackground
-				: DEFAULT_SUBTITLE_APPEARANCE.textBackground,
-		textColor:
-			typeof value.textColor === 'string' ? value.textColor : DEFAULT_SUBTITLE_APPEARANCE.textColor,
+		textBackground: safeCssColor(
+			value.textBackground,
+			DEFAULT_SUBTITLE_APPEARANCE.textBackground
+		),
+		textColor: safeCssColor(value.textColor, DEFAULT_SUBTITLE_APPEARANCE.textColor),
 		verticalPosition: position
 	};
 }

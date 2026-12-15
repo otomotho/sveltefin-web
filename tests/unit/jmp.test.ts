@@ -25,7 +25,7 @@ function signal(): JmpSignal & { emit: (...args: unknown[]) => void } {
 	};
 }
 
-function player(): JmpPlayerApi & {
+function player(legacy = false): JmpPlayerApi & {
 	signals: Record<string, ReturnType<typeof signal>>;
 	loads: unknown[][];
 } {
@@ -36,8 +36,9 @@ function player(): JmpPlayerApi & {
 		updateDuration: signal(),
 		finished: signal(),
 		error: signal(),
-		buffering: signal(),
-		bufferedRangesUpdated: signal()
+		...(legacy
+			? {}
+			: { buffering: signal(), bufferedRangesUpdated: signal() })
 	};
 	const loads: unknown[][] = [];
 	const api = {
@@ -48,8 +49,8 @@ function player(): JmpPlayerApi & {
 		play: mock(() => undefined),
 		pause: mock(() => undefined),
 		seekTo: mock(() => undefined),
-		getPosition: mock(() => undefined),
-		getDuration: mock(() => undefined),
+		getPosition: mock(() => 0),
+		getDuration: mock(() => 0),
 		setVolume: mock(() => undefined),
 		setMuted: mock(() => undefined),
 		setPlaybackRate: mock(() => undefined),
@@ -155,9 +156,9 @@ describe('façade média mpv', () => {
 		expect(url).toBe(decision().url);
 		expect(options).toEqual({ startMilliseconds: 1200, autoplay: true });
 		expect(metadata).toMatchObject({ type: 'video', metadata: item });
-		expect(audio).toBe(1);
+		expect(audio).toBe('#1');
 		// Sous-titre embarqué : index relatif (la première piste de sous-titres).
-		expect(subtitle).toBe(1);
+		expect(subtitle).toBe('#1');
 	});
 
 	it('transmet une URL de sous-titre externe quand le serveur la fournit', () => {
@@ -175,7 +176,7 @@ describe('façade média mpv', () => {
 		const element = new JmpMediaElement(api);
 		element.load({ decision: decision({ mode: 'transcode', audioIndex: 2 }), item });
 
-		expect(api.loads[0]![3]).toBe(1);
+		expect(api.loads[0]![3]).toBe('#1');
 	});
 
 	it('bascule les pistes à chaud sans recharger le flux', () => {
@@ -189,10 +190,10 @@ describe('façade média mpv', () => {
 		expect(api.setSubtitleStream).not.toHaveBeenCalled();
 
 		element.updateTracks(decision({ subtitleIndex: -1 }));
-		expect(api.setSubtitleStream).toHaveBeenCalledWith(-1);
+		expect(api.setSubtitleStream).toHaveBeenCalledWith('');
 
 		element.updateTracks(decision({ audioIndex: 2, subtitleIndex: 3 }));
-		expect(api.setAudioStream).toHaveBeenCalledWith(2);
+		expect(api.setAudioStream).toHaveBeenCalledWith('#2');
 	});
 
 	it('applique le décalage des sous-titres en millisecondes', () => {
@@ -233,6 +234,37 @@ describe('façade média mpv', () => {
 		expect(element.buffered.end(0)).toBe(12);
 		expect(element.buffered.start(1)).toBe(30);
 		expect(element.buffered.end(1)).toBe(36);
+	});
+
+	it('fonctionne avec JMP 1.12, sans buffering ni bufferedRangesUpdated', () => {
+		// La 1.12 (Qt 5, Windows/macOS) n'expose pas ces deux signaux : le pont ne
+		// doit pas lever avant d'appeler load() (écran noir, 0:00).
+		const api = player(true);
+		const element = new JmpMediaElement(api);
+		element.load({ decision: decision(), item });
+
+		expect(api.loads).toHaveLength(1);
+		expect(api.loads[0]![3]).toBe('#1');
+		api.signals.playing.emit();
+		expect(element.paused).toBe(false);
+	});
+
+	it('désactive les sous-titres encodés dans la vidéo (DeliveryMethod Encode)', () => {
+		const api = player();
+		const element = new JmpMediaElement(api);
+		const encoded = decision({
+			subtitleIndex: 3,
+			mediaSource: {
+				Id: 'ms-1',
+				MediaStreams: [
+					{ Index: 0, Type: 'Video', Codec: 'hevc' },
+					{ Index: 3, Type: 'Subtitle', Codec: 'dvdsub', DeliveryMethod: 'Encode' }
+				]
+			}
+		});
+		element.load({ decision: encoded, item });
+
+		expect(api.loads[0]![4]).toBe('');
 	});
 
 	it('convertit les commandes DOM vers les unités mpv', () => {

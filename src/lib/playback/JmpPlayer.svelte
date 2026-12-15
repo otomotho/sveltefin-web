@@ -51,32 +51,38 @@
 		let disposed = false;
 		document.documentElement.classList.add('jmp-video');
 
-		void bridge.player.then((player) => {
-			if (disposed) return;
-			if (!player) {
-				status = 'error';
-				return;
-			}
+		void bridge.player
+			.then((player) => {
+				if (disposed) return;
+				if (!player) {
+					status = 'error';
+					return;
+				}
 
-			const element = new JmpMediaElement(player);
-			element.addEventListener('loadedmetadata', () => {
-				status = 'ready';
-			});
-			element.addEventListener('playing', () => {
-				status = 'ready';
-				onPlaybackStart?.();
-			});
-			element.addEventListener('ended', () => {
-				status = 'ready';
-			});
-			element.addEventListener('error', () => {
-				status = 'error';
-			});
+				const element = new JmpMediaElement(player);
+				element.addEventListener('loadedmetadata', () => {
+					status = 'ready';
+				});
+				element.addEventListener('playing', () => {
+					status = 'ready';
+					onPlaybackStart?.();
+				});
+				element.addEventListener('ended', () => {
+					status = 'ready';
+				});
+				element.addEventListener('error', () => {
+					status = 'error';
+				});
 
-			media = element;
-			onMediaElement?.(element);
-			element.load({ decision, item, startPositionTicks, autoplay });
-		});
+				media = element;
+				onMediaElement?.(element);
+				element.load({ decision, item, startPositionTicks, autoplay });
+			})
+			// Un pont incomplet ne doit pas laisser un écran noir muet : on affiche
+			// l'état d'erreur de lecture.
+			.catch(() => {
+				if (!disposed) status = 'error';
+			});
 
 		return () => {
 			disposed = true;

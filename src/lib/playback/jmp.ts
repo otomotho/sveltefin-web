@@ -36,22 +36,22 @@ export interface JmpPlayerApi {
 		url: string,
 		options: { startMilliseconds: number; autoplay: boolean },
 		metadata: Record<string, unknown>,
-		audioStream: number,
-		subtitleStream: number | string,
+		audioStream: string,
+		subtitleStream: string,
 		callback?: () => void
 	): void;
 	stop(): void;
 	play(): void;
 	pause(): void;
 	seekTo(milliseconds: number): void;
-	getPosition(callback: (milliseconds: number) => void): void;
-	getDuration(callback: (milliseconds: number) => void): void;
+	getPosition(): number;
+	getDuration(): number;
 	setVolume(volume: number): void;
 	setMuted(muted: boolean): void;
 	setPlaybackRate(rate: number): void;
 	setVideoRectangle(x: number, y: number, w: number, h: number): void;
-	setSubtitleStream(index: number | string): void;
-	setAudioStream(index: number): void;
+	setSubtitleStream(index: string): void;
+	setAudioStream(index: string): void;
 	setSubtitleDelay(milliseconds: number): void;
 
 	readonly playing: JmpSignal;
@@ -60,8 +60,10 @@ export interface JmpPlayerApi {
 	readonly updateDuration: JmpSignal;
 	readonly finished: JmpSignal;
 	readonly error: JmpSignal;
-	readonly buffering: JmpSignal;
-	readonly bufferedRangesUpdated: JmpSignal;
+	/** Absent sur JMP 1.12 (Qt 5), présent à partir de la v2 (Qt 6). */
+	readonly buffering?: JmpSignal;
+	/** Absent sur JMP 1.12 (Qt 5), présent à partir de la v2 (Qt 6). */
+	readonly bufferedRangesUpdated?: JmpSignal;
 }
 
 /** Objet `window.api` (QWebChannel) réduit à ce qu'on utilise. */
@@ -193,6 +195,19 @@ export interface JmpMediaLoadOptions {
 }
 
 /**
+ * Branche un signal QWebChannel s'il existe. JMP 1.12 (Qt 5, la version stable
+ * de Windows et macOS) n'expose ni `buffering` ni `bufferedRangesUpdated`
+ * (ajoutés avec la refonte Qt 6 / v2) : un `.connect()` direct lèverait un
+ * `TypeError` et empêcherait `load()` d'être appelé (écran noir, 0:00).
+ */
+function connectSignal(
+	signal: JmpSignal | undefined | null,
+	callback: (...args: never[]) => void
+): void {
+	if (signal && typeof signal.connect === 'function') signal.connect(callback);
+}
+
+/**
  * Façade `HTMLMediaElement` d'un lecteur mpv.
  *
  * L'OSD, le reporting et la page lisent `currentTime`, `duration`, `paused`,
@@ -212,20 +227,20 @@ export class JmpMediaElement extends EventTarget {
 	#playbackRate = 1;
 	#buffered: TimeRangeLike = rangesFrom(null);
 	#seekedTimer: ReturnType<typeof setTimeout> | null = null;
-	#appliedAudio: number | null = null;
-	#appliedSubtitle: number | string | null = null;
+	#appliedAudio: string | null = null;
+	#appliedSubtitle: string | null = null;
 
 	constructor(player: JmpPlayerApi) {
 		super();
 		this.player = player;
-		player.playing.connect(this.#onPlaying as () => void);
-		player.paused.connect(this.#onPaused as () => void);
-		player.positionUpdate.connect(this.#onPosition as (ms: number) => void);
-		player.updateDuration.connect(this.#onDuration as (ms: number) => void);
-		player.finished.connect(this.#onFinished as () => void);
-		player.buffering.connect(this.#onBuffering as () => void);
-		player.bufferedRangesUpdated.connect(this.#onBuffered as (ranges: unknown) => void);
-		player.error.connect(this.#onError as () => void);
+		connectSignal(player.playing, this.#onPlaying as () => void);
+		connectSignal(player.paused, this.#onPaused as () => void);
+		connectSignal(player.positionUpdate, this.#onPosition as (ms: number) => void);
+		connectSignal(player.updateDuration, this.#onDuration as (ms: number) => void);
+		connectSignal(player.finished, this.#onFinished as () => void);
+		connectSignal(player.buffering, this.#onBuffering as () => void);
+		connectSignal(player.bufferedRangesUpdated, this.#onBuffered as (ranges: unknown) => void);
+		connectSignal(player.error, this.#onError as () => void);
 	}
 
 	#emit(type: MediaEventType): void {
@@ -371,23 +386,32 @@ export class JmpMediaElement extends EventTarget {
 		this.player.pause();
 	}
 
-	/** Piste audio mpv correspondant à l'index Jellyfin de la décision. */
-	#audioParam(decision: PlaybackDecision): number {
+	/**
+	 * Piste audio mpv correspondant à l'index Jellyfin de la décision.
+	 * Format du plugin JMP : `#<index relatif>` (JMP 1.12 attend une **chaîne**
+	 * `QString` ici ; la v2 accepte aussi ce format).
+	 */
+	#audioParam(decision: PlaybackDecision): string {
 		// Un transcode ne contient qu'une piste audio (la choisie) : mpv doit
 		// lire la piste 1. En direct/remux, on mappe l'index Jellyfin sur la
 		// énième piste du même type, comme le plugin de JMP.
-		if (decision.mode === 'transcode') return 1;
+		if (decision.mode === 'transcode') return '#1';
 		const streams = decision.mediaSource?.MediaStreams ?? [];
-		return relativeTrackIndex(streams, decision.audioIndex, 'Audio') ?? 1;
+		return `#${relativeTrackIndex(streams, decision.audioIndex, 'Audio') ?? 1}`;
 	}
 
-	/** Piste de sous-titre mpv : index relatif ou URL externe `#,url`. */
-	#subtitleParam(decision: PlaybackDecision): number | string {
+	/**
+	 * Piste de sous-titre mpv au format du plugin JMP : `#<relatif>`, `#<,url>`
+	 * pour un sous-titre externe, `''` pour désactiver (ou sous-titre encodé
+	 * dans la vidéo).
+	 */
+	#subtitleParam(decision: PlaybackDecision): string {
 		const index = decision.subtitleIndex;
-		if (index == null || index < 0) return -1;
+		if (index == null || index < 0) return '';
 
 		const streams = decision.mediaSource?.MediaStreams ?? [];
 		const track = streams.find((stream) => stream.Index === index);
+		if (track?.DeliveryMethod === 'Encode') return '';
 		if (
 			track &&
 			(track.DeliveryMethod === 'External' || track.IsExternal === true) &&
@@ -395,7 +419,8 @@ export class JmpMediaElement extends EventTarget {
 		) {
 			return `#,${track.DeliveryUrl}`;
 		}
-		return relativeTrackIndex(streams, index, 'Subtitle') ?? -1;
+		const relative = relativeTrackIndex(streams, index, 'Subtitle');
+		return relative == null ? '' : `#${relative}`;
 	}
 
 	/** Charge un flux dans mpv avec les pistes choisies par la négociation. */

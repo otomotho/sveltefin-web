@@ -5,8 +5,9 @@ Le fichier produit est commité : les tests ne dépendent pas de Python. Le scri
 reste la source reproductible du binaire.
 
 Contenu volontairement hostile dans le chapitre 2 (`<script>`, gestionnaire
-d'événement inline) : il prouve que le lecteur rend le contenu sans exécuter de
-script et sans laisser le livre accéder au DOM de l'application.
+d'événement inline, sortie CSS par chevauchement, `template`, SMIL,
+`foreignObject`, `annotation-xml`) : il prouve que le lecteur rend le contenu
+sans exécuter de script et sans laisser le livre accéder au DOM de l'application.
 """
 
 from pathlib import Path
@@ -17,6 +18,7 @@ OUTPUT = HERE / "sample.epub"
 
 TITLE = "Le Petit Serveur"
 IDENTIFIER = "urn:uuid:6f1d2c3a-24b0-4b8f-9f60-5f6e7d8c9b0a"
+CSS_BREAKOUT = "<</st</styleyle/style><scr<scriptipt>alert(1)</script>"
 
 CHAPTERS = [
     (
@@ -51,6 +53,17 @@ CHAPTERS = [
             "<script>window.parent.__epubScriptExecuted = true; document.title = 'PWNED';</script>",
             "<img src=\"missing.png\" alt=\"\" onerror=\"window.parent.__epubInlineHandler = true\">",
             "<a href=\"javascript:window.parent.__epubLinkExecuted = true\">Un lien qui ne doit rien faire</a>",
+            f"<style>{CSS_BREAKOUT}</style>",
+            "<template><p>template-marker</p><script>window.parent.__epubTemplateExecuted = true;</script></template>",
+            "<svg xmlns=\"http://www.w3.org/2000/svg\"><circle r=\"1\">"
+            "<animate attributeName=\"r\" values=\"1;9\" dur=\"1s\"/>"
+            "<animateTransform attributeName=\"transform\" type=\"rotate\" values=\"0;360\"/>"
+            "<animateMotion path=\"M0 0\"/>"
+            "<set attributeName=\"r\" to=\"9\"/>"
+            "<mpath href=\"#path\"/>"
+            "</circle><foreignObject><p>foreign-object-marker</p></foreignObject></svg>",
+            "<math xmlns=\"http://www.w3.org/1998/Math/MathML\">"
+            "<annotation-xml encoding=\"text/html\"><p>annotation-marker</p></annotation-xml></math>",
             "Le chapitre continua tranquillement. Les paragraphes s'enchaînaient, la page se Tournait, "
             "et le lecteur gardait sa position pour la prochaine visite.",
             "« Tu vois », dit Kinnegar, « on peut lire sans se faire mordre. »",
@@ -79,7 +92,8 @@ body {
 }
 h1 { font-size: 1.6em; line-height: 1.2; margin: 0 0 1em; }
 p { margin: 0 0 1em; }
-"""
+/* CSS_BREAKOUT_PLACEHOLDER */
+""".replace("CSS_BREAKOUT_PLACEHOLDER", CSS_BREAKOUT)
 
 
 def chapter_document(title: str, paragraphs: list[str]) -> str:

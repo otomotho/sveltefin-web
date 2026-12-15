@@ -13,7 +13,7 @@
 	import { getI18nStore } from '../../i18n/runtime.js';
 	import { getPluginConfig } from '../runtime.svelte.js';
 	import type { PluginSlotProps } from '../types.js';
-	import { readSimklSettings } from './model.js';
+	import { isSafeSimklVerificationUrl, readSimklSettings } from './model.js';
 	import { createSimklSync, type SimklSync } from './sync.svelte.js';
 
 	let { userId }: PluginSlotProps = $props();
@@ -46,6 +46,11 @@
 
 	const connected = $derived(sync?.connected ?? false);
 	const auth = $derived(sync?.auth ?? null);
+	const verificationUrl = $derived(
+		auth && isSafeSimklVerificationUrl(auth.verificationUriComplete)
+			? auth.verificationUriComplete
+			: null
+	);
 	const remaining = $derived(auth ? Math.max(0, Math.ceil((auth.expiresAt - now) / 1_000)) : 0);
 
 	async function connect(): Promise<void> {
@@ -74,10 +79,14 @@
 			{:else if auth}
 				<p class="simkl-state" data-testid="simkl-code">
 					{i18n.t('App.SimklEnterCode', [auth.userCode])}
-					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- URL externe fournie par l'API Simkl -->
-					<a href={auth.verificationUriComplete} target="_blank" rel="noopener noreferrer">
+					{#if verificationUrl}
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- URL externe fournie par l'API Simkl -->
+						<a href={verificationUrl} target="_blank" rel="noopener noreferrer">
+							{verificationUrl}
+						</a>
+					{:else}
 						{auth.verificationUriComplete}
-					</a>
+					{/if}
 				</p>
 				<p class="simkl-expires" data-testid="simkl-expires">
 					{i18n.t('App.SimklExpires', [String(remaining)])}

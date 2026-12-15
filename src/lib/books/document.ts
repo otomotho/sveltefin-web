@@ -33,9 +33,17 @@ function escapeText(value: string): string {
 		.replaceAll('"', '&quot;');
 }
 
-/** Une feuille de style ne doit jamais pouvoir fermer sa balise `<style>`. */
+/**
+ * Une feuille de style ne doit jamais pouvoir fermer sa balise `<style>` ni en
+ * rouvrir un `<script>`, même par chevauchement : on retire jusqu'à point fixe.
+ */
 function safeCss(css: string): string {
-	return css.replace(/<\/style/gi, '').replace(/<script/gi, '');
+	let current = css;
+	for (;;) {
+		const next = current.replace(/<\/style/gi, '').replace(/<script/gi, '');
+		if (next === current) return current;
+		current = next;
+	}
 }
 
 export function buildChapterDocument(options: ChapterDocumentOptions): string {

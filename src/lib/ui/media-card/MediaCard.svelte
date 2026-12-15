@@ -327,6 +327,7 @@
 		padding: 0;
 		border: 1px solid var(--color-border);
 		border-radius: 50%;
+		background: var(--color-surface);
 		background: color-mix(in srgb, var(--color-surface) 85%, transparent);
 		color: var(--color-text-muted);
 		cursor: pointer;
@@ -442,6 +443,29 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+	}
+
+	/* Repli pour les moteurs sans `aspect-ratio` (Chromium 87 / JMP 1.12) : le
+	   rapport est tenu par un pseudo-élément et l'image remplit la boîte. */
+	@supports not (aspect-ratio: 16 / 9) {
+		.card-art::before {
+			display: block;
+			padding-top: 56.25%;
+			content: '';
+		}
+
+		.card-art.portrait::before {
+			padding-top: 150%;
+		}
+
+		.card-art.square::before {
+			padding-top: 100%;
+		}
+
+		.card-image {
+			position: absolute;
+			inset: 0;
+		}
 	}
 
 	/*

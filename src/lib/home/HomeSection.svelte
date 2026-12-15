@@ -352,6 +352,7 @@
 		padding: 0;
 		border: 1px solid var(--color-border);
 		border-radius: 50%;
+		background: var(--color-bg);
 		background: color-mix(in srgb, var(--color-bg) 82%, transparent);
 		color: var(--color-text);
 		cursor: pointer;

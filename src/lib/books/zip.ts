@@ -27,6 +27,13 @@ export interface ZipEntry {
 	readonly dataOffset: number;
 }
 
+/**
+ * Plafond par défaut de la taille décompressée d'une entrée ZIP (128 Mio).
+ * Une entrée plus grosse est rejetée avec un `ZipError` de kind `corrupt` :
+ * cela protège la mémoire de l'onglet contre les archives hostiles (zip bombs).
+ */
+export const MAX_ZIP_ENTRY_UNCOMPRESSED_BYTES = 128 * 1024 * 1024;
+
 const EOCD_SIGNATURE = 0x06054b50;
 const CENTRAL_SIGNATURE = 0x02014b50;
 const LOCAL_SIGNATURE = 0x04034b50;
@@ -99,16 +106,38 @@ export function readZipEntries(bytes: Uint8Array): Map<string, ZipEntry> {
 	return entries;
 }
 
-/** Octets décompressés d'une entrée (méthode `store` ou `deflate`). */
+function tooLargeError(entry: ZipEntry, maxUncompressedBytes: number): ZipError {
+	return new ZipError(
+		'corrupt',
+		`Entrée ZIP trop volumineuse : ${entry.name} (plafond ${maxUncompressedBytes} octets).`
+	);
+}
+
+/**
+ * Octets décompressés d'une entrée (méthode `store` ou `deflate`).
+ *
+ * `maxUncompressedBytes` plafonne la taille décompressée : une entrée dont la
+ * taille déclarée dépasse le plafond est rejetée avant toute allocation, et le
+ * flux deflate est compté bloc par bloc pour qu'un en-tête menteur ne puisse
+ * pas dépasser le plafond.
+ */
 export async function readZipEntryData(
 	bytes: Uint8Array,
-	entry: ZipEntry
+	entry: ZipEntry,
+	maxUncompressedBytes = MAX_ZIP_ENTRY_UNCOMPRESSED_BYTES
 ): Promise<Uint8Array> {
+	if (entry.uncompressedSize > maxUncompressedBytes) {
+		throw tooLargeError(entry, maxUncompressedBytes);
+	}
+
 	if (entry.dataOffset + entry.compressedSize > bytes.length) {
 		throw new ZipError('corrupt', `Entrée ZIP tronquée : ${entry.name}.`);
 	}
 
 	if (entry.method === 0) {
+		if (entry.compressedSize > maxUncompressedBytes) {
+			throw tooLargeError(entry, maxUncompressedBytes);
+		}
 		return bytes.slice(entry.dataOffset, entry.dataOffset + entry.compressedSize);
 	}
 
@@ -126,8 +155,31 @@ export async function readZipEntryData(
 		const stream = new Blob([toArrayBuffer(compressed)])
 			.stream()
 			.pipeThrough(new Stream('deflate-raw'));
-		return new Uint8Array(await new Response(stream).arrayBuffer());
-	} catch {
+		const reader = stream.getReader();
+		const chunks: Uint8Array[] = [];
+		let total = 0;
+
+		for (;;) {
+			const { done, value } = await reader.read();
+			if (done) break;
+			if (!value) continue;
+			total += value.byteLength;
+			if (total > maxUncompressedBytes) {
+				await reader.cancel().catch(() => {});
+				throw tooLargeError(entry, maxUncompressedBytes);
+			}
+			chunks.push(value);
+		}
+
+		const result = new Uint8Array(total);
+		let offset = 0;
+		for (const chunk of chunks) {
+			result.set(chunk, offset);
+			offset += chunk.byteLength;
+		}
+		return result;
+	} catch (error) {
+		if (error instanceof ZipError) throw error;
 		throw new ZipError('corrupt', `Entrée ZIP illisible : ${entry.name}.`);
 	}
 }

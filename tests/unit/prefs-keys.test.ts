@@ -269,6 +269,77 @@ describe('défauts et valeurs inconnues', () => {
 		expect(store.get(prefs.subtitleAppearance)).toEqual(DEFAULT_SUBTITLE_APPEARANCE);
 	});
 
+	it('conserve les couleurs CSS valides de l’apparence des sous-titres', () => {
+		const validColors = [
+			'#fff',
+			'#ffff00',
+			'#000000',
+			'#00000099',
+			'transparent',
+			'rgb(255, 0, 0)',
+			'rgba(0, 0, 0, 0.5)',
+			'hsl(120, 100%, 50%)',
+			'hsla(120, 50%, 50%, 0.25)'
+		];
+
+		for (const color of validColors) {
+			const storage = memoryStorage({
+				[`${USER}-localplayersubtitleappearance3`]: JSON.stringify({
+					...DEFAULT_SUBTITLE_APPEARANCE,
+					textColor: color,
+					textBackground: color
+				})
+			});
+			const appearance = createPrefsStore({ storage, userId: USER }).get(prefs.subtitleAppearance);
+
+			expect(appearance.textColor).toBe(color);
+			expect(appearance.textBackground).toBe(color);
+		}
+	});
+
+	it('remplace les couleurs CSS invalides de l’apparence des sous-titres par les défauts', () => {
+		const invalidColors = [
+			'red;position:fixed;inset:0',
+			'#fff;position:fixed;inset:0',
+			'rgb(255, 0, 0);position:fixed;inset:0',
+			'rgba(0, 0, 0, 0.5);inset:0',
+			'hsl(120, 100%, 50%);inset:0',
+			'rgb(300, 0, 0)',
+			'hsl(120, 50%, 50%',
+			'#12345',
+			'not-a-color',
+			'url(javascript:alert(1))',
+			''
+		];
+
+		for (const color of invalidColors) {
+			const storage = memoryStorage({
+				[`${USER}-localplayersubtitleappearance3`]: JSON.stringify({
+					...DEFAULT_SUBTITLE_APPEARANCE,
+					textColor: color,
+					textBackground: color
+				})
+			});
+			const appearance = createPrefsStore({ storage, userId: USER }).get(prefs.subtitleAppearance);
+
+			expect(appearance.textColor).toBe(DEFAULT_SUBTITLE_APPEARANCE.textColor);
+			expect(appearance.textBackground).toBe(DEFAULT_SUBTITLE_APPEARANCE.textBackground);
+		}
+	});
+
+	it('valide textColor et textBackground séparément', () => {
+		const storage = memoryStorage({
+			[`${USER}-localplayersubtitleappearance3`]: JSON.stringify({
+				textColor: '#ffff00;position:fixed;inset:0',
+				textBackground: '#00000099'
+			})
+		});
+		const appearance = createPrefsStore({ storage, userId: USER }).get(prefs.subtitleAppearance);
+
+		expect(appearance.textColor).toBe(DEFAULT_SUBTITLE_APPEARANCE.textColor);
+		expect(appearance.textBackground).toBe('#00000099');
+	});
+
 	it('expose les modes et valeurs autorisés de la référence', () => {
 		expect(SUBTITLE_MODES).toEqual(['Default', 'Smart', 'OnlyForced', 'Always', 'None']);
 		expect(LAYOUT_MODES).toContain('desktop-legacy');

@@ -44,6 +44,9 @@ interface WorkerHandles {
 	precache: string[];
 }
 
+const TEST_ORIGIN = 'http://127.0.0.1:4173';
+const TEST_SCOPE = `${TEST_ORIGIN}/web/`;
+
 function loadGeneratedWorker(
 	code: string,
 	existingCaches: string[]
@@ -54,7 +57,8 @@ function loadGeneratedWorker(
 	let skipped = false;
 
 	const self = {
-		location: { origin: 'http://127.0.0.1:4173' },
+		location: { origin: TEST_ORIGIN, href: `${TEST_SCOPE}sw.js` },
+		registration: { scope: TEST_SCOPE },
 		addEventListener(type: string, listener: (event: unknown) => void) {
 			listeners.set(type, listener);
 		},
@@ -113,6 +117,83 @@ async function runWaitUntil(handler: (event: unknown) => void, event: Record<str
 		}
 	});
 	await promise;
+}
+
+interface FetchHarnessOptions {
+	matchResult?: unknown;
+	networkError?: boolean;
+	networkResponse?: Response;
+}
+
+function createFetchHarness(code: string, options: FetchHarnessOptions = {}) {
+	const listeners = new Map<string, (event: unknown) => void>();
+	const puts: Array<{ key: unknown; response: unknown }> = [];
+	const fetched: string[] = [];
+	const matchResult = 'matchResult' in options ? options.matchResult : { body: 'index.html' };
+	const networkResponse = options.networkResponse ?? new Response('réseau');
+
+	const self = {
+		location: { origin: TEST_ORIGIN, href: `${TEST_SCOPE}sw.js` },
+		registration: { scope: TEST_SCOPE },
+		addEventListener(type: string, listener: (event: unknown) => void) {
+			listeners.set(type, listener);
+		},
+		skipWaiting() {},
+		clients: { async claim() {} }
+	};
+	const caches = {
+		async open() {
+			return {
+				async addAll() {},
+				async put(key: unknown, response: unknown) {
+					puts.push({ key, response });
+				}
+			};
+		},
+		async keys() {
+			return [];
+		},
+		async match() {
+			return matchResult;
+		},
+		async delete() {
+			return true;
+		}
+	};
+	const fetch = async (request?: { url?: string }) => {
+		fetched.push(String(request?.url ?? request));
+		if (options.networkError) throw new Error('hors ligne');
+		return networkResponse;
+	};
+
+	new Function('self', 'caches', 'fetch', code)(self, caches, fetch);
+
+	function dispatchFetch(request: {
+		method?: string;
+		mode?: string;
+		destination?: string;
+		url: string;
+	}) {
+		let respondWithCalled = false;
+		let response: Promise<unknown> | undefined;
+		listeners.get('fetch')!({
+			request: { method: 'GET', ...request },
+			respondWith(promise: Promise<unknown>) {
+				respondWithCalled = true;
+				response = promise;
+			},
+			waitUntil() {}
+		});
+		return { respondWithCalled, response };
+	}
+
+	return {
+		puts,
+		fetched,
+		matchResult,
+		networkResponse,
+		dispatchFetch
+	};
 }
 
 describe('version de cache — une seule version servie', () => {
@@ -219,12 +300,35 @@ describe('service worker généré — installation, activation, mise à jour pr
 		const worker = loadGeneratedWorker(readFileSync(join(root, 'sw.js'), 'utf8'), [
 			cacheNameFor(result.version)
 		]);
+		const source = { url: `${TEST_SCOPE}#/movies`, frameType: 'top-level' };
 
-		worker.listeners.get('message')!({ data: { type: 'OTHER' } });
+		worker.listeners.get('message')!({ data: { type: 'OTHER' }, source });
 		expect(() => worker.skipWaiting()).toThrow();
 
-		worker.listeners.get('message')!({ data: { type: 'SKIP_WAITING' } });
+		worker.listeners.get('message')!({ data: { type: 'SKIP_WAITING' }, source });
 		worker.skipWaiting();
+	});
+
+	it('ignore SKIP_WAITING sans source valide (absente, étrangère, iframe ou hors scope)', () => {
+		const root = makeBuild('v1');
+		const result = generateServiceWorker({ buildDir: root });
+		const worker = loadGeneratedWorker(readFileSync(join(root, 'sw.js'), 'utf8'), [
+			cacheNameFor(result.version)
+		]);
+		const sources = [
+			undefined,
+			{ url: 'https://evil.example/web/', frameType: 'top-level' },
+			{ url: `${TEST_SCOPE}configurationpage?name=Plugin`, frameType: 'nested' },
+			{ url: `${TEST_ORIGIN}/other`, frameType: 'top-level' }
+		];
+
+		for (const source of sources) {
+			worker.listeners.get('message')!({
+				data: { type: 'SKIP_WAITING' },
+				...(source ? { source } : {})
+			});
+			expect(() => worker.skipWaiting()).toThrow();
+		}
 	});
 
 	it('sert la navigation par le réseau d’abord, et rafraîchit le shell en cache', async () => {
@@ -235,7 +339,8 @@ describe('service worker généré — installation, activation, mise à jour pr
 		const put: string[] = [];
 
 		const self = {
-			location: { origin: 'http://127.0.0.1:4173' },
+			location: { origin: TEST_ORIGIN, href: `${TEST_SCOPE}sw.js` },
+			registration: { scope: TEST_SCOPE },
 			addEventListener(type: string, listener: (event: unknown) => void) {
 				listeners.set(type, listener);
 			},
@@ -300,7 +405,8 @@ describe('service worker généré — installation, activation, mise à jour pr
 		const listeners = new Map<string, (event: unknown) => void>();
 
 		const self = {
-			location: { origin: 'http://127.0.0.1:4173' },
+			location: { origin: TEST_ORIGIN, href: `${TEST_SCOPE}sw.js` },
+			registration: { scope: TEST_SCOPE },
 			addEventListener(type: string, listener: (event: unknown) => void) {
 				listeners.set(type, listener);
 			},
@@ -345,5 +451,83 @@ describe('service worker généré — installation, activation, mise à jour pr
 		});
 
 		expect(await response).toBe(shell);
+	});
+
+	it('n’intercepte ni ne met en cache une navigation hors du shell (configurationpage)', async () => {
+		const root = makeBuild('v1');
+		generateServiceWorker({ buildDir: root });
+		const harness = createFetchHarness(readFileSync(join(root, 'sw.js'), 'utf8'));
+
+		const page = harness.dispatchFetch({
+			mode: 'navigate',
+			url: `${TEST_SCOPE}configurationpage?name=Plugin`
+		});
+		expect(page.respondWithCalled).toBe(false);
+		expect(page.response).toBeUndefined();
+		expect(harness.puts).toEqual([]);
+		expect(harness.fetched).toEqual([]);
+	});
+
+	it('intercepte et met à jour le shell pour la navigation vers index.html sous le scope', async () => {
+		const root = makeBuild('v1');
+		generateServiceWorker({ buildDir: root });
+		const harness = createFetchHarness(readFileSync(join(root, 'sw.js'), 'utf8'));
+
+		const page = harness.dispatchFetch({
+			mode: 'navigate',
+			url: `${TEST_SCOPE}index.html`
+		});
+
+		expect(page.respondWithCalled).toBe(true);
+		expect(await page.response).toBe(harness.networkResponse);
+		expect(harness.puts).toHaveLength(1);
+		expect(harness.puts[0]?.key).toBe('./index.html');
+	});
+
+	it('ne met pas en cache les médias, l’API hors scope ni les URL avec ApiKey', () => {
+		const root = makeBuild('v1');
+		generateServiceWorker({ buildDir: root });
+		const harness = createFetchHarness(readFileSync(join(root, 'sw.js'), 'utf8'), {
+			matchResult: undefined
+		});
+		const requests = [
+			{ destination: 'image', url: `${TEST_ORIGIN}/Items/42/Images/Primary` },
+			{ destination: 'video', url: `${TEST_SCOPE}_app/media/clip.mp4` },
+			{ destination: 'audio', url: `${TEST_SCOPE}_app/media/song.mp3` },
+			{ destination: 'track', url: `${TEST_SCOPE}_app/media/subtitles.vtt` },
+			{
+				destination: 'image',
+				url: `${TEST_SCOPE}_app/immutable/assets/poster.webp?ApiKey=secret`
+			},
+			{
+				destination: 'script',
+				url: `${TEST_SCOPE}_app/immutable/chunks/app.js?api_key=secret`
+			}
+		];
+
+		for (const request of requests) {
+			const handled = harness.dispatchFetch(request);
+			expect(handled.respondWithCalled).toBe(false);
+			expect(handled.response).toBeUndefined();
+		}
+		expect(harness.fetched).toEqual([]);
+		expect(harness.puts).toEqual([]);
+	});
+
+	it('met en cache un asset statique du build sous le scope', async () => {
+		const root = makeBuild('v1');
+		generateServiceWorker({ buildDir: root });
+		const harness = createFetchHarness(readFileSync(join(root, 'sw.js'), 'utf8'), {
+			matchResult: undefined
+		});
+		const url = `${TEST_SCOPE}_app/immutable/chunks/app.js`;
+
+		const asset = harness.dispatchFetch({ destination: 'script', url });
+
+		expect(asset.respondWithCalled).toBe(true);
+		expect(await asset.response).toBe(harness.networkResponse);
+		expect(harness.fetched).toEqual([url]);
+		expect(harness.puts).toHaveLength(1);
+		expect((harness.puts[0]!.key as { url: string }).url).toBe(url);
 	});
 });

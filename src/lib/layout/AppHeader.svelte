@@ -11,7 +11,6 @@
 	import UserArea from './UserArea.svelte';
 
 	// Nom de marque : invariant, jamais traduit (ce n'est pas de la copie d'interface).
-	const BRAND_MARK = 'S';
 	const BRAND_NAME = 'Sveltefin';
 
 	let {
@@ -92,7 +91,7 @@
 		{/if}
 
 		<a class="brand" href="#/home">
-			<span class="brand-mark" aria-hidden="true">{BRAND_MARK}</span>
+			<img class="brand-mark" src="logo.svg" alt="" width="32" height="32" />
 			<span class="brand-name">{BRAND_NAME}</span>
 			<span class="visually-hidden">{i18n.t('App.HomeLink')}</span>
 		</a>
@@ -189,17 +188,12 @@
 	}
 
 	.brand-mark {
-		display: grid;
-		place-items: center;
+		display: block;
 		width: var(--space-32);
 		height: var(--space-32);
 		flex: none;
 		border-radius: var(--radius-sm);
-		background: var(--color-accent);
-		color: var(--color-on-accent);
-		font-size: var(--font-size-16);
-		font-weight: var(--font-weight-bold);
-		line-height: 1;
+		object-fit: contain;
 	}
 
 	.brand-name {
@@ -242,7 +236,6 @@
 		.brand-mark {
 			width: var(--space-32);
 			height: var(--space-32);
-			font-size: var(--font-size-20);
 		}
 
 		.brand-name {

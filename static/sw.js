@@ -14,20 +14,69 @@ const PRECACHE = JSON.parse('__SW_PRECACHE__');
 const CACHE_PREFIX = 'sveltefin-shell-';
 const CACHE = CACHE_PREFIX + VERSION;
 const SHELL = './index.html';
-// Seuls les assets de l'app shell sont servis depuis le cache. Les appels d'API
-// (`fetch`/XHR, destination vide) passent au réseau : aucune réponse JSON n'est
-// cachée ni ne peut masquer une panne serveur.
+
+// Scope du worker (ex. `/web/`) : seules les URL de ce préfixe lui appartiennent.
+const SCOPE = (() => {
+	if (self.registration && typeof self.registration.scope === 'string') {
+		try {
+			return new URL(self.registration.scope);
+		} catch {
+			// Scope illisible : on retombe sur l'URL du worker.
+		}
+	}
+	if (self.location && typeof self.location.href === 'string') {
+		try {
+			return new URL('./', self.location.href);
+		} catch {
+			// URL du worker illisible : on retombe sur l'origine seule.
+		}
+	}
+	return new URL(self.location.origin + '/');
+})();
+const SCOPE_PATH = SCOPE.pathname.endsWith('/') ? SCOPE.pathname : SCOPE.pathname + '/';
+const SHELL_PATHS = new Set([SCOPE_PATH, SCOPE_PATH + 'index.html']);
+
+// Seuls les assets statiques de l'app shell sous le scope sont servis depuis le cache.
+// Les appels d'API (`fetch`/XHR, destination vide), les médias et les URL portant une
+// clé d'API passent au réseau : aucune réponse JSON ou média personnel n'est caché.
 const ASSET_DESTINATIONS = new Set([
 	'script',
 	'style',
 	'image',
 	'font',
 	'manifest',
-	'audio',
-	'video',
-	'track',
 	'worker'
 ]);
+
+function isSameOrigin(url) {
+	return url.origin === SCOPE.origin;
+}
+
+function isInsideScope(url) {
+	return isSameOrigin(url) && url.pathname.startsWith(SCOPE_PATH);
+}
+
+function isShellNavigation(url) {
+	return isSameOrigin(url) && SHELL_PATHS.has(url.pathname);
+}
+
+function carriesApiKey(url) {
+	for (const name of url.searchParams.keys()) {
+		const lower = name.toLowerCase();
+		if (lower === 'apikey' || lower === 'api_key') return true;
+	}
+	return false;
+}
+
+function isAllowedSkipWaitingSource(source) {
+	if (!source || typeof source.url !== 'string') return false;
+	if (source.frameType !== undefined && source.frameType !== 'top-level') return false;
+	try {
+		return isInsideScope(new URL(source.url));
+	} catch {
+		return false;
+	}
+}
 
 self.addEventListener('install', (event) => {
 	event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)));
@@ -48,7 +97,9 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('message', (event) => {
-	if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+	if (!event.data || event.data.type !== 'SKIP_WAITING') return;
+	if (!isAllowedSkipWaitingSource(event.source)) return;
+	self.skipWaiting();
 });
 
 self.addEventListener('fetch', (event) => {
@@ -56,9 +107,14 @@ self.addEventListener('fetch', (event) => {
 	if (request.method !== 'GET') return;
 
 	const url = new URL(request.url);
-	if (url.origin !== self.location.origin) return;
+	if (!isSameOrigin(url)) return;
 
 	if (request.mode === 'navigate') {
+		// Seule la navigation vers le shell (racine du scope ou index.html) est prise en
+		// charge ; les autres pages same-origin (configurationpage en iframe, etc.) ne
+		// doivent jamais écraser `./index.html`.
+		if (!isShellNavigation(url)) return;
+
 		event.respondWith(
 			(async () => {
 				try {
@@ -82,6 +138,8 @@ self.addEventListener('fetch', (event) => {
 	}
 
 	if (!ASSET_DESTINATIONS.has(request.destination)) return;
+	if (!isInsideScope(url)) return;
+	if (carriesApiKey(url)) return;
 
 	event.respondWith(
 		(async () => {

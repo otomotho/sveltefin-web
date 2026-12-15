@@ -86,6 +86,61 @@ describe('plugin simkl — activation', () => {
 		const code = await view.findByTestId('simkl-code');
 		expect(code.textContent).toContain('BDWP-HQPK');
 		expect(calls).toBe(1);
+		const link = code.querySelector('a');
+		expect(link).not.toBeNull();
+		expect(link?.getAttribute('href')).toBe('https://simkl.com/pin?user_code=BDWP-HQPK');
+		expect(link?.getAttribute('target')).toBe('_blank');
+		expect(link?.getAttribute('rel')).toBe('noopener noreferrer');
+	});
+
+	it('refuse un lien de vérification hors https/simkl.com et l’affiche en texte brut', async () => {
+		configure('client-123');
+		server.use(
+			http.post('https://api.simkl.com/oauth2/device', () =>
+				HttpResponse.json({
+					device_code: 'DEVICE_CODE',
+					user_code: 'BDWP-HQPK',
+					verification_uri: 'https://simkl.com/pin',
+					verification_uri_complete: 'javascript:alert(1)',
+					expires_in: 900,
+					interval: 3600
+				})
+			)
+		);
+
+		const view = await renderWithProviders(SimklSettings, {
+			props: { userId: 'user-1' }
+		});
+
+		await view.getByTestId('simkl-connect').click();
+		const code = await view.findByTestId('simkl-code');
+		expect(code.querySelector('a')).toBeNull();
+		expect(code.textContent).toContain('javascript:alert(1)');
+	});
+
+	it('refuse un lien https sur un domaine autre que simkl.com', async () => {
+		configure('client-123');
+		server.use(
+			http.post('https://api.simkl.com/oauth2/device', () =>
+				HttpResponse.json({
+					device_code: 'DEVICE_CODE',
+					user_code: 'BDWP-HQPK',
+					verification_uri: 'https://simkl.com/pin',
+					verification_uri_complete: 'https://evil.example/pin?user_code=BDWP-HQPK',
+					expires_in: 900,
+					interval: 3600
+				})
+			)
+		);
+
+		const view = await renderWithProviders(SimklSettings, {
+			props: { userId: 'user-1' }
+		});
+
+		await view.getByTestId('simkl-connect').click();
+		const code = await view.findByTestId('simkl-code');
+		expect(code.querySelector('a')).toBeNull();
+		expect(code.textContent).toContain('https://evil.example/pin?user_code=BDWP-HQPK');
 	});
 
 	it('une note en échec affiche « Simkl : en attente »', async () => {

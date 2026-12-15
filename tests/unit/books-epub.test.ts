@@ -1,12 +1,28 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 
+import { buildChapterDocument } from '../../src/lib/books/document.js';
 import { EpubBook, EpubError } from '../../src/lib/books/epub.js';
 
 const FIXTURE = new URL('../fixtures/epub/sample.epub', import.meta.url);
+const CSS_BREAKOUT = '<</st</styleyle/style><scr<scriptipt>alert(1)</script>';
 
 function fixtureBytes(): Uint8Array {
 	return new Uint8Array(readFileSync(FIXTURE));
+}
+
+function chapterDocument(css: string): string {
+	return buildChapterDocument({
+		title: 'Test',
+		language: 'fr',
+		direction: 'ltr',
+		html: '<p>ok</p>',
+		css,
+		background: '#ffffff',
+		color: '#111111',
+		colorScheme: 'light',
+		fontSize: 18
+	});
 }
 
 describe('lecteur EPUB — ouverture de la fixture', () => {
@@ -55,6 +71,42 @@ describe('lecteur EPUB — ouverture de la fixture', () => {
 		expect(chapter.html).not.toMatch(/javascript:/i);
 		expect(chapter.html).not.toContain('window.parent');
 		expect(chapter.html).toContain('Un lien qui ne doit rien faire');
+	});
+
+	it('supprime les séquences de sortie CSS jusqu’à point fixe', async () => {
+		const book = await EpubBook.open(fixtureBytes());
+
+		for (const index of [0, 1]) {
+			const chapter = await book.readChapter(index);
+			expect(chapter.css.toLowerCase()).not.toContain('</style');
+			expect(chapter.css.toLowerCase()).not.toContain('<script');
+		}
+	});
+
+	it('neutralise la sortie CSS dans le document du lecteur', async () => {
+		const book = await EpubBook.open(fixtureBytes());
+		const chapter = await book.readChapter(0);
+
+		for (const html of [chapterDocument(chapter.css), chapterDocument(CSS_BREAKOUT)]) {
+			expect(html).not.toMatch(/<script/i);
+			expect(html.match(/<\/style>/gi) ?? []).toHaveLength(1);
+		}
+	});
+
+	it('retire template, son contenu, les éléments SMIL et les points d’intégration SVG/MathML', async () => {
+		const book = await EpubBook.open(fixtureBytes());
+		const chapter = await book.readChapter(1);
+
+		expect(chapter.html).not.toMatch(/<template\b/i);
+		expect(chapter.html).not.toContain('template-marker');
+		expect(chapter.html).not.toContain('__epubTemplateExecuted');
+		for (const tag of ['animate', 'animateTransform', 'animateMotion', 'set', 'mpath']) {
+			expect(chapter.html).not.toMatch(new RegExp(`<\\/?${tag}\\b`, 'i'));
+		}
+		expect(chapter.html).not.toMatch(/<foreignObject\b/i);
+		expect(chapter.html).not.toContain('foreign-object-marker');
+		expect(chapter.html).not.toMatch(/<annotation-xml\b/i);
+		expect(chapter.html).not.toContain('annotation-marker');
 	});
 
 	it('résout un href de table des matières avec fragment ou chemin relatif', async () => {

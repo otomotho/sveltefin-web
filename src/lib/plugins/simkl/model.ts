@@ -50,6 +50,18 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** Lien de vérification : https et hôte simkl.com (ou sous-domaine) uniquement. */
+export function isSafeSimklVerificationUrl(value: string): boolean {
+	try {
+		const url = new URL(value);
+		if (url.protocol !== 'https:') return false;
+		const hostname = url.hostname.toLowerCase();
+		return hostname === 'simkl.com' || hostname.endsWith('.simkl.com');
+	} catch {
+		return false;
+	}
+}
+
 /** `config.sveltefin.simkl.clientId` non vide, sinon `null` (plugin inerte). */
 export function readSimklSettings(config: unknown): SimklSettings | null {
 	if (!isRecord(config) || !isRecord(config.sveltefin) || !isRecord(config.sveltefin.simkl)) {

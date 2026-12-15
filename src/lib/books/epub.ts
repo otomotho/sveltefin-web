@@ -143,7 +143,7 @@ function resolveHref(basePath: string, href: string): ResolvedHref {
 // HTML du chapitre
 // ---------------------------------------------------------------------------
 
-const BLOCKED_ELEMENTS = [
+const BLOCKED_ELEMENTS = new Set([
 	'script',
 	'iframe',
 	'frame',
@@ -164,8 +164,16 @@ const BLOCKED_ELEMENTS = [
 	'video',
 	'source',
 	'track',
-	'canvas'
-] as const;
+	'canvas',
+	'template',
+	'animate',
+	'animatetransform',
+	'animatemotion',
+	'set',
+	'mpath',
+	'foreignobject',
+	'annotation-xml'
+]);
 
 const URL_ATTRIBUTES = new Set(['src', 'href', 'xlink:href', 'poster', 'background', 'action', 'formaction', 'srcset', 'data']);
 
@@ -182,6 +190,16 @@ function removeComments(root: Element): void {
 
 function isUnsafeStyle(value: string): boolean {
 	return /url\s*\(|expression\s*\(|javascript:/i.test(value);
+}
+
+/** Retire les séquences de sortie CSS jusqu'à ce qu'aucune ne puisse être reconstruite. */
+function stripCssBreakouts(css: string): string {
+	let current = css;
+	for (;;) {
+		const next = current.replace(/<\/style/gi, '').replace(/<script/gi, '');
+		if (next === current) return current;
+		current = next;
+	}
 }
 
 function isImagePath(path: string, items: Map<string, ManifestItem>): boolean {
@@ -306,12 +324,12 @@ export class EpubBook {
 
 		removeComments(body);
 
-		for (const selector of BLOCKED_ELEMENTS) {
-			for (const element of Array.from(body.querySelectorAll(selector))) element.remove();
+		for (const element of elements(body)) {
+			if (BLOCKED_ELEMENTS.has(localName(element))) element.remove();
 		}
 
 		const inlineStyles: string[] = [];
-		for (const style of Array.from(body.querySelectorAll('style'))) {
+		for (const style of elementsNamed(body, 'style')) {
 			inlineStyles.push(await this.#sanitizeCss(style.textContent ?? '', path));
 			style.remove();
 		}
@@ -449,7 +467,7 @@ export class EpubBook {
 		}
 
 		result += output.slice(cursor);
-		output = result.replace(/javascript:/gi, '').replace(/<\/style/gi, '');
+		output = stripCssBreakouts(result.replace(/javascript:/gi, ''));
 		return output;
 	}
 }

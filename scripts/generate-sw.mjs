@@ -20,7 +20,7 @@ export const DEFAULT_TEMPLATE = join(REPO_ROOT, 'static/sw.js');
 export const CACHE_PREFIX = 'sveltefin-shell-';
 
 /** Fichiers racine servis à côté du client et utiles à l'app shell hors ligne. */
-const ROOT_FILES = ['config.json', 'favicon.svg', 'manifest.json'];
+const ROOT_FILES = ['config.json', 'favicon.svg', 'logo.svg', 'manifest.json'];
 const VERSION_LENGTH = 16;
 
 /** @param {string} path @returns {string} */

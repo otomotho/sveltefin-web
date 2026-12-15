@@ -127,11 +127,14 @@
 	 */
 	.header[data-scrolled='true'] {
 		border-bottom-color: var(--color-border);
+		/* Repli opaque pour les moteurs sans `color-mix` (Chromium 87 / JMP 1.12) */
+		background: var(--color-bg);
 		background: color-mix(in srgb, var(--color-bg) 76%, transparent);
 	}
 
 	@supports (backdrop-filter: blur(1px)) {
 		.header[data-scrolled='true'] {
+			background: var(--color-bg);
 			background: color-mix(in srgb, var(--color-bg) 62%, transparent);
 			backdrop-filter: blur(16px) saturate(140%);
 		}

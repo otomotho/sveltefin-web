@@ -74,6 +74,49 @@ describe('DeviceProfile — parité avec jellyfin-web@6d967b1', () => {
 	});
 });
 
+describe('DeviceProfile — Firefox et HLS (pas de HEVC ni de fMP4)', () => {
+	const firefox158: PlatformCapabilities = {
+		firefox: true,
+		firefoxVersion: 158,
+		versionMajor: 158,
+		osx: false
+	};
+
+	it('refuse HEVC et fMP4 en HLS sur Firefox, même si canPlayType annonce HEVC', () => {
+		const profile = buildDeviceProfile(
+			createReferenceCapabilities({ platform: firefox158 }),
+			REFERENCE_PROFILE_OPTIONS
+		);
+		const hlsTranscoding = (profile.TranscodingProfiles ?? []).filter(
+			(entry) => entry.Type === 'Video' && entry.Protocol === 'hls'
+		);
+		expect(hlsTranscoding.length).toBeGreaterThan(0);
+		for (const entry of hlsTranscoding) {
+			expect(entry.Container).toBe('ts');
+			expect(entry.VideoCodec ?? '').not.toContain('hevc');
+		}
+		const hlsDirect = (profile.DirectPlayProfiles ?? []).filter(
+			(entry) => entry.Type === 'Video' && (entry.Container ?? '').includes('hls')
+		);
+		expect(hlsDirect.every((entry) => !(entry.VideoCodec ?? '').includes('hevc'))).toBe(true);
+	});
+
+	it('garde HEVC en HLS-fMP4 sur Chrome (le profil de référence ne bouge pas)', () => {
+		const profile = buildDeviceProfile(
+			createReferenceCapabilities(),
+			REFERENCE_PROFILE_OPTIONS
+		);
+		const hlsTranscoding = (profile.TranscodingProfiles ?? []).filter(
+			(entry) => entry.Type === 'Video' && entry.Protocol === 'hls'
+		);
+		expect(
+			hlsTranscoding.some(
+				(entry) => entry.Container === 'mp4' && (entry.VideoCodec ?? '').includes('hevc')
+			)
+		).toBe(true);
+	});
+});
+
 describe('DeviceProfile — MKV et MP2 dans MKV (dérive 6d967b1 → 4be956d)', () => {
 	function profileFor(platform: PlatformCapabilities): PlaybackDeviceProfile {
 		return buildDeviceProfile(createReferenceCapabilities({ platform }), REFERENCE_PROFILE_OPTIONS);

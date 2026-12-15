@@ -712,6 +712,11 @@ export function buildDeviceProfile(
 		hlsInFmp4VideoCodecs.push('av1');
 	}
 
+	// Firefox n'entre pas dans cette liste : même quand son `canPlayType`
+	// annonce HEVC (décodage matériel via l'OS), le flux HLS-fMP4 HEVC échoue
+	// dans hls.js (essai réel Firefox 158 / Windows sur un 4K HDR : un seul
+	// segment demandé puis MEDIA_ERROR, « Le flux vidéo n’a pas pu être lu »).
+	// Firefox transcode en H.264 (voir aussi `enableFmp4Hls = false` plus bas).
 	if (
 		canPlayHevc(caps, options) &&
 		(p.edgeChromium ||
@@ -719,8 +724,7 @@ export function buildDeviceProfile(
 			p.tizen ||
 			p.web0s ||
 			(p.chrome && (!p.android || chromeMajor(caps) >= 105)) ||
-			(p.opera && !p.mobile) ||
-			(p.firefox && firefoxMajor(caps) >= 134))
+			(p.opera && !p.mobile))
 	) {
 		hlsInFmp4VideoCodecs.push('hevc');
 	}
@@ -831,7 +835,10 @@ export function buildDeviceProfile(
 		settings.preferFmp4Hls ??
 		(p.safari === true || p.firefox === true || p.chrome === true || p.edgeChromium === true);
 	if ((p.safari || p.tizen || p.web0s) && !caps.canPlayNativeHlsInFmp4) enableFmp4Hls = false;
-	if (p.firefox && firefoxMajor(caps) === 149) enableFmp4Hls = false;
+	// Firefox : HLS en TS/H.264 plutôt qu'en fMP4. Le fMP4 y a un historique de
+	// bugs (tfdt, bug 2026875 en 149) et le combo HEVC-fMP4 y échoue encore en
+	// 158 ; le chemin TS/H.264 est celui qui marche partout.
+	if (p.firefox) enableFmp4Hls = false;
 
 	if (caps.canPlayHls && options.enableHlsAudio !== false) {
 		transcoding.push({

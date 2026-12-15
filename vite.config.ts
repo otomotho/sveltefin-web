@@ -7,6 +7,7 @@ import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig, type Plugin } from 'vite';
 
+import { rewriteLegacyWhere } from './scripts/legacy-css.mjs';
 import { readVersion } from './scripts/version.mjs';
 
 /**
@@ -249,6 +250,29 @@ function e2eDevReadiness(): Plugin {
 	};
 }
 
+/**
+ * Compatibilité CSS Chromium 87 (Jellyfin Media Player 1.12 / Qt WebEngine
+ * 5.15) : Svelte 5 émet `:where(.svelte-xxxx)`, pseudo-classe inconnue avant
+ * Chromium 88 → règle jetée. On la ramène à `.svelte-xxxx` dans les feuilles
+ * finales (voir `scripts/legacy-css.mjs`).
+ */
+function legacyCssWhere(): Plugin {
+	return {
+		name: 'sveltefin:legacy-css-where',
+		apply: 'build',
+		enforce: 'post',
+		generateBundle(_options, bundle) {
+			for (const asset of Object.values(bundle)) {
+				if (asset.type !== 'asset' || !asset.fileName.endsWith('.css')) continue;
+				const source =
+					typeof asset.source === 'string' ? asset.source : new TextDecoder().decode(asset.source);
+				const next = rewriteLegacyWhere(source);
+				if (next !== source) asset.source = next;
+			}
+		}
+	};
+}
+
 export default defineConfig({
 	define: {
 		__SVELTEFIN_VERSION__: JSON.stringify(APP_VERSION)
@@ -283,6 +307,7 @@ export default defineConfig({
 				// Le build est déposé dans /web : aucun asset ne doit partir de la racine du domaine.
 				relative: true
 			}
-		})
+		}),
+		legacyCssWhere()
 	]
 });

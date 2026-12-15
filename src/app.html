@@ -5,6 +5,60 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="theme-color" content="#202020" />
 		<link rel="manifest" href="manifest.json" />
+		<script>
+			// Jellyfin Media Player 1.12 (Qt 5.15 / Chromium 87) : API JS manquantes
+			// utilisées par le runtime SvelteKit et quelques écrans.
+			if (!Array.prototype.at) {
+				Array.prototype.at = function (index) {
+					var i = Math.trunc(Number(index)) || 0;
+					if (i < 0) i += this.length;
+					return this[i];
+				};
+			}
+			if (!String.prototype.at) {
+				String.prototype.at = function (index) {
+					var i = Math.trunc(Number(index)) || 0;
+					if (i < 0) i += this.length;
+					return this[i];
+				};
+			}
+			if (!Object.hasOwn) {
+				Object.hasOwn = function (object, key) {
+					return Object.prototype.hasOwnProperty.call(object, key);
+				};
+			}
+			if (!Array.prototype.findLast) {
+				Array.prototype.findLast = function (callback, thisArg) {
+					for (var i = this.length - 1; i >= 0; i--) {
+						if (callback.call(thisArg, this[i], i, this)) return this[i];
+					}
+					return undefined;
+				};
+			}
+			if (typeof crypto !== 'undefined' && !crypto.randomUUID) {
+				crypto.randomUUID = function () {
+					var bytes = crypto.getRandomValues(new Uint8Array(16));
+					bytes[6] = (bytes[6] & 15) | 64;
+					bytes[8] = (bytes[8] & 63) | 128;
+					var hex = Array.prototype.map
+						.call(bytes, function (b) {
+							return b.toString(16).padStart(2, '0');
+						})
+						.join('');
+					return (
+						hex.slice(0, 8) +
+						'-' +
+						hex.slice(8, 12) +
+						'-' +
+						hex.slice(12, 16) +
+						'-' +
+						hex.slice(16, 20) +
+						'-' +
+						hex.slice(20)
+					);
+				};
+			}
+		</script>
 		%sveltekit.head%
 		<script>
 			try {

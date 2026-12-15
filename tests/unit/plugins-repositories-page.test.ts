@@ -55,6 +55,10 @@ describe('dépôts de plugins', () => {
 		await settle();
 
 		expect(await view.findByText('Jellyfin Stable')).toBeInTheDocument();
+		const link = view.getByRole('link', { name: EXISTING });
+		expect(link).toHaveAttribute('href', EXISTING);
+		expect(link).toHaveAttribute('target', '_blank');
+		expect(link).toHaveAttribute('rel', 'noopener noreferrer');
 		await fireEvent.click(view.getByRole('button', { name: 'Nouveau dépôt' }));
 
 		await fireEvent.input(view.getByLabelText('Nom du dépôt'), { target: { value: 'Test' } });
@@ -127,6 +131,34 @@ describe('dépôts de plugins', () => {
 
 		expect(posts).toEqual([[]]);
 		expect(view.queryByText('Jellyfin Stable')).not.toBeInTheDocument();
+	});
+
+	it('affiche en texte brut les dépôts dont l’URL est invalide ou non http(s)', async () => {
+		const repositories = [
+			{ Name: 'Jellyfin Stable', Url: EXISTING, Enabled: true },
+			{ Name: 'Evil JS', Url: 'javascript:alert(1)', Enabled: true },
+			{ Name: 'FTP', Url: 'ftp://example.test/manifest.json', Enabled: true }
+		];
+		server.use(
+			http.get(`${JELLYFIN_ORIGIN}/Repositories`, () => HttpResponse.json(repositories))
+		);
+		window.innerWidth = 1440;
+
+		const view = render(PluginRepositoriesPage, { props: { resolution: resolution(), client: client() } });
+		await settle();
+
+		expect(await view.findByText('Jellyfin Stable')).toBeInTheDocument();
+		const valid = view.getByRole('link', { name: EXISTING });
+		expect(valid).toHaveAttribute('href', EXISTING);
+		expect(valid).toHaveAttribute('target', '_blank');
+		expect(valid).toHaveAttribute('rel', 'noopener noreferrer');
+
+		expect(view.getByText('javascript:alert(1)')).toBeInTheDocument();
+		expect(view.getByText('ftp://example.test/manifest.json')).toBeInTheDocument();
+		const list = view.getByTestId('repositories-list');
+		expect(list.querySelector('a[href^="javascript:"]')).toBeNull();
+		expect(list.querySelector('a[href^="ftp:"]')).toBeNull();
+		expect(list.querySelectorAll('a')).toHaveLength(1);
 	});
 
 	it('affiche l’état vide quand aucun dépôt n’est configuré', async () => {

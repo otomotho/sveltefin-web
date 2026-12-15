@@ -14,6 +14,7 @@
 
 	import { resolvePluginsClient } from './client.js';
 	import ConfirmDialog from './ConfirmDialog.svelte';
+	import { isValidRepositoryUrl } from './model.js';
 	import { PluginsStore } from './store.svelte.js';
 
 	let {
@@ -159,14 +160,18 @@
 					<div class="repository-main">
 						<span class="repository-name">{repository.Name ?? i18n.t('Unknown')}</span>
 						{#if repository.Url}
-							<a
-								class="repository-url"
-								href={repository.Url}
-								target="_blank"
-								rel="noopener noreferrer"
-							>
-								{repository.Url}
-							</a>
+							{#if isValidRepositoryUrl(repository.Url)}
+								<a
+									class="repository-url"
+									href={repository.Url}
+									target="_blank"
+									rel="noopener noreferrer"
+								>
+									{repository.Url}
+								</a>
+							{:else}
+								<span class="repository-url">{repository.Url}</span>
+							{/if}
 						{/if}
 					</div>
 					<button

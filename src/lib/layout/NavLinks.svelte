@@ -1,15 +1,19 @@
 <script lang="ts">
 	import { getI18nStore } from '#lib/i18n/runtime.js';
 
-	import { NAV_ITEMS, isPathActive } from './nav.js';
+	import { NAV_ITEMS, isPathActive, type NavItem } from './nav.js';
 
 	let {
 		variant = 'header',
 		activePath,
+		activeParentId = null,
+		items = NAV_ITEMS,
 		onNavigate
 	}: {
 		variant?: 'header' | 'drawer';
 		activePath: string;
+		activeParentId?: string | null;
+		items?: readonly NavItem[];
 		onNavigate?: () => void;
 	} = $props();
 
@@ -17,8 +21,8 @@
 </script>
 
 <nav class="nav" class:drawer={variant === 'drawer'} aria-label={i18n.t('App.MainNavigation')}>
-	{#each NAV_ITEMS as item (item.id)}
-		{@const active = isPathActive(item, activePath)}
+	{#each items as item (item.id)}
+		{@const active = isPathActive(item, activePath, activeParentId)}
 		<a
 			class="nav-link"
 			class:active
@@ -26,7 +30,7 @@
 			aria-current={active ? 'page' : undefined}
 			onclick={() => onNavigate?.()}
 		>
-			{i18n.t(item.labelKey)}
+			{item.label ?? i18n.t(item.labelKey ?? '')}
 		</a>
 	{/each}
 </nav>

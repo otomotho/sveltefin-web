@@ -110,9 +110,17 @@ test('la navigation hash marque la route active avec aria-current', async ({ pag
 
 	const navigation = page.getByRole('navigation', { name: /navigation principale/i });
 	const films = navigation.getByRole('link', { name: 'Films' });
+	// La navigation démarre sur le repli générique puis passe aux vues du serveur :
+	// attendre le lien de bibliothèque avant de cliquer (sinon course avec /UserViews).
+	await expect(films).toHaveAttribute(
+		'href',
+		/#\/movies\?topParentId=[0-9a-f]+&collectionType=movies$/
+	);
 	await films.click();
 
-	await expect(page).toHaveURL(/#\/movies$/);
+	// Le lien de bibliothèque porte l'identifiant de la vue (`topParentId`), comme
+	// les tuiles « Mes médias » et la référence jellyfin-web.
+	await expect(page).toHaveURL(/#\/movies\?topParentId=[0-9a-f]+&collectionType=movies$/);
 	await expect(films).toHaveAttribute('aria-current', 'page');
 	await expect(navigation.getByRole('link', { name: 'Accueil', exact: true })).not.toHaveAttribute(
 		'aria-current',

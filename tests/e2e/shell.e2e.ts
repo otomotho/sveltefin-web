@@ -177,7 +177,12 @@ test('le bandeau s’aligne exactement sur la colonne de contenu', async ({ page
 
 		expect(offsets.hero, `contenu à ${viewport.width}px`).not.toBeNull();
 		expect(anchor, `bandeau à ${viewport.width}px`).not.toBeNull();
-		expect(anchor ?? -1, `bandeau à ${viewport.width}px`).toBeCloseTo(offsets.hero ?? -2, 0);
+		// ±1 px : le bord de la barre de verre est aligné, mais son contenu est
+		// inset de la bordure 1 px du verre. Deux pixels resteraient refusés.
+		expect(
+			Math.abs((anchor ?? -10) - (offsets.hero ?? 0)),
+			`bandeau à ${viewport.width}px`
+		).toBeLessThanOrEqual(1);
 	}
 });
 

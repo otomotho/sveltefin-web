@@ -97,8 +97,7 @@
 		if (!element) return;
 
 		canScrollLeft = element.scrollLeft > EDGE_SLACK;
-		canScrollRight =
-			element.scrollLeft + element.clientWidth < element.scrollWidth - EDGE_SLACK;
+		canScrollRight = element.scrollLeft + element.clientWidth < element.scrollWidth - EDGE_SLACK;
 	}
 
 	function scrollRow(direction: -1 | 1): void {
@@ -141,7 +140,8 @@
 			resize.disconnect();
 			intersection.disconnect();
 		};
-	});</script>
+	});
+</script>
 
 {#if visible}
 	<section
@@ -188,8 +188,10 @@
 							shape={shapeForItem(section.spec)}
 							baseUrl={client?.baseUrl ?? ''}
 							accessToken={client?.accessToken}
-							compact={section.spec.kind === 'libraryTiles' || section.spec.kind === 'libraryButtons'}
-							library={section.spec.kind === 'libraryTiles' || section.spec.kind === 'libraryButtons'}
+							compact={section.spec.kind === 'libraryTiles' ||
+								section.spec.kind === 'libraryButtons'}
+							library={section.spec.kind === 'libraryTiles' ||
+								section.spec.kind === 'libraryButtons'}
 							collectionType={item.CollectionType}
 						/>
 					{/each}
@@ -301,7 +303,9 @@
 		gap: var(--space-16);
 		overflow-x: auto;
 		overscroll-behavior-x: contain;
+		padding-top: var(--space-4);
 		padding-right: var(--space-24);
+		padding-bottom: var(--space-16);
 		scroll-padding-inline: var(--space-16);
 		scroll-snap-type: x proximity;
 		scrollbar-width: none;
@@ -350,16 +354,20 @@
 		width: var(--control-min);
 		height: var(--control-min);
 		padding: 0;
-		border: 1px solid var(--color-border);
+		border: 1px solid var(--sf-glass-border);
 		border-radius: 50%;
+		/* Repli opaque pour les moteurs sans `color-mix`, puis le verre raffiné. */
 		background: var(--color-bg);
-		background: color-mix(in srgb, var(--color-bg) 82%, transparent);
+		background: var(--sf-glass-bg-strong);
+		box-shadow: var(--sf-shadow-soft);
 		color: var(--color-text);
 		cursor: pointer;
+		backdrop-filter: blur(14px);
 		transform: translateY(calc(-50% + 22px));
 		transition:
-			opacity var(--transition-fast),
-			background-color var(--transition-fast);
+			opacity var(--sf-dur-fast) var(--sf-ease),
+			background-color var(--sf-dur-fast) var(--sf-ease),
+			border-color var(--sf-dur-fast) var(--sf-ease);
 	}
 
 	.row-arrow:hover:not(:disabled) {

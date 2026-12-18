@@ -21,6 +21,8 @@
 		connection,
 		drawerOpen,
 		onOpenDrawer,
+		showNav = true,
+		showBrand = true,
 		trigger = $bindable(null)
 	}: {
 		mode: LayoutMode;
@@ -30,6 +32,10 @@
 		connection: ConnectionStore;
 		drawerOpen: boolean;
 		onOpenDrawer: () => void;
+		/** La barre latérale porte déjà la navigation en desktop/TV. */
+		showNav?: boolean;
+		/** La barre latérale porte déjà la marque en desktop/TV. */
+		showBrand?: boolean;
 		trigger?: HTMLButtonElement | null;
 	} = $props();
 
@@ -90,13 +96,15 @@
 			</button>
 		{/if}
 
-		<a class="brand" href="#/home">
-			<img class="brand-mark" src="logo.svg" alt="" width="32" height="32" />
-			<span class="brand-name">{BRAND_NAME}</span>
-			<span class="visually-hidden">{i18n.t('App.HomeLink')}</span>
-		</a>
+		{#if showBrand}
+			<a class="brand" href="#/home">
+				<img class="brand-mark" src="logo.svg" alt="" width="32" height="32" />
+				<span class="brand-name">{BRAND_NAME}</span>
+				<span class="visually-hidden">{i18n.t('App.HomeLink')}</span>
+			</a>
+		{/if}
 
-		{#if mode !== 'mobile'}
+		{#if showNav && mode !== 'mobile'}
 			<NavLinks {activePath} {activeParentId} items={navItems} />
 		{/if}
 
@@ -111,40 +119,11 @@
 	.header {
 		position: sticky;
 		top: 0;
-		z-index: 20;
-		padding-top: var(--safe-area-top);
-		border-bottom: 1px solid transparent;
+		z-index: 30;
+		padding: calc(var(--safe-area-top) + var(--space-8)) max(var(--space-8), var(--safe-area-right))
+			0 max(var(--space-8), var(--safe-area-left));
 		background: transparent;
-		transition:
-			background-color var(--transition-fast),
-			border-color var(--transition-fast);
-	}
-
-	/*
-	 * Voile au défilement : le seul verre de la coquille (jamais les cartes). Le
-	 * repli sans `backdrop-filter` reste un aplat suffisamment opaque pour le
-	 * contraste du texte.
-	 */
-	.header[data-scrolled='true'] {
-		border-bottom-color: var(--color-border);
-		/* Repli opaque pour les moteurs sans `color-mix` (Chromium 87 / JMP 1.12) */
-		background: var(--color-bg);
-		background: color-mix(in srgb, var(--color-bg) 76%, transparent);
-	}
-
-	@supports (backdrop-filter: blur(1px)) {
-		.header[data-scrolled='true'] {
-			background: var(--color-bg);
-			background: color-mix(in srgb, var(--color-bg) 62%, transparent);
-			backdrop-filter: blur(16px) saturate(140%);
-		}
-	}
-
-	@media (prefers-reduced-transparency: reduce) {
-		.header[data-scrolled='true'] {
-			background: var(--color-bg);
-			backdrop-filter: none;
-		}
+		transition: padding var(--sf-dur-base) var(--sf-ease);
 	}
 
 	.header-inner {
@@ -152,11 +131,41 @@
 		align-items: center;
 		gap: var(--space-8);
 		width: 100%;
-		max-width: var(--content-max);
+		max-width: calc(var(--content-max) - var(--space-16));
 		min-height: var(--header-height);
 		margin: 0 auto;
-		padding-right: max(var(--content-gutter), var(--safe-area-right));
-		padding-left: max(var(--content-gutter), var(--safe-area-left));
+		padding-right: max(var(--space-12), var(--safe-area-right));
+		padding-left: max(var(--space-12), var(--safe-area-left));
+		border: 1px solid var(--sf-glass-border);
+		border-radius: var(--sf-radius-lg);
+		/* Repli opaque : Chromium 87 (JMP) ne connaît ni color-mix ni le verre. */
+		background: var(--color-bg);
+		background: var(--sf-glass-bg-strong);
+		box-shadow: var(--sf-shadow-soft);
+		transition:
+			background-color var(--sf-dur-base) var(--sf-ease),
+			border-color var(--sf-dur-base) var(--sf-ease),
+			box-shadow var(--sf-dur-base) var(--sf-ease);
+	}
+
+	@supports (backdrop-filter: blur(1px)) {
+		.header-inner {
+			background: var(--sf-glass-bg);
+			backdrop-filter: blur(20px) saturate(140%);
+		}
+	}
+
+	.header[data-scrolled='true'] .header-inner {
+		border-color: var(--sf-glass-border);
+		background: var(--sf-glass-bg-strong);
+		box-shadow: var(--shadow-card);
+	}
+
+	@media (prefers-reduced-transparency: reduce) {
+		.header-inner {
+			background: var(--color-bg);
+			backdrop-filter: none;
+		}
 	}
 
 	.icon-button {
@@ -166,14 +175,14 @@
 		height: var(--control-min);
 		flex: none;
 		padding: 0;
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-sm);
-		background: var(--color-surface);
+		border: 1px solid var(--sf-glass-border);
+		border-radius: 50%;
+		background: color-mix(in srgb, var(--color-surface) 72%, transparent);
 		color: var(--color-text);
 		cursor: pointer;
 		transition:
-			background-color var(--transition-fast),
-			border-color var(--transition-fast);
+			background-color var(--sf-dur-fast) var(--sf-ease),
+			border-color var(--sf-dur-fast) var(--sf-ease);
 	}
 
 	.icon-button:hover {
@@ -202,7 +211,7 @@
 	.brand-name {
 		font-size: var(--font-size-20);
 		font-weight: var(--font-weight-bold);
-		letter-spacing: -0.01em;
+		letter-spacing: -0.02em;
 		white-space: nowrap;
 	}
 

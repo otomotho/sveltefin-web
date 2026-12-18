@@ -1,3 +1,5 @@
+@import './tokens/refined.css';
+
 /*
  * Tokens de design — docs/DESIGN.md.
  * Aucune couleur en dur dans les composants : tout passe par ces variables.
@@ -45,7 +47,6 @@
 	--content-gutter: var(--space-16);
 	--content-max: 1800px;
 	--transition-fast: 160ms ease;
-
 
 	/* Zones sûres iOS : encoches, barre d’état, indicateur d’accueil. */
 	--safe-area-top: env(safe-area-inset-top, 0px);

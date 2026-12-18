@@ -17,11 +17,15 @@
 
 	import AppDrawer from './AppDrawer.svelte';
 	import AppHeader from './AppHeader.svelte';
+	import NavLinks from './NavLinks.svelte';
 	import { appliesTelevisionStyling, type LayoutMode } from './detect.js';
 	import { LayoutObserver } from './layout.svelte.js';
 	import { layoutMode } from './mode.svelte.js';
 	import { NavStore } from './nav-store.svelte.js';
 	import { focusFirstInViewport, moveFocusSpatially } from './spatial-nav.js';
+
+	// Marque invariante (jamais traduite), identique à l'en-tête.
+	const BRAND_NAME = 'Sveltefin';
 
 	let {
 		children,
@@ -228,48 +232,69 @@
 
 <div
 	class="shell"
+	class:sidebar-layout={!standalone && mode !== 'mobile'}
 	data-layout={mode}
 	data-standalone={standalone}
 	data-now-playing={nowPlayingVisible}
 >
-	{#if !standalone}
-		<AppHeader
-			bind:trigger
-			{mode}
-			{activePath}
-			{activeParentId}
-			{navItems}
-			{connection}
-			{drawerOpen}
-			onOpenDrawer={openDrawer}
+	{#if !standalone && mode !== 'mobile'}
+		<!--
+			Pas de rôle `complementary` ici : la navigation interne porte déjà le
+			landmark `navigation`, et un second `aside` non nommé dupliquait le
+			landmark des pages d'administration (échec unique-landmark en e2e).
+		-->
+		<div class="sidebar">
+			<a class="brand sidebar-brand" href="#/home">
+				<img class="brand-mark" src="logo.svg" alt="" width="32" height="32" />
+				<span class="brand-name">{BRAND_NAME}</span>
+				<span class="visually-hidden">{i18n.t('App.HomeLink')}</span>
+			</a>
+			<NavLinks variant="drawer" {activePath} {activeParentId} items={navItems} />
+		</div>
+	{/if}
+
+	<div class="shell-content">
+		{#if !standalone}
+			<AppHeader
+				bind:trigger
+				{mode}
+				{activePath}
+				{activeParentId}
+				{navItems}
+				{connection}
+				{drawerOpen}
+				showNav={false}
+				showBrand={mode === 'mobile'}
+				onOpenDrawer={openDrawer}
+			/>
+		{/if}
+
+		<OfflineBanner online={network.online} />
+		<UpdateBanner
+			available={updates.status === 'available'}
+			onUpdate={() => updates.apply()}
+			onDismiss={() => updates.dismiss()}
 		/>
-	{/if}
 
-	<OfflineBanner online={network.online} />
-	<UpdateBanner
-		available={updates.status === 'available'}
-		onUpdate={() => updates.apply()}
-		onDismiss={() => updates.dismiss()}
-	/>
+		{#if !standalone && mode === 'mobile'}
+			<AppDrawer
+				open={drawerOpen}
+				onClose={closeDrawer}
+				{activePath}
+				{activeParentId}
+				{navItems}
+				{connection}
+			/>
+		{/if}
 
-	{#if !standalone && mode === 'mobile'}
-		<AppDrawer
-			open={drawerOpen}
-			onClose={closeDrawer}
-			{activePath}
-			{activeParentId}
-			{navItems}
-			{connection}
-		/>
-	{/if}
+		<main id="main-content" class="main" tabindex="-1">
+			{@render children()}
+		</main>
 
-	<main id="main-content" class="main" tabindex="-1">
-		{@render children()}
-	</main>
-
-	{#if nowPlayingVisible}
-		<NowPlayingBar {mode} />
-	{/if}
+		{#if nowPlayingVisible}
+			<NowPlayingBar {mode} />
+		{/if}
+	</div>
 </div>
 
 <style>
@@ -282,6 +307,59 @@
 		--app-header-offset: var(--header-height);
 	}
 
+	.shell.sidebar-layout {
+		display: grid;
+		grid-template-columns: 232px minmax(0, 1fr);
+	}
+
+	.sidebar {
+		position: sticky;
+		top: 0;
+		display: flex;
+		flex-direction: column;
+		height: 100vh;
+		height: 100dvh;
+		padding: var(--space-24) 0;
+		overflow-y: auto;
+		border-right: 1px solid var(--sf-glass-border);
+		background: var(--color-surface);
+		background: color-mix(in srgb, var(--color-surface) 54%, var(--color-bg));
+	}
+
+	.sidebar-brand {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-12);
+		margin: 0 var(--space-16) var(--space-24);
+		padding: var(--space-4) var(--space-8);
+		color: var(--color-text);
+		text-decoration: none;
+	}
+
+	.sidebar-brand .brand-mark {
+		display: block;
+		width: var(--space-32);
+		height: var(--space-32);
+		flex: none;
+		border-radius: var(--radius-sm);
+		object-fit: contain;
+	}
+
+	.sidebar-brand .brand-name {
+		font-size: var(--font-size-20);
+		font-weight: var(--font-weight-bold);
+		letter-spacing: -0.02em;
+		white-space: nowrap;
+	}
+
+	.shell-content {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		min-height: 100vh;
+		min-height: 100dvh;
+	}
+
 	.shell[data-standalone='true'] {
 		--app-header-offset: 0px;
 	}
@@ -292,7 +370,9 @@
 	 * `--now-playing-bar-height` (ResizeObserver) ; le shell réserve exactement
 	 * cette hauteur, y compris quand la barre mobile est dépliée.
 	 */
-	.shell[data-now-playing='true'] {
+	/* La barre est dans la colonne de contenu : c'est elle qui réserve la place,
+	   pas la grille (sinon la sidebar 100dvh débordait sous la barre). */
+	.shell[data-now-playing='true'] .shell-content {
 		padding-bottom: var(--now-playing-bar-height, 0px);
 	}
 

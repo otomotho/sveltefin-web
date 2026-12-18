@@ -1,10 +1,7 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 
-	import {
-		createJellyfinApiClient,
-		type JellyfinApiClient
-	} from '#lib/api/index.js';
+	import { createJellyfinApiClient, type JellyfinApiClient } from '#lib/api/index.js';
 	import {
 		defaultStorage,
 		getLastUsedServer,
@@ -95,8 +92,7 @@
 		// Le squelette reprend les trois premières sections réelles (forme et
 		// hauteur de texte) : l'arrivée des données ne déplace pas le contenu.
 		const renderable = readHomeSectionTypes(prefsStore).filter(
-			(type) =>
-				type !== 'none' && type !== 'livetv' && type !== 'activerecordings'
+			(type) => type !== 'none' && type !== 'livetv' && type !== 'activerecordings'
 		);
 		const skeletonBlocks = [0, 1, 2].map((index) => {
 			const type = renderable[index];
@@ -177,11 +173,7 @@
 		</div>
 	{:else if store.status === 'empty'}
 		<div class="home-body">
-			<Empty
-				title={i18n.t('MessageNothingHere')}
-				description={emptyDescription}
-				headingLevel={1}
-			/>
+			<Empty title={i18n.t('MessageNothingHere')} description={emptyDescription} headingLevel={1} />
 		</div>
 	{:else}
 		{#if store.billboard}
@@ -221,20 +213,21 @@
 		max-width: var(--content-max);
 		min-width: 0;
 		margin: 0 auto;
-		padding: var(--space-24) var(--content-gutter) calc(var(--space-48) + var(--safe-area-bottom));
+		padding: var(--space-32) var(--content-gutter) calc(var(--space-64) + var(--safe-area-bottom));
 	}
 
 	.skeleton-billboard {
 		width: 100%;
 		/* Même hauteur que le billboard réel : aucun saut à l'arrivée des données. */
-		height: clamp(380px, 56vh, 640px);
+		height: clamp(400px, 58vh, 680px);
+		border-radius: var(--sf-radius-lg);
 		background: var(--color-surface);
 		animation: pulse 1.2s ease-in-out infinite alternate;
 	}
 
 	.skeleton-section + .skeleton-section,
 	.home-rows > :global(section + section) {
-		margin-top: var(--space-24);
+		margin-top: var(--space-32);
 	}
 
 	.title-placeholder {

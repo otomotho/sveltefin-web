@@ -202,7 +202,7 @@
 		isolation: isolate;
 		display: flex;
 		width: 100%;
-		min-height: clamp(380px, 56vh, 640px);
+		min-height: clamp(400px, 58vh, 680px);
 		overflow: hidden;
 		background: var(--sf-scrim-bottom);
 
@@ -238,7 +238,7 @@
 				var(--sf-scrim-top) 0%,
 				var(--sf-scrim-soft) 24%,
 				var(--sf-scrim-mid) 56%,
-				var(--sf-scrim-bottom) 82%,
+				var(--sf-scrim-bottom) 84%,
 				var(--sf-scrim-bottom) 100%
 			);
 	}
@@ -256,17 +256,29 @@
 	.billboard-content {
 		/* Texte borné : sur 2560 l'œil ne parcourt pas une ligne de 2000 px. */
 		width: 100%;
-		max-width: 68ch;
+		max-width: 60ch;
 		min-width: 0;
+		animation: sf-rise var(--sf-dur-base) var(--sf-ease) both;
 	}
 
 	.eyebrow {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-8);
 		margin: 0 0 var(--space-8);
 		color: var(--sf-cinema-muted);
 		font-size: var(--font-size-12);
 		font-weight: var(--font-weight-bold);
-		letter-spacing: 0.08em;
+		letter-spacing: 0.1em;
 		text-transform: uppercase;
+	}
+
+	.eyebrow::before {
+		width: var(--space-4);
+		height: var(--space-4);
+		border-radius: 50%;
+		background: var(--color-accent);
+		content: '';
 	}
 
 	.logo {
@@ -283,10 +295,10 @@
 	.title {
 		margin: 0;
 		color: var(--sf-cinema-text);
-		font-size: var(--font-size-32);
+		font-size: clamp(var(--font-size-32), 6vw, calc(var(--font-size-40) * 1.35));
 		font-weight: var(--font-weight-bold);
-		line-height: var(--line-height-tight);
-		letter-spacing: -0.02em;
+		line-height: 1.05;
+		letter-spacing: -0.03em;
 		text-wrap: balance;
 		overflow-wrap: anywhere;
 		text-shadow: 0 2px 24px var(--sf-scrim-bottom);
@@ -325,11 +337,12 @@
 
 	.overview {
 		display: -webkit-box;
+		max-width: 58ch;
 		margin: var(--space-12) 0 0;
 		overflow: hidden;
 		color: var(--sf-cinema-muted);
 		font-size: var(--font-size-16);
-		line-height: var(--line-height-body);
+		line-height: 1.5;
 		overflow-wrap: anywhere;
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 3;
@@ -340,8 +353,8 @@
 	.actions {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--space-8);
-		margin-top: var(--space-16);
+		gap: var(--space-12);
+		margin-top: var(--space-24);
 	}
 
 	.action {
@@ -352,15 +365,16 @@
 		padding: 0 var(--space-24);
 		border: 1px solid var(--sf-cinema-border);
 		border-radius: var(--radius-sm);
-		background: transparent;
+		background: color-mix(in srgb, var(--sf-cinema-surface) 55%, transparent);
 		color: var(--sf-cinema-text);
 		font-size: var(--font-size-14);
 		font-weight: var(--font-weight-bold);
 		text-decoration: none;
 		white-space: nowrap;
+		backdrop-filter: blur(12px);
 		transition:
-			background-color var(--sf-dur-fast) var(--sf-ease-out),
-			border-color var(--sf-dur-fast) var(--sf-ease-out);
+			background-color var(--sf-dur-fast) var(--sf-ease),
+			border-color var(--sf-dur-fast) var(--sf-ease);
 	}
 
 	.action:hover {
@@ -372,16 +386,15 @@
 		border-color: var(--color-accent);
 		background: var(--color-accent);
 		color: var(--color-on-accent);
-		box-shadow: var(--sf-elev-1);
 	}
 
 	.action.primary:hover {
-		filter: brightness(1.08);
+		filter: brightness(1.06);
 	}
 
 	@media (min-width: 640px) {
 		.title {
-			font-size: var(--font-size-40);
+			font-size: calc(var(--font-size-40) * 1.35);
 		}
 
 		.logo {
@@ -391,7 +404,7 @@
 
 	@media (min-width: 1024px) {
 		.billboard-inner {
-			padding-bottom: var(--space-48);
+			padding-bottom: var(--space-64);
 		}
 
 		.logo {

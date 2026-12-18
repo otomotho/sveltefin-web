@@ -370,9 +370,7 @@
 	 * `--now-playing-bar-height` (ResizeObserver) ; le shell réserve exactement
 	 * cette hauteur, y compris quand la barre mobile est dépliée.
 	 */
-	/* La barre est dans la colonne de contenu : c'est elle qui réserve la place,
-	   pas la grille (sinon la sidebar 100dvh débordait sous la barre). */
-	.shell[data-now-playing='true'] .shell-content {
+	.shell[data-now-playing='true'] {
 		padding-bottom: var(--now-playing-bar-height, 0px);
 	}
 

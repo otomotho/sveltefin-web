@@ -120,8 +120,9 @@
 		position: sticky;
 		top: 0;
 		z-index: 30;
-		padding: calc(var(--safe-area-top) + var(--space-8)) max(var(--space-8), var(--safe-area-right))
-			0 max(var(--space-8), var(--safe-area-left));
+		/* Aucune gouttière propre : le contenu du bandeau doit tomber exactement
+		   sur la colonne de contenu (sidebar comprise), comme les sections. */
+		padding-top: calc(var(--safe-area-top) + var(--space-8));
 		background: transparent;
 		transition: padding var(--sf-dur-base) var(--sf-ease);
 	}
@@ -131,11 +132,11 @@
 		align-items: center;
 		gap: var(--space-8);
 		width: 100%;
-		max-width: calc(var(--content-max) - var(--space-16));
+		max-width: var(--content-max);
 		min-height: var(--header-height);
 		margin: 0 auto;
-		padding-right: max(var(--space-12), var(--safe-area-right));
-		padding-left: max(var(--space-12), var(--safe-area-left));
+		padding-right: max(var(--content-gutter), var(--safe-area-right));
+		padding-left: max(var(--content-gutter), var(--safe-area-left));
 		border: 1px solid var(--sf-glass-border);
 		border-radius: var(--sf-radius-lg);
 		/* Repli opaque : Chromium 87 (JMP) ne connaît ni color-mix ni le verre. */

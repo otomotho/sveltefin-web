@@ -391,6 +391,23 @@
 
 	.card-link:hover .card-art {
 		border-color: var(--color-accent);
+		box-shadow: var(--shadow-card);
+		transform: translateY(-2px);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.card-link:hover .card-art,
+		.card-link:hover .card-image {
+			transform: none;
+		}
+	}
+
+	.card-link:hover .card-image {
+		transform: scale(1.03);
+	}
+
+	.card-link:hover .card-title {
+		color: var(--color-accent-text);
 	}
 
 	/*
@@ -425,9 +442,14 @@
 		width: 100%;
 		aspect-ratio: 16 / 9;
 		overflow: hidden;
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-md);
+		border: 1px solid var(--sf-glass-border);
+		border-radius: var(--sf-radius-lg);
 		background: var(--color-surface);
+		box-shadow: var(--sf-shadow-soft);
+		transition:
+			transform var(--sf-dur-base) var(--sf-ease),
+			border-color var(--sf-dur-base) var(--sf-ease),
+			box-shadow var(--sf-dur-base) var(--sf-ease);
 	}
 
 	.card-art.portrait {
@@ -443,6 +465,7 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+		transition: transform var(--sf-dur-base) var(--sf-ease);
 	}
 
 	/* Repli pour les moteurs sans `aspect-ratio` (Chromium 87 / JMP 1.12) : le
@@ -476,12 +499,14 @@
 	.card-overlay {
 		position: absolute;
 		inset: 0;
-		display: grid;
-		place-items: center;
-		background: linear-gradient(to top, var(--color-scrim) 0%, transparent 60%);
+		display: flex;
+		align-items: flex-end;
+		justify-content: flex-start;
+		padding: var(--space-12);
+		background: linear-gradient(to top, var(--color-scrim) 0%, transparent 62%);
 		opacity: 0;
 		pointer-events: none;
-		transition: opacity 120ms ease;
+		transition: opacity var(--sf-dur-base) var(--sf-ease);
 	}
 
 	/*
@@ -491,8 +516,8 @@
 	 * n'importe quelle image, dans les dix thèmes.
 	 */
 	.card-overlay svg {
-		width: var(--space-48);
-		height: var(--space-48);
+		width: var(--control-min);
+		height: var(--control-min);
 		filter: drop-shadow(0 2px 10px var(--color-scrim));
 	}
 
@@ -570,29 +595,33 @@
 	 * plus la zone du bouton lecture ni celle des actions, et se lit comme une
 	 * jauge de carte plutôt que comme un contrôle.
 	 */
+	/* Collée au bord bas : elle ne croise jamais le bouton lecture du survol. */
 	.progress {
 		position: absolute;
 		right: 0;
 		bottom: 0;
 		left: 0;
+		z-index: 2;
 		width: auto;
-		height: 3px;
+		height: var(--space-4);
 		overflow: hidden;
 		appearance: none;
 		border: 0;
 		border-radius: 0;
-		background: var(--color-scrim);
+		background: color-mix(in srgb, var(--color-text) 30%, transparent);
 	}
 
 	.progress::-webkit-progress-bar {
-		background: var(--color-scrim);
+		background: color-mix(in srgb, var(--color-text) 30%, transparent);
 	}
 
 	.progress::-webkit-progress-value {
+		border-radius: 999px;
 		background: var(--color-accent);
 	}
 
 	.progress::-moz-progress-bar {
+		border-radius: 999px;
 		background: var(--color-accent);
 	}
 
@@ -615,9 +644,11 @@
 	.card-text {
 		display: flex;
 		flex-direction: column;
+		align-items: center;
 		gap: var(--space-4);
 		min-height: calc(var(--space-64) + var(--space-8));
 		min-width: 0;
+		text-align: center;
 	}
 
 	.card-text.compact {
@@ -632,6 +663,7 @@
 		font-weight: var(--font-weight-medium);
 		line-height: var(--line-height-tight);
 		overflow-wrap: anywhere;
+		transition: color var(--sf-dur-fast) var(--sf-ease);
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
@@ -640,13 +672,11 @@
 	.card-parent,
 	.card-meta {
 		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		overflow: hidden;
 		color: var(--color-text-muted);
 		font-size: var(--font-size-12);
 		font-variant-numeric: tabular-nums;
 		line-height: var(--line-height-tight);
+		text-align: center;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
@@ -699,9 +729,9 @@
 
 		.card-parent,
 		.card-meta {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
 			font-size: var(--font-size-14);
 		}
 

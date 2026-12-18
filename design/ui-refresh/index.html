@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="fr">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Sveltefin — expérience ElegantFin raffinée</title>
+		<style>
+			:root {
+				color-scheme: dark;
+				--bg: #101824;
+				--surface: #172233;
+				--surface-2: #1d2b3f;
+				--surface-3: #26374e;
+				--text: #e5e7eb;
+				--muted: #9ca3af;
+				--line: rgb(255 255 255 / 10%);
+				--line-strong: rgb(255 255 255 / 18%);
+				--accent: #6f7df2;
+				--accent-text: #9ca8ff;
+				--accent-soft: rgb(111 125 242 / 18%);
+				--accent-ink: #0b0f1a;
+				--play: #2f9e6b;
+				--play-ink: #04140d;
+				--glass: rgb(23 34 51 / 66%);
+				--glass-strong: rgb(23 34 51 / 88%);
+				--shadow-sm: 0 8px 24px rgb(0 0 0 / 18%);
+				--shadow-md: 0 14px 36px rgb(0 0 0 / 28%);
+				--radius-sm: 8px;
+				--radius-md: 12px;
+				--radius-lg: 18px;
+				--ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+				--sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto,
+					'Helvetica Neue', Arial, sans-serif;
+			}
+			* { box-sizing: border-box; }
+			html { -webkit-text-size-adjust: 100%; }
+			body {
+				margin: 0;
+				min-height: 100vh;
+				background-color: var(--bg);
+				background-image: linear-gradient(180deg, #1b2738 0%, var(--bg) 440px);
+				background-repeat: no-repeat;
+				color: var(--text);
+				font-family: var(--sans);
+				font-size: 16px;
+				line-height: 1.4;
+				-webkit-font-smoothing: antialiased;
+				overflow-x: hidden;
+			}
+			button, input { font: inherit; color: inherit; }
+			a { color: inherit; text-decoration: none; }
+			:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+			@keyframes rise { from { opacity: 0; transform: translate3d(0, 8px, 0); } to { opacity: 1; transform: none; } }
+			@media (prefers-reduced-motion: reduce) {
+				*, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+			}
+
+			.demo-switch {
+				position: fixed; right: 18px; bottom: 18px; z-index: 80; display: flex; gap: 2px;
+				padding: 4px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+				background: var(--glass-strong); backdrop-filter: blur(18px); box-shadow: var(--shadow-md);
+			}
+			.demo-switch button {
+				border: 0; border-radius: 6px; background: transparent; color: var(--muted);
+				padding: 8px 13px; font-size: 13px; font-weight: 600; cursor: pointer;
+			}
+			.demo-switch button.active { background: var(--accent); color: #fff; }
+
+			.view { display: none; }
+			.view.active { display: block; }
+
+			/* ================= APP SHELL ================= */
+			.app {
+				display: grid;
+				grid-template-columns: 232px minmax(0, 1fr);
+				min-height: 100vh;
+			}
+			.sidebar {
+				position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
+				padding: 24px 0; overflow-y: auto; border-right: 1px solid var(--line);
+				background: rgb(23 34 51 / 54%);
+			}
+			.sidebar-brand { display: inline-flex; align-items: center; gap: 12px; margin: 0 16px 24px; padding: 4px 8px; }
+			.sidebar-brand img { width: 32px; height: 32px; border-radius: 8px; }
+			.sidebar-brand .name { font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+			.side-nav { display: flex; flex-direction: column; gap: 4px; padding: 0 12px; }
+			.side-label { margin: 14px 12px 6px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+			.side-link {
+				display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px;
+				border: 1px solid transparent; border-radius: var(--radius-sm); color: var(--muted);
+				font-size: 14px; font-weight: 500;
+				transition: background-color 140ms var(--ease), color 140ms var(--ease);
+			}
+			.side-link svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+			.side-link:hover { background: rgb(255 255 255 / 6%); color: var(--text); }
+			.side-link.active { background: var(--accent); color: #fff; font-weight: 700; }
+
+			.content { min-width: 0; }
+			.header { position: sticky; top: 0; z-index: 30; padding: 10px 14px 0; }
+			.header-inner {
+				display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+				min-height: 56px; margin: 0 auto; padding: 0 12px;
+				border: 1px solid var(--line); border-radius: var(--radius-md);
+				background: var(--glass); backdrop-filter: blur(20px) saturate(140%); box-shadow: var(--shadow-sm);
+			}
+			.icon-btn {
+				display: grid; place-items: center; width: 40px; height: 40px; padding: 0;
+				border: 1px solid var(--line); border-radius: 50%; background: rgb(38 55 78 / 70%); cursor: pointer;
+				transition: background-color 140ms var(--ease), border-color 140ms var(--ease);
+			}
+			.icon-btn:hover { border-color: var(--accent-text); background: var(--surface-3); }
+			.icon-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+			.avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; color: #fff; background: var(--accent); }
+
+			/* Featured backdrop */
+			.billboard { position: relative; isolation: isolate; display: flex; width: 100%; min-height: 420px; overflow: hidden; }
+			.billboard-art {
+				position: absolute; inset: 0; z-index: -2;
+				background:
+					radial-gradient(55% 70% at 74% 28%, rgb(40 98 122 / 74%), transparent 66%),
+					radial-gradient(45% 58% at 84% 76%, rgb(82 64 46 / 66%), transparent 68%),
+					linear-gradient(145deg, #142231 0%, #111c2b 45%, #0d1521 100%);
+			}
+			.billboard-art::before {
+				content: ''; position: absolute; inset: 0;
+				background: radial-gradient(circle at 68% 42%, rgb(255 232 200 / 22%) 0 5%, transparent 6%);
+			}
+			.billboard-scrim {
+				position: absolute; inset: 0; z-index: -1;
+				background:
+					linear-gradient(90deg, rgb(16 24 36 / 84%) 0%, rgb(16 24 36 / 32%) 62%, transparent 86%),
+					linear-gradient(to bottom, transparent 0%, rgb(16 24 36 / 16%) 34%, rgb(16 24 36 / 82%) 72%, var(--bg) 100%);
+			}
+			.billboard-inner { display: flex; align-items: flex-end; width: 100%; max-width: 1680px; margin: 0 auto; padding: 52px 28px 34px; }
+			.billboard-content { width: 100%; max-width: 560px; animation: rise 420ms var(--ease) both; }
+			.eyebrow { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+			.eyebrow::before { content: ''; width: 4px; height: 4px; border-radius: 50%; background: var(--accent-text); }
+			.billboard-title { margin: 0; font-size: clamp(36px, 5vw, 54px); line-height: 1.04; letter-spacing: -.03em; text-wrap: balance; text-shadow: 0 2px 24px rgb(0 0 0 / 50%); }
+			.facts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 14px; }
+			.facts li + li::before { content: '·'; margin-right: 8px; }
+			.facts li.rating { padding: 1px 7px; border: 1px solid var(--line-strong); border-radius: 4px; color: var(--text); font-weight: 700; }
+			.facts li.rating::before { content: none; margin: 0; }
+			.billboard-overview { max-width: 54ch; margin: 12px 0 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
+			.billboard-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+			.btn {
+				display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
+				padding: 0 20px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+				background: rgb(23 34 51 / 62%); color: var(--text); font-size: 14px; font-weight: 600;
+				backdrop-filter: blur(12px); cursor: pointer;
+				transition: background-color 140ms var(--ease), border-color 140ms var(--ease);
+			}
+			.btn:hover { background: rgb(255 255 255 / 12%); border-color: var(--text); }
+			.btn.primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+			.btn.primary:hover { filter: brightness(1.08); }
+			.btn.primary svg { width: 15px; height: 15px; fill: currentColor; }
+
+			/* Rows */
+			.home-rows { width: 100%; max-width: 1680px; margin: 0 auto; padding: 26px 28px 56px; display: flex; flex-direction: column; gap: 30px; }
+			.section-title { margin: 0 0 12px; font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+			.row-shell { position: relative; }
+			.row { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(210px, 18vw, 290px); gap: 16px; overflow: hidden; padding: 4px 4px 12px; }
+			.card { min-width: 0; display: flex; flex-direction: column; }
+			.card-art {
+				position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden;
+				border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--surface);
+				box-shadow: var(--shadow-sm);
+				transition: transform 240ms var(--ease), border-color 240ms var(--ease), box-shadow 240ms var(--ease);
+			}
+			.card:hover .card-art { transform: translateY(-2px); border-color: rgb(255 255 255 / 24%); box-shadow: var(--shadow-md); }
+			.poster { position: absolute; inset: 0; transition: transform 420ms var(--ease); }
+			.card:hover .poster { transform: scale(1.03); }
+			.p1 { background: radial-gradient(circle at 68% 24%, #8a6a42, transparent 48%), linear-gradient(160deg, #24303c, #0f141a); }
+			.p2 { background: radial-gradient(circle at 28% 28%, #2f7b8f, transparent 48%), linear-gradient(160deg, #122832, #0a1218); }
+			.p3 { background: radial-gradient(circle at 66% 30%, #7c4640, transparent 46%), linear-gradient(160deg, #2a1a1a, #100c0c); }
+			.p4 { background: radial-gradient(circle at 36% 24%, #567a54, transparent 46%), linear-gradient(160deg, #18241a, #0b110c); }
+			.p5 { background: radial-gradient(circle at 72% 28%, #7a6a48, transparent 46%), linear-gradient(160deg, #262218, #100e0a); }
+			.p6 { background: radial-gradient(circle at 30% 26%, #4f6a8e, transparent 46%), linear-gradient(160deg, #182030, #0b0f17); }
+			.poster::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgb(0 0 0 / 50%), transparent 52%); }
+			.card-overlay { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: flex-start; padding: 12px; opacity: 0; transition: opacity 240ms var(--ease); background: linear-gradient(to top, rgb(0 0 0 / 62%), transparent 60%); }
+			.card:hover .card-overlay { opacity: 1; }
+			.play { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--play); box-shadow: 0 2px 10px rgb(0 0 0 / 50%); }
+			.play svg { width: 18px; height: 18px; fill: var(--play-ink); margin-left: 2px; }
+			.badge { position: absolute; top: 8px; left: 8px; min-width: 24px; height: 24px; display: grid; place-items: center; padding: 0 5px; border-radius: 999px; background: rgb(31 80 189); color: #fff; font-size: 11px; font-weight: 700; }
+			.progress { position: absolute; left: 12%; right: 12%; bottom: 12px; z-index: 2; height: 4px; border-radius: 999px; background: rgb(255 255 255 / 30%); overflow: hidden; }
+			.progress i { display: block; height: 100%; border-radius: 999px; background: #e5e7eb; }
+			.card-text { padding: 10px 2px 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; }
+			.card-title { font-size: 14px; font-weight: 500; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; transition: color 140ms var(--ease); }
+			.card:hover .card-title { color: var(--accent-text); }
+			.card-meta { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+			.row-arrow { position: absolute; top: 42%; z-index: 2; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--glass-strong); backdrop-filter: blur(14px); box-shadow: var(--shadow-sm); cursor: pointer; transition: background-color 140ms var(--ease), border-color 140ms var(--ease); }
+			.row-arrow:hover { background: var(--surface-3); border-color: var(--accent-text); }
+			.row-arrow svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+			.row-arrow.prev { left: -16px; }
+			.row-arrow.next { right: -16px; }
+
+			/* ================= LOGIN ================= */
+			.login-page { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 24px; overflow: hidden; background: #101824; }
+			.login-backdrop {
+				position: absolute; inset: 0;
+				background:
+					repeating-linear-gradient(90deg, rgb(255 255 255 / 5%) 0 1px, transparent 1px 112px),
+					repeating-linear-gradient(0deg, rgb(255 255 255 / 4%) 0 1px, transparent 1px 86px),
+					radial-gradient(40% 45% at 18% 22%, rgb(95 106 150 / 38%), transparent 70%),
+					radial-gradient(40% 45% at 78% 28%, rgb(72 114 138 / 34%), transparent 70%),
+					radial-gradient(45% 50% at 52% 80%, rgb(112 80 66 / 28%), transparent 72%),
+					linear-gradient(180deg, #1a2434 0%, #111a27 60%, #0e1622 100%);
+				filter: blur(1.5px);
+				transform: scale(1.02);
+			}
+			.login-backdrop::after { content: ''; position: absolute; inset: 0; background: rgb(13 20 31 / 58%); filter: none; }
+			.panel { position: relative; width: 100%; max-width: 400px; padding: 32px 24px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--glass); backdrop-filter: blur(20px) saturate(130%); box-shadow: var(--shadow-md), inset 0 1px 0 rgb(255 255 255 / 8%); animation: rise 420ms var(--ease) both; }
+			.brand-login { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; }
+			.brand-login img { width: 48px; height: 48px; border-radius: 12px; }
+			.brand-login .name { font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+			.brand-login .server { font-size: 13px; color: var(--muted); }
+			.panel h1 { margin: 0 0 22px; font-size: clamp(28px, 7vw, 34px); font-weight: 700; line-height: 1.08; letter-spacing: -.02em; text-wrap: balance; }
+			.quick { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin-bottom: 20px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: rgb(38 55 78 / 58%); font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 140ms var(--ease), border-color 140ms var(--ease); }
+			.quick:hover { border-color: var(--accent-text); background: var(--accent-soft); }
+			.login-form { display: grid; gap: 14px; }
+			.field { display: grid; gap: 6px; }
+			.field label { font-size: 13px; font-weight: 600; color: var(--muted); }
+			.field input { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: rgb(16 24 36 / 58%); outline: none; transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease), background-color 140ms var(--ease); }
+			.field input:focus { border-color: var(--accent-text); background: var(--bg); box-shadow: 0 0 0 4px var(--accent-soft); }
+			.remember { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; color: var(--muted); }
+			.remember input { width: 18px; height: 18px; accent-color: var(--accent); }
+			.submit { display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; border: 0; border-radius: var(--radius-md); background: var(--accent); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; transition: background-color 140ms var(--ease), opacity 140ms var(--ease); }
+			.submit:hover { filter: brightness(1.08); }
+			.submit:active { opacity: .86; }
+			.secondary { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }
+			.secondary a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent-text); font-size: 14px; font-weight: 600; }
+			.secondary a:hover { text-decoration: underline; }
+
+			@media (max-width: 900px) {
+				.app { display: block; }
+				.sidebar { display: none; }
+				.header-inner { justify-content: space-between; }
+				.header-inner .brand-mobile { display: inline-flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; }
+				.header-inner .brand-mobile img { width: 30px; height: 30px; border-radius: 8px; }
+				.billboard-inner { padding: 40px 20px 28px; }
+				.home-rows { padding: 22px 20px 44px; }
+				.row-arrow { display: none; }
+				.section-title { font-size: 18px; }
+			}
+			@media (min-width: 901px) {
+				.header-inner .brand-mobile { display: none; }
+			}
+			@media (max-width: 560px) {
+				.billboard { min-height: 440px; }
+				.billboard-title { font-size: 32px; }
+				.billboard-overview { font-size: 14px; }
+				.home-rows { gap: 24px; }
+				.row { grid-auto-columns: 220px; gap: 12px; }
+				.panel { padding: 26px 20px; }
+			}
+		</style>
+	</head>
+	<body>
+		<div class="view active" id="view-home">
+			<div class="app">
+				<aside class="sidebar">
+					<a class="sidebar-brand" href="#">
+						<img src="logo.png" alt="" width="32" height="32" />
+						<span class="name">Sveltefin</span>
+					</a>
+					<nav class="side-nav" aria-label="Navigation principale">
+						<p class="side-label">Médias</p>
+						<a class="side-link active" href="#">
+							<svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+							Accueil
+						</a>
+						<a class="side-link" href="#">
+							<svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M9 9l5 3-5 3z"/></svg>
+							Films
+						</a>
+						<a class="side-link" href="#">
+							<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 6v12M16 6v12"/></svg>
+							Séries
+						</a>
+						<a class="side-link" href="#">
+							<svg viewBox="0 0 24 24"><path d="M9 18V5l10-2v13"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/></svg>
+							Musique
+						</a>
+						<a class="side-link" href="#">
+							<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+							Rechercher
+						</a>
+					</nav>
+				</aside>
+
+				<div class="content">
+					<header class="header">
+						<div class="header-inner">
+							<a class="brand-mobile" href="#">
+								<img src="logo.png" alt="" width="30" height="30" />
+								<span>Sveltefin</span>
+							</a>
+							<button class="icon-btn" type="button" aria-label="Thème">
+								<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z"/></svg>
+							</button>
+							<span class="avatar" aria-hidden="true">D</span>
+						</div>
+					</header>
+
+					<section class="billboard">
+						<div class="billboard-art" aria-hidden="true"></div>
+						<div class="billboard-scrim" aria-hidden="true"></div>
+						<div class="billboard-inner">
+							<div class="billboard-content">
+								<p class="eyebrow">Science-fiction · Aventure</p>
+								<h1 class="billboard-title">L’Aube des mondes</h1>
+								<ul class="facts">
+									<li>2026</li>
+									<li>2 h 42</li>
+									<li class="rating">−12</li>
+								</ul>
+								<p class="billboard-overview">
+									Aux confins d’une galaxie en veille, une cartographe découvre une archive capable de
+									réécrire les routes du ciel. Reprise à 41 %.
+								</p>
+								<div class="billboard-actions">
+									<a class="btn primary" href="#">
+										<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+										Reprendre
+									</a>
+									<a class="btn" href="#">Plus d’infos</a>
+								</div>
+							</div>
+						</div>
+					</section>
+
+					<div class="home-rows">
+						<section>
+							<h2 class="section-title">Continuer de regarder</h2>
+							<div class="row-shell">
+								<button class="row-arrow prev" type="button" aria-label="Précédent">
+									<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+								</button>
+								<div class="row">
+									<a class="card" href="#">
+										<span class="card-art">
+											<span class="poster p1"></span>
+											<span class="card-overlay"><span class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></span>
+											<span class="progress"><i style="width: 41%"></i></span>
+										</span>
+										<span class="card-text"><span class="card-title">L’Aube des mondes</span><span class="card-meta">2026 · 1 h 06 restantes</span></span>
+									</a>
+									<a class="card" href="#">
+										<span class="card-art">
+											<span class="poster p2"></span>
+											<span class="card-overlay"><span class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></span>
+											<span class="progress"><i style="width: 68%"></i></span>
+										</span>
+										<span class="card-text"><span class="card-title">Station Orbite</span><span class="card-meta">Saison 2, épisode 4</span></span>
+									</a>
+									<a class="card" href="#">
+										<span class="card-art">
+											<span class="poster p3"></span>
+											<span class="card-overlay"><span class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></span>
+											<span class="progress"><i style="width: 22%"></i></span>
+										</span>
+										<span class="card-text"><span class="card-title">Les Jardins de verre</span><span class="card-meta">2025 · 24 min restantes</span></span>
+									</a>
+								</div>
+								<button class="row-arrow next" type="button" aria-label="Suivant">
+									<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+								</button>
+							</div>
+						</section>
+
+						<section>
+							<h2 class="section-title">Films, ajouts récents</h2>
+							<div class="row-shell">
+								<button class="row-arrow prev" type="button" aria-label="Précédent">
+									<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+								</button>
+								<div class="row">
+									<a class="card" href="#">
+										<span class="card-art"><span class="poster p4"></span><span class="badge">4</span><span class="card-overlay"><span class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></span></span>
+										<span class="card-text"><span class="card-title">Vertiges</span><span class="card-meta">2026</span></span>
+									</a>
+									<a class="card" href="#">
+										<span class="card-art"><span class="poster p5"></span><span class="card-overlay"><span class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></span></span>
+										<span class="card-text"><span class="card-title">La Dernière Séance</span><span class="card-meta">2024</span></span>
+									</a>
+									<a class="card" href="#">
+										<span class="card-art"><span class="poster p6"></span><span class="card-overlay"><span class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></span></span>
+										<span class="card-text"><span class="card-title">Échos du Nord</span><span class="card-meta">2025</span></span>
+									</a>
+									<a class="card" href="#">
+										<span class="card-art"><span class="poster p2"></span><span class="card-overlay"><span class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></span></span>
+										<span class="card-text"><span class="card-title">Signal perdu</span><span class="card-meta">2026</span></span>
+									</a>
+								</div>
+								<button class="row-arrow next" type="button" aria-label="Suivant">
+									<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+								</button>
+							</div>
+						</section>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="view" id="view-login">
+			<div class="login-page">
+				<div class="login-backdrop" aria-hidden="true"></div>
+				<section class="panel">
+					<header class="brand-login">
+						<img src="logo.png" alt="" width="48" height="48" />
+						<div>
+							<div class="name">Sveltefin</div>
+							<div class="server">DeltaFlix3.0</div>
+						</div>
+					</header>
+					<h1>Merci de vous identifier</h1>
+					<button class="quick" type="button">
+						<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
+						Connexion rapide
+					</button>
+					<form class="login-form" onsubmit="event.preventDefault()">
+						<div class="field">
+							<label for="u">Utilisateur</label>
+							<input id="u" type="text" value="delta" autocomplete="username" />
+						</div>
+						<div class="field">
+							<label for="p">Mot de passe</label>
+							<input id="p" type="password" value="motdepasse" autocomplete="current-password" />
+						</div>
+						<label class="remember"><input type="checkbox" checked /> Se souvenir de moi</label>
+						<button class="submit" type="submit">Se connecter</button>
+					</form>
+					<nav class="secondary" aria-label="Actions secondaires">
+						<a href="#">Mot de passe oublié</a>
+						<a href="#">Changer de serveur</a>
+					</nav>
+				</section>
+			</div>
+		</div>
+
+		<div class="demo-switch" role="tablist" aria-label="Maquette">
+			<button type="button" class="active" data-view="home">Accueil</button>
+			<button type="button" data-view="login">Connexion</button>
+		</div>
+
+		<script>
+			const buttons = [...document.querySelectorAll('.demo-switch button')];
+			const views = { home: document.getElementById('view-home'), login: document.getElementById('view-login') };
+			for (const button of buttons) {
+				button.addEventListener('click', () => {
+					for (const other of buttons) other.classList.toggle('active', other === button);
+					for (const [name, view] of Object.entries(views)) view.classList.toggle('active', name === button.dataset.view);
+					window.scrollTo({ top: 0 });
+				});
+			}
+		</script>
+	</body>
+</html>

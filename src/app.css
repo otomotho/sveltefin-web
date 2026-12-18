@@ -39,6 +39,18 @@ a {
 	outline-offset: 2px;
 }
 
+/* Entrée discrète d'un écran ou d'un panneau : 8 px, une fois. */
+@keyframes sf-rise {
+	from {
+		opacity: 0;
+		transform: translate3d(0, 8px, 0);
+	}
+	to {
+		opacity: 1;
+		transform: translate3d(0, 0, 0);
+	}
+}
+
 /*
  * Couche de base des contrôles (issue 263).
  *
@@ -55,10 +67,10 @@ a {
 }
 
 :where(
-		input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']),
-		select,
-		textarea
-	) {
+	input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']),
+	select,
+	textarea
+) {
 	min-block-size: var(--control-min);
 }
 

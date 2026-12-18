@@ -145,12 +145,10 @@ test('le DOM rendu avec drawer ouvert passe html-validate sans erreur', async ({
 
 test('le bandeau s’aligne exactement sur la colonne de contenu', async ({ page }) => {
 	for (const viewport of [
-		{ width: 390, height: 844, left: 16 },
-		{ width: 1440, height: 900, left: 24 },
-		// Conteneur plafonné à 1800 px : (1920 − 1800) / 2 + 48 px de gouttière = 108.
-		// Un scrollbar classique de 8 px décale les deux colonnes ensemble.
-		{ width: 1920, height: 1080, left: 108 },
-		{ width: 2560, height: 1440, left: 428 }
+		{ width: 390, height: 844 },
+		{ width: 1440, height: 900 },
+		{ width: 1920, height: 1080 },
+		{ width: 2560, height: 1440 }
 	]) {
 		await page.setViewportSize({ width: viewport.width, height: viewport.height });
 		await page.goto('/web/');
@@ -164,19 +162,32 @@ test('le bandeau s’aligne exactement sur la colonne de contenu', async ({ page
 				return element ? element.getBoundingClientRect().x : null;
 			};
 
+			// Bord du contenu de la barre : x + padding interne + bordure du verre.
+			// La barre elle-même occupe toute la colonne ; c'est son contenu qui
+			// doit tomber sur la gouttière (la marque vit dans la sidebar en desktop).
+			const bar = document.querySelector('header > div');
+			const style = bar ? getComputedStyle(bar) : null;
+			const barContent =
+				bar && style
+					? bar.getBoundingClientRect().x +
+						Number.parseFloat(style.paddingLeft) +
+						Number.parseFloat(style.borderLeftWidth)
+					: null;
+
 			return {
-				menu: x('button[aria-label="Ouvrir le menu"]'),
-				brand: x('a.brand'),
+				bar: barContent,
 				hero: x('[data-testid="home-section"]')
 			};
 		});
 
-		// En mobile le premier élément du bandeau est le déclencheur du drawer ; en
-		// desktop/TV c'est la marque. Les deux doivent tomber sur la gouttière du contenu.
-		const anchor = viewport.width === 390 ? offsets.menu : offsets.brand;
-
-		expect(anchor, `bandeau à ${viewport.width}px`).toBeCloseTo(viewport.left, 0);
-		expect(offsets.hero, `contenu à ${viewport.width}px`).toBeCloseTo(viewport.left, 0);
+		// L'invariant est l'alignement du contenu du bandeau ↔ colonne de contenu :
+		// la sidebar desktop/TV décale les deux ensemble, donc plus de valeur absolue.
+		expect(offsets.hero, `contenu à ${viewport.width}px`).not.toBeNull();
+		expect(offsets.bar, `bandeau à ${viewport.width}px`).not.toBeNull();
+		expect(
+			Math.abs((offsets.bar ?? -10) - (offsets.hero ?? 0)),
+			`bandeau à ${viewport.width}px`
+		).toBeLessThanOrEqual(1);
 	}
 });
 

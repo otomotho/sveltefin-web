@@ -163,24 +163,19 @@ test('le bandeau s’aligne exactement sur la colonne de contenu', async ({ page
 			};
 
 			return {
-				menu: x('button[aria-label="Ouvrir le menu"]'),
-				brand: x('a.brand'),
+				// Bord de la barre de verre, pas son contenu : c'est lui qui porte
+				// l'alignement de colonne (la marque vit dans la sidebar en desktop).
+				bar: x('header > div'),
 				hero: x('[data-testid="home-section"]')
 			};
 		});
 
-		// En mobile le premier élément du bandeau est le déclencheur du drawer ; en
-		// desktop/TV c'est la marque. L'invariant est l'alignement bandeau ↔ colonne
-		// de contenu : la sidebar desktop/TV décale les deux ensemble, donc plus de
-		// valeur absolue ici.
-		const anchor = viewport.width === 390 ? offsets.menu : offsets.brand;
-
+		// L'invariant est l'alignement barre ↔ colonne de contenu : la sidebar
+		// desktop/TV décale les deux ensemble, donc plus de valeur absolue ici.
 		expect(offsets.hero, `contenu à ${viewport.width}px`).not.toBeNull();
-		expect(anchor, `bandeau à ${viewport.width}px`).not.toBeNull();
-		// ±1 px : le bord de la barre de verre est aligné, mais son contenu est
-		// inset de la bordure 1 px du verre. Deux pixels resteraient refusés.
+		expect(offsets.bar, `bandeau à ${viewport.width}px`).not.toBeNull();
 		expect(
-			Math.abs((anchor ?? -10) - (offsets.hero ?? 0)),
+			Math.abs((offsets.bar ?? -10) - (offsets.hero ?? 0)),
 			`bandeau à ${viewport.width}px`
 		).toBeLessThanOrEqual(1);
 	}

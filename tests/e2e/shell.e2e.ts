@@ -162,16 +162,26 @@ test('le bandeau s’aligne exactement sur la colonne de contenu', async ({ page
 				return element ? element.getBoundingClientRect().x : null;
 			};
 
+			// Bord du contenu de la barre : x + padding interne + bordure du verre.
+			// La barre elle-même occupe toute la colonne ; c'est son contenu qui
+			// doit tomber sur la gouttière (la marque vit dans la sidebar en desktop).
+			const bar = document.querySelector('header > div');
+			const style = bar ? getComputedStyle(bar) : null;
+			const barContent =
+				bar && style
+					? bar.getBoundingClientRect().x +
+						Number.parseFloat(style.paddingLeft) +
+						Number.parseFloat(style.borderLeftWidth)
+					: null;
+
 			return {
-				// Bord de la barre de verre, pas son contenu : c'est lui qui porte
-				// l'alignement de colonne (la marque vit dans la sidebar en desktop).
-				bar: x('header > div'),
+				bar: barContent,
 				hero: x('[data-testid="home-section"]')
 			};
 		});
 
-		// L'invariant est l'alignement barre ↔ colonne de contenu : la sidebar
-		// desktop/TV décale les deux ensemble, donc plus de valeur absolue ici.
+		// L'invariant est l'alignement du contenu du bandeau ↔ colonne de contenu :
+		// la sidebar desktop/TV décale les deux ensemble, donc plus de valeur absolue.
 		expect(offsets.hero, `contenu à ${viewport.width}px`).not.toBeNull();
 		expect(offsets.bar, `bandeau à ${viewport.width}px`).not.toBeNull();
 		expect(

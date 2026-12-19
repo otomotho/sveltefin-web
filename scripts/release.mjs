@@ -201,6 +201,27 @@ export function packageRelease({ version, buildDir, distDir, docs, sbom, notice,
 	};
 }
 
+/**
+ * Prépare le contexte de l'image OCI depuis l'archive de release : `web/`
+ * contient exactement ce que Ferrofin sert sous `/web`, licence et SBOM compris.
+ * @param {{ archive: string, distDir: string }} options
+ */
+export function packageOciContext({ archive, distDir }) {
+	if (!existsSync(archive)) throw new Error(`archive absente : ${archive}`);
+
+	const contextDir = join(distDir, 'oci');
+	const webDir = join(contextDir, 'web');
+	rmSync(contextDir, { recursive: true, force: true });
+	mkdirSync(webDir, { recursive: true });
+	execFileSync('tar', ['-xzf', archive, '-C', webDir]);
+
+	for (const required of ['index.html', 'version.json', 'LICENSE', 'NOTICE']) {
+		if (!existsSync(join(webDir, required))) throw new Error(`${required} absent de l'image OCI`);
+	}
+
+	return { contextDir, webDir };
+}
+
 function isMain() {
 	return Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
 }
@@ -240,4 +261,9 @@ if (isMain()) {
 	console.log(`  ${result.files} fichiers, ${result.bytes} octets`);
 	console.log(`  sha256 ${result.sha256}`);
 	console.log(`  assets : ${result.assets.join(', ')}`);
+
+	if (args.includes('--oci')) {
+		const context = packageOciContext({ archive: result.archive, distDir });
+		console.log(`  contexte OCI : ${context.contextDir}`);
+	}
 }

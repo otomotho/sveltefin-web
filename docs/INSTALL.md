@@ -172,13 +172,18 @@ spec:
   cohabitent sur le volume : ne pas les supprimer, ils sont le chemin de retour.
 - `FERROFIN_WEB_DIR` retiré, Ferrofin ressert son client embarqué : c'est le repli intégré.
 
-### Image OCI (cible, #323)
+### Image OCI
 
-Une image OCI minimale signée est le format de déploiement visé ; elle n'est pas encore
-publiée. Le principe : un `initContainer` (ou un volume `image` sur les clusters qui le
-supportent) remplit un `emptyDir` depuis une référence immuable
-`ghcr.io/…@sha256:…`, Ferrofin lit `/web`, et la mise à jour comme le rollback se font en
-changeant le digest. Le canal stable et l'ordre des versions sont décrits dans
+Le workflow Release publie, pour chaque tag, une image statique minimale sur
+`ghcr.io/otomotho/sveltefin-web`. Le digest immuable est joint à la release
+(`IMAGE_DIGEST`) et signé en keyless (cosign).
+
+Un `initContainer` (ou un volume `image` sur les clusters qui le supportent) remplit un
+`emptyDir` depuis `ghcr.io/otomotho/sveltefin-web@sha256:…`, Ferrofin lit `/web`, et la
+mise à jour comme le rollback se font en changeant le digest.
+
+Le paquet GHCR est privé par défaut : le rendre public dans les réglages GitHub si des
+pulls anonymes sont nécessaires. Le canal stable et l'ordre des versions sont décrits dans
 [`COMPATIBILITY.md`](COMPATIBILITY.md).
 
 ## Vérifier après démarrage

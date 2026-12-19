@@ -142,6 +142,16 @@ jobs:
           }
           if (failed) process.exit(1);
           NODE
+      - name: Image OCI (construction seule)
+        # Valide le Dockerfile et le contexte sur chaque PR ; la publication par
+        # digest se fait dans release.yml, uniquement sur un tag.
+        run: |
+          node scripts/release.mjs --oci
+          docker build \
+            --build-arg VERSION=0.0.0 \
+            --build-arg REVISION="$GITHUB_SHA" \
+            --file oci/Dockerfile \
+            dist/oci
 
   parity:
     # Libellé volontairement figé : c'est le nom d'un required status check de

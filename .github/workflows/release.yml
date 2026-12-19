@@ -101,8 +101,13 @@ jobs:
     needs: gates
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
     env:
       GH_TOKEN: ${{ github.token }}
+      IMAGE: ghcr.io/otomotho/sveltefin-web
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -143,7 +148,7 @@ jobs:
           upload-artifact: false
           upload-release-assets: false
       - name: Archive /web + empreintes
-        run: node scripts/release.mjs --sbom dist/sbom.cyclonedx.json --notice dist/NOTICE.dependencies.md
+        run: node scripts/release.mjs --sbom dist/sbom.cyclonedx.json --notice dist/NOTICE.dependencies.md --oci
       - name: Inspecter l'archive avant publication
         # Pas de `tar | grep -q` : sous `pipefail` (bash de GitHub Actions), grep
         # sort au premier match, tar reçoit SIGPIPE et sort en 2, ce qui fait
@@ -164,6 +169,31 @@ jobs:
             exit 1
           fi
           echo "archive OK : fichiers requis presents, version ${VERSION} annoncee"
+      - name: Image OCI (/web)
+        # Image statique minimale, publiée par digest immuable. Aucune étape
+        # d'exécution : buildx assemble les deux architectures sans émulation.
+        run: |
+          set -euo pipefail
+          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker buildx create --use --name sveltefin-oci --driver docker-container
+          docker buildx build \
+            --file oci/Dockerfile \
+            --platform linux/amd64,linux/arm64 \
+            --build-arg VERSION="$VERSION" \
+            --build-arg REVISION="$GITHUB_SHA" \
+            --tag "$IMAGE:$VERSION" \
+            --metadata-file dist/oci-metadata.json \
+            --provenance=mode=max \
+            --sbom=true \
+            --push \
+            dist/oci
+          digest="$(jq -r '."containerimage.digest"' dist/oci-metadata.json)"
+          test -n "$digest" && test "$digest" != "null"
+          echo "$IMAGE@$digest" > dist/IMAGE_DIGEST
+          cat dist/IMAGE_DIGEST
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Signer l'image (keyless)
+        run: cosign sign --yes "$(cat dist/IMAGE_DIGEST)"
       - name: Artifact du workflow
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -173,6 +203,7 @@ jobs:
             dist/SHA256SUMS
             dist/sbom.cyclonedx.json
             dist/NOTICE.dependencies.md
+            dist/IMAGE_DIGEST
           retention-days: 90
       - name: Publier la GitHub Release
         run: |
@@ -181,6 +212,7 @@ jobs:
             dist/SHA256SUMS \
             dist/sbom.cyclonedx.json \
             dist/NOTICE.dependencies.md \
+            dist/IMAGE_DIGEST \
             --title "sveltefin-web ${VERSION}" \
             --notes-file CHANGELOG.md \
             --verify-tag

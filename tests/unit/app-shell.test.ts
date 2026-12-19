@@ -28,10 +28,12 @@ afterEach(() => {
 });
 
 describe('AppShell — structure', () => {
-	it('rend un bandeau, la navigation principale et la zone de contenu', () => {
+	it('rend la sidebar, la navigation principale et la zone de contenu', () => {
 		const view = renderShell('desktop');
 
-		expect(view.getByRole('banner')).toBeInTheDocument();
+		// Desktop/TV : plus de bandeau, la marque et les contrôles vivent dans la sidebar.
+		expect(view.queryByRole('banner')).not.toBeInTheDocument();
+		expect(view.container.querySelector('.sidebar')).not.toBeNull();
 		expect(view.getByRole('main')).toHaveTextContent('Contenu de test');
 
 		const nav = view.getByRole('navigation', { name: /navigation principale/i });
@@ -76,11 +78,11 @@ describe('AppShell — structure', () => {
 		);
 	});
 
-	it('garde le bandeau sur un écran non autonome', () => {
+	it('garde la coquille sur un écran non autonome', () => {
 		window.location.hash = '#/home';
 		const view = renderShell('desktop');
 
-		expect(view.getByRole('banner')).toBeInTheDocument();
+		expect(view.getByRole('navigation', { name: /navigation principale/i })).toBeInTheDocument();
 		expect(view.container.querySelector('[data-standalone]')).toHaveAttribute(
 			'data-standalone',
 			'false'

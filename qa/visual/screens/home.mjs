@@ -161,7 +161,7 @@ export default {
 		column: {
 			// Mobile : le bandeau. Desktop/TV : plus de bandeau, le conteneur borné
 			// des rangées porte la même gouttière de contenu.
-			header: '.header-inner, .home-rows',
+			header: '.header-inner, .home-rows, .home-body',
 			blocks:
 				'[data-testid="home-page"] .home-rows > :not(.visually-hidden), [data-testid="home-page"] .home-body > :not(.visually-hidden)'
 		},

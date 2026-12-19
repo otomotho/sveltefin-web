@@ -108,31 +108,6 @@
 			<NavLinks {activePath} {activeParentId} items={navItems} />
 		{/if}
 
-		{#if mode !== 'mobile'}
-			<!--
-				Affordance de recherche visible : la barre n'est plus un rectangle
-				vide en desktop/TV (la navigation vit dans la sidebar). Lien vers
-				la route existante, aucune logique nouvelle.
-			-->
-			<a class="icon-button search-link" href="#/search">
-				<svg
-					viewBox="0 0 24 24"
-					width="18"
-					height="18"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.8"
-					stroke-linecap="round"
-					aria-hidden="true"
-					focusable="false"
-				>
-					<circle cx="11" cy="11" r="7" />
-					<path d="M20 20l-4-4" />
-				</svg>
-				<span>{i18n.t('Search')}</span>
-			</a>
-		{/if}
-
 		<div class="actions">
 			<ThemeToggle />
 			<UserArea store={connection} compact={mode === 'mobile'} />
@@ -192,17 +167,6 @@
 			background: var(--color-bg);
 			backdrop-filter: none;
 		}
-	}
-
-	/* Affordance de recherche : le contrôle du header, élargi en champ. */
-	.icon-button.search-link {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-8);
-		width: auto;
-		padding: 0 var(--space-16);
-		border-radius: 999px;
-		white-space: nowrap;
 	}
 
 	.icon-button {

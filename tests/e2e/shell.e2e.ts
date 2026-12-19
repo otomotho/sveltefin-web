@@ -163,8 +163,6 @@ test('le bandeau s’aligne exactement sur la colonne de contenu', async ({ page
 			};
 
 			// Bord du contenu de la barre : x + padding interne + bordure du verre.
-			// La barre elle-même occupe toute la colonne ; c'est son contenu qui
-			// doit tomber sur la gouttière (la marque vit dans la sidebar en desktop).
 			const bar = document.querySelector('header > div');
 			const style = bar ? getComputedStyle(bar) : null;
 			const barContent =
@@ -176,18 +174,28 @@ test('le bandeau s’aligne exactement sur la colonne de contenu', async ({ page
 
 			return {
 				bar: barContent,
-				hero: x('[data-testid="home-section"]')
+				hero: x('[data-testid="home-section"]'),
+				sidebar: x('.sidebar')
 			};
 		});
 
-		// L'invariant est l'alignement du contenu du bandeau ↔ colonne de contenu :
-		// la sidebar desktop/TV décale les deux ensemble, donc plus de valeur absolue.
 		expect(offsets.hero, `contenu à ${viewport.width}px`).not.toBeNull();
-		expect(offsets.bar, `bandeau à ${viewport.width}px`).not.toBeNull();
-		expect(
-			Math.abs((offsets.bar ?? -10) - (offsets.hero ?? 0)),
-			`bandeau à ${viewport.width}px`
-		).toBeLessThanOrEqual(1);
+
+		if (viewport.width === 390) {
+			// Mobile : le bandeau existe et son contenu tombe sur la gouttière.
+			expect(offsets.sidebar, `sidebar à ${viewport.width}px`).toBeNull();
+			expect(offsets.bar, `bandeau à ${viewport.width}px`).not.toBeNull();
+			expect(
+				Math.abs((offsets.bar ?? -10) - (offsets.hero ?? 0)),
+				`bandeau à ${viewport.width}px`
+			).toBeLessThanOrEqual(1);
+		} else {
+			// Desktop/TV : plus de bandeau, la navigation et la marque vivent
+			// dans la sidebar, à gauche de la colonne de contenu.
+			expect(offsets.bar, `bandeau à ${viewport.width}px`).toBeNull();
+			expect(offsets.sidebar, `sidebar à ${viewport.width}px`).not.toBeNull();
+			expect(offsets.hero ?? -1).toBeGreaterThan(offsets.sidebar ?? 0);
+		}
 	}
 });
 

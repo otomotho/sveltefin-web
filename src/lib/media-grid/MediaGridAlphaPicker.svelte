@@ -38,14 +38,26 @@
 </nav>
 
 <style>
+	/*
+	 * Une seule ligne : la bande défile horizontalement en mobile, le parent la
+	 * retourne en rail vertical en desktop. Le placement et la marge viennent du
+	 * parent, pas de l'index.
+	 */
 	.alpha-picker {
 		display: flex;
-		flex-wrap: wrap;
+		flex-wrap: nowrap;
 		gap: var(--space-4);
-		margin-bottom: var(--space-16);
+		margin: 0;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.alpha-picker::-webkit-scrollbar {
+		display: none;
 	}
 
 	.alpha-letter {
+		flex: none;
 		min-inline-size: var(--space-32);
 		min-block-size: var(--space-32);
 		padding: 0 var(--space-4);
@@ -68,5 +80,14 @@
 		border-color: var(--color-accent);
 		background: var(--color-accent-soft);
 		color: var(--color-text);
+	}
+
+	/* Cible tactile : 44 px seulement sur un pointeur grossier. */
+	@media (pointer: coarse) {
+		.alpha-letter {
+			min-inline-size: var(--control-min);
+			min-block-size: var(--control-min);
+			font-size: var(--font-size-16);
+		}
 	}
 </style>

@@ -78,7 +78,7 @@ test('serveur momentanément indisponible : écran applicatif, chrome conservé,
 		'#/selectserver'
 	);
 	// Le chrome du shell est conservé, et la zone de contenu reste unique.
-	await expect(page.getByRole('banner')).toBeVisible();
+	await expect(page.locator('.sidebar')).toBeVisible();
 	await expect(page.getByRole('main')).toHaveCount(1);
 	await expect(page.getByText(/no available server/i)).toHaveCount(0);
 

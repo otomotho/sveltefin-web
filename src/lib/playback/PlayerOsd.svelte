@@ -144,6 +144,11 @@
 	let ignoreClick = false;
 	let clickTimer: ReturnType<typeof setTimeout> | null = null;
 	let appliedVolumeFor: HTMLMediaElement | null = null;
+	/**
+	 * Dernière interaction : un clic (souris/tactile) laisse le focus sur le
+	 * bouton cliqué, mais ne doit pas figer l'OSD comme le fait le clavier.
+	 */
+	let pointerInteraction = false;
 
 	/**
 	 * Mobile : sous 640 px, les options secondaires (vitesse, qualité, Cast,
@@ -300,7 +305,9 @@
 	}
 
 	function onOsdFocusIn(): void {
-		osd.setFocusInside(true);
+		// Seul le focus venu du clavier gèle la minuterie : après un clic, le
+		// bouton garde le focus et l'OSD resterait affiché pendant tout le film.
+		osd.setFocusInside(!pointerInteraction);
 	}
 
 	function onOsdFocusOut(event: FocusEvent): void {
@@ -542,6 +549,25 @@
 
 		window.addEventListener('pointerdown', onPointerDown, true);
 		return () => window.removeEventListener('pointerdown', onPointerDown, true);
+	});
+
+	// Modalité de la dernière interaction, lue au `focusin` de l'OSD : le
+	// clavier garde l'OSD, le pointeur le laisse se masquer.
+	$effect(() => {
+		if (typeof document === 'undefined') return;
+
+		const onPointer = (): void => {
+			pointerInteraction = true;
+		};
+		const onKey = (): void => {
+			pointerInteraction = false;
+		};
+		document.addEventListener('pointerdown', onPointer, true);
+		document.addEventListener('keydown', onKey, true);
+		return () => {
+			document.removeEventListener('pointerdown', onPointer, true);
+			document.removeEventListener('keydown', onKey, true);
+		};
 	});
 
 	// Curseur masqué avec l'OSD (hideOsd → mouseManager.hideCursor, ligne 285).

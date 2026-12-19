@@ -636,6 +636,12 @@
 	}
 
 	@media (min-width: 768px) {
+		/* Rail centré dans la hauteur de l'écran, stable au défilement. */
+		.alpha-slot {
+			top: 50%;
+			transform: translateY(-50%);
+		}
+
 		.alpha-slot :global(.alpha-picker) {
 			flex-direction: column;
 			flex-wrap: nowrap;

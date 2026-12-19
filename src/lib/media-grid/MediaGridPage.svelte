@@ -639,7 +639,7 @@
 		.alpha-slot :global(.alpha-picker) {
 			flex-direction: column;
 			flex-wrap: nowrap;
-			max-height: min(70vh, 560px);
+			max-height: calc(100dvh - var(--space-32));
 			overflow-x: hidden;
 			overflow-y: auto;
 			padding: var(--space-4);
@@ -650,6 +650,7 @@
 
 		.alpha-slot :global(.alpha-letter) {
 			min-block-size: var(--space-20);
+			line-height: 1;
 		}
 	}
 

@@ -174,6 +174,9 @@ jobs:
         # d'exécution : buildx assemble les deux architectures sans émulation.
         run: |
           set -euo pipefail
+          # Un tag OCI n'accepte pas `+` : 12.4.0+19 devient 12.4.0-plus-19.
+          # L'identité publiée reste le digest, joint à la release.
+          image_tag="${VERSION/+/-plus-}"
           echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker buildx create --use --name sveltefin-oci --driver docker-container
           docker buildx build \
@@ -181,7 +184,7 @@ jobs:
             --platform linux/amd64,linux/arm64 \
             --build-arg VERSION="$VERSION" \
             --build-arg REVISION="$GITHUB_SHA" \
-            --tag "$IMAGE:$VERSION" \
+            --tag "$IMAGE:$image_tag" \
             --metadata-file dist/oci-metadata.json \
             --provenance=mode=max \
             --sbom=true \

@@ -114,12 +114,22 @@
 				vide en desktop/TV (la navigation vit dans la sidebar). Lien vers
 				la route existante, aucune logique nouvelle.
 			-->
-			<a class="search-link" href="#/search">
-				<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+			<a class="icon-button search-link" href="#/search">
+				<svg
+					viewBox="0 0 24 24"
+					width="18"
+					height="18"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.8"
+					stroke-linecap="round"
+					aria-hidden="true"
+					focusable="false"
+				>
 					<circle cx="11" cy="11" r="7" />
 					<path d="M20 20l-4-4" />
 				</svg>
-				<span class="search-label">{i18n.t('Search')}</span>
+				<span>{i18n.t('Search')}</span>
 			</a>
 		{/if}
 
@@ -184,46 +194,14 @@
 		}
 	}
 
-	/* Affordance de recherche : un lien qui a l'air d'un champ, pas un input caché. */
-	.search-link {
+	/* Affordance de recherche : le contrôle du header, élargi en champ. */
+	.icon-button.search-link {
 		display: inline-flex;
 		align-items: center;
 		gap: var(--space-8);
-		min-width: 0;
-		max-width: 22rem;
-		min-height: var(--control-min);
+		width: auto;
 		padding: 0 var(--space-16);
-		border: 1px solid var(--sf-glass-border);
 		border-radius: 999px;
-		background: color-mix(in srgb, var(--color-text) 6%, transparent);
-		color: var(--color-text-muted);
-		font-size: var(--font-size-14);
-		text-decoration: none;
-		transition:
-			background-color var(--sf-dur-fast) var(--sf-ease),
-			border-color var(--sf-dur-fast) var(--sf-ease),
-			color var(--sf-dur-fast) var(--sf-ease);
-	}
-
-	.search-link:hover {
-		border-color: var(--color-accent);
-		background: var(--color-surface);
-		color: var(--color-text);
-	}
-
-	.search-link svg {
-		width: 18px;
-		height: 18px;
-		flex: none;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 1.8;
-		stroke-linecap: round;
-	}
-
-	.search-label {
-		overflow: hidden;
-		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 

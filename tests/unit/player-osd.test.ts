@@ -297,6 +297,20 @@ describe('OSD — auto-masquage', () => {
 		expect(root.hasAttribute('inert')).toBe(true);
 	});
 
+	it('un clic souris ne gèle pas l’OSD', async () => {
+		const { view, container, scheduler } = await renderOsd();
+		const root = view.getByTestId('player-osd');
+
+		// Le clic laisse le focus sur le bouton, mais l'OSD doit quand même
+		// se masquer (sinon la barre reste affichée tout le film).
+		await fireEvent.pointerDown(container);
+		view.getByTestId('osd-playpause').focus();
+		scheduler.fire();
+		await tick();
+
+		expect(root.getAttribute('data-visible')).toBe('false');
+	});
+
 	it('réapparaît au mouvement de souris au-delà de 10 px', async () => {
 		const { view, container, scheduler } = await renderOsd();
 		scheduler.fire();

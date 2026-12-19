@@ -18,6 +18,8 @@
 	import AppDrawer from './AppDrawer.svelte';
 	import AppHeader from './AppHeader.svelte';
 	import NavLinks from './NavLinks.svelte';
+	import ThemeToggle from './ThemeToggle.svelte';
+	import UserArea from './UserArea.svelte';
 	import { appliesTelevisionStyling, type LayoutMode } from './detect.js';
 	import { LayoutObserver } from './layout.svelte.js';
 	import { layoutMode } from './mode.svelte.js';
@@ -250,11 +252,17 @@
 				<span class="visually-hidden">{i18n.t('App.HomeLink')}</span>
 			</a>
 			<NavLinks variant="drawer" {activePath} {activeParentId} items={navItems} />
+
+			<!-- En desktop/TV, la barre du haut n'existe plus : ses contrôles vivent ici. -->
+			<div class="sidebar-foot">
+				<ThemeToggle />
+				<UserArea store={connection} compact={mode === 'tv'} />
+			</div>
 		</div>
 	{/if}
 
 	<div class="shell-content">
-		{#if !standalone}
+		{#if !standalone && mode === 'mobile'}
 			<AppHeader
 				bind:trigger
 				{mode}
@@ -263,8 +271,6 @@
 				{navItems}
 				{connection}
 				{drawerOpen}
-				showNav={false}
-				showBrand={mode === 'mobile'}
 				onOpenDrawer={openDrawer}
 			/>
 		{/if}
@@ -350,6 +356,22 @@
 		font-weight: var(--font-weight-bold);
 		letter-spacing: -0.02em;
 		white-space: nowrap;
+	}
+
+	/* Pied de sidebar : thème + profil, là où le bandeau les portait avant. */
+	.sidebar-foot {
+		display: flex;
+		align-items: center;
+		gap: var(--space-8);
+		margin-top: auto;
+		padding: var(--space-16) var(--space-12) 0;
+		border-top: 1px solid var(--sf-glass-border);
+	}
+
+	.sidebar-foot :global(.user-area) {
+		flex: 1 1 auto;
+		justify-content: flex-end;
+		min-width: 0;
 	}
 
 	.shell-content {

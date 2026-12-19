@@ -425,23 +425,29 @@
 		/>
 	{/if}
 
-	<MediaGridAlphaPicker
-		value={store.nameStartsWith}
-		onSelect={(letter) => {
-			void store.setNameStartsWith(letter);
-			writeUrl({ nameStartsWith: letter, startIndex: 0 }, 'push');
-		}}
-	/>
+	<div class="grid-layout">
+		<div class="grid-main">
+			<MediaGrid
+				grid={store}
+				{shape}
+				skeletonShape={route.autoShape ? 'backdrop' : shape}
+				baseUrl={resolvedClient?.baseUrl ?? ''}
+				accessToken={resolvedClient?.accessToken}
+				selection={selectMode ? selection : undefined}
+				onAddToPlaylist={isPlaylists ? undefined : addSingleToPlaylist}
+			/>
+		</div>
 
-	<MediaGrid
-		grid={store}
-		{shape}
-		skeletonShape={route.autoShape ? 'backdrop' : shape}
-		baseUrl={resolvedClient?.baseUrl ?? ''}
-		accessToken={resolvedClient?.accessToken}
-		selection={selectMode ? selection : undefined}
-		onAddToPlaylist={isPlaylists ? undefined : addSingleToPlaylist}
-	/>
+		<div class="alpha-slot">
+			<MediaGridAlphaPicker
+				value={store.nameStartsWith}
+				onSelect={(letter) => {
+					void store.setNameStartsWith(letter);
+					writeUrl({ nameStartsWith: letter, startIndex: 0 }, 'push');
+				}}
+			/>
+		</div>
+	</div>
 
 	{#if newPlaylistOpen}
 		<PlaylistDialog
@@ -602,6 +608,60 @@
 
 	.queue-status:empty {
 		display: none;
+	}
+
+	/*
+	 * Index alphabétique : rail vertical collant à droite en desktop, bande
+	 * horizontale au-dessus de la grille en mobile. Aucune logique changée :
+	 * mêmes boutons, mêmes filtres, mêmes attributs ARIA.
+	 */
+	.grid-layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-areas: 'grid alpha';
+		gap: var(--space-16);
+		align-items: start;
+	}
+
+	.grid-main {
+		grid-area: grid;
+		min-width: 0;
+	}
+
+	.alpha-slot {
+		position: sticky;
+		top: var(--space-16);
+		grid-area: alpha;
+		align-self: start;
+	}
+
+	@media (min-width: 768px) {
+		.alpha-slot :global(.alpha-picker) {
+			flex-direction: column;
+			flex-wrap: nowrap;
+			max-height: min(70vh, 560px);
+			overflow-x: hidden;
+			overflow-y: auto;
+			padding: var(--space-4);
+			border: 1px solid var(--color-border);
+			border-radius: var(--radius-md);
+			background: var(--color-surface);
+		}
+
+		.alpha-slot :global(.alpha-letter) {
+			min-block-size: var(--space-20);
+		}
+	}
+
+	@media (max-width: 767px) {
+		.grid-layout {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-areas: 'alpha' 'grid';
+		}
+
+		.alpha-slot {
+			position: static;
+		}
 	}
 
 	@media (min-width: 640px) {

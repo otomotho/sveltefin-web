@@ -14,7 +14,8 @@ async function prepareOfflineShell(page: Page): Promise<void> {
 
 	// Un rechargement contrôlé remplit le cache d'exécution (locale, chunks dynamiques).
 	await page.reload();
-	await expect(page.getByRole('banner')).toBeVisible();
+	// Desktop : la coquille est la sidebar (le bandeau n'existe qu'en mobile).
+	await expect(page.locator('.sidebar')).toBeVisible();
 	await waitForServiceWorker(page);
 }
 
@@ -39,13 +40,13 @@ test('hors ligne : bandeau visible et app shell toujours servi au rechargement',
 	await expect(banner).toBeVisible();
 	await expect(banner).toHaveAttribute('role', 'status');
 	await expect(banner).toHaveAttribute('aria-live', 'polite');
-	await expect(page.getByRole('banner')).toBeVisible();
+	await expect(page.locator('.sidebar')).toBeVisible();
 	await expect(page.locator('#main-content')).toBeVisible();
 
 	await page.reload();
 
 	// Le service worker répond avec l'app shell en cache ; pas de page d'erreur navigateur.
-	await expect(page.getByRole('banner')).toBeVisible();
+	await expect(page.locator('.sidebar')).toBeVisible();
 	await expect(page.locator('#main-content')).toBeVisible();
 	await expect(page.getByRole('heading', { level: 1, name: 'Page introuvable' })).toBeVisible();
 	await expect(page.getByTestId('offline-banner')).toBeVisible();

@@ -86,12 +86,13 @@
 		font-size: var(--font-size-16);
 	}
 
+	/* Sidebar : pastille teintée + filet d'accent, pas un aplat plein. */
 	.nav.drawer .nav-link.active {
 		border-color: transparent;
-		background: var(--color-accent);
-		box-shadow: none;
-		color: var(--color-on-accent);
-		font-weight: var(--font-weight-bold);
+		background: var(--color-accent-soft);
+		box-shadow: inset 3px 0 0 var(--color-accent);
+		color: var(--color-text);
+		font-weight: var(--font-weight-semibold);
 	}
 
 	@media (min-width: 1920px) {

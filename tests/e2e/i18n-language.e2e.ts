@@ -17,8 +17,11 @@ test('bascule fr → en-us : les libellés réels du shell changent', async ({ p
 
 	await expect(page.locator('html')).toHaveAttribute('lang', 'en-us');
 	await expect(page).toHaveTitle('Home — Sveltefin');
+	// Cadré sur la navigation principale : le header expose aussi un lien de
+	// recherche, même nom accessible, même destination.
+	const nav = page.getByRole('navigation', { name: 'Main navigation' });
 	for (const name of ['Home', 'Movies', 'Shows', 'Music', 'Search']) {
-		await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
+		await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
 	}
 	await expect(page.getByRole('link', { name: 'Accueil', exact: true })).toHaveCount(0);
 

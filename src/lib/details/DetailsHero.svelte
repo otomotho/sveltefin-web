@@ -950,10 +950,15 @@
 	 * reste vit dans le menu « Plus… » — jamais un défilement horizontal.
 	 * Le verre reste le seul de l'écran ; le panneau du menu est opaque.
 	 */
-	/* Barre d'actions nue : chaque bouton porte sa propre matière. */
+	/*
+	 * Barre d'actions nue : chaque bouton porte sa propre matière.
+	 * `position: relative` ancre le panneau « Plus… » en mobile (où `.more`
+	 * redevient statique) ; `nowrap` garde une seule rangée à 390 px.
+	 */
 	.actions {
+		position: relative;
 		display: flex;
-		flex-wrap: wrap;
+		flex-wrap: nowrap;
 		gap: var(--space-8);
 		align-items: center;
 		width: fit-content;

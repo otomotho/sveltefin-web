@@ -347,6 +347,18 @@
 	const favoriteLabel = $derived(
 		favorite ? i18n.t('App.DetailsFavoriteRemove') : i18n.t('App.DetailsFavoriteAdd')
 	);
+
+	/**
+	 * Initiales d'un nom, pour l'avatar des crédits. `Array.from` découpe par
+	 * point de code : un nom non latin garde un glyphe entier.
+	 */
+	function initials(name: string): string {
+		const parts = name.trim().split(/\s+/).filter(Boolean);
+		if (parts.length === 0) return '?';
+		const first = Array.from(parts[0])[0] ?? '';
+		const last = parts.length > 1 ? (Array.from(parts[parts.length - 1])[0] ?? '') : '';
+		return `${first}${last}`.toUpperCase();
+	}
 </script>
 
 <div class="details-stage" data-has-poster={showPoster ? 'true' : 'false'}>
@@ -658,10 +670,13 @@
 				<ul class="credit-list">
 					{#each crew as credit, index (credit.name + index)}
 						<li class="credit">
-							<span class="credit-role">
-								{credit.type === 'Director' ? i18n.t('Director') : i18n.t('Writer')}
+							<span class="credit-avatar" aria-hidden="true">{initials(credit.name)}</span>
+							<span class="credit-text">
+								<span class="credit-role">
+									{credit.type === 'Director' ? i18n.t('Director') : i18n.t('Writer')}
+								</span>
+								<span class="credit-name">{credit.name}</span>
 							</span>
-							<span class="credit-name">{credit.name}</span>
 						</li>
 					{/each}
 				</ul>
@@ -674,8 +689,11 @@
 				<ul class="cast-list">
 					{#each cast as person, index (person.name + index)}
 						<li class="cast">
-							<span class="cast-name">{person.name}</span>
-							{#if person.role}<span class="cast-role">{person.role}</span>{/if}
+							<span class="cast-avatar" aria-hidden="true">{initials(person.name)}</span>
+							<span class="cast-text">
+								<span class="cast-name">{person.name}</span>
+								{#if person.role}<span class="cast-role">{person.role}</span>{/if}
+							</span>
 						</li>
 					{/each}
 				</ul>
@@ -730,7 +748,7 @@
 		--color-text-muted: var(--sf-cinema-muted);
 		--color-accent-text: var(--sf-cinema-accent);
 		--color-accent-soft: var(--sf-cinema-accent-soft);
-		--color-focus: var(--sf-cinema-focus);
+		--color-focus: var(--color-accent);
 		--color-focus-halo: var(--sf-scrim-bottom);
 
 		--sf-text: var(--sf-cinema-text);
@@ -932,40 +950,15 @@
 	 * reste vit dans le menu « Plus… » — jamais un défilement horizontal.
 	 * Le verre reste le seul de l'écran ; le panneau du menu est opaque.
 	 */
+	/* Barre d'actions nue : chaque bouton porte sa propre matière. */
 	.actions {
-		position: relative;
 		display: flex;
-		flex-wrap: nowrap;
+		flex-wrap: wrap;
 		gap: var(--space-8);
 		align-items: center;
 		width: fit-content;
 		max-width: 100%;
-		margin-top: var(--space-16);
-		padding: var(--space-8);
-		border: 1px solid var(--sf-glass-border);
-		border-radius: var(--radius-md);
-		background: var(--sf-glass-tint);
-		box-shadow: var(--sf-elev-2);
-	}
-
-	@supports (backdrop-filter: blur(1px)) {
-		.actions {
-			backdrop-filter: blur(var(--sf-glass-blur)) saturate(var(--sf-glass-sat));
-		}
-	}
-
-	/* Pas de flou : on retombe sur un aplat opaque, jamais sur un texte illisible. */
-	@supports not (backdrop-filter: blur(1px)) {
-		.actions {
-			background: var(--sf-glass-fallback);
-		}
-	}
-
-	@media (prefers-reduced-transparency: reduce) {
-		.actions {
-			background: var(--sf-glass-fallback);
-			backdrop-filter: none;
-		}
+		margin-top: var(--space-24);
 	}
 
 	.action {
@@ -975,10 +968,11 @@
 		justify-content: center;
 		gap: var(--space-8);
 		min-height: var(--control-min);
-		padding: 0 var(--space-16);
+		padding: 0 var(--space-24);
 		border: 1px solid var(--sf-cinema-border);
-		border-radius: var(--radius-sm);
-		background: transparent;
+		border-radius: var(--radius-md);
+		background: var(--sf-cinema-hover);
+		background: color-mix(in srgb, var(--sf-cinema-surface) 55%, transparent);
 		color: var(--sf-cinema-text);
 		font: inherit;
 		font-size: var(--font-size-14);
@@ -1003,19 +997,18 @@
 
 	/* Action primaire : plus haute, plus grande, aplat accent. */
 	.action.primary {
-		min-height: calc(var(--control-min) + var(--space-8));
-		padding: 0 var(--space-24);
-		border-color: var(--color-accent);
+		min-height: calc(var(--control-min) + var(--space-4));
+		padding: 0 var(--space-32);
+		border-color: transparent;
 		background: var(--color-accent);
 		color: var(--color-on-accent);
 		font-size: var(--font-size-16);
-		box-shadow: var(--sf-elev-1);
 	}
 
 	.action.primary:hover:not(:disabled) {
-		border-color: var(--color-accent);
+		border-color: transparent;
 		background: var(--color-accent);
-		filter: brightness(1.1);
+		filter: brightness(1.08);
 	}
 
 	.action.danger {
@@ -1180,10 +1173,11 @@
 		text-decoration: underline;
 	}
 
+	/* Grille régulière : une colonne garde la même hauteur quel que soit le nom. */
 	.credit-list,
 	.cast-list {
-		display: flex;
-		flex-wrap: wrap;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
 		gap: var(--space-8);
 		margin: 0;
 		padding: 0;
@@ -1193,26 +1187,60 @@
 	.credit,
 	.cast {
 		display: flex;
-		flex-direction: column;
-		gap: var(--space-4);
+		align-items: center;
+		gap: var(--space-12);
 		min-width: 0;
 		padding: var(--space-8) var(--space-12);
 		border: 1px solid var(--color-border);
-		border-radius: var(--radius-sm);
+		border-radius: var(--radius-md);
 		background: var(--color-surface);
+		background: color-mix(in srgb, var(--color-surface) 55%, transparent);
+	}
+
+	.credit-avatar,
+	.cast-avatar {
+		display: grid;
+		place-items: center;
+		width: var(--space-32);
+		height: var(--space-32);
+		flex: none;
+		border: 1px solid var(--color-border);
+		border-radius: 50%;
+		background: var(--color-accent-soft);
+		color: var(--color-text);
+		font-size: var(--font-size-12);
+		font-weight: var(--font-weight-bold);
+		line-height: 1;
+	}
+
+	.credit-text,
+	.cast-text {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
 	}
 
 	.credit-role,
 	.cast-role {
+		overflow: hidden;
 		color: var(--color-text-muted);
 		font-size: var(--font-size-12);
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	.credit-name,
 	.cast-name {
+		display: -webkit-box;
+		overflow: hidden;
 		font-size: var(--font-size-14);
 		font-weight: var(--font-weight-medium);
+		line-height: var(--line-height-tight);
 		overflow-wrap: anywhere;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
 	}
 
 	.tracks-block,
@@ -1364,21 +1392,7 @@
 			max-width: min(100%, 1200px);
 		}
 
-		/*
-		 * Panneau du bloc meta : 82 % d'encre, la valeur qui garde le texte AA
-		 * même sur le backdrop le plus clair (docs/THEMES.md), sans flou — le
-		 * verre flouté reste réservé à la barre d'actions.
-		 */
-		.hero-content::before {
-			position: absolute;
-			inset: calc(var(--space-24) * -1);
-			z-index: -1;
-			border: 1px solid var(--sf-glass-border);
-			border-radius: var(--radius-md);
-			background: var(--sf-glass-tint);
-			box-shadow: var(--sf-elev-2);
-			content: '';
-		}
+		/* Le bloc meta vit directement sur le dégradé : aucun encadré rigide. */
 
 		/* Le corps reprend le bord gauche et la largeur du bloc meta. */
 		.details-body {
@@ -1396,14 +1410,6 @@
 		.logo {
 			width: min(36vw, 460px);
 			max-height: 220px;
-		}
-	}
-
-	/* Pas de transparence : le panneau reprend un aplat opaque (même contrat
-	   que la barre d'actions). */
-	@media (prefers-reduced-transparency: reduce) and (min-width: 1024px) {
-		.hero-content::before {
-			background: var(--sf-glass-fallback);
 		}
 	}
 

@@ -43,6 +43,20 @@ quelle `jellyfin-web`, et à quel serveur Jellyfin**. Le tableau plus bas est g�
 Régénération : `node scripts/compatibility.mjs` (et `--check` en CI). Ne pas éditer le
 tableau à la main.
 
+## Canal stable et consommation
+
+Le numéro ne dit pas, à lui seul, ce qu'il faut déployer.
+
+- `12.4.0+N` est un **build** de la base `12.4.0` : `+N` est un compteur incrémental, pas une
+  version majeure. SemVer ignore les métadonnées de build dans l'ordre des versions : un tri
+  automatique peut donc classer `13.0.0` avant `12.4.0+18`, alors que `13.0.0` est plus
+  ancienne et correspond à une autre ligne de compatibilité.
+- Le **canal stable** est la release GitHub marquée `Latest` (ordre chronologique), jamais
+  « le plus grand tag ».
+- Un consommateur (script, ArgoCD, job de fetch) **épingle une version exacte**
+  (`v12.4.0+18`) ou un digest d'image, et ne résout jamais « la plus grande version ».
+- Une version publiée n'est jamais réécrite : un nouveau build prend le `+N` suivant.
+
 ## Politique de référence : on épingle les releases
 
 Depuis le 2026-12-06, la référence est **la dernière release publiée** de

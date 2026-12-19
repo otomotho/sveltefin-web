@@ -136,6 +136,51 @@ docker run -d --name ferrofin \
 
 Sans `FERROFIN_WEB_DIR`, monter directement sur `/usr/share/ferrofin/web`.
 
+## Kubernetes / GitOps (Ferrofin)
+
+Ferrofin lit son client web dans le dossier pointé par `FERROFIN_WEB_DIR`. Sur Kubernetes,
+le client peut être fourni par un volume, sans reconstruire l'image Ferrofin.
+
+### Archive de release (disponible aujourd'hui)
+
+Extraire l'archive dans un dossier **versionné** d'un volume persistant, le monter en
+lecture seule, puis pointer `FERROFIN_WEB_DIR` dessus :
+
+```yaml
+spec:
+  template:
+    spec:
+      containers:
+        - name: ferrofin
+          env:
+            - name: FERROFIN_WEB_DIR
+              value: /web/12.4.0+18
+          volumeMounts:
+            - name: web
+              mountPath: /web
+              readOnly: true
+      volumes:
+        - name: web
+          persistentVolumeClaim:
+            claimName: sveltefin-web
+```
+
+- **Mise à jour** : extraire la nouvelle version dans un nouveau dossier `/web/<version>`
+  (un Job qui télécharge l'archive de la Release et vérifie `SHA256SUMS` fait l'affaire),
+  puis changer `FERROFIN_WEB_DIR` **seulement après succès du Job** - deux commits GitOps.
+- **Rollback** : repointer `FERROFIN_WEB_DIR` sur la version précédente. Les dossiers
+  cohabitent sur le volume : ne pas les supprimer, ils sont le chemin de retour.
+- `FERROFIN_WEB_DIR` retiré, Ferrofin ressert son client embarqué : c'est le repli intégré.
+
+### Image OCI (cible, #323)
+
+Une image OCI minimale signée est le format de déploiement visé ; elle n'est pas encore
+publiée. Le principe : un `initContainer` (ou un volume `image` sur les clusters qui le
+supportent) remplit un `emptyDir` depuis une référence immuable
+`ghcr.io/…@sha256:…`, Ferrofin lit `/web`, et la mise à jour comme le rollback se font en
+changeant le digest. Le canal stable et l'ordre des versions sont décrits dans
+[`COMPATIBILITY.md`](COMPATIBILITY.md).
+
 ## Vérifier après démarrage
 
 ```sh

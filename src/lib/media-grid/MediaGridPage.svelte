@@ -636,9 +636,21 @@
 	}
 
 	@media (min-width: 768px) {
-		/* Rail centré dans la hauteur de l'écran, stable au défilement. */
+		/*
+		 * Le rail est une commande de la vue, pas un bloc du flux : `fixed` le
+		 * centre dès le premier rendu et le garde centré au défilement. `sticky`
+		 * ne le déplaçait qu'après scroll, donc il restait en haut à l'ouverture.
+		 */
+		.grid-layout {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-areas: 'grid';
+		}
+
 		.alpha-slot {
+			position: fixed;
 			top: 50%;
+			right: max(var(--space-16), var(--safe-area-right));
+			z-index: 15;
 			transform: translateY(-50%);
 		}
 

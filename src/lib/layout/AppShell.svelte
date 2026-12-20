@@ -251,7 +251,9 @@
 				<span class="brand-name">{BRAND_NAME}</span>
 				<span class="visually-hidden">{i18n.t('App.HomeLink')}</span>
 			</a>
-			<NavLinks variant="drawer" {activePath} {activeParentId} items={navItems} />
+			<div class="sidebar-nav">
+				<NavLinks variant="drawer" {activePath} {activeParentId} items={navItems} />
+			</div>
 
 			<!-- En desktop/TV, la barre du haut n'existe plus : ses contrôles vivent ici. -->
 			<div class="sidebar-foot">
@@ -326,7 +328,9 @@
 		height: 100vh;
 		height: 100dvh;
 		padding: var(--space-24) 0;
-		overflow-y: auto;
+		/* Le menu du profil doit pouvoir déborder sur la colonne de contenu :
+		   c'est la navigation, pas la sidebar, qui porte le scroll interne. */
+		overflow: visible;
 		border-right: 1px solid var(--sf-glass-border);
 		background: var(--color-surface);
 		background: color-mix(in srgb, var(--color-surface) 54%, var(--color-bg));
@@ -358,8 +362,16 @@
 		white-space: nowrap;
 	}
 
+	.sidebar-nav {
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
+		overflow-y: auto;
+	}
+
 	/* Pied de sidebar : thème + profil, là où le bandeau les portait avant. */
 	.sidebar-foot {
+		position: relative;
 		display: flex;
 		align-items: center;
 		gap: var(--space-8);
@@ -369,9 +381,25 @@
 	}
 
 	.sidebar-foot :global(.user-area) {
+		position: static;
 		flex: 1 1 auto;
 		justify-content: flex-end;
 		min-width: 0;
+	}
+
+	/*
+	 * Menu du profil ancré au pied, ouvert vers le haut et débordant sur la
+	 * colonne de contenu : dans la largeur de la sidebar il était rogné et
+	 * illisible.
+	 */
+	.sidebar-foot :global(.user-menu) {
+		top: auto;
+		right: auto;
+		bottom: calc(100% + var(--space-8));
+		left: 0;
+		width: min(280px, calc(100vw - var(--space-32)));
+		min-width: 0;
+		z-index: 40;
 	}
 
 	.shell-content {

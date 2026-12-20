@@ -251,9 +251,7 @@
 				<span class="brand-name">{BRAND_NAME}</span>
 				<span class="visually-hidden">{i18n.t('App.HomeLink')}</span>
 			</a>
-			<div class="sidebar-nav">
-				<NavLinks variant="drawer" {activePath} {activeParentId} items={navItems} />
-			</div>
+			<NavLinks variant="drawer" {activePath} {activeParentId} items={navItems} />
 
 			<!-- En desktop/TV, la barre du haut n'existe plus : ses contrôles vivent ici. -->
 			<div class="sidebar-foot">
@@ -362,13 +360,6 @@
 		white-space: nowrap;
 	}
 
-	.sidebar-nav {
-		display: flex;
-		flex-direction: column;
-		min-height: 0;
-		overflow-y: auto;
-	}
-
 	/* Pied de sidebar : thème + profil, là où le bandeau les portait avant. */
 	.sidebar-foot {
 		position: relative;
@@ -397,9 +388,6 @@
 		right: auto;
 		bottom: calc(100% + var(--space-8));
 		left: 0;
-		width: min(280px, calc(100vw - var(--space-32)));
-		min-width: 0;
-		z-index: 40;
 	}
 
 	.shell-content {

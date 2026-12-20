@@ -124,7 +124,6 @@
 		   sur la colonne de contenu (sidebar comprise), comme les sections. */
 		padding-top: calc(var(--safe-area-top) + var(--space-8));
 		background: transparent;
-		transition: padding var(--sf-dur-base) var(--sf-ease);
 	}
 
 	.header-inner {
@@ -240,19 +239,5 @@
 		}
 	}
 
-	@media (min-width: 1920px) {
-		.header-inner {
-			min-height: var(--header-height-tv);
-			gap: var(--space-24);
-		}
 
-		.brand-mark {
-			width: var(--space-32);
-			height: var(--space-32);
-		}
-
-		.brand-name {
-			font-size: var(--font-size-24);
-		}
-	}
 </style>

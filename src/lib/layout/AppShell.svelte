@@ -326,7 +326,9 @@
 		height: 100vh;
 		height: 100dvh;
 		padding: var(--space-24) 0;
-		overflow-y: auto;
+		/* Le menu du profil doit pouvoir déborder sur la colonne de contenu :
+		   c'est la navigation, pas la sidebar, qui porte le scroll interne. */
+		overflow: visible;
 		border-right: 1px solid var(--sf-glass-border);
 		background: var(--color-surface);
 		background: color-mix(in srgb, var(--color-surface) 54%, var(--color-bg));
@@ -360,6 +362,7 @@
 
 	/* Pied de sidebar : thème + profil, là où le bandeau les portait avant. */
 	.sidebar-foot {
+		position: relative;
 		display: flex;
 		align-items: center;
 		gap: var(--space-8);
@@ -369,9 +372,22 @@
 	}
 
 	.sidebar-foot :global(.user-area) {
+		position: static;
 		flex: 1 1 auto;
 		justify-content: flex-end;
 		min-width: 0;
+	}
+
+	/*
+	 * Menu du profil ancré au pied, ouvert vers le haut et débordant sur la
+	 * colonne de contenu : dans la largeur de la sidebar il était rogné et
+	 * illisible.
+	 */
+	.sidebar-foot :global(.user-menu) {
+		top: auto;
+		right: auto;
+		bottom: calc(100% + var(--space-8));
+		left: 0;
 	}
 
 	.shell-content {

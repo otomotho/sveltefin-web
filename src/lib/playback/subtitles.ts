@@ -410,7 +410,8 @@ export function isBitmapSubtitleStream(
  * Décide qui rend la piste :
  * - `text` : notre overlay (SRT/VTT) ;
  * - `ass` : libass-wasm ;
- * - `bitmap` : aucun rendu JS (PGS/DVDSUB/VobSub) ;
+ * - `bitmap` : image (PGS via libbitsub dans SubtitleOverlay, autres formats
+ *   sans rendu JS) ;
  * - `burn-in` : le serveur incruste déjà (`DeliveryMethod === 'Encode'`) ;
  * - `none` : rien d'exploitable.
  */

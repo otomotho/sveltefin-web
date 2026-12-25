@@ -897,7 +897,9 @@ const staticPrefs = {
 		key: 'subtitlerenderpgs',
 		scope: 'app',
 		target: 'none',
-		defaultValue: false
+		// Rendu PGS côté client activé par défaut : sans lui, le serveur incruste
+		// le sous-titre forcé et transcode la vidéo 4K, ce qui bufferise.
+		defaultValue: true
 	}),
 	alwaysBurnInSubtitleWhenTranscoding: booleanPref({
 		key: 'alwaysBurnInSubtitleWhenTranscoding',

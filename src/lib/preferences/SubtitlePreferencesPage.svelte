@@ -64,7 +64,7 @@
 		language: '',
 		mode: 'Default' as NonNullable<UserConfiguration['SubtitleMode']>,
 		burnIn: '',
-		renderPgs: false,
+		renderPgs: true,
 		alwaysBurnIn: false,
 		appearance: {
 			aspectMode: 'contain',

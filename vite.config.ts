@@ -273,6 +273,133 @@ function legacyCssWhere(): Plugin {
 	};
 }
 
+/**
+ * libbitsub (PGS) charge son wasm via `new URL('../../pkg/libbitsub_bg.wasm',
+ * import.meta.url)` et son glue via `new URL('../../pkg/libbitsub.js', ...)`.
+ * Un `.wasm` ou un `.js` tiers dans `build/` ne passe pas la porte drop-in
+ * (Jellyfin ne sert pas `.wasm` depuis `/web`, et le glue contient une chaîne
+ * `./libbitsub_bg.js` qui ressemble à un asset de l'app). On inline donc le
+ * wasm en data URL dans le chunk dynamique et on livre le glue en `.txt`, comme
+ * libass (ADR-0009).
+ */
+const LIBBITSUB_ROOT = 'node_modules/libbitsub';
+const LIBBITSUB_WASM = join(LIBBITSUB_ROOT, 'pkg/libbitsub_bg.wasm');
+const LIBBITSUB_WASM_URL = "new URL('../../pkg/libbitsub_bg.wasm', import.meta.url).href";
+const LIBBITSUB_GLUE_URL = "new URL('../../pkg/libbitsub.js', import.meta.url).href";
+const LIBBITSUB_GLUE_IMPORT = "const mod = await import('../../pkg/libbitsub');";
+const LIBBITSUB_GLUE_INIT = 'await mod.default();';
+const LIBBITSUB_WORKER_IMPORT = 'const mod = await import(jsGlueUrl);';
+
+function libbitsubAssets(): StaticAsset[] {
+	return [
+		{
+			source: join(LIBBITSUB_ROOT, 'pkg/libbitsub.js'),
+			target: 'libbitsub/libbitsub.js.txt'
+		},
+		{ source: join(LIBBITSUB_ROOT, 'LICENSE'), target: 'libbitsub/LICENSE.txt' }
+	];
+}
+
+function libbitsubStaticAssets(): Plugin {
+	const assets = libbitsubAssets();
+
+	return {
+		name: 'sveltefin:libbitsub-assets',
+		apply: 'build',
+		buildStart() {
+			for (const asset of assets) {
+				this.emitFile({
+					type: 'asset',
+					fileName: asset.target,
+					source: readFileSync(asset.source)
+				});
+			}
+		}
+	};
+}
+
+function libbitsubDevAssets(): Plugin {
+	const assets = libbitsubAssets();
+
+	return {
+		name: 'sveltefin:libbitsub-dev-assets',
+		apply: 'serve',
+		configureServer(server) {
+			const prefix = `${server.config.base}libbitsub/`;
+
+			server.middlewares.use((request, response, next) => {
+				const pathname = (request.url ?? '').split('?')[0] ?? '';
+				if (!pathname.startsWith(prefix)) return next();
+
+				const relative = decodeURIComponent(pathname.slice(prefix.length));
+				const asset = assets.find((entry) => entry.target === `libbitsub/${relative}`);
+				if (!asset) return next();
+
+				response.setHeader('Content-Type', contentType(relative));
+				response.setHeader('Cache-Control', 'no-cache');
+				createReadStream(asset.source).pipe(response);
+			});
+		}
+	};
+}
+
+function libbitsubInlineWasm(): Plugin {
+	const dataUrl = `data:application/wasm;base64,${readFileSync(LIBBITSUB_WASM).toString('base64')}`;
+	const glueUrl = "new URL('libbitsub/libbitsub.js.txt', document.baseURI).href";
+	const glueImport = [
+		`const __glueResponse = await fetch(${glueUrl});`,
+		"if (!__glueResponse.ok) throw new Error('libbitsub glue ' + __glueResponse.status);",
+		'const __glueBlob = new Blob([await __glueResponse.text()], { type: "application/javascript" });',
+		'const __glueBlobUrl = URL.createObjectURL(__glueBlob);',
+		'let mod;',
+		'try { mod = await import(__glueBlobUrl); } finally { URL.revokeObjectURL(__glueBlobUrl); }'
+	].join(' ');
+	const workerImport = [
+		'const __glueResponse = await fetch(jsGlueUrl);',
+		"if (!__glueResponse.ok) throw new Error('libbitsub glue ' + __glueResponse.status);",
+		'const __glueBlob = new Blob([await __glueResponse.text()], { type: "application/javascript" });',
+		'const __glueBlobUrl = URL.createObjectURL(__glueBlob);',
+		'let mod;',
+		'try { mod = await import(__glueBlobUrl); } finally { URL.revokeObjectURL(__glueBlobUrl); }'
+	].join(' ');
+
+	return {
+		name: 'sveltefin:libbitsub-inline-wasm',
+		enforce: 'pre',
+		transform(code, id) {
+			const normalized = id.replaceAll('\\', '/');
+			if (normalized.endsWith('/libbitsub/dist/ts/wasm.js')) {
+				if (
+					!code.includes(LIBBITSUB_WASM_URL) ||
+					!code.includes(LIBBITSUB_GLUE_URL) ||
+					!code.includes(LIBBITSUB_GLUE_IMPORT) ||
+					!code.includes(LIBBITSUB_GLUE_INIT)
+				) {
+					return null;
+				}
+				return {
+					code:
+						`const __LIBBITSUB_WASM_URL = ${JSON.stringify(dataUrl)};\n` +
+						code
+							.replaceAll(LIBBITSUB_WASM_URL, '__LIBBITSUB_WASM_URL')
+							.replace(LIBBITSUB_GLUE_URL, glueUrl)
+							.replace(LIBBITSUB_GLUE_IMPORT, glueImport)
+							.replace(
+								LIBBITSUB_GLUE_INIT,
+								'await mod.default({ module_or_path: __LIBBITSUB_WASM_URL });'
+							),
+					map: null
+				};
+			}
+			if (normalized.endsWith('/libbitsub/dist/ts/worker.js')) {
+				if (!code.includes(LIBBITSUB_WORKER_IMPORT)) return null;
+				return { code: code.replace(LIBBITSUB_WORKER_IMPORT, workerImport), map: null };
+			}
+			return null;
+		}
+	};
+}
+
 export default defineConfig({
 	define: {
 		__SVELTEFIN_VERSION__: JSON.stringify(APP_VERSION)
@@ -290,6 +417,9 @@ export default defineConfig({
 		pdfjsDevAssets(),
 		libassStaticAssets(),
 		libassDevAssets(),
+		libbitsubStaticAssets(),
+		libbitsubDevAssets(),
+		libbitsubInlineWasm(),
 		e2eDevReadiness(),
 		sveltekit({
 			compilerOptions: {

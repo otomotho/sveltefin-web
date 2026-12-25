@@ -60,8 +60,9 @@ describe('DeviceProfile — parité avec jellyfin-web@6d967b1', () => {
 			settings: { renderPgsSubtitles: true }
 		});
 
-		expect(profile.SubtitleProfiles?.map((entry) => entry.Format)).toContain('pgssub');
-		expect(profile.SubtitleProfiles?.map((entry) => entry.Format)).toContain('vobsub');
+		const formats = profile.SubtitleProfiles?.map((entry) => entry.Format);
+		expect(formats).toContain('pgssub');
+		expect(formats).not.toContain('vobsub');
 	});
 
 	it('retire tous les sous-titres externes quand le burn-in est forcé', () => {

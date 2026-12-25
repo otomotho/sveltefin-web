@@ -449,10 +449,10 @@
 				enableDts: prefsStore.get(prefs.enableDts),
 				enableTrueHd: prefsStore.get(prefs.enableTrueHd),
 				enableHi10p: prefsStore.get(prefs.enableHi10p),
-				// PGS/DVDSUB ne sont jamais rendus en JavaScript (issue #34) :
-				// on n'annonce pas de rendu externe, le serveur incruste l'image
-				// comme avec `subtitlerenderpgs=false` de la référence.
-				renderPgsSubtitles: false,
+				// PGS n'est pas rendu par libass : il passe par libbitsub
+				// (import dynamique), le serveur n'incruste donc plus l'image
+				// et peut livrer la vidéo sans la réencoder.
+				renderPgsSubtitles: prefsStore.get(prefs.subtitleRenderPgs),
 				subtitleBurnIn: prefsStore.get(prefs.subtitleBurnIn) || undefined
 			}
 		});

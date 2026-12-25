@@ -1454,8 +1454,10 @@ export function buildDeviceProfile(
 			burnIn !== 'allcomplexformats' &&
 			burnIn !== 'onlyimageformats'
 		) {
+			// PGS est rendu par libbitsub (SubtitleOverlay) ; VobSub n'est pas
+			// encore implémenté côté client, donc on ne l'annonce pas en External
+			// et le serveur continue de l'incruster.
 			subtitleProfiles.push({ Format: 'pgssub', Method: 'External' });
-			subtitleProfiles.push({ Format: 'vobsub', Container: 'mks', Method: 'External' });
 		}
 	}
 

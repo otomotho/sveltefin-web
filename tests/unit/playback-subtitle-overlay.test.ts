@@ -233,7 +233,83 @@ describe('SubtitleOverlay — ASS et formats image', () => {
 		);
 	});
 
-	it('ne tente jamais de rendre une piste PGS en JavaScript', async () => {
+	it('rend une piste PGS externe avec libbitsub', async () => {
+		const calls: Array<{
+			subUrl: string;
+			timeOffset: number;
+			aspectMode?: string;
+			video: HTMLVideoElement;
+		}> = [];
+		let disposed = 0;
+		const { props, media } = setup({
+			mediaSource: mediaSource([
+				track({
+					Index: 4,
+					Codec: 'pgssub',
+					IsTextSubtitleStream: false,
+					DeliveryMethod: 'External',
+					DeliveryUrl: '/Videos/movie-1/ms-1/Subtitles/4/Stream.sup'
+				})
+			]),
+			initialIndex: 4,
+			loadPgs: async (options: {
+				subUrl: string;
+				timeOffset?: number;
+				aspectMode?: string;
+				video: HTMLVideoElement;
+			}) => {
+				calls.push({
+					subUrl: options.subUrl,
+					timeOffset: options.timeOffset ?? 0,
+					aspectMode: options.aspectMode,
+					video: options.video
+				});
+				return {
+					handle: {
+						dispose() {
+							disposed += 1;
+						},
+						setTimeOffset() {},
+						setAspectMode() {}
+					}
+				};
+			}
+		});
+		const view = await renderWithProviders(SubtitleOverlay, { props });
+
+		await waitFor(() => expect(calls).toHaveLength(1));
+		expect(new URL(calls[0].subUrl).pathname).toBe('/Videos/movie-1/ms-1/Subtitles/4/Stream.sup');
+		expect(new URL(calls[0].subUrl).searchParams.get('ApiKey')).toBe('secret');
+		expect(calls[0].timeOffset).toBe(0);
+		expect(calls[0].aspectMode).toBe('contain');
+		expect(calls[0].video).toBe(media);
+		expect(view.queryByTestId('subtitle-notice')).toBeNull();
+
+		view.unmount();
+		expect(disposed).toBe(1);
+	});
+
+	it('signale une erreur sans bloquer la lecture si libbitsub échoue', async () => {
+		const { props } = setup({
+			mediaSource: mediaSource([
+				track({
+					Index: 4,
+					Codec: 'pgssub',
+					IsTextSubtitleStream: false,
+					DeliveryMethod: 'External',
+					DeliveryUrl: '/Videos/movie-1/ms-1/Subtitles/4/Stream.sup'
+				})
+			]),
+			initialIndex: 4,
+			loadPgs: async () => ({ handle: null, error: new Error('wasm indisponible') })
+		});
+		const view = await renderWithProviders(SubtitleOverlay, { props });
+
+		await waitFor(() => expect(view.getByTestId('subtitle-error')).toBeTruthy());
+		expect(view.queryByTestId('subtitle-overlay')).toBeNull();
+	});
+
+	it('ne tente jamais de rendre une piste PGS incrustée en JavaScript', async () => {
 		let fetched = 0;
 		let assCalls = 0;
 		const { props } = setup({

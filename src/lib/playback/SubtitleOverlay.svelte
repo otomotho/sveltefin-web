@@ -16,6 +16,13 @@
 		type AssRendererOptions,
 		type AssRendererResult
 	} from './ass.js';
+	import {
+		createPgsRenderer,
+		type PgsAspectMode,
+		type PgsRendererHandle,
+		type PgsRendererOptions,
+		type PgsRendererResult
+	} from './bitmap-subtitles.js';
 	import { createLibassWorkerUrl, releaseLibassWorkerUrl } from './libass-worker.js';
 	import type { MediaSourceWithReasons } from './decision.js';
 	import {
@@ -36,6 +43,7 @@
 	} from './subtitles.js';
 
 	type LoadAss = (options: AssRendererOptions) => Promise<AssRendererResult>;
+	type LoadPgs = (options: PgsRendererOptions) => Promise<PgsRendererResult>;
 	type FetchText = (url: string) => Promise<string>;
 
 	const FONT_MIME_TYPES = new Set([
@@ -61,6 +69,7 @@
 		offset: offsetProp = undefined,
 		fetchText = undefined,
 		loadAss = createAssRenderer as LoadAss,
+		loadPgs = createPgsRenderer as LoadPgs,
 		showControls = true
 	}: {
 		/** Élément média monté ; le composant écoute ses événements de temps. */
@@ -89,6 +98,7 @@
 		offset?: number;
 		fetchText?: FetchText;
 		loadAss?: LoadAss;
+		loadPgs?: LoadPgs;
 		showControls?: boolean;
 	} = $props();
 
@@ -164,6 +174,8 @@
 
 	/** Handle libass courant : variable simple, pour ne pas relancer le chargement. */
 	let currentAss: AssRendererHandle | null = null;
+	/** Handle libbitsub courant (PGS) : même règle, un seul rendu bitmap à la fois. */
+	let currentPgs: PgsRendererHandle | null = null;
 	let loadGeneration = 0;
 
 	const appearance = $derived(
@@ -251,6 +263,16 @@
 		if (handle) handle.dispose();
 	}
 
+	function disposePgs(): void {
+		const handle = currentPgs;
+		currentPgs = null;
+		if (handle) handle.dispose();
+	}
+
+	function pgsAspectMode(value: string | undefined): PgsAspectMode {
+		return value === 'stretch' || value === 'cover' ? value : 'contain';
+	}
+
 	$effect(() => {
 		const element = media;
 		if (!element) return;
@@ -274,6 +296,7 @@
 		const generation = ++loadGeneration;
 
 		disposeAss();
+		disposePgs();
 		cues = [];
 
 		if (!track || !element) {
@@ -287,7 +310,45 @@
 			return;
 		}
 		if (kind === 'bitmap') {
-			status = 'bitmap';
+			if (subtitleFormatForStream(track) !== 'pgs') {
+				status = 'bitmap';
+				return;
+			}
+
+			const pgsUrl = resolveSubtitleUrl({
+				deliveryUrl: track.DeliveryUrl,
+				baseUrl,
+				accessToken,
+				itemId,
+				mediaSourceId: mediaSource?.Id ?? null,
+				index: track.Index
+			});
+			if (!pgsUrl) {
+				status = 'error';
+				return;
+			}
+
+			status = 'loading';
+			const pgsOffset = untrack(() => offset);
+			const pgsAspect = untrack(() => pgsAspectMode(appearance.aspectMode));
+			void (async () => {
+				const result = await loadPgs({
+					video: element as HTMLVideoElement,
+					subUrl: pgsUrl,
+					timeOffset: pgsOffset,
+					aspectMode: pgsAspect
+				});
+				if (generation !== loadGeneration) {
+					result.handle?.dispose();
+					return;
+				}
+				if (result.handle) {
+					currentPgs = result.handle;
+					status = 'ready';
+				} else {
+					status = 'error';
+				}
+			})();
 			return;
 		}
 		if (kind === 'none') {
@@ -377,13 +438,18 @@
 	});
 
 	$effect(() => {
-		// Applique le décalage à libass sans recharger la piste.
+		// Applique le décalage à libass/libbitsub sans recharger la piste.
 		currentAss?.setTimeOffset(offset);
+		currentPgs?.setTimeOffset(offset);
+		currentPgs?.setAspectMode(pgsAspectMode(appearance.aspectMode));
 	});
 
 	$effect(() => {
 		// Le canvas libass est ajouté au parent de la vidéo : le libérer au démontage.
-		return () => disposeAss();
+		return () => {
+			disposeAss();
+			disposePgs();
+		};
 	});
 
 	function chooseTrack(index: number | null): void {

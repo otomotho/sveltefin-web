@@ -94,14 +94,33 @@ il rend `fallbackCues`, la conversion texte des dialogues ASS (`parseAssCues`). 
 affiche alors le texte sans style avec un message discret. La lecture n'est jamais
 interrompue.
 
-### 3. PGS/DVDSUB : aucun rendu JavaScript
+### 3. PGS : rendu client via `libbitsub`, le serveur n'incruste plus
 
-Nous n'ajoutons **pas** `libbitsub`. `VideoPage` construit donc le `DeviceProfile` avec
-`renderPgsSubtitles: false` et n'annonce pas `pgssub`/`vobsub` en `External`. Le serveur
-choisit `Encode` et incruste l'image dans le flux transcodé, exactement comme la
-référence avec `subtitlerenderpgs=false` (le défaut). Une piste image est listée dans le
-menu avec une mention « incrustés par le serveur » ; l'overlay ne télécharge ni ne rend
-rien. Le jour où libbitsub serait souhaité, il faudra rouvrir cet ADR et le profil.
+`VideoPage` construit le `DeviceProfile` avec
+`renderPgsSubtitles: prefs.subtitleRenderPgs` (activé par défaut) et annonce
+`pgssub` en `External` (pas `vobsub` : ce format reste incrusté par le
+serveur). Le serveur choisit donc `External` pour une piste PGS et peut livrer
+la vidéo sans la réencoder. Sans cela, le serveur incrustait le sous-titre
+forcé PGS dans une vidéo 4K AV1 HDR10 : sur un nœud sans décodage AV1
+matériel, ffmpeg tombait à ~0,4–0,5× la vitesse réelle et le navigateur
+bufferisait en permanence (constaté sur Dune : Deuxième partie, 2026-12-25).
+
+`src/lib/playback/bitmap-subtitles.ts` importe dynamiquement `libbitsub`
+(1.13.0, même paquet que la référence) et instancie `PgsRenderer` avec
+`subUrl`, `timeOffset`, `streamingLoad`, `rangeRequests`, le mode d'aspect de
+l'apparence (`aspectMode`) et l'overlay canvas par-dessus la vidéo. Le wasm
+(163 Kio) est inliné en data URL par un plugin Vite (`libbitsubInlineWasm`) et
+le glue est livré en `.txt` (`libbitsub/libbitsub.js.txt`) : un fichier `.wasm`
+ou `.js` tiers dans `build/` ne passe pas la porte drop-in (Jellyfin ne sert
+pas `.wasm` depuis `/web`, et le glue contient une chaîne `./libbitsub_bg.js`
+qui ressemble à un asset de l'app). Le chunk reste dynamique, chargé uniquement
+à la première piste PGS ; le bundle initial ne bouge pas. Un échec de
+chargement affiche l'erreur de rendu sans bloquer la lecture.
+
+Les autres formats image (DVDSUB, VobSub) restent listés avec la mention
+« incrustés par le serveur » et ne sont pas rendus en JavaScript. Si
+`subtitleBurnIn` vaut `all` ou `onlyimageformats`, le profil n'annonce pas
+`pgssub` et le serveur incruste comme avant.
 
 ### 4. Sélection et persistance
 
@@ -138,16 +157,18 @@ par `src/lib/api/text.ts`, seul module autorisé à faire du HTTP direct hors cl
 - Les sous-titres texte ne sont pas rendus si le serveur ne sait pas convertir en VTT et
   que le `DeliveryUrl` n'est pas un `.srt`/`.vtt` exploitable : l'overlay affiche
   l'erreur discrète et la lecture continue.
+- Un chunk `libbitsub` séparé (glue + wasm inliné) n'est chargé qu'à la première
+  piste PGS ; le bundle initial reste inchangé.
 - Tests : `tests/unit/playback-subtitles.test.ts` (parsing SRT/VTT/ASS, sélection,
-  apparence, décalage), `playback-ass.test.ts` (options libass, repli), et
+  apparence, décalage), `playback-ass.test.ts` (options libass, repli),
   `playback-subtitle-overlay.test.ts` (texte affiché, bascule à chaud, désactivation,
-  échec réseau, PGS jamais rendu, persistance).
+  échec réseau, PGS via libbitsub, PGS incrusté jamais rendu, persistance).
 
 ## Alternatives écartées
 
 - **`<track>` natif seul** : apparence incohérente, décalage imprécis, et la référence
   elle-même l'abandonne sur Firefox/Safari.
 - **`libjass`** : projet abandonné, pas de styles ASS modernes ni de polices embarquées.
-- **Rendu PGS en JS (`libbitsub`)** : hors périmètre de l'issue, coût worker/wasm
-  supplémentaire et comportement à valider contre le serveur ; l'incrustation serveur est
-  le défaut de la référence.
+- **Rendu PGS sans wasm** : un parseur PGS en JavaScript pur devrait décoder le
+  RLE et composer des images à chaque cue ; `libbitsub` fait déjà ce travail en
+  wasm et c'est le choix de la référence. VobSub reste hors périmètre.
